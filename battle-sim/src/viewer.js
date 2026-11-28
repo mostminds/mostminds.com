@@ -113,6 +113,16 @@ for (const spec of ids) {
       const def = AIRSHIPS[id]; m = sp.buildSkyModel(def, 0x3d7bd9) || mod.buildAirship(def, 0x3d7bd9); width = def.len * 1.2 + 2;
       if (m.userData.skyAnim) anim = () => sp.animateSky(m, T);
     }
+    else if (kind === 'behemoth') {
+      // a faction's sky-behemoth, e.g. ?kind=behemoth&id=crimson (or crimsonBehemoth); opts {"dmg":2,"act":"beam","k":0.4,"side":1}
+      const { AIRSHIPS } = await import('./data/airships.js'); const bh = await import('./render/behemoth/index.js');
+      const def = AIRSHIPS[id.endsWith('Behemoth') ? id : `${id}Behemoth`];
+      m = bh.buildBehemoth(def, 0x3d7bd9); width = def.len * 1.25 + 2; m.position.y = +(q.get('alt') ?? 7);
+      const bo = q.get('opts') ? JSON.parse(q.get('opts')) : {};
+      if (bo.dmg) m.userData.setDamage(bo.dmg, { side: bo.side || 1, fire: !!bo.fire });
+      anim = () => { bh.animateBehemoth(m, T); if (bo.act && m.userData.actions[bo.act]) m.userData.actions[bo.act](bo.k ?? 0.4); };
+      stats.models[spec] = { triangles: [0, 1, 2, 3, 4, 5].map((l) => m.userData.triangles(l)), build: m.userData.buildStats, abilities: m.userData.abilities, anchors: Object.keys(m.userData.anchors) };
+    }
     else if (kind === 'weapon') {
       // id "sword", or "shield" / "shield:round" / "shield:tower"; shown standing on its grip, +Y up
       const [name, variant] = id.split(':');

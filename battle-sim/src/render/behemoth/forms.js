@@ -46,7 +46,7 @@ function slotsIn(X, x0, x1, z0, z1, y, step = 1.1) { for (let x = x0; x <= x1; x
 // AIRSHIP: a great hull under one or more envelopes
 // =============================================================================================
 function airship(X) {
-  const L = X.L, HL = L * 0.66, HB = L * 0.19, HD = L * 0.13;
+  const L = X.L, HL = L * 0.7, HB = L * 0.24, HD = L * 0.15;
   const plated = X.kw('iron', 'steel', 'armour', 'riveted') || ['grom', 'malvash'].includes(X.fid);
   const hide = X.kw('hide', 'timber fortress');
   const decks = clamp(X.n('decks', 2), 1, 3);
@@ -91,25 +91,26 @@ function airship(X) {
   slotsIn(X, -HL * 0.2, HL * 0.25, -HB * 0.35, HB * 0.35, 0, 1.0);
   // the lift
   const n = clamp(X.n('envelopes', 1), 1, 4), round = X.kw('hot-air', 'balloon heated', 'bonfire'), envs = [];
-  const cy0 = L * 0.27;
-  const layout = n === 1 ? [[0, cy0 + (round ? L * 0.04 : 0), 0, round ? L * 0.2 : L * 0.145, L * 0.85]] : n === 2 ? [[0, cy0, -L * 0.115, L * 0.105, L * 0.82], [0, cy0, L * 0.115, L * 0.105, L * 0.82]]
-    : n === 3 ? [[0, cy0 + L * 0.06, 0, L * 0.12, L * 0.86], [-L * 0.02, cy0 - L * 0.02, -L * 0.2, L * 0.09, L * 0.7], [-L * 0.02, cy0 - L * 0.02, L * 0.2, L * 0.09, L * 0.7]]
+  const cy0 = L * 0.33;
+  const layout = n === 1 ? [[0, cy0 + (round ? L * 0.06 : 0), 0, round ? L * 0.2 : L * 0.13, L * 0.82]] : n === 2 ? [[0, cy0, -L * 0.11, L * 0.095, L * 0.78]
+, [0, cy0, L * 0.11, L * 0.095, L * 0.78]]
+    : n === 3 ? [[0, cy0 + L * 0.1, 0, L * 0.1, L * 0.8], [-L * 0.03, cy0 - L * 0.01, -L * 0.17, L * 0.075, L * 0.64], [-L * 0.03, cy0 - L * 0.01, L * 0.17, L * 0.075, L * 0.64]]
       : [[L * 0.12, cy0, -L * 0.12, L * 0.09, L * 0.5], [L * 0.12, cy0, L * 0.12, L * 0.09, L * 0.5], [-L * 0.2, cy0, -L * 0.12, L * 0.09, L * 0.5], [-L * 0.2, cy0, L * 0.12, L * 0.09, L * 0.5]];
   for (const [x, cy, z, R, Le] of layout) envs.push(envelope(X, [x, cy, z], Le, R, { round, ribs: X.fid === 'grom' ? 7 : 4, spikes: X.kw('spiked'), col: X.pal.env }));
   X.envs = envs;
   // rigging from each bag's belly to the rails
   const pairs = [];
-  for (const E of envs) for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6, x = E.g.position.x + (t - 0.5) * (E.round ? E.R : E.Le * 0.7); for (const s of [-1, 1]) { const tt = clamp((x + HL / 2) / HL, 0.05, 0.95); pairs.push([[x, E.g.position.y - E.R * 0.85, E.g.position.z + s * E.R * 0.4], [x, 0.55, s * (hullHalfBeam(sp, tt) - 0.1)]]); } }
-  rigging(X, pairs, 0x2a241e, 0.04);
+  for (const E of envs) for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4, x = E.g.position.x + (t - 0.5) * (E.round ? E.R : E.Le * 0.7); for (const s of [-1, 1]) { const tt = clamp((x + HL / 2) / HL, 0.05, 0.95); pairs.push([[x, E.g.position.y - E.R * 0.85, E.g.position.z + s * E.R * 0.4], [x, 0.55, s * (hullHalfBeam(sp, tt) - 0.1)]]); } }
+  rigging(X, pairs, 0x2a241e, 0.03);
   if (round) { const br = piece(X, PC.lantern('brazier', { metal: X.pal.trim, glow: 0xff8a2a }), X.I, [0, castleTop * 0 + 0.0, 0], [0, 0, 0], 3.2); void br; X.fx.bonfire = lightPillar(X, [0, 2.8, 0], 1.2, L * 0.1, 0xff8a2a, 'fire'); reserve(X, 0, 0, 2.2); }
   // engines on outriggers, propellers turning
   const nE = plated ? 4 : 2;
   for (let i = 0; i < nE; i++) {
     const x = nE === 2 ? -HL * 0.05 : (i < 2 ? HL * 0.15 : -HL * 0.22), s = i % 2 ? 1 : -1, z = s * (HB / 2 + 2.0), yy = -HD * 0.25;
     piece(X, tubeGeo(`outrig|${key}|${i}`, [[x, yy + 0.2, s * HB * 0.45], [x, yy + 0.3, z]], 0.16, lin(X.pal.trim), { sides: 8, me: 0.8, ro: 0.4 }), X.I, [0, 0, 0], [0, 0, 0], 1);
-    piece(X, nacelleGeo(X.pal.trim, 0x3e3e44), X.I, [x, yy, z], [0, 0, 0], 2.4);
+    piece(X, PC.shift(nacelleGeo(X.pal.trim, 0x3e3e44), 1), X.I, [x, yy, z], [0, 0, 0], 2.4);
     const pg = new THREE.Group(); pg.position.set(x - 1.6, yy, z); X.I.add(pg);
-    piece(X, propGeo(1.6, 4, X.pal.wood, X.pal.trim, false), pg, [0, 0, 0], [0, 0, 0], 1);
+    piece(X, PC.shift(propGeo(1.6, 4, X.pal.wood, X.pal.trim, false), 1), pg, [0, 0, 0], [0, 0, 0], 1);
     X.anim.spin.push({ o: pg, axis: 'x', speed: 14 * s, prop: true });
   }
   // the figurehead under the bowsprit
@@ -145,7 +146,8 @@ function citadel(X) {
   const wallH = L * 0.1;
   for (let i = 0; i < nT; i++) { const a = ring[i], b = ring[(i + 1) % nT]; wallRun(X, a, b, wallH, 1.0, { y0: -1.2 }); }
   ring.forEach((p, i) => {
-    const t = building(X, p, { plan: X.fid === 'shogunate' ? 'rect' : 'circle', w: tR * 2, h: tH * (spiky ? 1.25 : 1), roof: spiky ? 'spire' : undefined, rh: spiky ? tR * 4 : undefined, breakable: i % 2 === 0, solo: true, seed: i, y0: -1.5, dens: 8 });
+    const shard = X.kw('crystal') && spiky;
+    const t = building(X, p, { plan: X.fid === 'shogunate' ? 'rect' : shard ? 'poly' : 'circle', n: 6, w: tR * 2, h: tH * (spiky ? 1.25 : 1), roof: spiky ? 'spire' : undefined, rh: spiky ? tR * (shard ? 5 : 4) : undefined, roofP: shard ? pat(X, 'crystal', hexMix(X.pal.glow, 0x401020, 0.4), X.pal.glow) : undefined, breakable: i % 2 === 0, solo: true, seed: i, y0: -1.5, dens: 8 });
     X.towerTops = X.towerTops || []; X.towerTops.push([p[0], t.top, p[2]]);
     reserve(X, p[0], p[2], tR * 1.4);
     if (i % 2 === 1 && X.has('banners')) bannerAt(X, [p[0], p[1] + tH + 0.3, p[2]], 2.6, 1.3, 1.9, -Math.atan2(p[2], p[0]));
@@ -218,7 +220,9 @@ function island(X) {
   if (X.has('tree')) {
     const big = nTree <= 1;
     for (let i = 0; i < Math.max(1, nTree); i++) {
-      const p = big ? [rx * 0.05, X.yAt(rx * 0.05, 0), 0] : take(X, 3.2, 'centre');
+      const aside = ['xibalba', 'emerald', 'mistisles'].includes(X.fid) || X.n('obelisks') >= 6 || X.n('terraces') >= 3;
+      const bx = aside ? -rx * 0.42 : rx * 0.05, bz = aside ? rz * 0.3 : 0;
+      const p = big ? [bx, X.yAt(bx, bz), bz] : take(X, 3.2, 'centre');
       if (!p) continue;
       reserve(X, p[0], p[2], big ? 4 : 3);
       const s = big ? (X.fid === 'baobab' ? 4.2 : 4.6) : 3.4;
@@ -341,17 +345,20 @@ function megalith(X, k) {
 // CRAG: a mountain torn up whole: a peak above, a hanging root of rock below
 // =============================================================================================
 function crag(X) {
-  const L = X.L, rx = L * 0.36, rz = L * 0.3, peakH = L * 0.26, px = -L * 0.06;
+  const L = X.L, rx = L * 0.36, rz = L * 0.3, peakH = L * 0.34, px = -L * 0.06;
   const arena = X.kw('arena'), eye = X.kw('eye');
   const topF = (x, z) => {
     const r = Math.hypot((x - px) / (rx * 0.85), z / (rz * 0.85));
     let h = peakH * Math.pow(Math.max(0, 1 - r), 1.4) + 1.6 * (noise3(x * 0.25, z * 0.25, X.seed) - 0.5) * (1 - r);
     h += 1.2 * Math.max(0, noise3(x * 0.12, z * 0.12, X.seed + 4) - 0.45);
+    // ridges and buttresses of bare rock running down from the summit
+    const a = Math.atan2(z, x - px);
+    h += peakH * 0.16 * (1 - r) * Math.pow(Math.abs(Math.sin(a * 3.5 + noise3(x * 0.2, z * 0.2, 9) * 2)), 3) + 1.4 * (1 - r) * (Math.abs(noise3(x * 0.5, z * 0.5, X.seed + 7) - 0.5) * 2);
     if (arena) { const rr = Math.hypot((x - px) / 5.2, z / 5.2); if (rr < 1) h = Math.min(h, peakH * 0.55 + (rr ** 4) * peakH * 0.3); }
     const shoulder = sst(0.45, 0.75, Math.hypot(x / rx, z / rz));
     return lerp(h, Math.min(h, 1.2), shoulder * 0.7);
   };
-  rockBase(X, { rx, rz, depth: L * 0.18, top: topF, topP: pat(X, X.kw('grave', 'barrow', 'black') ? 'soil' : 'moss', X.pal.grass, hexMix(X.pal.rock, X.pal.grass, 0.5)), rockP: { col: lin(X.pal.rock), col2: lin(hexShade(X.pal.rock, 0.65)) }, veins: X.has('runes') || X.kw('rune', 'lava', 'glowing') ? { c: lin(X.pal.glow), k: 1.5, w: 0.024 } : null, seed: X.seed, dens: 7, rough: 0.9, lobes: 7, flat: 0 });
+  rockBase(X, { rx, rz, depth: L * 0.24, top: topF, topP: pat(X, 'rock', hexMix(X.pal.rock, 0x8a8478, 0.25), X.kw('grave', 'barrow', 'black', 'basalt') ? hexMix(X.pal.rock, 0x3a3a30, 0.4) : hexMix(X.pal.rock, X.pal.grass, 0.6)), rockP: { col: lin(X.pal.rock), col2: lin(hexShade(X.pal.rock, 0.65)) }, veins: X.has('runes') || X.kw('rune', 'lava', 'glowing') ? { c: lin(X.pal.glow), k: 1.5, w: 0.024 } : null, seed: X.seed, dens: 7, rough: 0.9, lobes: 7, flat: 0 });
   padsFrom(X, 0.86, 1.4, 0.9);
   X.peak = [px, topF(px, 0), 0];
   X.top = X.peak[1] + 1;
@@ -360,10 +367,10 @@ function crag(X) {
     const ay = topF(px, 0);
     for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, b = ((i + 1) / 16) * TAU; wallRun(X, [px + Math.cos(a) * 5.4, ay, Math.sin(a) * 5.4], [px + Math.cos(b) * 5.4, ay, Math.sin(b) * 5.4], 1.6, 0.6, { P: X.pat.trim, y0: -1, cren: false }); }
     reserve(X, px, 0, 6);
-    throne(X, [px - 4.2, ay + 1.6, 0]);
+    throne(X, [px - 4.2, ay, 0]);
     X.top = Math.max(X.top, ay + 9);
   } else if (X.fid === 'cloven' || X.has('totems') && X.n('totems') === 1) {
-    place(X, megalith(X, 2), [X.peak[0], X.peak[1] - 1.2, 0], [0, 0.4, 0], 2.4);
+    place(X, megalith(X, 2), [X.peak[0], X.peak[1] - 1.0, 0], [0, 0.4, 0], 1.7);
     X.top = X.peak[1] + 8;
   } else if (X.fid === 'undead') {
     for (let i = 0; i < 5; i++) { const p = take(X, 2, 'centre'); if (p) building(X, [p[0], p[1] - 0.5, p[2]], { w: 2.2, d: 1.6, h: 1.6, roof: 'stepped', wallP: X.pat.wallPlain, win: false, dens: 9, seed: i }); }
@@ -401,7 +408,7 @@ function throne(X, p) {
     for (let i = 0; i < 5; i++) B.p(PK.S.sphere(0.16).at(-0.5, 3.2, (i - 2) * 0.28).color(0xd8cfb4).pbr(0.6).blend(0.02));
     return B.part();
   }, 30);
-  piece(X, geos, X.I, p, [0, 0, 0], 2.2);
+  piece(X, geos, X.I, p, [0, 0, 0], 1.4);
   X.thronePos = p;
 }
 
@@ -412,13 +419,14 @@ function hulk(X) {
   const L = X.L, rx = L * 0.36, rz = L * 0.26;
   const bones = X.kw('ribcage', 'bone');
   if (bones) return ribHulk(X);
+  if (X.kw('junk')) return junk(X);
   const scrap = pat(X, 'plank', X.pal.hull, hexShade(X.pal.hull, 0.6));
-  rockBase(X, { rx, rz, depth: L * 0.13, top: (x, z) => 1.5 * Math.max(0, noise3(x * 0.2, z * 0.2, X.seed) - 0.3) + 2.2 * Math.max(0, 1 - Math.hypot(x / rx, z / rz) * 1.4), topP: scrap, rockP: { col: lin(hexMix(X.pal.hull, 0x4a3a2a, 0.4)), col2: lin(hexMix(X.pal.hull, 0x6a5a4a, 0.5)) }, seed: X.seed, dens: 7, rough: 1.2, lobes: 8, mossCol: 0x3a3020, ro: 0.85, me: 0.15 });
+  rockBase(X, { rx, rz, depth: L * 0.14, top: (x, z) => 1.5 * Math.max(0, noise3(x * 0.2, z * 0.2, X.seed) - 0.3) + 2.2 * Math.max(0, 1 - Math.hypot(x / rx, z / rz) * 1.4), topP: pat(X, 'plate', hexMix(X.pal.hull, 0x5a5048, 0.5), hexShade(X.pal.hull, 0.6), { rust: 0.9 }), rockP: { col: lin(hexMix(X.pal.hull, 0x4a3a2a, 0.4)), col2: lin(hexMix(X.pal.hull, 0x6a5a4a, 0.5)) }, seed: X.seed, dens: 7, rough: 1.2, lobes: 8, mossCol: 0x3a3020, ro: 0.85, me: 0.15 });
   padsFrom(X, 0.8, 1.5, 1.2);
   // galleon hulls lashed round the pile at odd angles
   const hulls = [[0, 0.6, rz * 0.75, 0.05, 0.12], [0, 0.4, -rz * 0.75, -0.04, -0.1], [rx * 0.25, 2.6, 0, 0.12, 0.0], [-rx * 0.45, 1.4, rz * 0.2, -0.1, 0.4]];
   hulls.forEach(([x, y, z, roll, yaw], i) => {
-    const sp = { HL: L * (i < 2 ? 0.55 : 0.4), HB: L * 0.11, HD: L * 0.07, P: pat(X, 'plank', hexMix(X.pal.hull, [0x6a4a2e, 0x5a3a2a, 0x7a5a3a, 0x4a3a2a][i], 0.5), hexShade(X.pal.hull, 0.6)), wale: X.pal.trim, wales: [0.15, 0.5], ports: [{ y: 0.35, sp: 1.3 }], glow: X.pal.glow, seed: X.seed + i, dens: 8, sheer: 1.0 };
+    const sp = { HL: L * (i < 2 ? 0.55 : 0.4), HB: L * 0.11, HD: L * 0.07, P: pat(X, 'plank', hexMix(X.pal.hull, [0x6a4a2e, 0x5a3a2a, 0x7a5a3a, 0x4a3a2a][i], 0.5), hexShade(X.pal.hull, 0.6)), wale: X.pal.trim, wales: [0.15, 0.5], ports: [{ y: 0.35, sp: 1.3 }], glow: 0, seed: X.seed + i, dens: 8, sheer: 1.0 };
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(roll, yaw, i === 2 ? 0.08 : 0); X.I.add(g);
     const m = piece(X, hullGeo(`hulk|${X.fid}|${i}`, sp, 0), g, [0, 0, 0], [0, 0, 0], 1);
     X.skins.push({ ent: m.userData.lodEntry, make: (lv) => hullGeo(`hulk|${X.fid}|${i}`, sp, lv) });
@@ -428,6 +436,8 @@ function hulk(X) {
     X.hullDecks = [...(X.hullDecks || []), g];
     if (i < 2) for (let k = 0; k < 6; k++) X.muzzleHint = [...(X.muzzleHint || []), [x - sp.HL * 0.3 + k * sp.HL * 0.12, y - sp.HD * 0.35, z + Math.sign(z) * sp.HB * 0.5]];
   });
+  // junk heaped everywhere: crates, barrels, broken timber
+  for (let i = 0; i < 14; i++) { const p = take(X, 1.0, i % 2 ? 'edge' : null); if (p) place(X, PC.rubble({ stone: [0x6a4a2e, 0x5a5a5a, 0x7a5030][i % 3], wood: X.pal.wood }, 3 + (i % 4)), [p[0], p[1] - 0.2, p[2]], [0, i * 1.3, 0], 1.4 + h1(i) * 0.8); }
   // a shanty town piled on top
   const nh = 10;
   for (let i = 0; i < nh; i++) {
@@ -442,6 +452,40 @@ function hulk(X) {
   X.top = L * 0.42 + L * 0.12;
   slotsIn(X, -rx * 0.5, rx * 0.5, -rz * 0.5, rz * 0.5, 0, 1.4);
   X.crewSlots = X.crewSlots.map((p) => [p[0], X.yAt(p[0], p[2]) + 0.01, p[2]]);
+}
+/** a stolen junk: one great hull, its masts carrying patched balloons, a shanty town nailed over its decks */
+function junk(X) {
+  const L = X.L, HL = L * 0.74, HB = L * 0.26, HD = L * 0.14;
+  const sp = { HL, HB, HD, P: pat(X, 'plank', hexMix(X.pal.hull, 0x7a5030, 0.4), hexShade(X.pal.hull, 0.6)), wale: X.pal.trim, wales: [0.15, 0.5, 0.8], ports: [{ y: 0.35, sp: 1.4 }], glow: 0, seed: X.seed, dens: 8, sheer: 1.8 };
+  const key = `junk|${X.fid}`;
+  const hm = piece(X, hullGeo(key, sp, 0), X.I, [0, 0, 0], [0, 0, 0], 1);
+  X.skins.push({ ent: hm.userData.lodEntry, make: (lv) => hullGeo(key, sp, lv) });
+  piece(X, deckGeo(key, sp, 0.02), X.I, [0, 0, 0], [0, 0, 0], 1);
+  X.hullSpec = sp; X.yAt = () => 0; X.extent = [HL / 2, HB / 2];
+  X.underY = (x) => { const t = clamp((x + HL / 2) / HL, 0, 1); return hullPt(sp, t, PI / 2)[1]; };
+  X.rim = []; for (let i = 0; i <= 20; i++) { const t = 0.05 + (i / 20) * 0.9, x = -HL / 2 + t * HL, b = hullHalfBeam(sp, t); X.rim.push([x, 0, b, 0, 1, PI / 2], [x, 0, -b, 0, -1, -PI / 2]); }
+  X.keelLine = [[-HL * 0.35, X.underY(-HL * 0.35), 0], [HL * 0.3, X.underY(HL * 0.3), 0]];
+  // the junk's high stern house and a battened sail on each mast, the balloons lashed to the mastheads
+  const sx = -HL * 0.36;
+  building(X, [sx, 0, 0], { w: HL * 0.2, d: HB * 0.8, h: 2.6, roof: 'hip', wallP: pat(X, 'vplank', 0x6a4a2e, 0x3a2a1a, { win: { sp: 1.2, dy: 1.8, w: 0.45, h: 0.7, y0: 0.6, glow: lin(X.pal.glow), lit: 0.6 } }), solo: true, breakable: true, dens: 8 });
+  reserve(X, sx, 0, HL * 0.12);
+  for (let x = -HL / 2 + HL * 0.3; x < HL / 2 - 1.5; x += 1.5) for (const z of [-HB * 0.28, 0, HB * 0.28]) X.pads.push({ x, z, y: 0, r: 0.7, used: false });
+  const masts = [[HL * 0.25, 9], [0, 11], [-HL * 0.2, 9.5]], envs = [];
+  masts.forEach(([x, h], i) => {
+    piece(X, tubeGeo(`jmast|${i}`, [[0, 0, 0], [0.1, h, 0]], (t) => 0.28 * (1 - t * 0.5), lin(X.pal.wood), { sides: 8, bark: true }), X.I, [x, 0, 0], [0, 0, 0], 1);
+    reserve(X, x, 0, 1.2);
+    const n = X.n('envelopes', 3);
+    if (i < n) envs.push(envelope(X, [x, h + L * 0.11, (i - 1) * 1.5], 0, L * 0.1, { round: true, patches: 10, col: [X.pal.env, 0xa89060, 0x8a5a3a][i % 3] }));
+    place(X, PC.sculpt(`jsail|${X.pal.cloth}`, () => { const B = new PK.SB(); B.h(PK.H.sheet(3.6, 4.2, 8, 10, (u, v) => [0, 0, 0.25 * Math.sin(u * 3.14)]).color(0xa86a3a).pbr(0.95).shade((x2, y2) => (Math.abs(((y2 + 2.1) % 0.7) - 0.35) < 0.04 ? [0.2, 0.12, 0.06] : null))); for (let k = 0; k < 7; k++) B.h(PK.H.box(3.7, 0.06, 0.08).at(0, -2.1 + k * 0.7, 0.05).color(0x4a3020)); return B.part(); }, 18), [x - 1.8, h * 0.55, 0], [0, PI / 2, 0], 1);
+  });
+  X.envs = envs;
+  rigging(X, envs.flatMap((E, i) => [-1, 1].map((s2) => [[E.g.position.x + s2 * E.R * 0.4, E.g.position.y - E.R * 0.85, E.g.position.z], [masts[i][0], masts[i][1], 0]])), 0x2a241e, 0.05);
+  // shanties nailed everywhere, junk heaped between
+  for (let i = 0; i < 9; i++) { const p = take(X, 1.6, null); if (!p) continue; const w = 1.6 + h1(i + 3) * 1.2; building(X, [p[0], 0, p[2]], { w, d: w * (0.7 + h1(i) * 0.4), h: 1.4 + h1(i + 9) * 1.0 + (i % 3 === 0 ? 1.4 : 0), roof: i % 3 ? 'hip' : 'flat', ry: h1(i + 5) * 0.8 - 0.4, wallP: pat(X, i % 2 ? 'plank' : 'vplank', [0x6a4a2e, 0x5a5a4a, 0x7a5030][i % 3], 0x3a2a1a, { win: { sp: 1.2, dy: 1.6, w: 0.4, h: 0.6, y0: 0.5, glow: lin(X.pal.glow), lit: 0.6 } }), roofP: pat(X, i % 2 ? 'plate' : 'shingle', [0x6a3a2a, 0x5a5a5a, 0x7a6a4a][i % 3], 0x3a2a20, { rust: 0.8 }), dens: 9, seed: i % 4 }); }
+  for (let i = 0; i < 6; i++) { const p = take(X, 0.9, null); if (p) place(X, PC.rubble({ stone: [0x6a4a2e, 0x5a5a5a, 0x7a5030][i % 3], wood: X.pal.wood }, 3 + (i % 4)), [p[0], 0, p[2]], [0, i * 1.3, 0], 1.2); }
+  slotsIn(X, -HL * 0.2, HL * 0.3, -HB * 0.35, HB * 0.35, 0, 1.1);
+  X.top = Math.max(...envs.map((E) => E.g.position.y + E.R)) + 0.5;
+  X.bowAt = [HL / 2 + 0.5, 1, 0];
 }
 function ribHulk(X) {
   const L = X.L, len = L * 0.8, bone = lin(X.kw('ghost') ? 0xc8c8b0 : 0xd8cfb4);
@@ -570,7 +614,7 @@ function cathedral(X) {
   const lifted = X.has('envelopes') || X.has('wings') || X.has('rotors');
   const manor = X.kw('manor');
   if (lifted) bowlBase(X, L * 0.36, L * 0.22, L * 0.12, X.pat.wallPlain, { plan: 'rect', corner: 3.2 });
-  else rockBase(X, { rx: L * 0.38, rz: L * 0.25, depth: L * 0.16, top: (x, z) => 0.2 * noise3(x * 0.3, z * 0.3, 2), topP: X.kw('rot', 'garden') ? pat(X, 'moss', 0x4a5a2a, 0x5a4a2a) : pat(X, 'grass', X.pal.grass, 0x6a5a3a), rockP: { col: lin(X.pal.rock), col2: lin(hexShade(X.pal.rock, 0.7)) }, seed: X.seed, dens: 7, lobes: 5 });
+  else rockBase(X, { rx: L * 0.38, rz: L * 0.25, depth: L * 0.21, top: (x, z) => 0.2 * noise3(x * 0.3, z * 0.3, 2), topP: X.kw('rot', 'garden') ? pat(X, 'moss', 0x4a5a2a, 0x5a4a2a) : pat(X, 'grass', X.pal.grass, 0x6a5a3a), rockP: { col: lin(X.pal.rock), col2: lin(hexShade(X.pal.rock, 0.7)) }, seed: X.seed, dens: 7, lobes: 5 });
   if (!lifted) padsFrom(X, 0.86, 1.4, 0.6);
   const wallP = { ...X.pat.wall, win: { sp: 2.2, dy: NH * 0.45, w: 1.1, h: NH * 0.3, y0: 1.2, glow: lin(X.pal.glow), lit: 0.85 } };
   const glassy = { ...wallP };
@@ -602,7 +646,8 @@ function cathedral(X) {
   X.belfries = [];
   const towers = manor ? [[fx, 0, 0]] : [[fx, 0, NW / 2 + tw * 0.2], [fx, 0, -NW / 2 - tw * 0.2]];
   towers.forEach((p, i) => {
-    const t = building(X, p, { w: tw, d: tw, h: th, roof: nSp > 0 ? 'spire' : X.S.roof === 'spire' ? 'spire' : undefined, rh: L * 0.18, wallP: { ...X.pat.wall, win: { sp: tw * 0.5, dy: 3, w: 0.6, h: 1.6, y0: 1.5, glow: lin(X.pal.glow), lit: 0.4 } }, solo: true, breakable: true, seed: 30 + i, dens: 8 });
+    const tRoof = nSp > 0 || X.S.roof === 'spire' || X.S.roof === 'tent' ? 'spire' : undefined;
+    const t = building(X, p, { w: tw, d: tw, h: th, roof: tRoof, rh: tRoof === 'spire' ? L * 0.3 : undefined, wallP: { ...X.pat.wall, win: { sp: tw * 0.5, dy: 3, w: 0.6, h: 1.6, y0: 1.5, glow: lin(X.pal.glow), lit: 0.4 } }, solo: true, breakable: true, seed: 30 + i, dens: 8 });
     X.belfries.push([p[0], th - 1.6, p[2]]);
     X.towerTops = [...(X.towerTops || []), [p[0], t.top, p[2]]];
     reserve(X, p[0], p[2], tw);
@@ -611,7 +656,7 @@ function cathedral(X) {
     const d = building(X, [-L * 0.04, NH, 0], { plan: 'poly', n: 8, w: NW * 1.3, h: 2.6, roof: 'dome', rh: NW * 0.85, domeP: pat(X, 'tile', 0xb85a3a, 0x8a3a2a), solo: true, breakable: true, dens: 9 });
     X.crossTop = d.top;
   } else if (!manor) {
-    const s = building(X, [-L * 0.04, NH + NW * 0.4, 0], { plan: 'poly', n: 8, w: NW * 0.55, h: 2.4, roof: 'spire', rh: L * 0.16, solo: true, breakable: true, dens: 9 });
+    const s = building(X, [-L * 0.04, NH + NW * 0.4, 0], { plan: 'poly', n: 8, w: NW * 0.5, h: 2.4, roof: 'spire', rh: L * 0.26, solo: true, breakable: true, dens: 9 });
     X.crossTop = s.top;
   }
   if (nSp > 3) for (let i = 0; i < nSp - 3; i++) { const x = -L * 0.04 - NL * 0.25 + i * NL * 0.2; for (const s of [-1, 1]) building(X, [x, NH, s * NW * 0.42], { plan: 'poly', n: 6, w: 1.0, h: 1.4, roof: 'spire', rh: 3.4, dens: 9 }); }
@@ -627,8 +672,8 @@ function cathedral(X) {
     rigging(X, envs.flatMap((E) => [-1, 1].flatMap((s) => [[[E.g.position.x + s * (E.round ? 1 : E.Le * 0.3), E.g.position.y - E.R * 0.85, E.g.position.z], [E.g.position.x * 0.5 + s * L * 0.2, 0.3, E.g.position.z * 0.6]]])), 0x2a2420, 0.05);
     X.top = Math.max(...envs.map((E) => E.g.position.y + E.R)) + 0.5;
   }
-  if (X.has('wings')) for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(-L * 0.02, NH * 0.9, s * NW * 0.6); g.scale.z = s; X.I.add(g); piece(X, PC.wing('feather', { col: 0xf0e8d8, col2: 0xe0d0b0 }), g, [0, 0, 0], [0, 0, 0], 1.7); X.anim.sway.push({ o: g, axis: 'x', amp: 0.25 * s, speed: 0.9, phase: 0, base: 0.1 * s }); X.wings = [...(X.wings || []), g]; X.breakParts.push({ mesh: g, at: [g.position.x, g.position.y, s * L * 0.3], kind: 'wing' }); }
-  if (X.has('rotors')) for (const s of [-1, 1]) for (const x of [-L * 0.25, L * 0.2]) { const g = new THREE.Group(); g.position.set(x, NH * 0.5, s * (L * 0.22 + 1.6)); X.I.add(g); piece(X, propGeo(2.0, 4, X.pal.wood, X.pal.trim, false), g, [0, 0, 0], [0, 0, PI / 2], 1.2); X.anim.spin.push({ o: g, axis: 'y', speed: 6 * s, prop: true }); piece(X, tubeGeo(`rotarm|${x}|${s}`, [[x, NH * 0.5, s * L * 0.18], [x, NH * 0.5, s * (L * 0.22 + 1.6)]], 0.14, lin(X.pal.trim), { sides: 8, me: 0.8 }), X.I, [0, 0, 0], [0, 0, 0], 1); }
+  if (X.has('wings')) for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(-L * 0.02, NH * 0.9, s * NW * 0.6); g.scale.z = s; X.I.add(g); piece(X, PC.wing('feather', { col: 0xf0e8d8, col2: 0xe0d0b0 }), g, [0, 0, 0], [0, 0, 0], 1.5); X.anim.sway.push({ o: g, axis: 'x', amp: 0.3 * s, speed: 0.9, phase: 0, base: -0.45 * s, wing: s }); X.wings = [...(X.wings || []), g]; X.breakParts.push({ mesh: g, at: [g.position.x, g.position.y, s * L * 0.3], kind: 'wing' }); }
+  if (X.has('rotors')) for (const s of [-1, 1]) for (const x of [-L * 0.25, L * 0.2]) { const g = new THREE.Group(); g.position.set(x, NH * 0.5, s * (L * 0.22 + 1.6)); X.I.add(g); piece(X, PC.shift(propGeo(2.0, 4, X.pal.wood, X.pal.trim, false), 1), g, [0, 0, 0], [0, 0, PI / 2], 1.2); X.anim.spin.push({ o: g, axis: 'y', speed: 6 * s, prop: true }); piece(X, tubeGeo(`rotarm|${x}|${s}`, [[x, NH * 0.5, s * L * 0.18], [x, NH * 0.5, s * (L * 0.22 + 1.6)]], 0.14, lin(X.pal.trim), { sides: 8, me: 0.8 }), X.I, [0, 0, 0], [0, 0, 0], 1); }
   if (X.kw('golden light', 'held aloft by golden')) for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; lightPillar(X, [Math.cos(a) * L * 0.18, -L * 0.3, Math.sin(a) * L * 0.1], 1.6, L * 0.26, X.pal.glow, 'light'); }
   X.bowAt = [fx + tw, 2, 0];
 }
@@ -644,8 +689,8 @@ function spire(X) {
   if (crystal) {
     let y = 0, w = L * 0.55;
     const P = pat(X, 'crystal', X.pal.hull, hexMix(X.pal.hull, X.pal.glow, 0.5));
-    for (let i = 0; i < 4; i++) { const spec = { plan: 'rect', w, d: w, corner: 0.05, prof: [[0, 0, -2.2, 'c'], [0.72, 0, -2.2, 'c'], [1, 0, 0, 'c'], [0, 0, 0.05, 'c']], mats: { c: P }, dens: 6 }; const g = new THREE.Group(); g.position.y = y; X.I.add(g); piece(X, prismGeo(`prism|${X.fid}|${i}`, spec, 0), g, [0, 0, 0], [0, i * 0.3, 0], 1); X.anim.slide.push({ o: g, amp: 0.35, speed: 0.4 + i * 0.15, phase: i * 1.3 }); y -= 2.2; w *= 0.72; }
-    X.yAt = () => 0.05; X.underY = (x, z) => -Math.max(0, 1 - Math.max(Math.abs(x), Math.abs(z)) / (L * 0.28)) * 8.8; X.extent = [L * 0.28, L * 0.28];
+    for (let i = 0; i < 4; i++) { const spec = { plan: 'rect', w, d: w, corner: 0.05, prof: [[0, 0, -1.55, 'c'], [0.72, 0, -1.55, 'c'], [1, 0, 0, 'c'], [0, 0, 0.05, 'c']], mats: { c: P }, dens: 6 }; const g = new THREE.Group(); g.position.y = y; X.I.add(g); piece(X, prismGeo(`prism|${X.fid}|${i}`, spec, 0), g, [0, 0, 0], [0, i * 0.3, 0], 1); X.anim.slide.push({ o: g, amp: 0.35, speed: 0.4 + i * 0.15, phase: i * 1.3 }); y -= 1.55; w *= 0.72; }
+    X.yAt = () => 0.05; X.underY = (x, z) => -Math.max(0, 1 - Math.max(Math.abs(x), Math.abs(z)) / (L * 0.28)) * 6.2; X.extent = [L * 0.28, L * 0.28];
     ellipseRim(X, L * 0.28, L * 0.28, 0); X.rim = X.rim.map((r) => { const k = Math.max(Math.abs(Math.cos(r[5])), Math.abs(Math.sin(r[5]))); return [r[0] / k, r[1], r[2] / k, r[3], r[4], r[5]]; });
     for (let x = -L * 0.24; x <= L * 0.24; x += 1.5) for (let z = -L * 0.24; z <= L * 0.24; z += 1.5) X.pads.push({ x, z, y: 0.05, r: 0.7, used: false });
   } else {
@@ -665,15 +710,26 @@ function spire(X) {
     if (pagoda) for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + PI / 4; X.corners = [...(X.corners || []), [lean + Math.cos(a) * r * 1.55, y + h + 0.1, lean * 0.5 + Math.sin(a) * r * 1.55]]; }
     X.terraces.push({ y: y + h + (pagoda ? 0 : 0.3), r, x: lean });
     if (!pagoda && !last && i % 2 === 0) slotsIn(X, lean - r * 0.6, lean + r * 0.6, -r * 0.6, r * 0.6, y + h + 0.3, 1.0);
-    y += h + (pagoda ? r * 0.25 : 0.3); top = b.top;
+    top = y + b.top; y += h + (pagoda ? r * 0.25 : 0.3);
     r *= pagoda ? 0.9 : 0.82;
     // slender side spires on the lower tiers
     if (!pagoda && X.has('spires') && i < 2) for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + PI / 4 + i * 0.4, rr = r * 1.15; building(X, [Math.cos(a) * rr, 0, Math.sin(a) * rr], { plan: 'circle', w: 1.0, h: 2.6 + i, roof: 'spire', rh: 3.5, parent: g, dens: 9 }); }
   }
   X.top = top + 1;
   X.spireTop = [0, top, 0];
+  // landing terraces jutting from the lower tiers, each with a balustrade
+  if (!pagoda && !crystal && (X.has('terraces') || X.has('roosts'))) [1, 3].forEach((ti, j) => {
+    const T = X.terraces[ti]; if (!T) return;
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * TAU + j * 1.0 + 0.3, rr = T.r * 1.5, cx = T.x + Math.cos(a) * rr, cz = Math.sin(a) * rr;
+      const spec = { plan: 'circle', w: T.r * 1.3, prof: [[0.3, 0, -1.4, 'trim'], [0.85, 0, -0.35, 'wallPlain'], [1, 0, -0.1, 'trim'], [1, 0, 0.05, 'trim'], [1, 0, 0.5, 'trim'], [0.94, 0, 0.5, 'trim'], [0.94, 0, 0.06, 'floor'], [0, 0, 0.06, 'floor']], mats: { wallPlain: X.pat.wallPlain, trim: X.pat.trim, floor: X.pat.floor }, dens: 8 };
+      place(X, prismGeo(`terr|${X.fid}|${T.r.toFixed(1)}`, spec, 0), [cx, T.y - 0.3, cz], [0, 0, 0], 1);
+      X.ledges = [...(X.ledges || []), [cx, T.y - 0.24, cz, a]];
+      X.crewSlots.push([cx, T.y - 0.23, cz]);
+    }
+  });
   // rings, wheels and the rest of the lift
-  if (X.kw('astrolabe', 'rings', 'orrery') || X.fid === 'aethel' || X.fid === 'glimmer') astrolabe(X, [0, y * 0.45, 0], L * 0.36, 3, { P: X.pat.trim, speed: 0.3 });
+  if (X.kw('astrolabe', 'rings', 'orrery') || X.fid === 'aethel' || X.fid === 'glimmer') astrolabe(X, [0, y * 0.45, 0], L * 0.44, 3, { P: X.pat.trim, speed: 0.3 });
   if (X.has('wheels') || X.kw('slave-wheel', 'sacred wheels')) for (const s of [-1, 1]) { const g = new THREE.Group(); g.position.set(0, 1.6, s * (R0 * 1.75)); X.I.add(g); const sub = new THREE.Group(); sub.rotation.x = PI / 2; g.add(sub); const spin = new THREE.Group(); sub.add(spin); piece(X, PC.gear({ metal: X.pal.trim, trim: X.pal.metal }), spin, [0, 0, 0], [0, 0, 0], L * 0.1); X.anim.spin.push({ o: spin, axis: 'y', speed: 0.8 * s }); }
   if (X.has('envelopes')) { const n = X.n('envelopes', 1), envs = []; for (let i = 0; i < n; i++) envs.push(envelope(X, [0, X.top + L * 0.12, n === 1 ? 0 : (i - 0.5) * L * 0.4], L * 0.55, L * 0.11, { ribs: 3, patches: X.kw('stitched') ? 9 : 2, col: X.pal.env })); X.envs = envs; X.top += L * 0.25; rigging(X, envs.flatMap((E) => [-1, 1].map((s) => [[E.g.position.x + s * E.Le * 0.3, E.g.position.y - E.R * 0.85, E.g.position.z], [s * R0, top - 1, 0]])), 0x2a2420, 0.05); }
   if (fire) { lightPillar(X, [0, -L * 0.36, 0], R0 * 0.9, L * 0.26, 0xff6a1a, 'fire'); X.fx.fireBase = true; }
@@ -691,7 +747,8 @@ function palace(X) {
   if (raft) bowlBase(X, PW / 2, PD / 2, L * 0.08, X.pat.wallPlain, { plan: 'rect', corner: 2.4 });
   else rockBase(X, { rx: PW * 0.55, rz: PD * 0.55, depth: L * (cloud || wind ? 0.1 : 0.15), top: () => 0, topP: X.pat.floor, rockP: { col: lin(X.pal.rock), col2: lin(hexShade(X.pal.rock, 0.7)) }, seed: X.seed, dens: 7, rimNoise: 0.06, lobes: 4, flat: 99, mossCol: cloud ? null : undefined });
   if (!raft) padsFrom(X, 0.86, 1.5, 0.5);
-  const slab = { plan: 'rect', w: PW, d: PD, corner: 1.2, prof: [[1.02, 0, -1.2, 'wallPlain'], [1.02, 0, 0.6, 'wallPlain'], ...band(1.02, 0.6, 0.12, 0.2, 'trim').slice(1), [1.02, 0, 0.9, 'floor'], [0, 0, 0.9, 'floor']], mats: { wallPlain: X.pat.wallPlain, trim: X.pat.trim, floor: X.pat.floor }, dens: 7, seed: X.seed };
+  const base = X.pat.wall.pat === 'marble' ? X.pat.wallPlain : pat(X, X.fid === 'khanate' ? 'plank' : 'marble', X.fid === 'khanate' ? 0x6a4a2a : hexMix(X.pal.rock, 0xe0dccc, 0.7), 0xb8b0a0);
+  const slab = { plan: 'rect', w: PW, d: PD, corner: 1.2, prof: [[1.02, 0, -1.2, 'base'], [1.02, 0, 0.6, 'base'], ...band(1.02, 0.6, 0.12, 0.2, 'trim').slice(1), [1.02, 0, 0.9, 'floor'], [0, 0, 0.9, 'floor']], mats: { base, trim: X.pat.trim, floor: pat(X, 'ashlar', hexMix(X.pal.rock, 0xc8c0b0, 0.6), 0x8a8478) }, dens: 7, seed: X.seed };
   piece(X, prismGeo(`pslab|${X.fid}`, slab, 0), X.I, [0, 0, 0], [0, 0, 0], 1);
   X.yAt = (x, z) => (Math.abs(x) < PW / 2 && Math.abs(z) < PD / 2 ? 0.9 : 0);
   // the tiers of the palace
@@ -711,14 +768,14 @@ function palace(X) {
   const minaret = X.has('minarets') || X.S.roof === 'dome';
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
     const x = sx * (PW / 2 - 1.4), z = sz * (PD / 2 - 1.4);
-    const t = building(X, [x, 0.9, z], { plan: minaret ? 'poly' : 'circle', n: 8, w: minaret ? 1.4 : 2.4, h: minaret ? L * 0.3 : L * 0.16, roof: minaret ? 'onion' : X.S.roof === 'pagoda' ? 'pagoda' : undefined, domeP: X.pat.gold, solo: true, breakable: sx > 0, seed: 40 + sx + sz * 2, dens: 9 });
+    const t = building(X, [x, 0.9, z], { plan: minaret ? 'poly' : 'circle', n: 8, w: minaret ? 1.4 : 2.4, h: minaret ? L * 0.3 : L * 0.16, roof: minaret ? 'onion' : X.S.roof === 'pagoda' ? 'pagoda' : undefined, solo: true, breakable: sx > 0, seed: 40 + sx + sz * 2, dens: 9 });
     reserve(X, x, z, 1.6);
     X.towerTops = [...(X.towerTops || []), [x, t.top, z]];
     X.top = Math.max(X.top, t.top);
   }
   // domes over the halls
   const nd = X.n('domes');
-  for (let i = 0; i < nd; i++) { const p = take(X, 2.6, 'centre'); if (!p) break; const b = building(X, [p[0], 0.9, p[2]], { plan: 'poly', n: 8, w: 3.4, h: 2.0, roof: X.S.roof === 'onion' ? 'onion' : 'dome', rh: 2.6, domeP: X.kw('violet') ? pat(X, 'tile', 0x7a3aaa, 0x5a2a8a) : X.pat.gold, dens: 9, seed: 60 + i }); void b; }
+  for (let i = 0; i < nd; i++) { const p = take(X, 2.6, 'centre'); if (!p) break; const b = building(X, [p[0], 0.9, p[2]], { plan: 'poly', n: 8, w: 3.4, h: 2.0, roof: X.S.roof === 'onion' ? 'onion' : 'dome', rh: 2.6, dens: 9, seed: 60 + i }); void b; }
   // gardens and pools
   if (X.has('gardens') || X.has('terraces')) for (let i = 0; i < 6; i++) { const p = take(X, 1.3, 'edge'); if (p) place(X, PC.tree(X.kw('cherry', 'blossom') || X.fid === 'tianlong' ? 'blossom' : 'oak', { bark: 0x5a4030, leaf: 0x3a6a2a, leaf2: 0x5a8a3a }, i), [p[0], 0.85, p[2]], [0, i, 0], 0.9); }
   slotsIn(X, -PW * 0.45, PW * 0.45, -PD * 0.45, PD * 0.45, 0.9, 1.6);
@@ -763,6 +820,7 @@ function tortoise(X) {
     X.anim.sway.push({ o: g, axis: 'y', amp: 0.25 * s, speed: 0.5, phase: (fx > 0 ? 0 : PI) + PI / 2 });
     X.flippers.push(g);
   }
+  X.bowAt = [SW / 2 - 1.2, SH * 0.35, 0];
   X.top = SH + 2 + L * 0.2;
   X.crewSlots = X.pads.filter((p) => !p.used).map((p) => [p.x, p.y + 0.01, p.z]);
 }
@@ -787,44 +845,93 @@ function flipper(X, fore) {
   }, 20);
 }
 function wyrm(X) {
-  const L = X.L;
-  // the body: a scaled loft along the spine, head and neck forward, tail aft; wings beat slowly
-  const scale = lin(X.pal.hull), belly = lin(hexMix(X.pal.hull, 0xc8a870, 0.5));
-  const spine = []; for (let i = 0; i <= 14; i++) { const t = i / 14; spine.push([L * (0.32 - t * 0.78), -0.8 + 0.8 * Math.sin(t * PI) - (t > 0.6 ? (t - 0.6) * 4 : 0), Math.sin(t * 5) * (t > 0.5 ? (t - 0.5) * 3 : 0)]); }
-  const rad = (t) => L * 0.11 * (t < 0.12 ? 0.6 + t * 3.3 : t < 0.45 ? 1 : Math.max(0.06, 1 - (t - 0.45) * 1.75));
-  piece(X, scaleTube(X, `wbody|${X.fid}`, spine, rad, scale, belly), X.I, [0, 0, 0], [0, 0, 0], 1);
-  // neck and head
-  const neck = new THREE.Group(); neck.position.set(L * 0.3, 0.2, 0); X.I.add(neck);
-  const npts = [[0, 0, 0], [L * 0.1, L * 0.06, 0], [L * 0.18, L * 0.1, 0], [L * 0.24, L * 0.09, 0]];
-  piece(X, scaleTube(X, `wneck|${X.fid}`, npts, (t) => L * 0.07 * (1 - t * 0.45), scale, belly), neck, [0, 0, 0], [0, 0, 0], 1);
-  const head = piece(X, dragonHead(X), neck, [L * 0.24, L * 0.09, 0], [0, 0, 0], L * 0.075);
-  void head;
-  X.anim.sway.push({ o: neck, axis: 'y', amp: 0.08, speed: 0.3, phase: 0 });
-  X.anim.sway.push({ o: neck, axis: 'z', amp: 0.04, speed: 0.4, phase: 1 });
-  X.head = neck; X.mouthAt = [L * 0.3 + L * 0.24 + L * 0.12, L * 0.09 + 0.2, 0];
-  // wings: great membranes from the shoulders
+  const L = X.L, k = L * 0.2;
+  const hide = X.pal.hull, belly = hexMix(X.pal.hull, 0xc8a870, 0.55), horn = 0xd8c8a0;
+  // the body: torso and folded legs in one sculpt; neck and head, and the tail, each their own swaying piece
+  piece(X, dragonTorso(X, hide, belly), X.I, [0, 0, 0], [0, 0, 0], k);
+  const neck = new THREE.Group(); neck.position.set(0.85 * k, 0.12 * k, 0); X.I.add(neck);
+  piece(X, dragonNeck(X, hide, belly, horn), neck, [0, 0, 0], [0, 0, 0], k);
+  X.anim.sway.push({ o: neck, axis: 'y', amp: 0.1, speed: 0.3, phase: 0 });
+  X.anim.sway.push({ o: neck, axis: 'z', amp: 0.05, speed: 0.4, phase: 1 });
+  X.head = neck; X.mouthAt = [0.85 * k + 1.75 * k, 0.12 * k + 0.5 * k, 0];
+  const tail = new THREE.Group(); tail.position.set(-0.95 * k, 0.05 * k, 0); X.I.add(tail);
+  piece(X, dragonTail(X, hide, belly), tail, [0, 0, 0], [0, 0, 0], k);
+  X.anim.sway.push({ o: tail, axis: 'y', amp: 0.16, speed: 0.45, phase: 2 });
+  // wings from the shoulders, beating slowly
   X.wings = [];
   for (const s of [-1, 1]) {
-    const g = new THREE.Group(); g.position.set(L * 0.12, L * 0.06, s * L * 0.08); g.scale.z = s; X.I.add(g);
-    const w = piece(X, PC.wing('membrane', { col: hexShade(X.pal.hull, 0.8), col2: hexMix(X.pal.hull, 0x8a3a2a, 0.35), bone: hexShade(X.pal.hull, 0.6) }), g, [0, 0, 0], [0, 0, 0], L * 0.075);
-    void w;
-    X.anim.sway.push({ o: g, axis: 'x', amp: 0.42 * s, speed: 0.55, phase: 0, base: -0.1 * s });
-    X.wings.push(g); X.breakParts.push({ mesh: g, at: [L * 0.1, L * 0.1, s * L * 0.3], kind: 'wing' });
+    const g = new THREE.Group(); g.position.set(0.35 * k, 0.32 * k, s * 0.3 * k); g.scale.z = s; X.I.add(g);
+    piece(X, PC.wing('membrane', { col: hexShade(hide, 0.85), col2: hexMix(hide, 0x8a3a2a, 0.35), bone: hexShade(hide, 0.65) }), g, [0, 0, 0], [0, 0, 0], 0.52 * k);
+    X.anim.sway.push({ o: g, axis: 'x', amp: 0.42 * s, speed: 0.55, phase: 0, base: -0.15 * s, wing: s });
+    X.wings.push(g); X.breakParts.push({ mesh: g, at: [0.2 * k, 0.6 * k, s * 2.4 * k], kind: 'wing' });
   }
-  // legs tucked under
-  for (const [x, s] of [[L * 0.2, 1], [L * 0.2, -1], [-L * 0.12, 1], [-L * 0.12, -1]]) piece(X, wyrmLeg(X), X.I, [x, -L * 0.06, s * L * 0.08], [0, 0, 0], [L * 0.06, L * 0.06, s * L * 0.06]);
-  // tail sway
-  X.yAt = (x) => 0.8 * Math.sin(clamp((L * 0.32 - x) / (L * 0.78), 0, 1) * PI) - 0.8 + L * 0.1;
-  X.underY = (x) => X.yAt(x) - L * 0.2;
-  X.extent = [L * 0.3, L * 0.09];
-  ellipseRim(X, L * 0.3, L * 0.1, L * 0.1);
-  // the citadel on its back
-  const back = [[L * 0.08, 0], [-L * 0.08, 0], [-L * 0.2, 0]];
+  // a citadel of the dragon knights on its back: a walled platform with towers
+  const py = 0.4 * k, PW = 1.25 * k, PD = 0.5 * k;
+  const plat = { plan: 'rect', w: PW, d: PD, corner: 0.8, prof: [[0.85, 0, -0.5, 'wallPlain'], [1, 0, 0.3, 'wallPlain'], ...band(1, 0.3, 0.08, 0.14, 'trim').slice(1), [1, 0, 0.6, 'wallPlain'], [0, 0, 0.6, 'floor']], mats: { wallPlain: X.pat.wallPlain, trim: X.pat.trim, floor: X.pat.floor }, dens: 8 };
+  piece(X, prismGeo(`dplat|${X.fid}`, plat, 0), X.I, [-0.05 * k, py, 0], [0, 0, 0], 1);
+  const top = py + 0.6;
+  X.yAt = () => top; X.underY = () => -0.55 * k;
+  X.extent = [PW / 2, PD / 2];
+  ellipseRim(X, PW / 2, PD / 2, top);
+  X.rim = X.rim.map((r) => { const kk = Math.max(Math.abs(Math.cos(r[5])), Math.abs(Math.sin(r[5]))); return [r[0] / kk - 0.05 * k, top, r[2] / kk, r[3], r[4], r[5]]; });
   X.towerTops = [];
-  back.forEach(([x], i) => { const y = X.yAt(x) - 0.4; const t = building(X, [x, y, 0], { plan: 'circle', w: 2.4 - i * 0.3, h: 4.5 - i, roof: 'spire', rh: 3.5, solo: true, breakable: i === 0, seed: i, dens: 9, y0: -1.2 }); X.towerTops.push([x, t.top, 0]); });
-  for (let i = 0; i < back.length - 1; i++) wallRun(X, [back[i][0], X.yAt(back[i][0]) - 0.4, 0], [back[i + 1][0], X.yAt(back[i + 1][0]) - 0.4, 0], 2.0, 1.8, { y0: -1 });
+  const tw = [[0.35 * k, 0], [-0.45 * k, PD * 0.28], [-0.45 * k, -PD * 0.28]];
+  tw.forEach(([x, z], i) => { const t = building(X, [x, top, z], { plan: 'circle', w: 2.0, h: 3.8 - i * 0.4, roof: 'spire', rh: 3.2, solo: true, breakable: i === 0, seed: i, dens: 9, y0: -0.3 }); X.towerTops.push([x, t.top, z]); reserve(X, x, z, 1.6); });
+  const corners = [[PW / 2 - 0.6, PD / 2 - 0.5], [PW / 2 - 0.6, -PD / 2 + 0.5], [-PW / 2 + 0.6, -PD / 2 + 0.5], [-PW / 2 + 0.6, PD / 2 - 0.5]].map(([x, z]) => [x - 0.05 * k, top, z]);
+  for (let i = 0; i < 4; i++) merlons(X, corners[i], corners[(i + 1) % 4], top, 0.4);
+  for (let x = -PW / 2 + 1; x < PW / 2 - 1; x += 1.3) for (const z of [-PD / 4, PD / 4]) { X.pads.push({ x, z, y: top, r: 0.6, used: false }); X.crewSlots.push([x, top + 0.01, z]); }
   X.top = Math.max(...X.towerTops.map((p) => p[1])) + 1;
-  for (let x = -L * 0.25; x < L * 0.25; x += 1.4) for (const z of [-1.4, 1.4]) { X.pads.push({ x, z, y: X.yAt(x), r: 0.6, used: false }); X.crewSlots.push([x, X.yAt(x) + 0.01, z]); }
+  X.bowAt = [0.85 * k, top, 0];
+}
+function dragonTorso(X, hide, belly) {
+  return PC.sculpt(`dtorso|${hide}`, () => {
+    const B = new PK.SB(), sk = (p, kk = 0.1) => p.color(hide).pbr(0.55).blend(kk).bump(0.008, 22, 'scales');
+    B.p(sk(PK.S.ellipsoid(0.55, 0.42, 0.42).at(0.45, 0.06, 0), 0.15));
+    B.p(sk(PK.S.ellipsoid(0.7, 0.38, 0.4).at(-0.1, 0.0, 0), 0.2));
+    B.p(sk(PK.S.ellipsoid(0.45, 0.34, 0.36).at(-0.72, 0.04, 0), 0.15));
+    B.p(PK.S.ellipsoid(1.2, 0.25, 0.3).at(0, -0.22, 0).paint(0.06).color(belly));
+    for (let i = 0; i < 14; i++) B.p(PK.S.box(0.04, 0.02, 0.5, 0.01).at(-0.9 + i * 0.13, -0.36 + Math.abs(i - 7) * 0.008, 0).paint(0.02, -0.006).color(hexShade(belly, 0.7)));
+    for (let i = 0; i < 11; i++) B.p(PK.S.cone(0.06, 0, 0.18).at(0.8 - i * 0.16, 0.42 - Math.abs(i - 4) * 0.012, 0).color(hexShade(hide, 0.6)).blend(0.02));
+    for (const s of [-1, 1]) {
+      PK.SKH.limb(B, [[0.5, -0.05, s * 0.32], [0.68, -0.42, s * 0.44], [0.9, -0.52, s * 0.36], [1.0, -0.56, s * 0.32]], [0.16, 0.11, 0.08, 0.06], hide, { k: 0.06, r: 0.55, bump: [0.006, 22, 'scales'] });
+      PK.SKH.limb(B, [[-0.62, -0.05, s * 0.32], [-0.38, -0.42, s * 0.46], [-0.72, -0.6, s * 0.42], [-0.6, -0.66, s * 0.4]], [0.22, 0.14, 0.09, 0.07], hide, { k: 0.06, r: 0.55, bump: [0.006, 22, 'scales'] });
+      for (let c = 0; c < 3; c++) { B.p(PK.S.cone(0.025, 0, 0.12).rot(0, 0, -100).at(1.06, -0.58, s * (0.28 + c * 0.04)).color(0x1a1612).blend(0.005)); B.p(PK.S.cone(0.03, 0, 0.14).rot(0, 0, -100).at(-0.52, -0.69, s * (0.36 + c * 0.04)).color(0x1a1612).blend(0.005)); }
+    }
+    return B.part();
+  }, 44, { min: 10 });
+}
+function dragonNeck(X, hide, belly, horn) {
+  return PC.sculpt(`dneck|${hide}|${X.pal.glow}`, () => {
+    const B = new PK.SB(), sk = (p, kk = 0.08) => p.color(hide).pbr(0.55).blend(kk).bump(0.007, 24, 'scales');
+    PK.SKH.limb(B, [[-0.1, 0, 0], [0.4, 0.22, 0], [0.85, 0.42, 0], [1.25, 0.5, 0]], [0.34, 0.26, 0.2, 0.17], hide, { k: 0.1, r: 0.55, bump: [0.007, 24, 'scales'] });
+    for (let i = 0; i < 9; i++) { const t = i / 8; B.p(PK.S.box(0.035, 0.02, 0.28, 0.01).rot(0, 0, -25 * (1 - t)).at(0.0 + t * 1.2, -0.22 + t * 0.55, 0).paint(0.03).color(belly)); B.p(PK.S.cone(0.05, 0, 0.16).rot(0, 0, -15).at(0.05 + t * 1.15, 0.28 + t * 0.4, 0).color(hexShade(hide, 0.6)).blend(0.02)); }
+    // the head: a broad skull, long snout, open jaw full of teeth, swept horns, glowing eyes
+    B.push([1.45, 0.52, 0], [0, 0, -8]);
+    B.p(sk(PK.S.ellipsoid(0.32, 0.22, 0.24).at(0, 0.02, 0), 0.1));
+    B.p(sk(PK.S.capsule([0.15, 0.0, 0], [0.62, -0.04, 0], 0.16, 0.09), 0.1));
+    B.p(sk(PK.S.capsule([0.05, -0.16, 0], [0.58, -0.22, 0], 0.11, 0.06), 0.06));
+    B.p(PK.S.ellipsoid(0.32, 0.04, 0.12).at(0.36, -0.11, 0).cut(0.02).color(0x4a0a0a));
+    for (const s of [-1, 1]) {
+      PK.SKH.horn(B, [[-0.05, 0.16, s * 0.14], [-0.3, 0.3, s * 0.22], [-0.55, 0.34, s * 0.2], [-0.72, 0.24, s * 0.14]], 0.07, horn, { rings: 8 });
+      B.p(PK.S.sphere(0.045).at(0.22, 0.1, s * 0.13).color(X.pal.glow).glow(1.8));
+      B.p(sk(PK.S.ellipsoid(0.12, 0.04, 0.05).at(0.2, 0.15, s * 0.12), 0.03));
+      for (let i = 0; i < 6; i++) B.p(PK.S.cone(0.018, 0, 0.07).rot(180, 0, 0).at(0.24 + i * 0.065, -0.07, s * (0.1 - i * 0.008)).color(0xf0e8d0).blend(0.004));
+      B.p(PK.S.ellipsoid(0.18, 0.12, 0.02).rot(0, s * 30, 0).at(-0.12, 0.0, s * 0.24).color(hexShade(hide, 0.75)).blend(0.03));
+    }
+    B.pop();
+    return B.part();
+  }, 44, { min: 10 });
+}
+function dragonTail(X, hide, belly) {
+  return PC.sculpt(`dtail|${hide}`, () => {
+    const B = new PK.SB();
+    const pts = [[0.1, 0, 0], [-0.5, -0.06, 0.05], [-1.1, -0.1, -0.08], [-1.7, -0.06, 0.06], [-2.2, 0.02, 0.0]];
+    PK.SKH.limb(B, pts, [0.3, 0.22, 0.14, 0.08, 0.03], hide, { k: 0.08, r: 0.55, bump: [0.006, 24, 'scales'] });
+    for (let i = 0; i < 10; i++) { const t = i / 9, x = -t * 2.1; B.p(PK.S.cone(0.05 * (1 - t * 0.6), 0, 0.14).at(x, 0.25 * (1 - t * 0.85) - 0.03, 0).color(hexShade(hide, 0.6)).blend(0.02)); }
+    B.p(PK.S.ellipsoid(0.22, 0.03, 0.18).at(-2.32, 0.02, 0).color(hexShade(hide, 0.7)).blend(0.02));
+    B.p(PK.S.ellipsoid(1.0, 0.08, 0.1).at(-0.6, -0.15, 0).paint(0.04).color(belly));
+    return B.part();
+  }, 40, { min: 10 });
 }
 function scaleTube(X, key, pts, rad, col, belly) {
   return levels(`bh|${key}`, (lv) => {

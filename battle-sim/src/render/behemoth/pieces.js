@@ -14,7 +14,7 @@ const sh = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 const DEG = 180 / Math.PI;
 /** a sculpted piece: make() -> { prims, hard }; res cells per unit at level 0 */
-export function sculpt(key, make, res = 48, o = {}) { return sculptL(`bh|${key}`, make, { res, min: o.min ?? 8, ao: o.ao ?? 0.72, paint: o.paint }); }
+export function sculpt(key, make, res = 48, o = {}) { const a = sculptL(`bh|${key}`, make, { res, min: o.min ?? 8, ao: o.ao ?? 0.72, paint: o.paint }); a.key = key; return a; }
 
 // ---------------------------------------------------------------------------------------------
 // guns
@@ -50,7 +50,7 @@ export function cannon(c) {
     }
     B.p(S.box(0.9, 0.06, 0.36, 0.01).at(-0.12, 0.08, 0).color(c.wood).pbr(0.85).blend(0.01));
     return B.part();
-  }, 44, { paint: weather(c.metal, { kind: 'bronze', amt: 0.5 }) });
+  }, 26, { paint: weather(c.metal, { kind: 'bronze', amt: 0.5 }) });
 }
 /** an armoured turret (point defence / flak): a riveted dome on a ring, twin barrels at +x; 1 across */
 export function turret(c) {
@@ -69,7 +69,7 @@ export function turret(c) {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; B.h(H.sphere(0.016, 6).at(Math.cos(a) * 0.43, 0.22, Math.sin(a) * 0.43).color(c.trim).pbr(0.35, 0.9).lod(1)); }
     B.p(S.torus(0.44, 0.025).at(0, 0.15, 0).color(c.trim).pbr(0.3, 0.9).blend(0.01));
     return B.part();
-  }, 46, { paint: weather(c.metal, { kind: 'iron', amt: 0.6 }) });
+  }, 30, { paint: weather(c.metal, { kind: 'iron', amt: 0.6 }) });
 }
 /** a rack of war-rockets, tilted up toward +x; 1.4 long */
 export function rocketRack(c) {
@@ -88,7 +88,7 @@ export function rocketRack(c) {
     B.p(S.box(0.06, 0.66, 0.88, 0.01).at(0.3, 0, 0).color(c.wood).pbr(0.8).blend(0.005));
     B.pop();
     return B.part();
-  }, 42);
+  }, 30);
 }
 /** a harpoon gun: a heavy crossbow with a barbed iron bolt and a chain drum; 2 long, aims +x */
 export function harpoonGun(c) {
@@ -123,7 +123,7 @@ export function bell(c) {
     B.p(S.capsule([0, -0.1, 0], [0, -0.82, 0], 0.03).color(sh(c.metal, 0.5)));
     B.p(S.sphere(0.1).at(0, -0.88, 0).color(c.glow || sh(c.metal, 0.5)).pbr(0.4, 0.8).glow(c.glow ? 1 : 0));
     return B.part();
-  }, 52, { paint: weather(c.metal, { kind: 'bronze', amt: 0.7 }) });
+  }, 40, { paint: weather(c.metal, { kind: 'bronze', amt: 0.7 }) });
 }
 /** a lantern: 'paper' (a great ribbed paper war-lantern), 'iron' (a caged lamp), 'brazier' (a fire bowl); stands on its origin */
 export function lantern(kind, c) {
@@ -148,7 +148,7 @@ export function lantern(kind, c) {
       B.p(S.torus(0.07, 0.02).rot(90, 0, 0).at(0, 0.9, 0).color(c.metal));
     }
     return B.part();
-  }, 44);
+  }, 30);
 }
 /** a great war drum on its stand, skin facing up; 1.2 across */
 export function drum(c) {
@@ -161,7 +161,7 @@ export function drum(c) {
     for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, b = a + 0.22; B.p(S.capsule([Math.cos(a) * 0.58, 0.42, Math.sin(a) * 0.58], [Math.cos(b) * 0.58, 1.1, Math.sin(b) * 0.58], 0.012).color(sh(c.hide, 0.7)).blend(0.004)); }
     for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; B.p(S.capsule([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4], [Math.cos(a) * 0.55, 0.5, Math.sin(a) * 0.55], 0.05).color(sh(c.wood, 0.8)).blend(0.02)); }
     return B.part();
-  }, 44);
+  }, 32);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ export function skull(c) {
     for (let i = 0; i < 7; i++) { const z = (i - 3) * 0.045; B.p(S.box(0.035, 0.08, 0.035, 0.008).at(0.46 - Math.abs(z) * 0.4, 0.12, z).color(sh(c.bone, 1.05)).blend(0.004)); }
     B.p(S.box(0.3, 0.02, 0.36, 0.01).at(0.33, 0.07, 0).cut(0.006).color(0x0c0806));
     return B.part();
-  }, 46);
+  }, 22);
 }
 /** a cluster of crystals growing up from the origin (1.6 tall), lit from within */
 export function crystals(c, seed = 1) {
@@ -201,7 +201,7 @@ export function crystals(c, seed = 1) {
     }
     B.p(S.ellipsoid(0.45, 0.16, 0.45).at(0, 0.02, 0).color(c.base || 0x4a4450).pbr(0.9).bump(0.03, 6, 'rock').blend(0.1));
     return B.part();
-  }, 40);
+  }, 32);
 }
 /** a stone gargoyle crouched on a plinth facing +x, wings half spread; 1.2 tall */
 export function gargoyle(c) {
@@ -226,7 +226,7 @@ export function gargoyle(c) {
     }
     SKH.limb(B, [[-0.25, 0.4, 0], [-0.45, 0.3, 0.1], [-0.55, 0.32, 0.2]], [0.06, 0.04, 0.02], c.stone, { k: 0.03 });
     return B.part();
-  }, 44);
+  }, 34);
 }
 /** a carved totem pole (3 tall): stacked faces, painted, wings at the top */
 export function totem(c) {
@@ -243,7 +243,7 @@ export function totem(c) {
     for (const s of [-1, 1]) B.p(S.ellipsoid(0.08, 0.3, 0.6).rot(s * 20, 0, 0).at(0, 2.9, s * 0.55).color(c.paint).pbr(0.7).blend(0.05).bump(0.01, 10, 'ridges'));
     B.p(S.cone(0.2, 0, 0.4).rot(0, 0, -90).at(0.35, 3.0, 0).color(c.paint2).blend(0.03));
     return B.part();
-  }, 36);
+  }, 30);
 }
 /** a solar mirror: a polished dish (its face lit) in a fork on a post, facing +x; 1.6 across */
 export function mirror(c) {
@@ -259,7 +259,7 @@ export function mirror(c) {
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; B.p(S.sphere(0.035).at(0.05, Math.cos(a) * 0.8, Math.sin(a) * 0.8).color(c.trim || c.metal).pbr(0.3, 0.9)); }
     B.pop();
     return B.part();
-  }, 40);
+  }, 30);
 }
 /** a hanging iron cage (1.3 tall) hung from its ring at the origin; a prisoner or bones inside */
 export function cage(c) {
@@ -275,7 +275,7 @@ export function cage(c) {
     B.p(S.sphere(0.09).at(0.04, -0.75, 0.08).color(c.bone).pbr(0.6).blend(0.04));
     SKH.limb(B, [[0.02, -0.85, 0.12], [0.15, -1.0, 0.25], [0.2, -1.18, 0.2]], [0.03, 0.025, 0.02], c.bone, { k: 0.02 });
     return B.part();
-  }, 46);
+  }, 30);
 }
 /** a gear wheel lying in the xz plane: rim, teeth, spokes; 2 across */
 export function gear(c) {
@@ -301,7 +301,7 @@ export function telescope(c) {
     B.p(S.cyl(0.07, 0.04, 0.005).rot(0, 0, 90).at(1.32, 0, 0).color(0x8ac0e0).glow(0.6));
     B.pop();
     return B.part();
-  }, 44);
+  }, 32);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -409,7 +409,7 @@ export function rubble(c, seed = 1) {
     for (let i = 0; i < 3; i++) { const a = R(i + 30) * 6.28; B.p(S.box(1.2, 0.09, 0.12, 0.01).rot(0, a * DEG, 15 + R(i + 31) * 25).at(Math.cos(a) * 0.2, 0.3, Math.sin(a) * 0.2).color(0x1a120c).pbr(0.95).blend(0.005)); }
     for (let i = 0; i < 4; i++) B.p(S.sphere(0.05).at((R(i + 40) - 0.5) * 0.8, 0.2, (R(i + 41) - 0.5) * 0.8).color(0xff5010).glow(1.6));
     return B.part();
-  }, 34);
+  }, 24);
 }
 /** a war-kite: a great painted sail on a cross frame, face +x (3 tall) */
 export function kite(c) {
@@ -550,4 +550,11 @@ export function serpent(c) {
   }, 36);
 }
 void q2; void lin;
+/** the same piece one or more levels coarser at every distance (a borrowed sculpt that is finer than a behemoth needs) */
+export function shift(src, n = 1, last = 5) {
+  const arr = [];
+  for (let lv = 0; lv < LV; lv++) Object.defineProperty(arr, lv, { enumerable: true, get: () => (lv > last ? EMPTY : src[Math.min(5, lv + n)]) });
+  arr.toJSON = () => undefined; arr.key = src.key;
+  return arr;
+}
 export { EMPTY, levels };

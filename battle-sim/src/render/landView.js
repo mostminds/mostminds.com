@@ -244,13 +244,14 @@ export class LandView {
       m.userData.setSide?.(SIDE_COLORS[a.side]);
       // hands in the gondola (or riders on the beast's back): find where they stand before the bars go on, then draw her big enough to see them
       if (!m.userData.crewSlots) this.crews.track(m, `air:${a.def.id}`, { airship: true });
-      m.scale.multiplyScalar(AIR_SCALE);
-      const top = (m.userData.top ?? 4.2) + 0.5 / AIR_SCALE;
-      const bar = makeBar(0x4fd36a); bar.position.y = top; setBar(bar, 1, 3.2); bar.scale.setScalar(1 / AIR_SCALE); m.add(bar);
-      const crew = makeBar(0xe8d8a0); crew.position.y = top - 0.24 / AIR_SCALE; setBar(crew, 1, 2.2); crew.scale.setScalar(1 / AIR_SCALE); m.add(crew);
+      const sc = a.def.behemoth ? 1 : AIR_SCALE; // a behemoth is drawn to its own size
+      m.scale.multiplyScalar(sc); m.userData.airScale = sc;
+      const top = (m.userData.top ?? 4.2) + 0.5 / sc;
+      const bar = makeBar(0x4fd36a); bar.position.y = top; setBar(bar, 1, 3.2); bar.scale.setScalar(1 / sc); m.add(bar);
+      const crew = makeBar(0xe8d8a0); crew.position.y = top - 0.24 / sc; setBar(crew, 1, 2.2); crew.scale.setScalar(1 / sc); m.add(crew);
       const lp = (m.userData.ladders || [[0, 0, 0.7]])[0];
       const ladder = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 5).translate(0, -0.5, 0), mat(0xc8b48a));
-      ladder.position.set(lp[0], lp[1], lp[2]); ladder.visible = false; ladder.scale.set(1 / AIR_SCALE, 1, 1 / AIR_SCALE); m.add(ladder);
+      ladder.position.set(lp[0], lp[1], lp[2]); ladder.visible = false; ladder.scale.set(1 / sc, 1, 1 / sc); m.add(ladder);
       const mark = new THREE.Mesh(new THREE.RingGeometry(a.radius * 0.5, a.radius * 0.5 + 0.25, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SIDE_COLORS[a.side], transparent: true, opacity: 0.5 }));
       this.dynamic.add(m, mark);
       return { m, bar, crew, ladder, mark, side: a.side, dmg: 0, downAt: undefined, smoke: 0 };
@@ -1443,7 +1444,7 @@ export class LandView {
       if (m.userData.skyAnim) animateSky(m, t);
       setBar(am.bar, a.hp / a.maxHp); setBar(am.crew, a.crew / a.def.crew);
       const down = a.ladder > 0 || ((a.mode === 'rescue' || a.mode === 'ferry') && Math.hypot((a.pick || a.drop || a).x - a.x, (a.pick || a.drop || a).y - a.y) < 3);
-      am.ladder.visible = down; if (down) am.ladder.scale.y = Math.max(0.5, m.position.y - ground - 0.2) / AIR_SCALE;
+      am.ladder.visible = down; if (down) am.ladder.scale.y = Math.max(0.5, m.position.y - ground - 0.2) / (m.userData.airScale || AIR_SCALE);
       if (m.userData.lod) { const ratio = this.stage.camera.position.distanceTo(m.position) / 2.5; let lv = 0; while (lv < 5 && ratio > [14, 30, 60, 110, 200][lv]) lv++; setLod(m, lv); }
       // the worse the damage, the more she smokes: from the bag of a ship, blood dripping from a beast, whose wingbeat slows
       if (level) {

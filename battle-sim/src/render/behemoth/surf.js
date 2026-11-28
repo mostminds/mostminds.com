@@ -51,7 +51,7 @@ export function levels(key, make) {
     return done[lv];
   } });
   arr.toJSON = () => undefined;
-  arr.lazy = true;
+  arr.lazy = true; arr.key = key;
   if (key) { LEVELS.set(key, arr); if (LEVELS.size > 4000) LEVELS.delete(LEVELS.keys().next().value); }
   return arr;
 }
@@ -116,6 +116,9 @@ function seamNormals(g, nu, nv) {
 const OUT = new Float64Array(7);
 function set(c, ro, me, gl, d) { OUT[0] = c[0]; OUT[1] = c[1]; OUT[2] = c[2]; OUT[3] = ro; OUT[4] = me; OUT[5] = gl; OUT[6] = d; return OUT; }
 const groove = (e, w) => 1 - sstep(0, w, e);
+let CUR_LV = 0;
+/** the detail level being meshed: fine features (windows, glyphs, veins) are drawn only where the grid can carry them */
+export const setLv = (lv) => { CUR_LV = lv; };
 export function pattern(P, s, t, up = 0) {
   const sc = P.scale || 1, sd = P.seed || 1;
   s /= sc; t /= sc;
@@ -124,13 +127,13 @@ export function pattern(P, s, t, up = 0) {
   let r;
   switch (P.pat) {
     case 'ashlar': case 'sand': case 'brick': {
-      const bw = P.pat === 'brick' ? 0.34 : P.pat === 'sand' ? 1.2 : 0.86, bh = P.pat === 'brick' ? 0.15 : P.pat === 'sand' ? 0.55 : 0.4;
+      const bw = P.pat === 'brick' ? 0.42 : P.pat === 'sand' ? 1.3 : 1.05, bh = P.pat === 'brick' ? 0.2 : P.pat === 'sand' ? 0.6 : 0.5;
       const row = Math.floor(t / bh), off = (row % 2) * bw * 0.5 + h1(row * 7 + sd) * bw * 0.3;
       const bx = (s + off) / bw, col = Math.floor(bx), fx = fract(bx), fy = fract(t / bh);
-      const e = Math.min(Math.min(fx, 1 - fx) * bw, Math.min(fy, 1 - fy) * bh), gw = P.pat === 'brick' ? 0.018 : 0.03;
+      const e = Math.min(Math.min(fx, 1 - fx) * bw, Math.min(fy, 1 - fy) * bh), gw = P.pat === 'brick' ? 0.03 : 0.045;
       const gr = groove(e, gw), hb = h2(col, row + sd * 13);
-      let c = mixc(c0, c2, hb * 0.7);
-      c = mulc(c, (0.86 + 0.22 * hb) * (1 + 0.16 * nz + 0.06 * nz2) * (1 - 0.5 * gr));
+      let c = mixc(c0, c2, hb * 0.75);
+      c = mulc(c, (0.8 + 0.3 * hb) * (1 + 0.16 * nz + 0.06 * nz2) * (1 - 0.62 * gr));
       // rain streaks and soot, darker toward the foot and under ledges
       const streak = sstep(0.55, 0.8, noise3(s * 4, t * 0.35, sd + 9));
       c = mulc(c, 1 - 0.18 * streak - 0.1 * clamp(-up, 0, 1));
@@ -169,15 +172,15 @@ export function pattern(P, s, t, up = 0) {
         const row = fract(t / 0.5), c = mulc(mixc(c0, c2, st), (0.75 + 0.35 * st) * (0.8 + 0.25 * row));
         r = set(c, 0.95, 0, 0, 0.03 * row + 0.01 * st); break;
       }
-      const th = P.pat === 'shingle' ? 0.22 : 0.18, tw = P.pat === 'shingle' ? 0.3 : 0.22, row = Math.floor(t / th), fy = fract(t / th);
+      const th = P.pat === 'shingle' ? 0.34 : 0.3, tw = P.pat === 'shingle' ? 0.44 : 0.36, row = Math.floor(t / th), fy = fract(t / th);
       const off = (row % 2) * tw * 0.5, fx = fract((s + off) / tw);
       const hb = h2(Math.floor((s + off) / tw), row + sd);
       const curve = P.pat === 'tile' ? Math.sin(PI * fx) : 1 - groove(Math.min(fx, 1 - fx) * tw, 0.012);
       const lap = fy;                                 // each course laps over the one below: thick at its foot
-      let c = mulc(mixc(c0, c2, hb * 0.6), (0.78 + 0.3 * hb) * (0.72 + 0.32 * lap) * (0.82 + 0.18 * curve) * (1 + 0.1 * nz));
+      let c = mulc(mixc(c0, c2, hb * 0.6), (0.76 + 0.32 * hb) * (0.58 + 0.5 * lap) * (0.78 + 0.22 * curve) * (1 + 0.1 * nz));
       const moss = sstep(0.62, 0.8, noise3(s * 1.4, t * 1.4, sd + 7)) * (P.moss ?? 0.3);
       c = mixc(c, [0.18, 0.24, 0.08], moss * 0.6);
-      r = set(c, 0.7, P.me ?? 0, 0, 0.028 * lap + 0.012 * curve - 0.01); break;
+      r = set(c, 0.7, P.me ?? 0, 0, 0.045 * lap + 0.015 * curve - 0.015); break;
     }
     case 'gold': case 'bronze': case 'copper': case 'silver': case 'brass': {
       const hm = noise3(s * 14, t * 14, sd) - 0.5;
@@ -204,6 +207,7 @@ export function pattern(P, s, t, up = 0) {
       let c = mulc(mixc(c0, c2, fac * 0.6), 0.85 + 0.35 * fac + 0.15 * nz);
       let gl = 0;
       if (P.pat === 'crystal') gl = 0.25 + 0.3 * fac;
+      if (P.pat === 'obsidian') { c = mixc(c, mulc(c2, 1.6), sstep(0.75, 0.95, 1 - fac) * 0.6); if (P.vein && CUR_LV < 1) { const vn = Math.abs(noise3(s * 0.45, t * 0.6, sd + 11) - 0.5); if (vn < 0.009) { c = P.vein; gl = 1.4; } } }
       if (P.pat === 'ice') c = mixc(c, [0.9, 0.96, 1], 0.25 * fac);
       const ro = P.pat === 'obsidian' ? 0.14 : P.pat === 'ice' ? 0.2 : P.pat === 'jade' ? 0.3 : 0.1;
       r = set(c, ro, P.pat === 'obsidian' ? 0.35 : 0.08, gl, 0.04 * fac - 0.02 * edge); break;
@@ -262,7 +266,7 @@ export function pattern(P, s, t, up = 0) {
       const p1 = fbm3(s * 0.7, t * 0.7, sd, 3), p2 = noise3(s * 6, t * 6, sd + 1);
       const base = P.pat === 'snow' ? [0.85, 0.9, 0.95] : P.pat === 'soil' ? [0.16, 0.1, 0.06] : P.pat === 'sandy' ? [0.6, 0.45, 0.25] : c0;
       let c = mulc(mixc(base, c2, sstep(0.45, 0.7, p1)), 0.8 + 0.35 * p2);
-      if (P.pat === 'grass' && p2 > 0.86) c = h2(Math.floor(s * 6), Math.floor(t * 6)) > 0.5 ? [0.8, 0.7, 0.2] : [0.75, 0.75, 0.8]; // flowers
+      if (P.pat === 'grass') c = mixc(c, [0.5, 0.55, 0.18], 0.25 * sstep(0.6, 0.9, noise3(s * 1.7, t * 1.7, sd + 6)));   // drier patches
       r = set(c, 0.95, 0, 0, 0.04 * p2 + 0.08 * (p1 - 0.5)); break;
     }
     default: {
@@ -272,7 +276,8 @@ export function pattern(P, s, t, up = 0) {
   }
   // windows: arched openings in rows, recessed, glazed dark or lit
   const W = P.win;
-  if (W && t > (W.y0 ?? 0.5) && t < (W.y1 ?? 1e9)) {
+  if (W && CUR_LV >= 2 && t > (W.y0 ?? 0.5)) { const k = (W.lit ?? 0.55) * 0.18; OUT[0] = lerp(OUT[0], 0.05, 0.25); OUT[1] = lerp(OUT[1], 0.045, 0.25); OUT[2] = lerp(OUT[2], 0.05, 0.25); OUT[5] = Math.max(OUT[5], k * 0.5); }
+  else if (W && t > (W.y0 ?? 0.5) && t < (W.y1 ?? 1e9)) {
     const fx = fract(s / W.sp + 0.5) - 0.5, tt = t - (W.y0 ?? 0.5), fy = fract(tt / W.dy);
     const wx = Math.abs(fx) * W.sp, wy = fy * W.dy, hw = W.w / 2, wh = W.h, wb = W.dy * 0.22;
     const top = wb + wh - hw, inArch = wy > wb && (wy < top ? wx < hw : Math.hypot(wx, wy - top) < hw);
@@ -286,7 +291,8 @@ export function pattern(P, s, t, up = 0) {
   }
   // runes: a glowing band of glyphs
   const R = P.rune;
-  if (R && Math.abs(t - R.t) < R.h / 2) {
+  if (R && CUR_LV >= 3 && Math.abs(t - R.t) < R.h / 2) { OUT[0] = lerp(OUT[0], R.col[0], 0.3); OUT[1] = lerp(OUT[1], R.col[1], 0.3); OUT[2] = lerp(OUT[2], R.col[2], 0.3); OUT[5] = 0.4; }
+  else if (R && Math.abs(t - R.t) < R.h / 2) {
     const g = Math.floor(s / (R.h * 0.8)), gx = fract(s / (R.h * 0.8)), gy = (t - R.t) / R.h + 0.5;
     const k = h1(g * 31 + (P.seed || 0));
     const on = (Math.abs(gx - 0.5) < 0.07 && gy > 0.15 && gy < 0.85) || (k > 0.5 && Math.abs(gy - gx) < 0.07 && gx > 0.2 && gx < 0.8) || (k < 0.5 && Math.abs(gy - 0.6 + (gx - 0.5) * 0.6) < 0.06 && gx > 0.3);
@@ -301,7 +307,7 @@ export function pattern(P, s, t, up = 0) {
 export function holesOf(seed, lv, scale, vr = [0.15, 0.9]) {
   const out = [];
   const add = (n, r0, r1, s0) => { for (let i = 0; i < n; i++) { const s = seed * 31 + s0 * 101 + i * 7; out.push({ u: h1(s), v: lerp(vr[0], vr[1], h1(s + 3)), r: scale * lerp(r0, r1, h1(s + 5)), lv: s0 }); } };
-  if (lv >= 1) add(4, 0.18, 0.32, 1);
+  if (lv >= 1) add(6, 0.16, 0.3, 1);
   if (lv >= 2) add(4, 0.35, 0.6, 2);
   if (lv >= 3) add(4, 0.7, 1.15, 3);
   return out;
@@ -315,7 +321,7 @@ function scorch(o, holes, d, lv) {
     if (dd < rim) {
       const k = clamp(1 - (dd - hh.r) / (rim - hh.r), 0, 1);
       o[3] = lerp(o[3], CHAR[0], k * 0.92); o[4] = lerp(o[4], CHAR[1], k * 0.92); o[5] = lerp(o[5], CHAR[2], k * 0.92); o[6] = 0.95; o[7] = 0;
-      if (hh.lv >= 2 && dd < hh.r * 1.22 && lv < 3) { o[3] = lerp(o[3], EMBER[0], 0.7); o[4] = lerp(o[4], EMBER[1], 0.7); o[5] = lerp(o[5], EMBER[2], 0.7); o[8] = 0.9; }
+      if (hh.lv >= 2 && dd < hh.r * 1.12 && lv < 3) { const e = 0.55 * (1 - Math.abs(dd - hh.r) / (hh.r * 0.3)); if (e > 0) { o[3] = lerp(o[3], EMBER[0], e); o[4] = lerp(o[4], EMBER[1], e); o[5] = lerp(o[5], EMBER[2], e); o[8] = 0.7 * e; } }
     } else if (dd < hh.r * 3.2) { const k = 0.4 * (1 - (dd - rim) / (hh.r * 3.2 - rim)); o[3] = lerp(o[3], SOOT[0], k); o[4] = lerp(o[4], SOOT[1], k); o[5] = lerp(o[5], SOOT[2], k); }
   }
   return gone;
@@ -374,6 +380,7 @@ export function prismGeo(key, sp, dmg = 0) {
   return levels(`prism|${key}|${dmg}`, (lv) => buildPrism(sp, lv, dmg));
 }
 function buildPrism(sp, lv, dmg) {
+  setLv(lv);
   const plan = planOf(sp), prof = sp.prof, dens = (sp.dens || 10) * KQ[lv];
   const nu = Math.max(sp.plan === 'rect' ? 8 : sp.n ? sp.n * 2 : 6, Math.round(plan.len * dens * (sp.uk || 1)));
   // rows: walk the profile, each segment gets rows by its length; a sharp corner duplicates the row
@@ -466,6 +473,7 @@ export function rockRim(sp) {
   return (a) => { const f = 1 + rn * (fbm3(Math.cos(a) * 1.3, Math.sin(a) * 1.3, sd, 3) - 0.5) * 2 + 0.04 * Math.sin(a * 7 + sd); return [Math.cos(a) * sp.rx * f, Math.sin(a) * sp.rz * f]; };
 }
 function buildRock(sp, lv, dmg) {
+  setLv(lv);
   const dens = (sp.dens || 7) * KQ[lv], sd = sp.seed || 1, rim = rockRim(sp);
   const per = PI * (sp.rx + sp.rz), R = Math.max(sp.rx, sp.rz);
   const vr = sp.vr ?? 0.42;                          // the share of v that is the top surface
@@ -514,10 +522,10 @@ function buildRock(sp, lv, dmg) {
       const moss = sstep(0, 0.12, 0.14 - w) * sstep(0.45, 0.7, noise3(a * 5, y * 2, sd + 8)) * (sp.moss ?? 1);
       if (sp.mossCol !== null) c = mixc(c, sp.mossCol ? lin(sp.mossCol) : [0.12, 0.2, 0.05], moss * 0.8);
       let gl = 0;
-      if (sp.veins) {
-        const vn = Math.abs(noise3(x * 0.5, y * 0.8, z * 0.5) - 0.5);
-        if (vn < (sp.veins.w ?? 0.018)) { c = sp.veins.c; gl = sp.veins.k ?? 1.3; }
-      }
+      if (sp.veins && lv < 1) {
+        const vn = Math.abs(noise3(x * 0.32, y * 0.5, z * 0.32) - 0.5);
+        if (vn < (sp.veins.w ?? 0.018) * 0.55) { c = sp.veins.c; gl = sp.veins.k ?? 1.3; }
+      } else if (sp.veins) { const vn = Math.abs(noise3(x * 0.32, y * 0.5, z * 0.32) - 0.5); if (vn < 0.03) { c = mixc(c, sp.veins.c, 0.25); gl = 0.3; } }
       if (sp.ice) c = mixc(c, [0.85, 0.92, 1], 0.2 * sharp);
       o[3] = c[0]; o[4] = c[1]; o[5] = c[2]; o[6] = sp.ro ?? 0.92; o[7] = sp.me ?? 0; o[8] = gl;
     }
@@ -548,6 +556,7 @@ export function hullPt(sp, t, f) {
   return [-sp.HL / 2 + t * sp.HL, yy + sheer * clamp(1 + ys / dep, 0, 1), zw];
 }
 function buildHull(sp, lv, dmg) {
+  setLv(lv);
   const dens = (sp.dens || 9) * KQ[lv];
   const nu = Math.max(16, Math.round(sp.HL * dens)), nv = Math.max(10, Math.round((sp.HB + sp.HD * 2) * dens * 1.2)) & ~1;
   const P = sp.P, wale = sp.wale ? lin(sp.wale) : null, seed = sp.seed || 1;
@@ -566,7 +575,7 @@ function buildHull(sp, lv, dmg) {
       const py = r.y * sp.HD, ex = Math.abs(t - py);
       if (ex < 0.24 && u > 0.12 && u < 0.86) {
         const k = fract((s - sp.HL * 0.12) / r.sp), dx = Math.abs(k - 0.5) * r.sp;
-        if (dx < 0.24) { const inner = dx < 0.18 && ex < 0.18; c = inner ? (sp.glow ? mulc(lin(sp.glow), 0.6) : [0.05, 0.04, 0.03]) : mulc(wale || c, 0.8); gl = inner && sp.glow ? 0.5 : 0; d = inner ? -0.08 : 0.025; ro = 0.7; me = inner ? 0 : 0.6; }
+        if (dx < 0.24) { const inner = dx < 0.18 && ex < 0.18, lit = sp.glow && h1(Math.floor((s - sp.HL * 0.12) / r.sp) * 7 + Math.round(r.y * 10)) < 0.3; c = inner ? (lit ? mulc(lin(sp.glow), 0.45) : [0.05, 0.04, 0.03]) : mulc(wale || c, 0.8); gl = inner && lit ? 0.3 : 0; d = inner ? -0.08 : 0.025; ro = 0.7; me = inner ? 0 : 0.6; }
       }
     }
     if (fs > 0.86) c = mulc(c, 0.55);                                       // tar along the keel

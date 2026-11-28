@@ -26,6 +26,7 @@ const deckY = (X, x, z) => (X.yAt ? X.yAt(x, z) : 0);
 // =============================================================================================
 export function dressParts(X) {
   const { form } = X, L = X.L;
+  if (X.yAt && !X.hullSpec && !X.ribs) X.rim = X.rim.map((r) => [r[0], X.yAt(r[0] - r[3] * 0.8, r[2] - r[4] * 0.8), r[2], r[3], r[4], r[5]]);
   const C = { metal: X.pal.trim, wood: X.pal.wood, trim: X.pal.trim, glow: X.pal.glow, bone: 0xd8cfb4, cloth: X.pal.cloth, stone: X.pal.stone };
   // towers, spires and domes the form did not build itself
   if (X.has('towers') && !['citadel', 'cathedral', 'spire', 'palace', 'beast'].includes(form) && X.fid !== 'pearlfleet') for (let i = 0; i < Math.min(4, X.n('towers', 3)); i++) { const p = take(X, 2.2, 'edge'); if (p) { const t = building(X, [p[0], p[1] - 0.5, p[2]], { plan: 'circle', w: 2.6, h: L * 0.14, solo: i === 0, breakable: i === 0, seed: 70 + i, dens: 8, y0: -1 }); X.towerTops = [...(X.towerTops || []), [p[0], t.top, p[2]]]; } }
@@ -91,7 +92,7 @@ export function dressParts(X) {
   if (X.has('mirrors')) {
     const n = X.n('mirrors', 4), spots = X.cornerTops || X.towerTops || [];
     const geo = PC.mirror({ metal: X.pal.trim, glow: X.pal.glow, trim: X.pal.trim });
-    for (let i = 0; i < n; i++) { const p = spots[i] || take(X, 1.4, 'edge'); if (!p) continue; const g = grp(X, [p[0], p[1], p[2]]); g.rotation.y = -Math.atan2(p[2], p[0]); piece(X, geo, g, [0, 0, 0], [0, 0, 0], 1.6); X.mirrors = [...(X.mirrors || []), g]; X.anim.sway.push({ o: g, axis: 'y', amp: 0.2, speed: 0.15, phase: i, base: g.rotation.y }); }
+    for (let i = 0; i < n; i++) { const p = spots[i] || take(X, 1.4, 'edge'); if (!p) continue; const g = grp(X, [p[0], p[1], p[2]]); g.rotation.y = -Math.atan2(p[2], p[0]); piece(X, geo, g, [0, 0, 0], [0, 0, 0], 1.2); X.mirrors = [...(X.mirrors || []), g]; X.anim.sway.push({ o: g, axis: 'y', amp: 0.2, speed: 0.15, phase: i, base: g.rotation.y }); }
   }
   // waterfalls (or slime, or lava, or fountains) pouring over the rim
   if (X.has('waterfalls') || X.has('fountains')) {
@@ -107,7 +108,7 @@ export function dressParts(X) {
     const n = X.form === 'island' ? 6 : 4, glow = X.kw('glowing roots', 'ley') ? X.pal.glow : 0;
     for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.3, ex = X.extent[0] * 0.4, ez = X.extent[1] * 0.4, x = Math.cos(a) * ex, z = Math.sin(a) * ez; place(X, PC.roots({ bark: X.pal.bark, glow }, i % 3), [x, under(X, x, z) + 0.8, z], [0, a, 0], 1.6 + h1(i) * 0.6); }
   }
-  if (X.has('crystals') && X.form !== 'spire') {
+  if (X.has('crystals') && X.form !== 'spire' && X.form !== 'beast') {
     const geo = PC.crystals({ glow: X.pal.glow, base: X.pal.rock }, 2);
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.8, x = Math.cos(a) * X.extent[0] * 0.3, z = Math.sin(a) * X.extent[1] * 0.3; place(X, geo, [x, under(X, x, z) + 0.6, z], [PI, a, 0], 1.6 + i * 0.2); }
     for (let i = 0; i < 3; i++) { const p = take(X, 1.2, 'edge'); if (p) place(X, geo, [p[0], p[1] - 0.2, p[2]], [0, i, 0], 1.2); }
@@ -124,8 +125,8 @@ export function dressParts(X) {
   // skulls piled along the rim and on the towers
   if (X.has('skulls')) {
     const geo = PC.skull({ bone: 0xd8cfb4, glow: X.kw('glow', 'mist', 'necro') ? X.pal.glow : 0, horns: X.kw('horn', 'beast') });
-    for (let i = 0; i < 18; i++) { const r = X.rim[(i * 3 + 1) % X.rim.length]; place(X, geo, [r[0] - r[3] * 0.6, r[1] - 0.1 + (i % 3) * 0.2, r[2] - r[4] * 0.6], [0, -r[5], 0], 0.7 + h1(i) * 0.3); }
-    for (let i = 0; i < 3; i++) { const p = take(X, 1.2, 'centre'); if (!p) break; for (let k = 0; k < 7; k++) place(X, geo, [p[0] + (h1(k) - 0.5) * 1.2, p[1] + (k > 4 ? 0.6 : 0), p[2] + (h1(k + 5) - 0.5) * 1.2], [0, k * 0.9, 0], 0.8); }
+    for (let i = 0; i < 12; i++) { const r = X.rim[(i * 4 + 1) % X.rim.length]; place(X, geo, [r[0] - r[3] * 0.6, r[1] - 0.1 + (i % 3) * 0.2, r[2] - r[4] * 0.6], [0, -r[5], 0], 0.7 + h1(i) * 0.3); }
+    for (let i = 0; i < 3; i++) { const p = take(X, 1.2, 'centre'); if (!p) break; for (let k = 0; k < 6; k++) place(X, geo, [p[0] + (h1(k) - 0.5) * 1.2, p[1] + (k > 4 ? 0.6 : 0), p[2] + (h1(k + 5) - 0.5) * 1.2], [0, k * 0.9, 0], 0.8); }
   }
   // statues: the realm's own champion in stone, sphinxes, serpents or gargoyles
   if (X.has('statues') || X.form === 'cathedral') {
@@ -150,10 +151,10 @@ export function dressParts(X) {
   if (X.has('tree') && !['island'].includes(X.form)) for (let i = 0; i < Math.min(3, X.n('tree', 2)); i++) { const p = take(X, 2.6, 'centre'); if (p) { const s = X.form === 'beast' ? 2.6 : 2.0; const t = piece(X, PC.tree(X.kw('rot') ? 'rot' : 'oak', { bark: X.pal.bark, leaf: X.pal.leaf, leaf2: X.pal.leaf2 }, i), X.I, [p[0], p[1] - 0.2, p[2]], [0, i * 2, 0], s); X.breakParts.push({ mesh: t, at: [p[0], p[1] + 3, p[2]], kind: 'tree' }); } }
   if (X.has('carpets')) for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.7, r = Math.max(...X.extent) + 2, g = grp(X, [Math.cos(a) * r, L * 0.06 + i * 0.6, Math.sin(a) * r * 0.8]); piece(X, carpet(X, i), g, [0, 0, 0], [0, -a, 0], 1.6); X.anim.bob.push({ o: g, amp: 0.35, speed: 0.8, phase: i * 1.3 }); }
   if (X.has('stones')) { const orb = grp(X, [0, X.L * 0.05, 0]); X.anim.spin.push({ o: orb, axis: 'y', speed: 0.18 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, r = Math.max(...X.extent) + 2.5; const g = grp(X, [Math.cos(a) * r, (h1(i) - 0.5) * 3, Math.sin(a) * r], orb); piece(X, floatStone(X, i % 3), g, [0, 0, 0], [h1(i) * 3, h1(i + 1) * 3, 0], 1.2 + h1(i + 2)); X.anim.bob.push({ o: g, amp: 0.5, speed: 0.6, phase: i }); } }
-  if (X.has('runes') && !['island', 'crag'].includes(form)) { const R = Math.max(...X.extent) * 0.75, g = grp(X, [0, under(X, 0, 0) * 0.45, 0]); const sp = new THREE.Group(); g.add(sp); piece(X, ringGeo(`runering|${X.fid}|${R.toFixed(1)}`, R, 0.16, X.pat.trim, { rune: lin(X.pal.glow), ry: 0.35, rz: 1.6 }), sp, [0, 0, 0], [0, 0, 0], 1); X.anim.spin.push({ o: sp, axis: 'y', speed: 0.2 }); X.runeRing = g; }
-  if (X.has('wings') && !X.wings && form !== 'beast') for (const s of [-1, 1]) { const g = grp(X, [X.extent[0] * 0.1, deckY(X, 0, 0) + 1, s * X.extent[1] * 0.9]); g.scale.z = s; piece(X, PC.wing(X.kw('bat', 'daemon', 'dragon') ? 'membrane' : 'feather', { col: X.pal.cloth, col2: hexMix(X.pal.cloth, 0xffffff, 0.3), bone: X.pal.hull }), g, [0, 0, 0], [0, 0, 0], 1.7); X.anim.sway.push({ o: g, axis: 'x', amp: 0.3 * s, speed: 0.8, phase: 0, base: 0.05 * s }); X.wings = [...(X.wings || []), g]; X.breakParts.push({ mesh: g, at: [0, 2, s * X.extent[1] * 2], kind: 'wing' }); }
+  if (X.has('runes') && !['island', 'crag', 'airship', 'hulk'].includes(form)) { const R = Math.max(...X.extent) * 0.75, g = grp(X, [0, under(X, 0, 0) * 0.45, 0]); const sp = new THREE.Group(); g.add(sp); piece(X, ringGeo(`runering|${X.fid}|${R.toFixed(1)}`, R, 0.16, X.pat.trim, { rune: lin(X.pal.glow), ry: 0.35, rz: 1.6 }), sp, [0, 0, 0], [0, 0, 0], 1); X.anim.spin.push({ o: sp, axis: 'y', speed: 0.2 }); X.runeRing = g; }
+  if (X.has('wings') && !X.wings && form !== 'beast') for (const s of [-1, 1]) { const g = grp(X, [X.extent[0] * 0.1, deckY(X, 0, 0) + 1, s * X.extent[1] * 0.9]); g.scale.z = s; piece(X, PC.wing(X.kw('bat', 'daemon', 'dragon') ? 'membrane' : 'feather', { col: X.pal.cloth, col2: hexMix(X.pal.cloth, 0xffffff, 0.3), bone: X.pal.hull }), g, [0, 0, 0], [0, 0, 0], 1.7); X.anim.sway.push({ o: g, axis: 'x', amp: 0.3 * s, speed: 0.8, phase: 0, base: 0.05 * s, wing: s }); X.wings = [...(X.wings || []), g]; X.breakParts.push({ mesh: g, at: [0, 2, s * X.extent[1] * 2], kind: 'wing' }); }
   if (X.has('kites') && form !== 'citadel') { /* the citadel flies its own */ }
-  if (X.has('rotors') && form !== 'cathedral') for (const s of [-1, 1]) { const g = grp(X, [0, deckY(X, 0, 0) + 2, s * (X.extent[1] + 2)]); piece(X, propGeo(2.0, 4, X.pal.wood, X.pal.trim, false), g, [0, 0, 0], [0, 0, PI / 2], 1.2); X.anim.spin.push({ o: g, axis: 'y', speed: 5 * s, prop: true }); }
+  if (X.has('rotors') && form !== 'cathedral') for (const s of [-1, 1]) { const g = grp(X, [0, deckY(X, 0, 0) + 2, s * (X.extent[1] + 2)]); piece(X, PC.shift(propGeo(2.0, 4, X.pal.wood, X.pal.trim, false), 1), g, [0, 0, 0], [0, 0, PI / 2], 1.2); X.anim.spin.push({ o: g, axis: 'y', speed: 5 * s, prop: true }); }
   if (X.has('cranes') && !X.ab.has('supplyDrop')) crane(X, 1);
   // banners on the tower tops and along the rim
   if (X.has('banners')) {
@@ -168,7 +169,7 @@ export function dressParts(X) {
   if (X.has('vortex') && form !== 'palace' && !(form === 'pyramid' && X.kw('sand'))) { const R = Math.max(...X.extent) * 0.75; const fire = X.kw('flame', 'fire'); vortex(X, [0, under(X, 0, 0) + 1.2, 0], R, L * 0.22, fire ? (X.kw('many-coloured', 'coloured') ? 0xd060ff : 0xff6a1a) : X.kw('sand') ? 0xd8b878 : 0xd8e0e8, fire ? 'fire' : 'vortex', 0.6); }
 }
 function obelisk(X) {
-  return prismGeo(`obelisk|${X.fid}`, { plan: 'rect', w: 0.9, d: 0.9, corner: 0.04, prof: [[1.3, 0, -0.4, 'b'], [1.3, 0, 0.4, 'b'], [1, 0, 0.45, 'w'], [0.7, 0, 4.6, 'w'], [0.7, 0, 4.65, 'g'], [0, 0, 5.3, 'g']], mats: { b: X.pat.wallPlain, w: { ...X.pat.wallPlain, rune: { t: 2.2, h: 1.6, col: lin(X.pal.glow), k: 1.1 } }, g: X.pat.gold }, dens: 10, seed: 4 }, 0);
+  return prismGeo(`obelisk|${X.fid}`, { plan: 'rect', w: 0.9, d: 0.9, corner: 0.04, prof: [[1.3, 0, -0.4, 'b'], [1.3, 0, 0.4, 'b'], [1, 0, 0.45, 'w'], [0.7, 0, 4.6, 'w'], [0.7, 0, 4.65, 'g'], [0, 0, 5.3, 'g']], mats: { b: X.pat.wallPlain, w: { ...X.pat.wallPlain, rune: { t: 2.6, h: 0.9, col: lin(X.pal.glow), k: 1.1 } }, g: X.pat.gold }, dens: 10, seed: 4 }, 0);
 }
 function plinth(X) { return cutAfter(prismGeo(`plinth|${X.fid}`, { plan: 'rect', w: 1.3, d: 1.3, corner: 0.05, prof: [[1.1, 0, -0.3, 'w'], [1.1, 0, 0.15, 'w'], [1, 0, 0.2, 'w'], [1, 0, 0.7, 'w'], [1.1, 0, 0.75, 'w'], [0, 0, 0.8, 'w']], mats: { w: X.pat.wallPlain }, dens: 12 }, 0), 4); }
 function sphinx(X) {
@@ -197,7 +198,7 @@ function crane(X, s) {
   const net = piece(X, crates(X), hookG, [0, -1.2, 0], [0, 0, 0], 1.2);
   return { g, arm, hookG, rope, net, at: [r[0], r[1] + 3, r[2] + 3.6 * s] };
 }
-function crates(X) { return PC.sculpt(`crates|${X.pal.wood}`, () => { const B = new PK.SB(); for (let i = 0; i < 5; i++) B.p(PK.S.box(0.5, 0.4, 0.5, 0.02).rot(0, i * 25, 0).at((i % 3 - 1) * 0.45, Math.floor(i / 3) * 0.42 - 0.6, (i % 2) * 0.3 - 0.15).color(X.pal.wood).pbr(0.85).bump(0.004, 20, 'fur')); B.p(PK.S.sphere(0.85).at(0, -0.55, 0).paint(0.1).color(0x6a5a3a)); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; B.h(PK.H.tube([[0, 0, 0], [Math.cos(a) * 0.7, -0.5, Math.sin(a) * 0.6], [Math.cos(a) * 0.5, -0.95, Math.sin(a) * 0.4]], 0.02).color(0x5a4a30)); } return B.part(); }, 36); }
+function crates(X) { return PC.sculpt(`crates|${X.pal.wood}`, () => { const B = new PK.SB(); for (let i = 0; i < 5; i++) B.p(PK.S.box(0.5, 0.4, 0.5, 0.02).rot(0, i * 25, 0).at((i % 3 - 1) * 0.45, Math.floor(i / 3) * 0.42 - 0.6, (i % 2) * 0.3 - 0.15).color(X.pal.wood).pbr(0.85).bump(0.004, 20, 'fur')); B.p(PK.S.sphere(0.85).at(0, -0.55, 0).paint(0.1).color(0x6a5a3a)); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; B.h(PK.H.tube([[0, 0, 0], [Math.cos(a) * 0.7, -0.5, Math.sin(a) * 0.6], [Math.cos(a) * 0.5, -0.95, Math.sin(a) * 0.4]], 0.02).color(0x5a4a30)); } return B.part(); }, 24); }
 
 /** roosting beasts: drakes, birds and bats on ledges, terraces and towers, shifting now and then */
 function roosts(X) {
@@ -206,9 +207,9 @@ function roosts(X) {
   const geo = kind === 'drake' ? drake(X, fac) : PC.perchedBird({ col: fac[0], col2: fac[1], beak: 0xd8a030 });
   const spots = [];
   if (X.ledges) spots.push(...X.ledges.map((l) => ({ p: [l[0], l[1], l[2]], a: l[3] })));
-  if (X.towerTops) spots.push(...X.towerTops.map((p) => ({ p: [p[0] + 0.6, p[1] - 2.2, p[2]], a: Math.atan2(p[2], p[0]) })));
+  if (X.flatTops) spots.push(...X.flatTops.map((p) => ({ p, a: Math.atan2(p[2], p[0]) })));
   for (let i = 0; i < 6; i++) { const p = take(X, 1.6, 'edge'); if (p) spots.push({ p, a: Math.atan2(p[2], p[0]) }); }
-  const s = kind === 'drake' ? 2.2 : 1.6;
+  const s = kind === 'drake' ? 1.35 : 1.25;
   spots.slice(0, 10).forEach((sp, i) => {
     const g = grp(X, sp.p); g.rotation.y = -sp.a + (h1(i) - 0.5) * 1.2;
     piece(X, geo, g, [0, 0, 0], [0, 0, 0], s);
@@ -251,10 +252,10 @@ export function fixtures(X) {
     for (const s of [-1, 1]) {
       const g = grp(X, [0, 0, 0]);
       let spots;
-      if (X.hullSpec) { const sp = X.hullSpec, rows = sp.ports.length || 1, per = Math.floor((sp.HL * 0.72) / 1.35); spots = []; for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) { const x = -sp.HL / 2 + sp.HL * 0.12 + (i + 0.5) * 1.35, t = (x + sp.HL / 2) / sp.HL, y = -(sp.ports[r]?.y ?? 0.3) * sp.HD, b = hullHalfBeam(sp, t); spots.push([x, y, s * (b - 0.25), s]); } }
+      if (X.hullSpec) { const sp = X.hullSpec, rows = Math.min(2, sp.ports.length || 1), per = Math.floor((sp.HL * 0.72) / 1.35); spots = []; for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) { const x = -sp.HL / 2 + sp.HL * 0.12 + (i + 0.5) * 1.35, t = (x + sp.HL / 2) / sp.HL, y = -(sp.ports[r]?.y ?? 0.3) * sp.HD, b = hullHalfBeam(sp, t); spots.push([x, y, s * (b - 0.95), s]); } }
       else if (X.muzzleHint) spots = X.muzzleHint.filter((p) => Math.sign(p[2]) === s).map((p) => [p[0], p[1], p[2] - s * 0.3, s]);
-      else spots = rimSide(X, s, 7).map((r) => [r[0] - r[3] * 0.35, r[1] - 0.6, r[2] - r[4] * 0.35, s]);
-      for (const p of spots) { place(X, geo, [p[0], p[1] - 0.3, p[2]], [0, s > 0 ? -PI / 2 : PI / 2, 0], 1.35, g); X.muzzles.push([+p[0].toFixed(2), +(p[1] + 0.12).toFixed(2), +(p[2] + s * 1.3).toFixed(2)]); }
+      else spots = rimSide(X, s, 7).map((r) => [r[0] - r[3] * 1.1, r[1] + 0.42, r[2] - r[4] * 1.1, s]);
+      for (const p of spots) { place(X, geo, [p[0], p[1] - 0.42, p[2]], [0, s > 0 ? -PI / 2 : PI / 2, 0], 1.2, g); X.muzzles.push([+p[0].toFixed(2), +(p[1] + 0.0).toFixed(2), +(p[2] + s * 1.3).toFixed(2)]); }
       X.guns.push({ g, s });
     }
     X.anchors.broadside = [0, X.muzzles.length ? X.muzzles[0][1] : 0, 0];
@@ -302,7 +303,8 @@ export function fixtures(X) {
     for (let i = 0; i < n; i++) { const p = take(X, 1.4, i % 2 ? 'stern' : 'bow') || [X.rim[i * 9 % 48][0] * 0.8, deckY(X, 0, 0), X.rim[i * 9 % 48][2] * 0.8]; const g = grp(X, p); g.rotation.y = h1(i) * 0.8 - 0.4 + (i % 2 ? PI : 0); const tilt = new THREE.Group(); g.add(tilt); piece(X, geo, tilt, [0, 0, 0], skulls ? [0, 0, 0.8] : [0, 0, 0], 1.4); X.racks.push({ g, tilt, p }); }
     X.sets.barrage = X.racks.map((r) => [+r.p[0].toFixed(2), +(r.p[1] + 1.4).toFixed(2), +r.p[2].toFixed(2)]);
     X.anchors.barrage = X.sets.barrage[0];
-    X.fx.rockets = glowMat(X, 0xff8a2a, 0.0, { flick: 0.3 });
+    X.fx.rockets = glowMat(X, 0xff8a2a, 0.15, { flick: 0.3 });
+    for (const r of X.racks) orb(X, X.fx.rockets, [-0.75, 0.55, 0], 0.18, r.tilt);
     A.barrage = (k) => { for (const r of X.racks) r.tilt.rotation.z = (k >= 1 ? 0 : 0.25 * hold(k, 0.15, 0.7)); flare(X.fx.rockets, k, 1); };
     A.mortar = A.barrage;
   }
@@ -323,14 +325,24 @@ export function fixtures(X) {
   if (has('hangar')) {
     const r = rimAt(X, PI), at = [r[0] + 0.4, r[1], r[2]];
     const g = grp(X, at);
-    const deck = prismGeo(`hdeck|${X.fid}`, { plan: 'rect', w: 5, d: 4.2, corner: 0.1, prof: [[1, 0, -0.5, 'p'], [1, 0, 0, 'p'], [0, 0, 0, 'f']], mats: { p: X.pat.plate, f: { ...X.pat.floor, pat: 'plank' } }, dens: 9 }, 0);
-    piece(X, deck, g, [-2.2, -0.05, 0], [0, 0, 0], 1);
-    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) place(X, PC.lantern('iron', { metal: X.pal.trim, glow: X.pal.glow }), [-0.4 - i * 1.2, 0, s * 1.9], [0, 0, 0], 0.7, g);
+    // the bay: a hall open to the stern with great doors, and a landing deck run out before it, lamps along its edges
+    const deck = prismGeo(`hdeck|${X.fid}`, { plan: 'rect', w: 5, d: 4.2, corner: 0.1, prof: [[0.9, 0, -0.7, 'p'], [1, 0, -0.1, 'p'], [1, 0, 0, 'p'], [0, 0, 0, 'f']], mats: { p: X.pat.plate, f: { ...X.pat.floor, pat: 'plank' } }, dens: 9 }, 0);
+    piece(X, deck, g, [-2.0, -0.05, 0], [0, 0, 0], 1);
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) place(X, PC.lantern('iron', { metal: X.pal.trim, glow: X.pal.glow }), [-0.6 - i * 1.15, 0, s * 1.9], [0, 0, 0], 0.7, g);
     X.hatch = [];
-    for (const s of [-1, 1]) { const hg = grp(X, [0.6, 0, s * 1.6], g); piece(X, prismGeo(`hdoor|${X.fid}`, { plan: 'rect', w: 0.2, d: 1.6, corner: 0.03, prof: [[1, 0, 0, 'p'], [1, 0, 3.2, 'p'], [0, 0, 3.2, 'p']], mats: { p: X.pat.plate }, dens: 9 }, 0), hg, [0, 0, -s * 0.8], [0, 0, 0], 1); X.hatch.push({ g: hg, s }); }
+    const organic = ['island', 'crag', 'beast'].includes(X.form);
+    if (!organic) {
+      building(X, [2.2, 0, 0], { w: 4.2, d: 4.6, h: 3.4, roof: 'flat', parent: g, dens: 8, seed: 5, win: false });
+      const mouth = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 3.0), new THREE.MeshBasicMaterial({ color: 0x0a0806 })); mouth.rotation.y = -PI / 2; mouth.position.set(0.05, 1.55, 0); g.add(mouth);
+      for (const s of [-1, 1]) { const hg = grp(X, [0.0, 0, s * 2.0], g); piece(X, prismGeo(`hdoor|${X.fid}`, { plan: 'rect', w: 0.18, d: 2.0, corner: 0.03, prof: [[1, 0, 0, 'p'], [1, 0, 3.1, 'p'], [0, 0, 3.1, 'p']], mats: { p: X.pat.plate }, dens: 9 }, 0), hg, [-0.1, 0, -s * 1.0], [0, 0, 0], 1); X.hatch.push({ g: hg, s }); }
+    } else {
+      // a roost terrace: perches and a beacon at the head of the landing deck
+      for (const s of [-1, 1]) piece(X, tubeGeo(`perch|${s}`, [[0, 0, s * 2], [0.3, 2.6, s * 1.6], [0.2, 3.0, 0]], 0.14, lin(X.pal.wood), { sides: 7, bark: true }), g, [0, 0, 0], [0, 0, 0], 1);
+      const bc = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), glowMat(X, X.pal.glow, 0.8, { flick: 0.2 })); bc.position.set(0.2, 3.2, 0); g.add(bc); X.fx.hangar = bc.material;
+    }
     X.anchors.hangar = [at[0] - 3, at[1] + 0.5, at[2]];
     X.hangarAt = X.anchors.hangar;
-    A.hangar = (k) => { const o = hold(k, 0.15, 0.7); for (const h of X.hatch) h.g.rotation.y = h.s * 1.4 * o; };
+    A.hangar = (k) => { const o = hold(k, 0.15, 0.7); for (const h of X.hatch) h.g.rotation.y = -h.s * 1.5 * o; flare(X.fx.hangar, k, 3); };
     A.launch = A.hangar;
   }
   // ---- drop pods: racks of pods under the keel ----
@@ -387,7 +399,8 @@ export function fixtures(X) {
     bannerAt(X, [p[0] + 1.4, p[1], p[2]], 5, 1.6, 2.6, 0);
     X.auraG = g;
     X.anchors.aura = [p[0], p[1] + 3, p[2]];
-    X.fx.aura = glowMat(X, X.pal.glow, 0, { flick: 0.2 });
+    X.fx.aura = glowMat(X, X.pal.glow, 0.5, { flick: 0.2 });
+    orb(X, X.fx.aura, [p[0] + 1.4, p[1] + 5.4, p[2]], 0.35);
     A.aura = (k) => { act.aura = k >= 1 ? 0 : hold(k); flare(X.fx.aura, k, 1); };
   }
   // ---- sonic: the great bell (or a horn) ----
@@ -399,7 +412,7 @@ export function fixtures(X) {
   }
   // ---- lightning: a rod of coils and orbs on the highest point ----
   if (has('lightning')) {
-    const top = (X.towerTops && X.towerTops.length ? X.towerTops.reduce((a, b) => (b[1] > a[1] ? b : a)) : [0, X.top - 2, 0]);
+    const top = X.peak ? [X.peak[0] + 1.5, X.peak[1] - 0.6, 1.2] : X.towerTops && X.towerTops.length ? X.towerTops.reduce((a, b) => (b[1] > a[1] ? b : a)) : X.spireTop ? [0, X.spireTop[1] - 1, 0] : (take(X, 1, 'stern') || [0, deckY(X, 0, 0), 0]);
     const g = grp(X, [top[0], top[1] - 0.2, top[2]]);
     piece(X, coilGeo(X), g, [0, 0, 0], [0, 0, 0], 1.4);
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), glowMat(X, 0xa8d8ff, 1.2, { flick: 0.6 })); orb.position.y = 3.6; g.add(orb);
@@ -409,7 +422,8 @@ export function fixtures(X) {
   }
   // ---- ward: an orb on a mast with rings, the dome is centred under the keel ----
   if (has('ward')) {
-    const p = X.spireTop ? [0, X.spireTop[1] - 3, 0] : [0, (X.keepTop || X.palaceTop || X.top * 0.6), 0];
+    let p = X.spireTop ? [0, X.spireTop[1] - 3, 0] : X.keepTop ? [0, X.keepTop, 0] : X.palaceTop ? [0, X.palaceTop, 0] : null;
+    if (!p) { const d = take(X, 1.2, 'centre') || [0, deckY(X, 0, 0), 0]; piece(X, tubeGeo(`wardmast`, [[0, 0, 0], [0, 4.2, 0]], 0.14, lin(X.pal.trim), { sides: 8, me: 0.8, ro: 0.35 }), X.I, d, [0, 0, 0], 1); p = [d[0], d[1] + 4.6, d[2]]; }
     const g = grp(X, p);
     const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 2), glowMat(X, hexMix(X.pal.glow, 0xa0c8ff, 0.4), 1.2, { flick: 0.15, transparent: true, opacity: 0.85 }));
     g.add(orb); X.fx.ward = orb.material;
@@ -453,7 +467,8 @@ export function fixtures(X) {
     const geo = hiveGeo(X), pts = [];
     for (let i = 0; i < 3; i++) { const r = X.rim[(i * 16 + 10) % X.rim.length], p = [r[0] - r[3] * 0.2, r[1] - 0.4, r[2] - r[4] * 0.2]; const g = grp(X, p); place(X, geo, [0, 0, 0], [0, i, 0], 1.5, g); X.anim.sway.push({ o: g, axis: 'z', amp: 0.06, speed: 0.9, phase: i }); pts.push(p.map((v) => +v.toFixed(2))); }
     X.sets.swarm = pts; X.anchors.swarm = pts[0];
-    const m = glowMat(X, 0xffd040, 0, { flick: 0.5 });
+    const m = glowMat(X, 0xffc030, 0.3, { flick: 0.5 });
+    for (const p of pts) orb(X, m, [p[0], p[1] - 1.1, p[2]], 0.16);
     A.swarm = (k) => flare(m, k, 2);
   }
   if (has('meteor')) {
@@ -463,15 +478,17 @@ export function fixtures(X) {
     piece(X, ringGeo(`ritual|${X.fid}`, 2.4, 0.12, X.pat.trim, { rune: lin(X.pal.glow), ry: 0.4, rz: 1.6 }), sp, [0, 0.2, 0], [0, 0, 0], 1);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; place(X, PC.crystals({ glow: X.pal.glow, base: X.pal.rock }, 5), [Math.cos(a) * 2.4, 0, Math.sin(a) * 2.4], [0, a, 0], 0.6, g); }
     X.anim.spin.push({ o: sp, axis: 'y', speed: 0.25, meteor: true });
-    const m = glowMat(X, X.pal.glow, 0, { flick: 0.3 });
+    const m = glowMat(X, X.pal.glow, 0.6, { flick: 0.3 });
+    orb(X, m, [0, 2.2, 0], 0.5, g);
+    X.anim.bob.push({ o: g.children[g.children.length - 1], amp: 0.25, speed: 0.8, phase: 0 });
     X.anchors.meteor = [p[0], p[1] + 30, p[2]]; X.anchors.ritual = p;
     X.meteorRing = sp;
     A.meteor = (k) => { flare(m, k, 4); act.meteor = k >= 1 ? 0 : hold(k); };
   }
-  if (has('phase')) { const m = glowMat(X, X.pal.glow, 0, { flick: 0.8 }); X.anchors.phase = [0, (deckY(X, 0, 0) + under(X, 0, 0)) / 2, 0]; A.phase = (k) => { act.phase = k >= 1 ? 0 : hold(k); flare(m, k, 2); }; }
+  if (has('phase')) { const m = glowMat(X, X.pal.glow, 0.5, { flick: 0.8, transparent: true, opacity: 0.8 }); const cg = PC.crystals({ glow: X.pal.glow, base: X.pal.trim }, 9); for (let i = 0; i < 4; i++) { const r = X.rim[(i * 12 + 6) % X.rim.length], q = [r[0] - r[3] * 0.7, r[1], r[2] - r[4] * 0.7]; place(X, cg, q, [0, i, 0], 0.7); orb(X, m, [q[0], q[1] + 1.6, q[2]], 0.28); } X.anchors.phase = [0, (deckY(X, 0, 0) + under(X, 0, 0)) / 2, 0]; A.phase = (k) => { act.phase = k >= 1 ? 0 : hold(k); flare(m, k, 2); }; }
   if (has('gale')) {
     X.fans = [];
-    for (const s of [-1, 1]) { const r = rimSide(X, s, 3)[0] || X.rim[s > 0 ? 12 : 36], g = grp(X, [r[0] - 1, r[1] - 0.6, r[2] + r[4] * 0.8]); piece(X, hornGeo(X), g, [0, 0, 0], [0, s > 0 ? -PI / 2 : PI / 2, 0], 1.6); X.fans.push(g); }
+    for (const s of [-1, 1]) { const r = rimSide(X, s, 3)[0] || X.rim[s > 0 ? 12 : 36], g = grp(X, [r[0] - 1, r[1] - 0.6, r[2] + r[4] * 0.8]); piece(X, hornGeo(X), g, [0, 0, 0], [0, s > 0 ? -PI / 2 : PI / 2, 0], 0.9); X.fans.push(g); }
     X.anchors.gale = [X.fans[0].position.x, X.fans[0].position.y, X.fans[0].position.z]; X.sets.gale = X.fans.map((g) => [+g.position.x.toFixed(2), +g.position.y.toFixed(2), +g.position.z.toFixed(2)]);
     A.gale = (k) => { act.gale = k >= 1 ? 0 : hold(k); for (const g of X.fans) g.scale.setScalar(1 + 0.15 * pulse(k, 0.3)); };
   }
@@ -488,11 +505,13 @@ export function fixtures(X) {
   for (const [k, v] of Object.entries({ fire: A.broadside || A.pointDefense, mortar: A.barrage, bomb: A.bombBay || A.bomb, launch: A.hangar, board: A.extraction, grapple: A.harpoon || A.extraction })) if (v && !A[k]) A[k] = v;
   for (const k of X.ab.keys()) if (!A[k]) A[k] = (kk) => { act[k] = kk >= 1 ? 0 : hold(kk); };
 }
+/** a glowing orb (a lamp the action flares) */
+function orb(X, mat, p, r = 0.3, parent = null) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat); m.position.set(p[0], p[1], p[2]); (parent || X.I).add(m); return m; }
 function flare(m, k, peak) { if (!m) return; m.userData.boost = k >= 1 ? 0 : peak * pulse(k, 0.15); }
-function podGeo(X) { return PC.sculpt(`pod|${X.pal.trim}|${X.pal.hull}`, () => { const B = new PK.SB(); B.p(PK.S.capsule([0, -0.1, 0], [0, -1.4, 0], 0.42, 0.28).color(hexMix(X.pal.hull, 0x5a5a60, 0.5)).pbr(0.45, 0.7).bump(0.003, 30, 'noise')); B.p(PK.S.cone(0.3, 0.0, 0.5).rot(180, 0, 0).at(0, -1.75, 0).color(X.pal.trim).pbr(0.35, 0.85)); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; B.p(PK.S.box(0.04, 0.5, 0.3, 0.01).rot(0, -a * 57.3, 0).at(Math.cos(a) * 0.4, -0.5, Math.sin(a) * 0.4).color(X.pal.trim).pbr(0.35, 0.85)); } B.p(PK.S.torus(0.42, 0.05).at(0, -0.3, 0).color(X.pal.trim).pbr(0.35, 0.85)); B.p(PK.S.box(0.15, 0.4, 0.04, 0.01).at(0, -0.8, 0.4).color(X.pal.glow).glow(1)); B.p(PK.S.torus(0.12, 0.04).rot(90, 0, 0).at(0, 0, 0).color(0x3a3634).pbr(0.5, 0.7)); return B.part(); }, 44); }
-function censer(X) { return PC.sculpt(`censer|${X.pal.trim}`, () => { const B = new PK.SB(), M = (p) => p.color(X.pal.trim).pbr(0.35, 0.85).blend(0.02); B.p(M(PK.S.ellipsoid(0.45, 0.35, 0.45)).at(0, 0.45, 0)); B.p(M(PK.S.cone(0.3, 0.05, 0.5)).at(0, 0.95, 0)); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; B.p(PK.S.sphere(0.07).at(Math.cos(a) * 0.42, 0.5, Math.sin(a) * 0.42).cut(0.005)); } B.p(M(PK.S.cyl(0.25, 0.15)).at(0, 0.08, 0)); return B.part(); }, 44); }
+function podGeo(X) { return PC.sculpt(`pod|${X.pal.trim}|${X.pal.hull}`, () => { const B = new PK.SB(); B.p(PK.S.capsule([0, -0.1, 0], [0, -1.4, 0], 0.42, 0.28).color(hexMix(X.pal.hull, 0x5a5a60, 0.5)).pbr(0.45, 0.7).bump(0.003, 30, 'noise')); B.p(PK.S.cone(0.3, 0.0, 0.5).rot(180, 0, 0).at(0, -1.75, 0).color(X.pal.trim).pbr(0.35, 0.85)); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; B.p(PK.S.box(0.04, 0.5, 0.3, 0.01).rot(0, -a * 57.3, 0).at(Math.cos(a) * 0.4, -0.5, Math.sin(a) * 0.4).color(X.pal.trim).pbr(0.35, 0.85)); } B.p(PK.S.torus(0.42, 0.05).at(0, -0.3, 0).color(X.pal.trim).pbr(0.35, 0.85)); B.p(PK.S.box(0.15, 0.4, 0.04, 0.01).at(0, -0.8, 0.4).color(X.pal.glow).glow(1)); B.p(PK.S.torus(0.12, 0.04).rot(90, 0, 0).at(0, 0, 0).color(0x3a3634).pbr(0.5, 0.7)); return B.part(); }, 28); }
+function censer(X) { return PC.sculpt(`censer|${X.pal.trim}`, () => { const B = new PK.SB(), M = (p) => p.color(X.pal.trim).pbr(0.35, 0.85).blend(0.02); B.p(M(PK.S.ellipsoid(0.45, 0.35, 0.45)).at(0, 0.45, 0)); B.p(M(PK.S.cone(0.3, 0.05, 0.5)).at(0, 0.95, 0)); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; B.p(PK.S.sphere(0.07).at(Math.cos(a) * 0.42, 0.5, Math.sin(a) * 0.42).cut(0.005)); } B.p(M(PK.S.cyl(0.25, 0.15)).at(0, 0.08, 0)); return B.part(); }, 30); }
 function fontGeo(X) { return PC.sculpt(`font|${X.pal.trim}|${X.pal.stone}`, () => { const B = new PK.SB(); B.p(PK.S.cone(0.25, 0.4, 0.8, 0.02).at(0, 0.4, 0).color(X.pal.stone).pbr(0.8)); B.p(PK.S.ellipsoid(0.8, 0.3, 0.8).at(0, 0.95, 0).color(X.pal.trim).pbr(0.3, 0.9).blend(0.05)); B.p(PK.S.ellipsoid(0.7, 0.2, 0.7).at(0, 1.1, 0).cut(0.02)); B.p(PK.S.cyl(0.66, 0.02).at(0, 1.05, 0).color(hexMix(X.pal.glow, 0x80c0ff, 0.5)).glow(1.2)); return B.part(); }, 40); }
 function hiveGeo(X) { return PC.sculpt(`hive|${X.fid}`, () => { const B = new PK.SB(); B.p(PK.S.capsule([0, -0.2, 0], [0, -1.6, 0], 0.55, 0.35).color(0x8a6a3a).pbr(0.85).bump(0.02, 8, 'ridges')); for (let i = 0; i < 6; i++) B.p(PK.S.sphere(0.07).at(Math.cos(i) * 0.5, -0.6 - i * 0.15, Math.sin(i) * 0.5).cut(0.01).color(0x1a1006)); B.p(PK.S.capsule([0, 0, 0], [0, -0.3, 0], 0.06).color(0x4a3a2a)); return B.part(); }, 36); }
 function hornGeo(X) { return PC.sculpt(`windhorn|${X.pal.trim}`, () => { const B = new PK.SB(), M = (p) => p.color(X.pal.trim).pbr(0.3, 0.9).blend(0.04); for (let i = 0; i < 6; i++) { const t = i / 5; B.p(M(PK.S.cyl(0.15 + t * t * 0.9, 0.35, 0.02)).rot(0, 0, 90).at(t * 2.2, 0, 0)); } B.p(PK.S.cyl(0.95, 0.4, 0.02).rot(0, 0, 90).at(2.35, 0, 0).cut(0.02)); B.p(M(PK.S.torus(1.0, 0.06)).rot(0, 0, 90).at(2.25, 0, 0)); return B.part(); }, 36); }
-function coilGeo(X) { return PC.sculpt(`coil|${X.pal.trim}`, () => { const B = new PK.SB(), M = (p) => p.color(X.pal.trim).pbr(0.3, 0.9).blend(0.01); B.p(M(PK.S.cyl(0.12, 3.4)).at(0, 1.7, 0)); for (let i = 0; i < 9; i++) B.p(M(PK.S.torus(0.32 - i * 0.02, 0.05)).at(0, 0.6 + i * 0.3, 0)); for (let i = 0; i < 3; i++) B.p(M(PK.S.sphere(0.16 - i * 0.03)).at(0, 1.4 + i * 0.7, 0).color(0x8ac0e8).glow(0.8)); return B.part(); }, 44); }
+function coilGeo(X) { return PC.sculpt(`coil|${X.pal.trim}`, () => { const B = new PK.SB(), M = (p) => p.color(X.pal.trim).pbr(0.3, 0.9).blend(0.01); B.p(M(PK.S.cyl(0.12, 3.4)).at(0, 1.7, 0)); for (let i = 0; i < 9; i++) B.p(M(PK.S.torus(0.32 - i * 0.02, 0.05)).at(0, 0.6 + i * 0.3, 0)); for (let i = 0; i < 3; i++) B.p(M(PK.S.sphere(0.16 - i * 0.03)).at(0, 1.4 + i * 0.7, 0).color(0x8ac0e8).glow(0.8)); return B.part(); }, 30); }
 void noise3; void lerp; void cap; void lightPillar; void astrolabe; void reserve; void mist; void vortex; void bannerAt;

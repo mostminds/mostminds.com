@@ -1270,7 +1270,7 @@ export function realmBehemoths(make) {
     const has = (k) => abilities.some((a) => a.kind === k);
     const hang = W.escort ? `${fid}_air_escort` : W.fighter ? `${fid}_air_fighter` : 'gyrocopter';
     out[`${fid}Behemoth`] = make({ name: `${f.adj} ${D.name || 'Behemoth'}`, faction: fid, style: fid, behemoth: true, note: D.note || '', form: D.form || 'airship', parts: D.parts || [], look,
-      abilities, len, hull, crew, speed, turn: 6, armour: 60, altitude: 7.4, level: 99, marines: 1.6, priceMul: 1,
+      abilities, len, hull, crew, speed, turn: 6, armour: 60, altitude: 13, level: 99, marines: 1.6, priceMul: 1,
       color: look.hull ?? f.P.armor, envelope: look.envelope ?? look.trim ?? f.P.cloth, trim: look.trim ?? f.P.trim, glow: look.glow,
       cannons: { perSide: 8, dmg: [12, 32], range: 12, reload: 6, acc: 0.6 }, bombs: { maxHit: 60, radius: 3, reload: 11 },
       // the ability list does the launching and the dropping; the plain bays stay small when it does

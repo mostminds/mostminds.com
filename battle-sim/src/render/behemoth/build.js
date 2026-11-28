@@ -40,9 +40,11 @@ export function context(def, D, sideColor) {
   const L = def.len || 26;
   const root = new THREE.Group(); root.name = `behemoth:${fid}`;
   const I = new THREE.Group(); root.add(I);
+  // mist, vortices, light, fire columns and falling water: outside the solid body's bounds (fleetFx dims skip it)
+  const FX = new THREE.Group(); FX.userData.fxFlag = true; root.add(FX);
   const paint = sculptMaterial().clone(); paint.color.set(0xffffff);
   const X = {
-    def, D, fid, S, P, L, root, I, note, kw, form: D.form || 'airship',
+    def, D, fid, S, P, L, root, I, FX, note, kw, form: D.form || 'airship',
     seed: Math.floor(h1(fid.length * 977 + fid.charCodeAt(0) * 31 + (fid.charCodeAt(1) || 0)) * 1000) + 1,
     parts, has: (n) => parts.has(n), n: (n, d = 1) => (parts.has(n) ? parts.get(n) || d : 0), used: new Set(),
     mats: { paint }, U: { uT: { value: 0 } }, lod: [], inst: new Map(), skins: [],
@@ -78,6 +80,8 @@ function roofColour(X, c) {
   if (kw('violet')) return 0x6a2a9a;
   if (kw('black', 'obsidian', 'dark')) return 0x24222a;
   if (S.metalKind === 'copper' || kw('copper')) return 0x3a8a6a;
+  const l = lum(c.hull);
+  if (l > 0.45) return ['graal', 'sunkings', 'aethel', 'velvet'].includes(X.fid) ? 0x4a5466 : 0x9a4a32;   // slate or lead on pale stone, else terracotta
   return hexMix(c.hull, 0x5a2a20, 0.5);
 }
 /** the surface patterns this behemoth is built of (P objects for surf.pattern) */
@@ -97,12 +101,14 @@ function patterns(X) {
   if (fid === 'ashur') wallPat = 'ashlar';
   const wallCol = pal.stone;
   const glowL = lin(pal.glow);
-  const win = { sp: 1.3, dy: 2.4, w: 0.42, h: 0.95, y0: 1.0, glow: mixc(glowL, [1, 0.75, 0.35], 0.5), lit: 0.6 };
+  const win = { sp: 1.7, dy: 2.6, w: 0.36, h: 0.85, y0: 1.2, glow: mixc(glowL, [1, 0.72, 0.36], 0.75), lit: 0.4 };
   const roofPat = S.roof === 'canopy' || kw('thatch') ? 'thatch' : (kw('gilded', 'golden', 'gold') && S.metalKind === 'gilt') ? 'tile' : 'tile';
   const metalPat = { gilt: 'gold', brass: 'brass', bronze: 'bronze', copper: 'copper', iron: 'plate', silver: 'silver', bone: 'bone', jade: 'jade', obsidian: 'obsidian', crystal: 'crystal', wood: 'vplank' }[S.metalKind] || 'brass';
+  const vein = wallPat === 'obsidian' ? lin(pal.glow) : null;
+  const stone2 = wallPat === 'obsidian' ? hexMix(wallCol, 0x8a80a0, 0.35) : pal.stone2;
   return {
-    wall: P(wallPat, wallCol, pal.stone2, { win, rust: 0.4 }),
-    wallPlain: P(wallPat, wallCol, pal.stone2, { rust: 0.4 }),
+    wall: P(wallPat, wallCol, stone2, { win, rust: 0.4, vein }),
+    wallPlain: P(wallPat, wallCol, stone2, { rust: 0.4, vein }),
     roof: P(roofPat, pal.roofCol, hexShade(pal.roofCol, 0.7), { moss: kw('rot', 'moss', 'ancient') ? 0.7 : 0.2 }),
     trim: P(metalPat, pal.trim, hexShade(pal.trim, 0.7)),
     gold: P('gold', pal.trim, pal.trim),
@@ -112,6 +118,7 @@ function patterns(X) {
     plate: P('plate', hexMix(pal.hull, 0x3a3a40, 0.3), hexShade(pal.hull, 0.7), { rust: 0.5 }),
     glass: P('glass', pal.glow, pal.glow, { glass: [lin(pal.glow), lin(hexMix(pal.glow, 0x2040c0, 0.6)), lin(hexMix(pal.glow, 0xc02020, 0.6)), lin(0xe8c040)] }),
     glowP: P('flat', pal.glow, pal.glow, { gl: 1.4, ro: 0.3 }),
+    domeP: kw('violet') ? P('tile', 0x7a3aaa, 0x5a2a8a) : kw('jade dome', 'green dome') ? P('tile', 0x2a8a5a, 0x1a6a3a) : kw('white dome') ? P('marble', 0xf0ece4, 0xd8d0c0) : P('gold', pal.trim, pal.trim),
     felt: P('felt', pal.cloth, hexShade(pal.cloth, 0.8)),
     hide: P('hide', hexMix(pal.env, 0x8a6a4a, 0.4), hexShade(pal.env, 0.7)),
   };
@@ -161,8 +168,17 @@ function lodEntry(X, m, geos) {
   return ent;
 }
 /** build the instanced meshes (call once, after everything is placed) */
+/** small things drop out at the far levels: under 0.7 units across past level 2, under 1.6 past level 3 */
+function farCut(geos, list) {
+  let g3 = geos[3]; if (!g3 || g3 === EMPTY) g3 = geos[2];
+  if (!g3 || g3 === EMPTY || !g3.attributes.position) return geos;
+  if (!g3.boundingSphere) g3.computeBoundingSphere();
+  const sc = Math.max(...list.map((M) => M.getMaxScaleOnAxis())), d = g3.boundingSphere.radius * 2 * sc;
+  return d < 0.7 ? cutAfter(geos, 2) : d < 1.6 ? cutAfter(geos, 3) : d < 3 ? cutAfter(geos, 4) : geos;
+}
 export function flushInstances(X) {
-  for (const [geos, byParent] of X.inst) for (const [p, list] of byParent) {
+  for (const [geos0, byParent] of X.inst) for (const [p, list] of byParent) {
+    const geos = farCut(geos0, list);
     if (list.length === 1) { const m = new THREE.Mesh(EMPTY, X.mats.paint); list[0].decompose(m.position, m.quaternion, m.scale); m.castShadow = true; m.receiveShadow = true; m.userData.noCrew = true; p.add(m); lodEntry(X, m, geos); continue; }
     let l0 = 2; while (l0 > 0 && geos[l0] === EMPTY) l0--;
     const m = new THREE.InstancedMesh(geos[l0], X.mats.paint, list.length);
@@ -191,8 +207,10 @@ export function flowMat(X, kind, color, opacity = 0.7, additive = false) {
   const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uT = X.U.uT;
-    sh.vertexShader = 'attribute vec3 aFlow;\nvarying vec3 vFlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow;');
-    sh.fragmentShader = 'uniform float uT;\nvarying vec3 vFlow;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>\n{ ${FLOW_GLSL[kind]} }`);
+    sh.vertexShader = 'attribute vec3 aFlow;\nvarying vec3 vFlow;\nvarying float vFres;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvFres = abs(dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz)));');
+    const fres = kind === 'mist' || kind === 'vortex' || kind === 'light' ? 'diffuseColor.a *= smoothstep(0.0, 0.55, vFres);' : 'diffuseColor.a *= 0.35 + 0.65 * smoothstep(0.0, 0.35, vFres);';
+    sh.fragmentShader = 'uniform float uT;\nvarying vec3 vFlow;\nvarying float vFres;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>\n{ ${FLOW_GLSL[kind]} ${fres} }`);
   };
   m.customProgramCacheKey = () => `bhflow-${kind}`;
   m.userData.keep = true; m.userData.op0 = opacity;
@@ -215,7 +233,8 @@ export function waveMat(X, color) {
 }
 /** a self-lit material that can flicker and flare (actions boost it) */
 export function glowMat(X, color, k = 1.4, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.5, ...o });
+  const { flick, ...mo } = o; void flick;
+  const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.5, ...mo });
   m.userData.glowBase = k; m.userData.boost = 0;
   X.anim.glows.push({ m, k: o.flick ?? 0.12, ph: X.anim.glows.length * 1.7 });
   return m;
@@ -231,7 +250,7 @@ export function buildingProf(o) {
   const out = [[o.foot ?? 1.06, 0, o.y0 ?? -0.3, 'wallPlain'], [1, 0, 0.15, 'wallPlain'], [o.taper ? 1 : 1, 0, 0.16, 'wall'], [o.taper ?? 1, 0, h * 0.62, 'wall'], ...band(o.taper ?? 1, h * 0.62, 0.06, 0.1, 'trim').slice(1), [o.taper ?? 1, 0, h, 'wall']];
   const k = o.taper ?? 1;
   if (rs === 'flat') out.push(...band(k, h, 0.12, 0.18, 'trim').slice(1), [k, 0.12, h + 0.55, 'wallPlain'], [k * 0.9, 0, h + 0.55, 'wallPlain'], [k * 0.9, 0, h + 0.3, 'wallPlain'], [0, 0, h + 0.3, 'floor']);
-  else if (rs === 'hip' || rs === 'pagoda') { out.push(...eave(k, h, rs === 'pagoda' ? 0.7 : 0.35, 'roof')); out.push(...cap(k, h + 0.06, rh, rs === 'pagoda' ? 'pagoda' : 'cone', 'roof', { eave: rs === 'pagoda' })); }
+  else if (rs === 'hip' || rs === 'pagoda') { const ov = rs === 'pagoda' ? Math.max(0.7, o.w * 0.16) : Math.max(0.35, o.w * 0.05); out.push(...eave(k, h, ov, 'roof')); out.push(...cap(k, h + 0.06, rs === 'pagoda' ? Math.max(rh, o.w * 0.3) : rh, rs === 'pagoda' ? 'pagoda' : 'cone', 'roof', { eave: rs === 'pagoda' })); }
   else if (rs === 'stepped') { let y = h, kk = k; out.push(...band(k, h, 0.1, 0.14, 'trim').slice(1)); for (let i = 0; i < 3; i++) { kk *= 0.78; out.push([kk, 0, y + 0.14, 'roof'], [kk, 0, y + 0.6, 'wallPlain']); y += 0.6; } out.push([0, 0, y, 'floor']); }
   else if (rs === 'spire') { out.push(...band(k, h, 0.1, 0.18, 'trim').slice(1)); out.push([k * 0.98, 0, h + 0.18, 'roof'], [0, 0, h + 0.18 + rh, 'roof']); }
   else { out.push(...band(k, h, 0.1, 0.18, 'trim').slice(1)); out.push(...cap(k, h + 0.18, rh, rs === 'cone' ? 'cone' : rs, rs === 'onion' || rs === 'dome' ? 'dome' : 'roof')); }
@@ -242,9 +261,9 @@ export function building(X, at, o) {
   const rs = o.roof || roofShape(X.S);
   const w = o.w, d = o.d ?? o.w;
   const { prof, top } = buildingProf({ ...o, w: Math.min(w, d), roof: rs });
-  const mats = { wall: o.wallP || X.pat.wall, wallPlain: o.wallPlainP || X.pat.wallPlain, roof: o.roofP || (rs === 'dome' || rs === 'onion' ? X.pat.domeP || X.pat.gold : X.pat.roof), dome: o.domeP || X.pat.domeP || X.pat.gold, trim: X.pat.trim, floor: X.pat.floor };
+  const mats = { wall: o.wallP || X.pat.wall, wallPlain: o.wallPlainP || X.pat.wallPlain, roof: o.roofP || (rs === 'dome' || rs === 'onion' ? o.domeP || X.pat.domeP || X.pat.gold : X.pat.roof), dome: o.domeP || X.pat.domeP || X.pat.gold, trim: X.pat.trim, floor: X.pat.floor };
   if (o.win === false) mats.wall = mats.wallPlain;
-  const spec = { plan: o.plan || 'rect', w, d, n: o.n, corner: o.corner ?? (o.plan === 'rect' || !o.plan ? 0.08 : 0.06), prof, mats, upturn: rs === 'pagoda' ? (o.upturn ?? Math.min(w, d) * 0.12) : 0, dens: o.dens ?? 9, seed: X.seed + (o.seed || 0), ridge: o.plan !== 'circle' };
+  const spec = { plan: o.plan || 'rect', w, d, n: o.n, corner: o.corner ?? (o.plan === 'rect' || !o.plan ? 0.08 : 0.06), prof, mats, upturn: rs === 'pagoda' ? Math.max(o.upturn ?? 0, Math.min(w, d) * 0.1) : 0, dens: o.dens ?? 9, seed: X.seed + (o.seed || 0), ridge: o.plan !== 'circle' };
   const key = hashKey({ s: spec, f: X.fid });
   const geos = prismGeo(key, spec, 0);
   let mesh = null;
@@ -256,6 +275,7 @@ export function building(X, at, o) {
       X.breakParts.push({ mesh, at: [at[0], at[1] + top * 0.7, at[2]], kind: 'tower' });
     }
   } else place(X, geos, at, [0, o.ry || 0, 0], 1, o.parent);
+  if ((rs === 'flat' || rs === 'stepped') && !o.parent && Math.min(w, d) > 1.8) (X.flatTops ||= []).push([at[0] + Math.min(w, d) * 0.25, at[1] + top - (rs === 'flat' ? 0 : 0), at[2]]);
   // a finial on a pointed top
   if (o.finial !== false && (rs === 'spire' || rs === 'cone' || rs === 'onion' || rs === 'dome' || rs === 'pagoda')) finialAt(X, [at[0], at[1] + top - 0.05, at[2]], Math.max(0.6, Math.min(w, d) * 0.35), o.parent);
   return { mesh, top: at[1] + top, geos, key, spec };
@@ -361,13 +381,14 @@ export function envelope(X, at, Le, R, o = {}) {
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     if (round) { const a = t * PI; prof.push([Math.max(0.02, Math.sin(a) * R * (1 + 0.08 * Math.sin(a * 2))), -Math.cos(a) * R * 1.05]); }
-    else { const y = -Le / 2 + t * Le, k = t < 0.35 ? Math.sin((t / 0.35) * PI / 2) ** 0.7 : Math.cos(((t - 0.35) / 0.65) * PI / 2) ** 0.55; prof.push([Math.max(0.03, R * k), y]); }
+    else { const y = -Le / 2 + t * Le, k = envK(t); prof.push([Math.max(0.03, R * k), y]); }
   }
   const colA = o.col ?? X.pal.env, colB = o.col2 ?? hexMix(colA, 0xffffff, 0.12);
   const key = `bh|${X.fid}|${q(Le)}|${q(R)}|${round}|${colA}`;
   const eo = { gores: round ? 16 : 14, colA, colB, seam: hexShade(colA, 0.55), up: round ? [0, 1, 0] : [-1, 0, 0], panel: 1.4, patches: o.patches ?? (X.kw('patch', 'stitched', 'stolen', 'scrap') ? 8 : 2), seed: X.seed + Math.round(at[2] * 10) };
-  const geos = levels(null, (lv) => envelopeGeo(key, prof, eo, [0, 1, 1, 2, 3, 3][lv], 0));
-  const mk = (dl) => levels(null, (lv) => envelopeGeo(key, prof, eo, [0, 1, 1, 2, 3, 3][lv], dl));
+  const QM = [1, 1, 2, 2, 3, 3];
+  const geos = levels(null, (lv) => envelopeGeo(key, prof, eo, QM[lv], 0));
+  const mk = (dl) => levels(null, (lv) => envelopeGeo(key, prof, eo, QM[lv], dl));
   const m = piece(X, geos, g, [0, 0, 0], round ? [0, 0, 0] : [0, 0, -PI / 2], 1);
   X.skins.push({ ent: m.userData.lodEntry, make: (lv) => mk(lv) });
   X.breakParts.push({ mesh: g, at, kind: 'bag' });
@@ -375,7 +396,7 @@ export function envelope(X, at, Le, R, o = {}) {
   if (!round) {
     const nr = o.ribs ?? 4;
     for (let i = 0; i < nr; i++) {
-      const t = (i + 1) / (nr + 1), x = -Le / 2 + t * Le, k = t < 0.35 ? Math.sin((t / 0.35) * PI / 2) ** 0.7 : Math.cos(((t - 0.35) / 0.65) * PI / 2) ** 0.55;
+      const t = 0.12 + ((i + 0.5) / nr) * 0.76, x = -Le / 2 + t * Le, k = envK(t);
       const rr = R * k + 0.06, geo = ringGeo(`envband|${X.fid}|${q(rr)}`, rr, 0.09, X.pat.trim, {});
       const rm = piece(X, geo, g, [x, 0, 0], [0, 0, PI / 2], 1);
       void rm;
@@ -384,12 +405,14 @@ export function envelope(X, at, Le, R, o = {}) {
     // fins at the tail
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + PI / 4;
-      const fin = prismGeo(`fin|${X.fid}`, { plan: 'rect', w: 2.4, d: 0.12, corner: 0.04, prof: [[1, 0, 0, 'trim'], [1, 0, 1.4, 'trim'], [0.3, 0, 1.6, 'trim'], [0, 0, 1.6, 'trim']], mats: { trim: X.pat.trim }, dens: 8 }, 0);
-      place(X, fin, [-Le / 2 + 1.5, R * 0.28, 0], [0, 0, 0], [1, Math.max(1, R * 0.55), 1], groupRot(X, g, [0, 0, 0], [a, 0, 0]));
+      const fin = prismGeo(`fin|${X.fid}`, { plan: 'rect', w: 1.0, d: 0.12, corner: 0.04, prof: [[1, 0, 0, 'trim'], [1, 0, 1.4, 'trim'], [0.3, 0, 1.6, 'trim'], [0, 0, 1.6, 'trim']], mats: { trim: X.pat.trim }, dens: 8 }, 0);
+      place(X, fin, [-Le / 2 + Le * 0.1, R * envK(0.1) * 0.8, 0], [0, 0, 0], [Le * 0.06, Math.max(0.6, R * 0.32), 1], groupRot(X, g, [0, 0, 0], [a, 0, 0]));
     }
   }
   return { g, prof, Le, R, round };
 }
+/** an airship envelope's radius along it (t: 0 the tail, 1 the nose): a long taper aft, a blunt rounded nose */
+export const envK = (t) => (t > 0.72 ? Math.cos(((t - 0.72) / 0.28) * PI / 2) ** 0.62 : Math.sin(Math.min(1, t / 0.72) * PI / 2) ** 0.8);
 const q = (v) => (+v).toFixed(2);
 const RG = new Map();
 function groupRot(X, parent, pos, rot) { const g = new THREE.Group(); g.position.set(...pos); g.rotation.set(rot[0], rot[1], rot[2]); parent.add(g); return g; }
@@ -412,15 +435,15 @@ export function waterfall(X, p, n, len, w = 0.8, col = 0x9ad0e8, kind = 'water')
   const side = [-n[1], 0, n[0]];
   const mat = flowMat(X, kind, col, kind === 'water' ? 0.75 : 0.6, kind === 'fire' || kind === 'light');
   const geos = flowSheet(`wf|${hashKey([p, n, len, w])}`, pts, (t) => w * (1 + t * 0.8), { side });
-  const m = piece(X, geos, X.I, [0, 0, 0], [0, 0, 0], 1, mat); m.castShadow = false;
+  const m = piece(X, geos, X.FX, [0, 0, 0], [0, 0, 0], 1, mat); m.castShadow = false;
   // spray where it leaves the lip and a mist at its foot
   const spray = flowShell(`spray|${q(w)}`, [[w * 0.5, -0.4], [w * 1.6, 0], [w * 2.6, 0.5]], { nu: 16, nv: 4, last: 3 });
-  const s = piece(X, spray, X.I, [pts[8][0], pts[8][1] + 0.2, pts[8][2]], [0, 0, 0], 1, flowMat(X, 'mist', 0xffffff, 0.5)); s.castShadow = false;
+  const s = piece(X, spray, X.FX, [pts[8][0], pts[8][1] + 0.2, pts[8][2]], [0, 0, 0], 1, flowMat(X, 'mist', 0xffffff, 0.5)); s.castShadow = false;
   return m;
 }
 /** a slow mist about (x, y, z): a few shells of radius r and height h, drifting */
 export function mist(X, at, r, h, col = 0xe8eef0, op = 0.45, layers = 3) {
-  const g = new THREE.Group(); g.position.set(...at); X.I.add(g);
+  const g = new THREE.Group(); g.position.set(...at); X.FX.add(g);
   for (let i = 0; i < layers; i++) {
     const rr = r * (0.75 + i * 0.22), hh = h * (0.7 + i * 0.25);
     const geos = flowShell(`mist|${q(rr)}|${q(hh)}`, [[rr * 0.55, -hh * 0.5], [rr, -hh * 0.1], [rr * 0.95, hh * 0.2], [rr * 0.6, hh * 0.5]], { nu: 36, nv: 8, twist: 0.6 });
@@ -432,7 +455,7 @@ export function mist(X, at, r, h, col = 0xe8eef0, op = 0.45, layers = 3) {
 }
 /** a whirling vortex funnel under the hull (top radius r at y = 0 of the group, down h) */
 export function vortex(X, at, r, h, col, kind = 'vortex', op = 0.65) {
-  const g = new THREE.Group(); g.position.set(...at); X.I.add(g);
+  const g = new THREE.Group(); g.position.set(...at); X.FX.add(g);
   for (let i = 0; i < 3; i++) {
     const k = 1 - i * 0.22;
     const geos = flowShell(`vtx|${q(r * k)}|${q(h)}`, [[r * 0.14 * k, -h], [r * 0.3 * k, -h * 0.65], [r * 0.62 * k, -h * 0.3], [r * k, 0]], { nu: 40, nv: 10, twist: 2.4 });
@@ -444,8 +467,8 @@ export function vortex(X, at, r, h, col, kind = 'vortex', op = 0.65) {
 }
 /** a column or pillars of light/fire beneath (beams up to the hull) */
 export function lightPillar(X, at, r, h, col, kind = 'light') {
-  const geos = flowShell(`pil|${q(r)}|${q(h)}`, [[r, 0], [r * 1.05, h * 0.5], [r * 0.7, h]], { nu: 24, nv: 6 });
-  const m = piece(X, geos, X.I, at, [0, 0, 0], 1, flowMat(X, kind, col, kind === 'fire' ? 0.85 : 0.5, true)); m.castShadow = false;
+  const geos = flowShell(`pil|${q(r)}|${q(h)}`, [[r * 0.35, 0], [r * 0.7, h * 0.4], [r, h * 0.8], [r * 1.15, h]], { nu: 24, nv: 6 });
+  const m = piece(X, geos, X.FX, at, [0, 0, 0], 1, flowMat(X, kind, col, kind === 'fire' ? 0.85 : 0.5, true)); m.castShadow = false;
   X.anim.spin.push({ o: m, axis: 'y', speed: 0.3 });
   return m;
 }
@@ -469,7 +492,7 @@ export function astrolabe(X, at, R, n = 3, o = {}) {
     const r = R * (1 - i * 0.14), sub = new THREE.Group(); g.add(sub);
     sub.rotation.set(i === 0 ? 0 : 0.5 + i * 0.6, i * 1.1, i === 0 ? 0 : 0.3 * i);
     const spin = new THREE.Group(); sub.add(spin);
-    piece(X, ringGeo(`astro|${X.fid}|${q(r)}`, r, Math.max(0.12, R * 0.035), P, { rune, ry: 0.55, rz: 1.25 }), spin, [0, 0, 0], [0, 0, 0], 1);
+    piece(X, ringGeo(`astro|${X.fid}|${q(r)}`, r, Math.max(0.1, R * 0.018), P, { rune, ry: 0.5, rz: 1.5 }), spin, [0, 0, 0], [0, 0, 0], 1);
     X.anim.spin.push({ o: spin, axis: 'y', speed: (o.speed ?? 0.35) * (i % 2 ? -1 : 1) * (1 + i * 0.4) });
   }
   return g;

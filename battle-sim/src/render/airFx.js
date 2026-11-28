@@ -89,8 +89,8 @@ export class AirFx {
   }
 
   reset() {
-    this.chutes = []; this.lines = []; this.cols = []; this.meteors = []; this.swarms = []; this.shells = []; this.discs = []; this.scars = [];
-    this.dips = new Map(); this.rise = new Map(); this.wards = new Map(); this.auras = new Map(); this.zones = new WeakMap(); this.zoneList = [];
+    this.chutes = []; this.lines = []; this.cols = []; this.meteors = []; this.swarms = []; this.shells = []; this.scars = [];
+    this.dips = new Map(); this.rise = new Map(); this.wards = new Map(); this.zones = new WeakMap(); this.zoneList = [];
     this.flares = []; for (let k = 0; k < 32; k++) this.flares.push({ p: V(), v: V(), t: 0, life: 0, on: false });
     this.flareAt = 0; this.said = new Map(); this.stamp = 0; this.lastIc = new Map();
   }
@@ -182,9 +182,13 @@ export class AirFx {
     if (this.shells.length > 10) this.fx.bubbles.release(this.shells.shift().i);
     this.shells.push({ i: this.fx.bubbles.alloc(), p: p.clone(), r, col, t: 0, life, m });
   }
+  /** a soft light spread over the ground (hills and all): glowing motes that hug the floor over the disc */
   glowDisc(p, r, col, life = 2) {
-    if (this.discs.length > 10) this.fx.discs.release(this.discs.shift().i);
-    this.discs.push({ i: this.fx.discs.alloc(), p: V(p.x, this.floor(p.x, p.z) + 0.07, p.z), r, col, t: 0, life });
+    const fx = this.fx, c = p.clone();
+    fx.emitter(life, (k, dt) => {
+      const n = fx.rate(c, 'gd', 26 * r * 0.3 * fx.near(c) * (1 - k), dt);
+      for (let j = 0; j < n; j++) { const ang = R() * 6.28, rr = Math.sqrt(R()) * r, x = c.x + Math.cos(ang) * rr, z = c.z + Math.sin(ang) * rr; fx.emit(P.GLOW, x, this.floor(x, z) + 0.15, z, 1, 0, 0.2, 0, 0.3, 0.9, col, col); }
+    });
   }
 
   // ------------------------------------------------ payloads under canopies
@@ -772,7 +776,7 @@ export class AirFx {
         fx.glows.put(c.i, c.p, _q, c.r, c.h, c.r); fx.glows.put(c.j, c.p, _q, c.r * 0.45, c.h, c.r * 0.45);
         if (R() < dt * 20 * fx.near(c.p)) fx.emit(COLUMN, c.p.x + rnd(c.r * 0.6), c.p.y, c.p.z + rnd(c.r * 0.6), 1, 0, 1, 0, 0.5, 1, c.col, 0xffffff);
       }
-      fx.glows.tint(c.i, c.col, 0.35 * f); fx.glows.tint(c.j, 0xffffff, 0.5 * f);
+      fx.glows.tint(c.i, c.col, (c.from ? 0.16 : 0.3) * f); fx.glows.tint(c.j, 0xffffff, (c.from ? 0.22 : 0.45) * f);
     }
     // meteors on the way down, then their craters
     for (let k = this.meteors.length - 1; k >= 0; k--) {
@@ -826,11 +830,6 @@ export class AirFx {
       if (u >= 1) { fx.bubbles.release(s.i); this.shells.splice(k, 1); continue; }
       fx.bubbles.put(s.i, s.m ? s.m.position : s.p, _q.identity(), s.r * (1 + u * 0.15)); fx.bubbles.tint(s.i, s.col, (1 - u) * 0.8);
     }
-    for (let k = this.discs.length - 1; k >= 0; k--) {
-      const s = this.discs[k]; s.t += dt; const u = s.t / s.life;
-      if (u >= 1) { fx.discs.release(s.i); this.discs.splice(k, 1); continue; }
-      fx.discs.put(s.i, s.p, _q.identity(), s.r); fx.discs.tint(s.i, s.col, 0.45 * Math.min(1, u * 5) * (1 - u));
-    }
     for (let k = this.scars.length - 1; k >= 0; k--) {
       const s = this.scars[k]; s.t += dt;
       if (s.t >= s.life) { fx.stains.release(s.i); this.scars.splice(k, 1); continue; }
@@ -855,11 +854,11 @@ export class AirFx {
         fx.bubbles.mesh.setColorAt(r.i, _col.multiplyScalar(0.32 + 0.06 * Math.sin(fx.time * 2 + w.air))); fx.bubbles.cdirty = true;
       }
       for (const a of F.aura) {
+        // the aura: motes of its colour rising here and there from the ground beneath it
         const am = v.airModels[a.air]; if (!am || am.downAt !== undefined) continue;
-        let r = this.auras.get(a.air); if (!r) { r = { i: fx.discs.alloc(), st }; this.auras.set(a.air, r); }
-        r.st = st;
-        const p = am.m.position, col = (AURA[a.effect] || AURA.courage)[0];
-        fx.discs.put(r.i, _p.set(p.x, this.floor(p.x, p.z) + 0.06, p.z), _q.identity(), a.r + a.hull); fx.discs.tint(r.i, col, 0.16 + 0.05 * Math.sin(fx.time * 3 + a.air));
+        const p = am.m.position, col = (AURA[a.effect] || AURA.courage)[0], R0 = a.r + a.hull;
+        const n = fx.rate(am, 'au', 3 * R0 * fx.near(p), dt);
+        for (let j = 0; j < n; j++) { const ang = R() * 6.28, rr = Math.sqrt(R()) * R0, x = p.x + Math.cos(ang) * rr, z = p.z + Math.sin(ang) * rr; fx.emit(P.MOTE, x, this.floor(x, z) + 0.2, z, 1, 0, 1, 0, 0.6, 1.2, col, 0xffffff); }
       }
       for (const c of F.camo) {
         const am = v.airModels[c.air]; if (!am || am.downAt !== undefined) continue;
@@ -879,7 +878,6 @@ export class AirFx {
       }
     }
     for (const [k, r] of this.wards) if (r.st !== st) { fx.bubbles.release(r.i); this.wards.delete(k); }
-    for (const [k, r] of this.auras) if (r.st !== st) { fx.discs.release(r.i); this.auras.delete(k); }
   }
 
   // the clouds a behemoth let fall: they hang, rain and stain the ground until their tick runs out

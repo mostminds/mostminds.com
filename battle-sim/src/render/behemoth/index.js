@@ -10,13 +10,40 @@
 //       waving, roosting beasts shifting, wings and flippers beating, glows flickering. animateSky (skyParts.js) calls
 //       it too, through the model's anim record, so a view that drives the sky airships drives these as well.
 //
+// Fixtures, anchors (userData.anchors[kind], one point; userData.sets[kind], every fixture of that kind) and actions
+// (userData.actions[name](k), k 0 -> 1, k >= 1 puts it back), per ability kind:
+//   broadside    gun decks down both flanks (muzzles = every gun)      recoil, the guns run in and out ('fire' too)
+//   beam         a crystal lens in turning gimbal rings (or the eye / mouth / capstone)   rings race, the lens flares
+//   barrage      rocket racks (skull mortars) on the deck              racks tilt up, their tails glow ('mortar' too)
+//   bombBay      keel doors under the belly                            doors swing open ('bomb' too)
+//   meteor       a ritual ring of crystals on the summit; anchor 30 above it (anchors.ritual: the ring)   ring races, orb flares
+//   hangar       a bay (hall, doors, landing deck) or a roost terrace at the stern   doors open, beacon flares ('launch')
+//   dropPods     racks of pods under the keel (pods = each)             pods fall away in turn, then reappear
+//   teleport     a gate ring under the hull with a sheet of light       the gate lights and turns
+//   extraction   winch cages on gantries both sides                     cages lower ~9 and rise ('board', 'grapple')
+//   supplyDrop   a crane with a net of crates over the side             the arm swings out, the net lowers and lets go
+//   pointDefense turrets round the rim                                  turrets track ('flak')
+//   snipers      the realm's marksmen at the rim                        -
+//   flares, camouflage, cloud, raise   vents or censers (deck or keel), each with a lamp   the lamps flare
+//   ward         an orb in rings on the keep / spire / a mast; anchors.ward is under the keel (the dome's centre)
+//   aura         a standard with drums or a totem and a lit orb         the drum throbs, the orb flares
+//   heal         a font with a lamp (anchors.heal under the keel, anchors.healFont the font)   the lamp flares
+//   sonic        the great bell (anchors.bell)                          the bell swings hard
+//   gale         wind horns on both flanks                              the horns pulse
+//   lightning    a coil and orb on the highest tower or peak            the orb flashes
+//   harpoon      a harpoon gun at the bow                               recoil
+//   swarm        hives hanging from the rim, lit mouths                 the mouths flare
+//   phase        crystal lamps round the rim                            facets slide, lamps flicker
+// Always present: bow, stern, port, starboard, deckL, deckR, gondolaL, gondolaR, keel, bombBay, hangar, envelope, top,
+// deck (and smoke, mouth where it has them); actions hit (a jolt) plus every ability kind it has.
+//
 // Model space as the airships: +x the bow, +z starboard, y up; the main deck near y = 0, the underside reaching about
 // 0.17 x len below it. Geometry is cached by design: a second behemoth of the same faction costs almost nothing, and
 // each detail level is meshed only when first drawn (level 2 at build time).
 import * as THREE from 'three';
 import { AIRWINGS } from '../../data/air/index.js';
-import { context, flushInstances, glowMat, lin, clamp, h1, PI, TAU, hexMix } from './build.js';
-import { EMPTY, surfTime } from './surf.js';
+import { context, flushInstances, glowMat, flowMat, lin, clamp, h1, PI, TAU, hexMix } from './build.js';
+import { EMPTY, surfTime, flowShell } from './surf.js';
 import { FORMS } from './forms.js';
 import { dressParts, fixtures } from './dress.js';
 import * as PC from './pieces.js';
@@ -60,6 +87,9 @@ export function buildBehemoth(def, sideColor = 0x3d7bd9) {
     ...(X.mouthAt ? { mouth: X.mouthAt } : {}), ...X.anchors,
   };
   if (X.smoke && X.smoke.length) anchors.smoke = X.smoke[0];
+  const r2 = (p) => p.map((v) => Math.round(v * 100) / 100);
+  for (const k of Object.keys(anchors)) anchors[k] = r2(anchors[k]);
+  for (const k of Object.keys(X.sets)) X.sets[k] = X.sets[k].map(r2);
   X.lodRec = { meshes: X.lod, far: null, level: 0, levels: 6, toJSON: () => undefined };
   root.userData = {
     skyAnim: true, behemoth: true, sculpted: true, anim: A, bh: X, form: X.form,
@@ -89,10 +119,12 @@ export function buildBehemoth(def, sideColor = 0x3d7bd9) {
 // ---------------------------------------------------------------------------------------------
 /** fires, smoke-blackened rubble and hanging wreckage, hidden until the level that shows them */
 function wreckage(X) {
-  const outer = glowMat(X, 0xff5a0a, 2.2, { flick: 0.5, transparent: true, opacity: 0.85, depthWrite: false }), inner = glowMat(X, 0xffe08a, 2.8, { flick: 0.55 });
-  const cone = new THREE.ConeGeometry(1, 1, 7, 1, true).translate(0, 0.5, 0), coreG = new THREE.ConeGeometry(0.55, 0.7, 6).translate(0, 0.35, 0);
+  // tongues of fire: teardrop shells drawn with the flowing fire shader, a hot yellow heart inside each
+  const outer = flowMat(X, 'fire', 0xff6a1a, 0.95, true), inner = flowMat(X, 'fire', 0xffd070, 0.9, true); outer.userData.fire = inner.userData.fire = true;
+  const tear = flowShell('flame', [[0.05, 0], [0.5, 0.18], [0.58, 0.45], [0.42, 0.8], [0.2, 1.15], [0.02, 1.5]], { nu: 14, nv: 8 });
+  const cone = tear[1], coreG = tear[2];
   const spots = [];
-  for (const p of X.towerTops || []) spots.push([p[0], p[1] - 2.5, p[2]]);
+  for (const p of (X.towerTops || []).slice(0, 4)) { const y0 = X.yAt ? X.yAt(p[0], p[2]) : 0; spots.push([p[0], y0 + (p[1] - y0) * 0.42, p[2]]); }
   for (let i = 0; i < 8; i++) { const r = X.rim[(i * 7 + 3) % X.rim.length]; spots.push([r[0] - r[3] * 0.8, r[1] + 0.1, r[2] - r[4] * 0.8]); }
   if (X.envs) for (const E of X.envs) spots.push([E.g.position.x + 1, E.g.position.y - (E.R || 2) * 0.6, E.g.position.z + (E.R || 2) * 0.5]);
   X.fires = [];
@@ -100,8 +132,8 @@ function wreckage(X) {
     const g = new THREE.Group(); g.position.set(...p); g.visible = false; X.I.add(g);
     for (let k = 0; k < 3; k++) {
       const s = (0.7 + h1(i * 5 + k) * 0.8) * (X.L / 26) * 1.4;
-      const o = new THREE.Mesh(cone, outer); o.position.set((h1(i + k * 3) - 0.5) * 1.2, 0, (h1(i + k * 7) - 0.5) * 1.2); o.scale.set(s * 0.5, s * 1.8, s * 0.5); g.add(o);
-      const c = new THREE.Mesh(coreG, inner); c.position.copy(o.position); c.scale.setScalar(s * 0.7); g.add(c);
+      const o = new THREE.Mesh(cone, outer); o.position.set((h1(i + k * 3) - 0.5) * 1.2, 0, (h1(i + k * 7) - 0.5) * 1.2); o.scale.set(s * 0.8, s * 1.3, s * 0.8); o.renderOrder = 3; g.add(o);
+      const c = new THREE.Mesh(coreG, inner); c.position.copy(o.position); c.scale.set(s * 0.45, s * 0.75, s * 0.45); c.renderOrder = 4; g.add(c);
     }
     X.fires.push({ g, lv: i % 3 === 0 ? 1 : i % 3 === 1 ? 2 : 3 });
   });
@@ -131,7 +163,7 @@ function setDamage(X, lv, info) {
   X.I.rotation.x = X.listX; X.I.rotation.z = X.listZ;
   // a sagging bag and a dimmer light in everything that glows
   for (const E of X.envs || []) { E.g.scale.y = lv >= 3 ? 0.88 : 1; E.g.position.y = E.y0 ?? (E.y0 = E.g.position.y); if (lv >= 3) E.g.position.y = E.y0 - 0.6; }
-  for (const m of X.flowMats || []) m.opacity = m.userData.op0 * (lv >= 3 ? 0.55 : 1);
+  for (const m of X.flowMats || []) if (!m.userData.fire) m.opacity = m.userData.op0 * (lv >= 3 ? 0.55 : 1);
 }
 function tris(X, level) {
   let n = 0;
@@ -146,6 +178,7 @@ export function animateBehemoth(m, t) {
   const X = m.userData.bh;
   if (!X) return;
   X.U.uT.value = t;
+  X.FX.position.copy(X.I.position); X.FX.rotation.copy(X.I.rotation);
   const an = X.anim, act = X.act || {}, dr = X.droop || 0;
   for (const s of an.spin) {
     const u = s.o.userData; if (u.r0 === undefined) u.r0 = s.o.rotation[s.axis];
@@ -158,7 +191,9 @@ export function animateBehemoth(m, t) {
     const u = s.o.userData; if (u['b' + s.axis] === undefined) u['b' + s.axis] = s.base ?? s.o.rotation[s.axis];
     let amp = s.amp * (1 - 0.5 * dr);
     if (s.bell) amp *= 1 + 6 * (act.sonic || 0);
-    s.o.rotation[s.axis] = u['b' + s.axis] + amp * Math.sin(t * s.speed * (s.bell ? 1 + (act.sonic || 0) * 2 : 1) + s.phase);
+    // a wing hurt badly hangs limp toward the side that took it, beating weakly
+    const limp = s.wing ? -0.7 * dr * s.wing : 0;
+    s.o.rotation[s.axis] = u['b' + s.axis] + limp + amp * Math.sin(t * s.speed * (s.bell ? 1 + (act.sonic || 0) * 2 : 1) * (s.wing ? 1 - 0.4 * dr : 1) + s.phase);
   }
   for (const b of an.bob) { const u = b.o.userData; if (u.y0 === undefined) u.y0 = b.o.position.y; b.o.position.y = u.y0 + b.amp * Math.sin(t * b.speed + b.phase); }
   for (const s of an.slide) { const u = s.o.userData; if (u.r0 === undefined) u.r0 = s.o.rotation.y; s.o.rotation.y = u.r0 + s.amp * Math.sin(t * s.speed + s.phase) * (1 + 2 * (act.phase || 0)); }
