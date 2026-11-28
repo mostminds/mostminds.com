@@ -887,6 +887,23 @@ function repairDuty(b, u, mend) {
 
 function ability(u, type) { return u.def.abilities.find((a) => a.type === type); }
 
+// An aura pulses every few ticks round its bearer: a choking miasma on the enemy, spores that blind them,
+// a frenzy or a grim resolve in friends, or a mending of their wounds.
+function auraPulse(b, u, au) {
+  const r = au.radius + u.def.size / 2, cx = u.x + u.def.size / 2, cy = u.y + u.def.size / 2;
+  let n = 0;
+  near(b, cx, cy, r + 2, (v) => {
+    if (!v.alive || v === u || v.aboard >= 0 || Math.hypot(v.x + v.def.size / 2 - cx, v.y + v.def.size / 2 - cy) > r) return;
+    const foe = v.side !== u.side;
+    if (au.effect === 'miasma' && foe) { queueHit(b, u, v, b.rng.int(0, au.dmg || 3), 1, 'magic', true); n++; }
+    else if (au.effect === 'spores' && foe) { v.blindUntil = Math.max(v.blindUntil || 0, b.tick + au.every + 2); n++; }
+    else if (au.effect === 'frenzy' && !foe) { v.frenzyUntil = b.tick + au.every + 1; n++; }
+    else if (au.effect === 'inspire' && !foe) { v.inspiredUntil = b.tick + au.every + 1; n++; }
+    else if (au.effect === 'mend' && !foe && v.hp < v.def.hp) { v.hp = Math.min(v.def.hp, v.hp + (au.amount || 3)); n++; }
+  });
+  if (n) b.events.push({ type: 'ability', id: u.id, name: au.effect, radius: r });
+}
+
 function unitRange(b, u) {
   let r = u.def.range;
   if (u.def.style !== 'melee' && u.aboard < 0) r += u.def.fly ? 1 : Math.min(3, b.level[u.y * b.W + u.x]);
@@ -941,6 +958,7 @@ function unitTick(b, u) {
   }
   const regen = ability(u, 'regen');
   if (regen && b.tick % regen.every === 0 && u.hp < u.def.hp) u.hp = Math.min(u.def.hp, u.hp + regen.amount);
+  for (const au of u.def.abilities) if (au.type === 'aura' && u.aboard < 0 && b.tick % au.every === u.id % au.every) auraPulse(b, u, au);
   if (u.cd > 0) u.cd--;
   // fliers tire: after `stamina` ticks aloft they must land and rest
   if (u.def.fly && u.aboard < 0) {
@@ -1185,6 +1203,7 @@ export function attack(b, u, t) {
   if (enrage && u.hp / u.def.hp < enrage.threshold) mult *= enrage.mult;
   const charge = ability(u, 'charge');
   if (charge && u.moved >= 3) { mult *= charge.mult; b.events.push({ type: 'ability', id: u.id, name: 'charge' }); }
+  if (u.inspiredUntil > b.tick) mult *= 1.2; // a herald's tally drives them on
   u.moved = 0;
 
   // Special breath / volley replaces the normal attack every N swings
@@ -1207,6 +1226,9 @@ export function attack(b, u, t) {
   if (u.ammo > 0) u.ammo--;
   if (spent) dmg = Math.floor(dmg * 0.5);
   const delay = hitDelay(style, dist);
+  // a cavernous maw: a man-sized foe may simply be swallowed whole
+  const gulp = hit && style === 'melee' && t.def.size === 1 && !t.def.fly && ability(u, 'swallow');
+  if (gulp && b.rng.chance(gulp.chance)) { dmg = Math.max(dmg, t.hp + 20); b.events.push({ type: 'ability', id: u.id, name: 'swallow', to: t.id }); }
   queueHit(b, u, t, dmg, delay, style, hit);
   b.events.push({ type: 'attack', from: u.id, to: t.id, style, delay, proj: u.def.projectile || style });
   // matched combat: two melee fighters of a size, toe to toe, play the blow out together
@@ -1226,6 +1248,7 @@ export function attack(b, u, t) {
     });
   }
   u.cd = spent ? u.def.speed * 2 : u.def.speed; u.lastAttack = b.tick;
+  if (u.frenzyUntil > b.tick) u.cd = Math.max(1, Math.round(u.cd * 0.7)); // whipped into a laughing frenzy by the pipes
 }
 
 // src: where the blow came from when no unit dealt it ({ x, y, blast }), so the fallen lie the right way

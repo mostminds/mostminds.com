@@ -815,6 +815,18 @@ export class LandView {
           msgs.push({ side: u.side, text: `${u.def.name} breathes fire` });
         }
         if (e.name === 'charge') st.ring(v, 0.6, 0xffffff, 0.4);
+        // auras: a miasma rolling out, spores, a frenzy, a grim resolve, wounds closing; a toad's gulp
+        const AURA = { miasma: [0x8a9a3a, 0x5a6a2a, 'breathes a choking miasma'], spores: [0xb8b070, 0x8a8a5a, 'looses a cloud of blinding spores'], frenzy: [0xd86a3a, 0xe8c070, 'pipes its kin into a laughing frenzy'], inspire: [0xc8a03a, 0xe8d8a0, 'tallies the dead and drives its kin on'], mend: [0x8ad86a, 0xc8f0a0, 'mends the wounds of its kin'] }[e.name];
+        if (AURA) {
+          st.ring(v.clone().setY(0.08), e.radius, AURA[0], 0.9);
+          for (let i = 0; i < (e.name === 'miasma' || e.name === 'spores' ? 6 : 3); i++) st.puff(v.clone().add(new THREE.Vector3((Math.random() - 0.5) * e.radius * 1.6, 0.3 + Math.random() * 0.8, (Math.random() - 0.5) * e.radius * 1.6)), Math.random() < 0.5 ? AURA[0] : AURA[1], 0.45, 1.3);
+          const key = `aura:${e.name}`;
+          if ((this[key] || -99) + 40 < b.tick) { this[key] = b.tick; msgs.push({ side: u.side, text: `${u.def.name} ${AURA[2]}` }); }
+        }
+        if (e.name === 'swallow') {
+          const t = b.units[e.to]; if (t) { this.unitPos(t, 1, w); st.puff(w.clone().setY(0.6), 0x8a9a3a, 0.5, 0.8); }
+          if ((this.gulpSaid || -99) + 30 < b.tick) { this.gulpSaid = b.tick; msgs.push({ side: u.side, text: `${u.def.name} swallows a soldier whole` }); }
+        }
       } else if (e.type === 'reinforce') {
         for (const id of e.ids) this.reviveUnit(id);
         if (e.wave) msgs.push({ side: e.side, text: e.landing ? `Wave ${e.wave}: ${e.ids.length} put out in the landing craft` : `Wave ${e.wave}: ${e.ids.length} march in with fresh stores` });

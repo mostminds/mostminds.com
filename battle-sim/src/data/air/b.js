@@ -418,7 +418,7 @@ export const AIRWINGS = {
 
   morbus: {
     transport: W('Gas-Bladder Lugger', 'medium', 2, craft(P.morbus, 'balloon', 'morbus', { cloth: 0x7a8a4a }),
-      { carry: 5, troop: 'morbus_warden', supply: 3, heal: 5 },
+      { carry: 5, troop: 'morbus_tallyman', supply: 3, heal: 5 },
       'A swollen gas-bladder tied over a moss-grown basket, lowering rot-wardens and barrels of grave-mead onto the field.'),
     bomber: W('Pustule Drone', 'medium', 4, flier('fly', 0x3a4a2a, { cloth: 0xb8c0a0 }),
       { bombs: 4, blast: 2, poison: 9, vsStructure: 1.3 },
@@ -436,7 +436,7 @@ export const AIRWINGS = {
       { depthCharge: true, diveBomb: 50, vsShip: 1.8, vsLeviathan: 1.6 },
       'A sagging dirigible dropping barrels of caustic bile that rot timber to mush and poison the sea.'),
     assault: W('Bloat-Pod Drop', 'medium', 3, craft(P.morbus, 'pod', 'morbus'),
-      { dropTroops: 'morbus_bileKnight', dropCount: 3, shock: true },
+      { dropTroops: 'morbus_bloatKing', dropCount: 3, shock: true },
       'Swollen flesh-pods that burst on impact, spilling bile-knights and stench among the enemy.'),
     escort: W('Droning Fly-Screen', 'light', 6, craft(P.morbus, 'swarm', 'morbus', { mount: 0x2a3a1a }),
       { orbit: true, pointDefense: true, poison: 4 },
@@ -449,7 +449,7 @@ export const AIRWINGS = {
         A('swarm', 'Fly-Storm', 'Billions of flies blind and choke nearby fliers.', { dmg: 30, radius: 6 }),
         A('sonic', 'Plague-Bell Tolling', 'The great cracked bell tolls and stuns crews with its sickening note.', { stun: 2, radius: 6 }),
         A('hangar', 'Rot-Fly Roost', 'Daemon-flies hatch in the gardens and launch on bombing runs.', { role: 'bomber', max: 4 }),
-        A('dropPods', 'Bloated Drop-Sacks', 'Flesh sacks of rot-wardens burst open at the rally point.', { unit: 'morbus_warden', count: 5 }),
+        A('dropPods', 'Bloated Drop-Sacks', 'Flesh sacks of rot-wardens burst open at the rally point.', { unit: 'morbus_tallyman', count: 5 }),
         A('heal', 'Rot-Mending Mire', 'Allies beneath it are swollen with unnatural vigour and their wounds close.', { amount: 25, radius: 6 }),
         A('camouflage', 'Miasma Fog', 'A thick yellow fog makes allies near it hard to see from afar.', { radius: 6 }),
         A('extraction', 'Vine-Root Lift', 'Fat rotting roots reach down to haul surrounded troops up.', { capacity: 5 }),
