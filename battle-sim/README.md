@@ -376,6 +376,37 @@ Battles animate what the engine does:
 Models react to what happens to them through their own action hooks (`userData.actions`). The effects are in
 `src/render/fleetFx.js`.
 
+### Air arms and sky-behemoths
+
+Every faction (all 44 realms and the seven original factions) has eight kinds of aircraft and one colossal
+sky-behemoth (`src/data/air/`).
+
+**The eight aircraft roles** (`src/engine/airwing.js`):
+
+- **transports** drop troops and supply crates at the front and lift out surrounded soldiers;
+- **bombers** lay sticks of bombs on walls, guns, ships and massed troops;
+- **fighters** hunt enemy fliers;
+- **close-support aircraft** strafe and rocket the ranks;
+- **monster-hunters** harpoon and pin dragons and giants;
+- **anti-ship aircraft** torpedo and dive-bomb ships and sea-beasts;
+- **assault wings** dive into formations or drop shock troops;
+- **escorts** guard their airships, intercepting fliers and shooting down bombs.
+
+**What they look like.** They are sculpted to the quality of the ground units: 26 flying mounts with riders,
+and machines crewed by the faction's own soldiers (gyros, gyrobombers, gliders, ornithopters, kites, balloons,
+dirigibles, lanterns, sky-skiffs, chariots, cages, pods, carpets, discs, constructs, spirits and swarms). Each
+carries its role's gear: bomb racks, torpedoes, harpoon guns, rocket pods, cages and crates.
+
+**Behemoths** (`src/engine/behemoth.js`, `src/render/behemoth/`) are floating fortresses three to six times
+the size of a zeppelin. Their forms are galleons under great envelopes, citadels, torn-up islands, crags,
+scrap hulks, pyramids, cathedrals, spires, palaces, and living beasts. Each has eight abilities drawn from
+broadsides, beams, barrages, carpet bombing, meteors, hangars, drop pods, teleports, extraction, supply drops,
+point defence, snipers, flares, wards, phasing, camouflage, auras, healing, raising the dead, poison clouds,
+sonic shocks, gales, lightning, harpoons and swarms, each animated from its own fixtures on the model.
+
+**In battle.** Generated land battles bring an air wing for each side, and city, harbour and great-map battles
+bring a behemoth. At sea, carriers launch their faction's anti-ship and fighter aircraft.
+
 ## The land
 
 - **Hills and cliffs.** Dry land rolls into hills up to about three tiles high, with flat-topped heights
