@@ -109,6 +109,8 @@ export class AirFx {
     if (fb) return toWorld(m, fb[0], fb[1], fb[2], out);
     return out.copy(m.position);
   }
+  /** fixture i (wrapping) of a kind from the model's userData.sets, in the world; null when it has none */
+  setPt(m, kind, i, out) { const L0 = m.userData.sets?.[kind]; if (!L0 || !L0.length) return null; const p = L0[((i % L0.length) + L0.length) % L0.length]; return toWorld(m, p[0], p[1], p[2], out); }
   /** the local point of an anchor (for figures that climb to a moving model) */
   local(m, names, fb) { const an = m.userData.anchors; if (an) for (const n of names) if (an[n]) return V(an[n][0], an[n][1], an[n][2]); return V(...fb); }
   craft(id) { const u = this.v.b.units[id], m = this.v.models[id]; return u && m ? { u, m } : null; }
@@ -139,8 +141,8 @@ export class AirFx {
   source(e) {
     const b = this.v.b;
     const atAir = (e.kind === 'lightning' || e.kind === 'harpoon') && e.to === undefined && e.gun === undefined && e.ship === undefined;
-    const mark = { to: e.to, gun: e.gun, ship: e.ship, x: e.x, y: e.y, air: undefined };
-    if (!atAir) return { src: e.air, mark };
+    const mark = { to: e.to, gun: e.gun, ship: e.ship, x: e.x, y: e.y, air: e.toAir };
+    if (e.toAir !== undefined || !atAir) return { src: e.air, mark }; // the engine names both: `air` fired at `toAir`
     const t = b.airships[e.air];
     let best = -1, bd = Infinity;
     for (const o of b.airships) {
@@ -410,7 +412,7 @@ export class AirFx {
         if (!this.act(m, 'fire', 0.8)) fx.rock(m, 0.03);
         const T0 = tgt(), n = e.n || 6;
         for (let i = 0; i < n; i++) fx.after(i * 0.07, () => {
-          const mz = fx.railToward(m, D, T0, -0.8 + (1.6 * i) / Math.max(1, n - 1), V()); toWorld(m, mz.x, mz.y, mz.z, mz);
+          let mz = this.setPt(m, 'broadside', Math.floor(R() * 99), V()); if (!mz) { mz = fx.railToward(m, D, T0, -0.8 + (1.6 * i) / Math.max(1, n - 1), V()); toWorld(m, mz.x, mz.y, mz.z, mz); }
           const to = T0.clone().add(V(rnd(1.4), 0, rnd(1.4))); to.y = this.floor(to.x, to.z) + 0.05;
           const dir = V().subVectors(to, mz).normalize();
           fx.muzzle(mz, dir, 1.5); fx.emit(P.GUN, mz.x, mz.y, mz.z, 5, dir.x, dir.y, dir.z, 2, 2.2);
@@ -447,7 +449,7 @@ export class AirFx {
         if (!this.act(m, 'mortar', 0.8)) fx.rock(m, 0.02, 0.02);
         const n = Math.min(16, e.n || 6), T0 = tgt();
         for (let i = 0; i < n; i++) fx.after(i * 0.08, () => {
-          const from = this.hull(B, V(), true), to = T0.clone().add(V(rnd(3), 0, rnd(3))); to.y = this.floor(to.x, to.z) + 0.05;
+          const from = this.setPt(m, 'barrage', i, V()) || this.hull(B, V(), true), to = T0.clone().add(V(rnd(3), 0, rnd(3))); to.y = this.floor(to.x, to.z) + 0.05;
           fx.emit(P.FLASH, from.x, from.y, from.z, 1, 0, 0, 0, 0, 1, 0xfff0c0); fx.emit(P.GUN, from.x, from.y, from.z, 3, 0, 1, 0, 1, 1.2);
           fx.shot(T.shot, from, to, Math.max(0.3, this.sec((e.delay || 2) + (i >> 1)) - i * 0.08), { arc: 1.5 });
         });
@@ -475,7 +477,9 @@ export class AirFx {
         const T0 = tgt(), r = e.r || 3, dur = Math.max(0.8, this.sec(e.delay || 5));
         if (this.meteors.length >= this.rocks.n) { const o = this.meteors.shift(); this.rocks.release(o.i); }
         const i = this.rocks.alloc(); this.rocks.tint(i, 0x4a3a32);
-        this.meteors.push({ i, a: V(T0.x - 14, T0.y + 44, T0.z - 9), c: T0.clone(), t: 0, dur, s: 0.45 + r * 0.22, r, warn: 0 });
+        const hi = m.userData.anchors?.meteor ? this.anchor(m, ['meteor'], V()) : null;
+        if (hi) { this.act(m, 'meteor', 1.5); fx.emit(P.GLOW, hi.x, hi.y, hi.z, 4, 0, 0, 0, 0, 4, 0xffa040, 0xff4010); hi.y = Math.max(hi.y, T0.y + 30); }
+        this.meteors.push({ i, a: hi || V(T0.x - 14, T0.y + 44, T0.z - 9), c: T0.clone(), t: 0, dur, s: 0.45 + r * 0.22, r, warn: 0 });
         say(`${A} calls down ${N}`, 40);
         break;
       }
@@ -519,7 +523,7 @@ export class AirFx {
           ids.forEach((id, k) => this.arrive(id, -0.8, 0.8, 0.3 + k * 0.08));
         } else {
           // a shaft of light from the sky; they come down in it
-          this.column(T0, 1.5, 18, T.col, 1.8);
+          if (m.userData.anchors?.teleport) this.column(T0, 1.5, 1, T.col, 1.8, (o) => !!this.anchor(m, ['teleport'], o)); else this.column(T0, 1.5, 18, T.col, 1.8);
           for (const id of ids) { const p = this.unitAt(id, V()); if (p) this.column(this.gp(p.x, p.z, p), 0.35, 7, 0xffffff, 1.2); }
           fx.ring(T0, null, 0.4, 3.2, T.col, 1);
           fx.emit(P.MOTE, T0.x, T0.y + 0.5, T0.z, 30, 0, 1, 0, 2, 1.4, T.col, 0xffffff);
@@ -530,6 +534,7 @@ export class AirFx {
       }
       case 'extraction': {
         // a beam (or a bridge of cloud) lowered from her belly; the surrounded are drawn up it
+        this.act(m, 'board', 2);
         const T0 = tgt(), names = ['extraction', 'cargo', 'keel'], local = this.local(m, names, [0, D.box.min.y + 0.1, 0]);
         const cloud = /cloud|mist|bridge/.test(N.toLowerCase()), col = cloud ? 0xf0f4ff : T.col;
         this.column(T0, 1.1, 1, col, 2.4, (o) => this.belly(B, names, o));
@@ -541,7 +546,7 @@ export class AirFx {
         break;
       }
       case 'supplyDrop': {
-        const from = this.belly(B, ['cargo', 'bombBay', 'keel'], V()), T0 = tgt(), n = clamp(e.n || 3, 2, 6);
+        const from = this.belly(B, ['supplyDrop', 'cargo', 'bombBay', 'keel'], V()), T0 = tgt(), n = clamp(e.n || 3, 2, 6);
         this.act(m, 'drop', 1.6);
         for (let k = 0; k < n; k++) this.chute(from.clone().add(V(rnd(1), 0, rnd(1))), { to: this.gp(T0.x + rnd(2.2), T0.z + rnd(2.2)), delay: k * 0.15, dur: 2.4 + R() * 0.5, col: k % 2 ? 0xe8e2cc : this.side(side) });
         fx.after(2.6, () => { fx.ring(T0, null, 0.3, (e.r || 4) * 0.9, 0xfff0a0, 1); fx.emit(P.MOTE, T0.x, T0.y + 0.3, T0.z, 20, 0, 1, 0, 1.5, 1.2, 0xfff0a0, 0xffffff); });
@@ -554,11 +559,11 @@ export class AirFx {
           let best = null, bd = 9;
           for (const o of b.airships) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (o.alive && d < bd) { bd = d; best = o; } }
           const alt = best ? this.v.airModels[best.id].m.position.y : m.position.y;
-          for (let k = 0; k < 4; k++) fx.after(k * 0.07, () => { const q = V(e.x + rnd(2), alt + rnd(1), e.y + rnd(2)), from = this.hull(B, V()); fx.shot('flak', from, q, 0.12, { arc: 0, hit: true }); });
+          for (let k = 0; k < 4; k++) fx.after(k * 0.07, () => { const q = V(e.x + rnd(2), alt + rnd(1), e.y + rnd(2)), from = this.setPt(m, 'pointDefense', k, V()) || this.hull(B, V()); fx.shot('flak', from, q, 0.12, { arc: 0, hit: true }); });
           this.say(msgs, `bhpd:${a.id}`, side, `${A}'s turrets shoot a missile out of the air`, 60);
         } else {
           for (let k = 0; k < 5; k++) fx.after(k * 0.05, () => {
-            const from = this.hull(B, V()), to = this.unitAt(e.to, V());
+            const from = this.setPt(m, 'pointDefense', Math.floor(R() * 99), V()) || this.hull(B, V()), to = this.unitAt(e.to, V());
             if (!to) return;
             to.add(_a.set(rnd(0.4), rnd(0.3), rnd(0.4)));
             fx.shot('tracer', from, to, 0.12, { arc: 0, hit: true }); fx.emit(P.FLASH, from.x, from.y, from.z, 1, 0, 0, 0, 0, 0.45, 0xfff0b0, 0xff8030);
@@ -568,7 +573,7 @@ export class AirFx {
       }
       case 'snipers': {
         // one bright crack from a gallery, a puff, and the mark goes down (or a spray of dirt beside it)
-        const from = this.hull(B, V(), true), to = this.unitAt(e.to, V());
+        const from = this.setPt(m, 'snipers', Math.floor(R() * 99), V()) || this.hull(B, V(), true), to = this.unitAt(e.to, V());
         if (!to) break;
         if (!e.hit) to.add(V(rnd(0.8), -0.3, rnd(0.8)));
         fx.emit(P.FLASH, from.x, from.y, from.z, 1, 0, 0, 0, 0, 0.6, 0xffffff, 0xffc060); fx.emit(P.GUN, from.x, from.y, from.z, 2, 0, 0.2, 0, 0.5, 0.6);
@@ -582,6 +587,7 @@ export class AirFx {
         // a soft light below it; motes rise from the troops it mends
         const c = V(m.position.x, 0, m.position.z), R0 = (e.r || 8) + a.radius * 0.4;
         this.gp(c.x, c.z, c);
+        if (m.userData.anchors?.heal) this.column(c, R0 * 0.3, 1, 0x90ffb0, 1.6, (o) => !!this.anchor(m, ['heal'], o));
         this.glowDisc(c, R0, 0x80ffa0, 1.8);
         fx.ring(c, null, 0.5, R0, 0xb0ffb0, 1.2);
         fx.emitter(1.6, (k, dt) => { const nn = fx.rate(c, 'hl', 70 * fx.near(c), dt); for (let j = 0; j < nn; j++) { const ang = R() * 6.28, rr = Math.sqrt(R()) * R0, x = c.x + Math.cos(ang) * rr, z = c.z + Math.sin(ang) * rr; fx.emit(P.MOTE, x, this.floor(x, z) + 0.2, z, 1, 0, 1, 0, 1.2, 1.3, j % 2 ? 0xa0ffb0 : 0xfff0a0, 0xffffff); } });
@@ -593,7 +599,7 @@ export class AirFx {
         // a green light pours down; the dead claw their way up out of the ground
         const c = this.gp(m.position.x, m.position.z), R0 = e.r || 8;
         this.glowDisc(c, R0, 0x50ff60, 2.6);
-        this.column(c, R0 * 0.35, 1, 0x40ff60, 2.2, (o) => this.belly(B, ['raise', 'keel'], o));
+        this.column(c, R0 * 0.25, 1, 0x40ff60, 2.2, (o) => this.belly(B, ['raise', 'keel'], o));
         for (const [k, id] of (e.ids || []).entries()) {
           const p = this.unitAt(id, V()); if (!p) continue;
           this.gp(p.x, p.z, p);
@@ -633,7 +639,7 @@ export class AirFx {
         fx.ring(c, null, D.hx, r, 0xffffff, 1);
         fx.emitter(1.6, (k, dt) => {
           const nn = fx.rate(c, 'gl', 90 * fx.near(c), dt);
-          for (let j = 0; j < nn; j++) { const ang = R() * 6.28, rr = D.hx * (0.6 + R() * 0.8), y = c.y + rnd(2.2); fx.emit(STREAK, c.x + Math.cos(ang) * rr, y, c.z + Math.sin(ang) * rr, 1, Math.cos(ang), 0, Math.sin(ang), 12, 1, 0xffffff, 0xd8ecff); }
+          for (let j = 0; j < nn; j++) { const h = this.setPt(m, 'gale', j, _a), ang = h ? Math.atan2(h.z - c.z, h.x - c.x) + rnd(0.5) : R() * 6.28, rr = h ? Math.hypot(h.x - c.x, h.z - c.z) : D.hx * (0.6 + R() * 0.8), y = h ? h.y + rnd(0.6) : c.y + rnd(2.2); fx.emit(STREAK, c.x + Math.cos(ang) * rr, y, c.z + Math.sin(ang) * rr, 1, Math.cos(ang), 0, Math.sin(ang), 12, 1, 0xffffff, 0xd8ecff); }
           if (fx.rate(c, 'gg', 8, dt)) { const ang = R() * 6.28; fx.emit(P.GLYPH, c.x + Math.cos(ang) * D.hx, c.y, c.z + Math.sin(ang) * D.hx, 1, Math.cos(ang), 0, Math.sin(ang), 4, 1.1, 0xffffff, 0xd8ecff, G.gust); }
         });
         if (e.n) say(`${N} hurls ${e.n} enemy ${e.n === 1 ? 'flier' : 'fliers'} off course`, 50);
@@ -713,7 +719,7 @@ export class AirFx {
 
   flare(B) {
     const f = this.flares.find((x) => !x.on) || this.flares[(this.flareAt = (this.flareAt + 1) % this.flares.length)];
-    this.hull(B, f.p); const ang = R() * 6.28;
+    if (!this.setPt(B.m, 'flares', Math.floor(R() * 99), f.p)) this.hull(B, f.p); const ang = R() * 6.28;
     f.v.set(Math.cos(ang) * (2 + R() * 2.5), 1.5 + R() * 2, Math.sin(ang) * (2 + R() * 2.5)); f.t = 0; f.life = 2.2 + R() * 1.2; f.on = true;
     this.fx.emit(P.FLASH, f.p.x, f.p.y, f.p.z, 1, 0, 0, 0, 0, 0.8, 0xffffff, 0xffa060);
   }
@@ -804,7 +810,7 @@ export class AirFx {
     for (let k = this.swarms.length - 1; k >= 0; k--) {
       const S = this.swarms[k]; S.t += dt; const u = S.t / S.dur;
       if (u >= 1) { this.endSwarm(S); this.swarms.splice(k, 1); continue; }
-      const am = v.airModels[S.air]; if (am) S.c.copy(am.m.position);
+      const am = v.airModels[S.air]; if (am && !this.anchor(am.m, ['swarm'], S.c)) S.c.copy(am.m.position);
       const out = Math.sin(Math.min(1, u * 1.15) * Math.PI), Rr = 1 + S.r * out;
       for (let j = 0; j < S.items.length; j++) {
         const ph = S.ph[j], ang = ph + S.t * (1.4 + (j % 5) * 0.25) * (j % 2 ? 1 : -1), rr = Rr * (0.35 + ((j * 37) % 23) / 34);
@@ -874,7 +880,7 @@ export class AirFx {
       for (const f of F.phase) {
         const am = v.airModels[f.air]; if (!am || am.downAt !== undefined) continue;
         const D = fx.dims(am.m, b.airships[f.air]), nk = fx.near(am.m.position);
-        if (fx.rate(am, 'ph', 14 * nk, dt)) { toWorld(am.m, rnd(D.hx * 1.05), D.box.min.y + R() * (D.top - D.box.min.y), rnd(D.hz * 1.1), _a); fx.emit(R() < 0.5 ? P.GLINT : P.MOTE, _a.x, _a.y, _a.z, 1, 0, 0.2, 0, 0.3, 1, 0xc8b0ff, 0x8ab4ff); }
+        if (fx.rate(am, 'ph', 14 * nk, dt)) { if (!(R() < 0.4 && this.setPt(am.m, 'phase', Math.floor(R() * 99), _a))) toWorld(am.m, rnd(D.hx * 1.05), D.box.min.y + R() * (D.top - D.box.min.y), rnd(D.hz * 1.1), _a); fx.emit(R() < 0.5 ? P.GLINT : P.MOTE, _a.x, _a.y, _a.z, 1, 0, 0.2, 0, 0.3, 1, 0xc8b0ff, 0x8ab4ff); }
       }
     }
     for (const [k, r] of this.wards) if (r.st !== st) { fx.bubbles.release(r.i); this.wards.delete(k); }

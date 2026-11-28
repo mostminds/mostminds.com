@@ -410,7 +410,7 @@ const KINDS = {
       else if (m.air) b.pending.push({ tick: b.tick + 1, air: m.air.id, dmg: d, hit: true, by: a.side });
       else if (m.gun) b.pending.push({ tick: b.tick + 1, gun: m.gun.id, dmg: d * 2, hit: true }); // the powder goes up
       else b.pending.push({ tick: b.tick + 1, ship: m.ship.id, dmg: d, hit: true });
-      fire(b, a, ab, m.x, m.y, m.u ? { to: m.u.id } : m.air ? { air: m.air.id } : m.gun ? { gun: m.gun.id } : { ship: m.ship.id });
+      fire(b, a, ab, m.x, m.y, m.u ? { to: m.u.id } : m.air ? { toAir: m.air.id } : m.gun ? { gun: m.gun.id } : { ship: m.ship.id });
     }
     return true;
   },
@@ -420,7 +420,7 @@ const KINDS = {
     if (o) {
       const ang = Math.atan2(a.y - o.y, a.x - o.x), d = Math.hypot(a.x - o.x, a.y - o.y), step = Math.min(pull, Math.max(0, d - (a.radius + o.radius) * 0.6));
       o.x = clamp(o.x + Math.cos(ang) * step, 1, b.W - 2); o.y = clamp(o.y + Math.sin(ang) * step, 1, b.H - 2);
-      fire(b, a, ab, o.x, o.y, { air: o.id });
+      fire(b, a, ab, o.x, o.y, { toAir: o.id });
       return true;
     }
     let mon = null, md = 14;
