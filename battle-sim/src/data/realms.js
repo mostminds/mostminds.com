@@ -596,7 +596,7 @@ export const REALMS = [
         { k: 1.8, w: 0.02, abilities: [{ type: 'aura', effect: 'frenzy', radius: 4, every: 4 }] }],
       ['tallier', 'Blight-Tallier', 'plagueBearer', m.b('blightTallier', { skin: 0x8a9a5a, scale: 1 }, m.h('gothicHabit', 'staff')),
         { k: 1.6, w: 0.02, abilities: [{ type: 'aura', effect: 'inspire', radius: 4, every: 4 }] }],
-      ['mouldLord', 'Lord of Mould', 'knight', m.b('mouldLord', { armor: 0x5a6a3a, trim: 0xa08a3a, skin: 0x8a9a5a, scale: 1.25 }, m.h('bloat', 'greataxe', { build: 'heavy', cuirass: true, horns: 'great' })),
+      ['mouldLord', 'Lord of Mould', 'knight', m.b('mouldLord', { armor: 0x8a6a3a, trim: 0x5a8a5a, skin: 0x8a9a5a, scale: 1.25 }, m.h('bloat', 'greataxe', { build: 'heavy', cuirass: true, horns: 'great' })),
         { k: 2.2, w: 0.02, abilities: [{ type: 'cleave', radius: 1, mult: 0.6 }, { type: 'poison', damage: 5, chance: 0.5 }, { type: 'aura', effect: 'inspire', radius: 3, every: 4 }] }],
       ['sorcerer', 'Mire-Sorcerer', 'battlemage', m.b('mireSorcerer', { cloth: 0x4a4a2a, skin: 0x8a9a5a, scale: 1 }, m.h('gothicHabit', 'staff', { hood: true })),
         { k: 1.2, w: 0.04, abilities: [{ type: 'poison', damage: 4, chance: 0.5 }, { type: 'aura', effect: 'spores', radius: 3, every: 6 }] }],

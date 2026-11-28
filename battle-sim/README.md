@@ -407,6 +407,36 @@ sonic shocks, gales, lightning, harpoons and swarms, each animated from its own 
 **In battle.** Generated land battles bring an air wing for each side, and city, harbour and great-map battles
 bring a behemoth. At sea, carriers launch their faction's anti-ship and fighter aircraft.
 
+### The Festering Gardens of Morbus
+
+**The roster.** The plague realm fields 22 sculpted units in four groups.
+
+- **Lords and leaders:**
+  - the colossal Grandsire of Rot, with cleaver, skull flail and spilling entrails;
+  - the one-eyed Pox-Herald, wreathed in miasma;
+  - the Gut-Piper, whose gut-sac bagpipes whip its kin into a frenzy;
+  - the many-mouthed Blight-Tallier, who drives the line on;
+  - the antlered Lord of Mould;
+  - the Mire-Sorcerer, whose spore-fog blinds.
+- **The line:**
+  - Rot-Tallymen;
+  - giggling Mite-Swarms;
+  - mutated Bloat-Kings;
+  - Fever-Thralls;
+  - the Festering Guard behind slime-coated tower shields;
+  - the Warped Forsaken.
+- **Riders and beasts:**
+  - Rot-Fly Riders and armoured Bloat-Wing Lords;
+  - Mire-Knights on swollen steeds;
+  - the bounding Bog-Hound;
+  - the Pox-Toad, which can swallow a soldier whole;
+  - the thrashing Rot-Spawn;
+  - the six-legged Mire-Crab Engine;
+  - the acid-breathing Fen-Wyrm.
+- **Engines and shrines:** the Bile-Thrower and the walking Gnarl-Shrine, which mends its kin.
+
+**New abilities.** The roster brings new abilities to the engine: auras of miasma, spores, frenzy, inspiration and mending, and swallowing whole.
+
 ## The land
 
 - **Hills and cliffs.** Dry land rolls into hills up to about three tiles high, with flat-topped heights
