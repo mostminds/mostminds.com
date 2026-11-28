@@ -441,7 +441,7 @@ function rotGrandsire(def, o = {}) {
     p.push(S.ellipsoid(0.32, 0.12, 0.22).at(0, 1.07, -0.16).color(moss).bump(0.012, 40, 'fur').tint(0.35, 18).pbr(0.95).paint(0.05, 0.012));
     p.push(...S.mirrorX([S.ellipsoid(0.12, 0.08, 0.12).at(0.38, 0.99, -0.04).color(tone(moss, 0.03, 0.05, 0.05)).bump(0.01, 44, 'fur').pbr(0.95).paint(0.04, 0.01)]));
     // a leather baldric from the left shoulder to the right hip
-    p.push(S.box(0.075, 1.5, 1.3, 0.01).rot(0, 0, 36).at(0, 0.68, 0).color(LEATHER).pbr(0.8).paint(0.005, 0.012));
+    p.push(S.box(0.075, 1.5, 1.3, 0.01).rot(0, 0, 36).at(0, 0.68, 0).color(LEATHER).pbr(0.8).paint(0.011, 0.011));
     for (let i = 0; i < 4; i++) {
       const y = 0.66 + (i - 1.5) * 0.07, z = BC[2] + BR[2] * Math.sqrt(Math.max(0, 1 - ((y - BC[1]) / BR[1]) ** 2)) - 0.04;
       p.push(S.sphere(0.018).at(lerp(0.12, -0.12, i / 3), y, z + 0.04).color(0x8a6a30).pbr(0.4, 0.8).blend(0.004));
@@ -492,7 +492,7 @@ function rotGrandsire(def, o = {}) {
     for (const sx of [1, -1]) {
       p.push(S.sphere(0.036).at(sx * 0.078, 1.058, 0.36).color(0x2a1a10).cut(0.012));
       p.push(S.torus(0.034, 0.009).rot(80, sx * 15, 0).at(sx * 0.078, 1.062, 0.365).color(skinD).paint(0.006, 0.006));
-      head.hard.push(eyeAt([sx * 0.078, 1.058, 0.355], [sx * 0.25, 0.08, 1], 0.026, { iris: 0xd8c040, rim: 0x7a4a10, white: 0xc0b890, veins: 0.8 }));
+      head.hard.push(eyeAt([sx * 0.078, 1.058, 0.355], [sx * 0.25, 0.08, 1], 0.026, { iris: 0xd8c040, rim: 0x7a4a10, white: 0xc0b890, veins: 0.35 }));
       p.push(S.ellipsoid(0.012, 0.007, 0.012).rot(0, 0, sx * 30).at(sx * 0.03, 1.01, 0.415).color(0x1a1008).cut(0.004));   // nostrils
     }
     for (let i = 0; i < 10; i++) p.push(S.sphere(0.01 + rnd() * 0.012).at((rnd() - 0.5) * 0.3, 1.12 + rnd() * 0.04, 0.12 + rnd() * 0.16).color(i % 2 ? skinL : skinD).blend(0.01));
