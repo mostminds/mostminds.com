@@ -171,6 +171,8 @@ function eyeball(r, look = {}) {
 }
 /** a plain six-faced block (12 triangles): bands, rims and planks that need no bevel */
 const slab = (w, h, d) => H.geo(cached('slab', () => new THREE.BoxGeometry(1, 1, 1))).scale(w, h, d);
+/** a bevelled block up close, a plain one on the last level: make(box) gets the box maker and finishes the piece */
+const twoBox = (w, h, d, bevel, make) => [make(H.box(w, h, d, bevel)).near(), make(slab(w, h, d)).far()];
 const glowEye = (p, r, color, g = 1.6) => H.sphere(r, 10).at(p[0], p[1], p[2]).color(color).glow(g).pbr(0.3);
 /** chain of links from a to b */
 function chain(a, b, r = 0.014, color = IRON, lod = 1) {
@@ -330,9 +332,9 @@ function plagueSword(C, len = 0.52) {
   for (let i = 0; i <= 10; i++) { const t = i / 10; let x = w * (0.62 + 0.38 * Math.sin(t * Math.PI * 0.85)); if (i === 3 || i === 7) x -= 0.012; edge.push([x, y0 + t * len * 0.92]); }
   const outline = [[-0.016, y0], ...edge, [w * 0.55, y1 - 0.01], [0.004, y1], [-0.016, y1 - 0.06], [-0.019, y0 + len * 0.5]];
   out.push(...tiered(H.extrude(outline, 0.012, 0.003).rot(0, -90, 0).shade(rusty(C.blade, 0.5, 30, 3)).color(C.blade).pbr(0.5, 0.65)));
-  out.push(H.box(0.13, 0.022, 0.034, 0.006).rot(0, 0, 7).at(0.004, 0.062, 0.006).shade(rusty(IRON, 0.5, 70)).color(IRON).pbr(0.6, 0.6));
-  out.push(H.cyl(0.014, 0.016, 0.11, 8).at(0, 0.0, 0).color(0x4a3a22).shade((x, y) => (Math.sin(y * 170) > 0.2 ? rgb(0x5a4a2e) : rgb(0x3a2a18))).pbr(0.9));
-  out.push(H.sphere(0.022, 10).scale(1, 0.8, 1).at(0, -0.065, 0).shade(rusty(IRON, 0.5, 70)).color(IRON).pbr(0.6, 0.6));
+  out.push(...twoBox(0.13, 0.022, 0.034, 0.006, (q) => q.rot(0, 0, 7).at(0.004, 0.062, 0.006).shade(rusty(IRON, 0.5, 70)).color(IRON).pbr(0.6, 0.6)));
+  out.push(H.cyl(0.014, 0.016, 0.11, 6).at(0, 0.0, 0).color(0x4a3a22).shade((x, y) => (Math.sin(y * 170) > 0.2 ? rgb(0x5a4a2e) : rgb(0x3a2a18))).pbr(0.9));
+  out.push(H.sphere(0.022, 7).scale(1, 0.8, 1).at(0, -0.065, 0).shade(rusty(IRON, 0.5, 70)).color(IRON).pbr(0.6, 0.6));
   // a drip of filth along the back of the blade
   out.push(H.tube([[-0.004, y0 + len * 0.55, -0.016], [-0.003, y0 + len * 0.45, -0.02], [-0.004, y0 + len * 0.37, -0.018]], [0.004, 0.0035, 0.006], 8, 5).color(SLIME).pbr(0.08).lod(1));
   return out;
@@ -647,9 +649,9 @@ function broadSword(C, len = 0.56) {
   const out = [], y0 = 0.075;
   const outline = [[-0.026, y0], [-0.024, y0 + len * 0.8], [0, y0 + len], [0.024, y0 + len * 0.8], [0.026, y0 + len * 0.3], [0.019, y0 + len * 0.27], [0.026, y0 + len * 0.24], [0.026, y0]];
   out.push(...tiered(H.extrude(outline, 0.01, 0.003).rot(0, -90, 0).shade(rusty(0x6a6862, 0.5, 30, 5)).color(0x6a6862).pbr(0.45, 0.7)));
-  out.push(H.box(0.14, 0.02, 0.03, 0.006).at(0, 0.064, 0).shade(rusty(IRON, 0.5, 60)).color(IRON).pbr(0.55, 0.6));
+  out.push(...twoBox(0.14, 0.02, 0.03, 0.006, (q) => q.at(0, 0.064, 0).shade(rusty(IRON, 0.5, 60)).color(IRON).pbr(0.55, 0.6)));
   out.push(H.cyl(0.014, 0.015, 0.11, 8).color(LEATHER).pbr(0.85));
-  out.push(H.sphere(0.022, 10).at(0, -0.068, 0).shade(rusty(IRON, 0.5, 60)).color(IRON).pbr(0.55, 0.6));
+  out.push(H.sphere(0.022, 7).at(0, -0.068, 0).shade(rusty(IRON, 0.5, 60)).color(IRON).pbr(0.55, 0.6));
   return out;
 }
 /** a round wooden shield, hacked and notched, a rusted boss, the three-ring mark of the fly daubed on */
@@ -695,8 +697,8 @@ function bloatWeapon(kind, C) {
     for (const y of [0.0, 0.3]) out.push(H.torus(0.022, 0.006, 10, 5).rot(90, 0, 0).at(0, y, 0).color(LEATHER).pbr(0.8).lod(1));
   } else if (kind === 'maul') {
     out.push(H.cyl(0.019, 0.022, 0.98, 9).at(0, 0.18, 0).shade(grain).color(C.wood).pbr(0.85));
-    out.push(H.box(0.13, 0.15, 0.27, 0.02).at(0, 0.68, 0.0).shade(ironRust).color(iron).pbr(0.55, 0.55));
-    for (const z of [-0.14, 0.14]) out.push(H.box(0.145, 0.165, 0.025, 0.006).at(0, 0.68, z * 0.93).shade(rusty(0x3a3630, 0.4, 50, 3)).color(0x3a3630).pbr(0.6, 0.5));
+    out.push(...twoBox(0.13, 0.15, 0.27, 0.02, (q) => q.at(0, 0.68, 0.0).shade(ironRust).color(iron).pbr(0.55, 0.55)));
+    for (const z of [-0.14, 0.14]) out.push(...twoBox(0.145, 0.165, 0.025, 0.006, (q) => q.at(0, 0.68, z * 0.93).shade(rusty(0x3a3630, 0.4, 50, 3)).color(0x3a3630).pbr(0.6, 0.5)));
     out.push(H.cyl(0.03, 0.03, 0.06, 9).at(0, 0.58, 0).shade(ironRust).color(iron).pbr(0.55, 0.55));
     for (const z of [-0.07, 0.07]) for (const y of [0.63, 0.73]) out.push(H.sphere(0.013, 6).at(0.068, y, z).color(0xb8b09a).pbr(0.8).lod(1), H.sphere(0.013, 6).at(-0.068, y, z).color(0xb8b09a).pbr(0.8).lod(1));
   } else { // flail: the haft; the chain and ball hang on their own node
@@ -969,12 +971,12 @@ function towerShield(C, rnd) {
   const face = rusty(C.face, 0.45, 18, 6), rim = rusty(C.iron, 0.6, 40, 4);
   for (const [sd, x, z] of cols) {
     const ry = -sd * yaw;
-    hard.push(H.box(pw + 0.003, h, 0.022, 0.004).rot(0, ry, 0).at(sd * x, 0, z).shade(face).color(C.face).pbr(0.45, 0.55));
+    hard.push(...twoBox(pw + 0.003, h, 0.022, 0.004, (q) => q.rot(0, ry, 0).at(sd * x, 0, z).shade(face).color(C.face).pbr(0.45, 0.55)));
     for (const y of [h / 2 - 0.02, -h / 2 + 0.02, 0.13, -0.19]) hard.push(slab(pw + 0.004, 0.032, 0.008).rot(0, ry, 0).at(sd * x, y, z + 0.014 * cy).shade(rim).color(C.iron).pbr(0.55, 0.55));
   }
   for (const sx of [1, -1]) hard.push(slab(0.026, h + 0.01, 0.034).rot(0, -sx * yaw, 0).at(sx * (w / 2 + 0.004), 0, zAt(w / 2)).shade(rim).color(C.iron).pbr(0.55, 0.55));
   // the boss: a dome hammered with the three rings of the fly
-  hard.push(H.sphere(0.06, 16).scale(1, 1, 0.5).at(0, 0.02, 0.012).shade(rusty(C.bronze, 0.4, 40, 1)).color(C.bronze).pbr(0.4, 0.75));
+  for (const [seg, tier] of [[16, 'near'], [7, 'far']]) hard.push(H.sphere(0.06, seg).scale(1, 1, 0.5).at(0, 0.02, 0.012).shade(rusty(C.bronze, 0.4, 40, 1)).color(C.bronze).pbr(0.4, 0.75)[tier]());
   for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.57; hard.push(H.torus(0.028, 0.006, 16, 5).at(Math.cos(a) * 0.095, 0.02 + Math.sin(a) * 0.095, 0.014).color(C.bronze).pbr(0.4, 0.75).lod(1)); }
   for (let i = 0; i < 10; i++) { const x = (i % 2 ? 1 : -1) * w * 0.44; hard.push(H.sphere(0.008, 6).at(x, -h / 2 + 0.05 + Math.floor(i / 2) * 0.17, zAt(x) + 0.016).color(C.iron).pbr(0.5, 0.6).lod(0)); }
   hard.push(slab(0.03, 0.14, 0.03).at(0, 0, -0.035).color(LEATHER).pbr(0.85));
@@ -1062,7 +1064,7 @@ function festerGuard(def, o = {}) {
     a.fo.prims.push(pl(S.sphere(0.055).at(...a.El).blend(0.004)));
     if (sx > 0) {
       const c = add3(lerp3(a.El, a.Wr, 0.6), [-0.04, 0.0, 0.07]);
-      const sh = N('shieldL', `fore${nm}`, c, { rig: 'shield', detail: 1.0, minRes: 29 });
+      const sh = N('shieldL', `fore${nm}`, c, { rig: 'shield', detail: 1.0, minRes: 20 });
       const ts = towerShield({ face: mix(armor, 0x4a4440, 0.5), iron: 0x3a3632, bronze: BRONZE, slime, moss }, rnd);
       const pos = add3(c, [-0.02, -0.04, 0.03]);
       sh.prims = ts.prims.map((q) => q.at(...pos)); sh.hard = ts.hard.map((q) => q.at(...pos));

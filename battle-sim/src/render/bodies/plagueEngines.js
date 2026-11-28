@@ -2,7 +2,7 @@
 //
 //   bodies.mireCrab(def, o)     towering six-legged biomechanical crab-daemon: a rusted, vine-clogged iron chassis,   'plague.crab'
 //                               a bloated daemon torso fused into it, a pestilence cannon arm (+X) and a crushing
-//                               iron claw (-X).                       o: color (iron), rust, skin, glow (bile), vine
+//                               iron claw (-X).                       o: color | metal (iron), rust, skin | flesh, glow (bile), vine
 //   bodies.fenWyrm(def, o)      colossal wingless swamp-dragon: bloated toad maw, armoured dorsal scutes, a clubbed   'plague.wyrm'
 //                               tail; breathes acid gas.              o: skin, belly, scute (dorsal plates), glow (gas)
 //   bodies.bileThrower(def, o)  worm-eaten timber catapult bound in rusted chains, a dripping ball of filth in the   'plague.catapult'
@@ -11,9 +11,9 @@
 //   bodies.gnarlShrine(def, o)  twisted daemon tree on root-feet, grasping branch-claws, plague-bells on chains and   'plague.shrine'
 //                               pulsing fungal fruit.                 o: bark, moss, fruit, glow (eyes / fruit), bell
 //
-// Every builder honours o.scale through rigkit.assemble (authoring is unscaled) and ignores what it does not know.
-// Authored sizes at scale 1: crab ~1.4 tall and ~2.2 across the legs; wyrm ~0.85 at the shoulder, ~2.9 long; catapult
-// ~1.3 tall (crew are man-sized at scale 1, so keep the catapult near scale 1); shrine ~1.75 tall.
+// Every builder honours o.scale through rigkit.assemble and ignores what it does not know. Each is sized so that scale 1
+// is its intended size in the field (GROW below): crab ~2.25 tall and ~3.6 across the legs; wyrm ~1.5 tall, ~4.3 long;
+// catapult ~1.5 tall and ~2.3 long with man-sized crew (keep it at scale 1); shrine ~2.2 tall.
 //
 // Rig keys beyond the stock ones (all lists unless stock singles):
 //   crab:      body (chassis), torso, head, jaw, arms[2] / forearms[2] ([cannon +X, claw -X]), legs[6] / shins[6]
@@ -130,6 +130,9 @@ const ironP = (p, c = IRON) => p.color(c).pbr(0.6, 0.7).shade(rusty(c));
 const ironDark = (p, c = IRON) => p.color(c).pbr(0.52, 0.75).shade(rusty(c, RUST, 12, 0.25));
 const woodP = (p, c, seed = 0) => p.color(c).pbr(0.88, 0).shade(wormwood(c, seed));
 
+// the size each model is laid out at is multiplied by this at the end, so scale 1 is the intended size in the field
+const GROW = { crab: 1.5, wyrm: 1.5, shrine: 1.25 };
+
 // ---------- nodes ----------
 function node(name, parent, o, extra = {}) { return { name, parent, o, prims: [], hard: [], ...extra }; }
 function finish(nodes) {
@@ -144,6 +147,13 @@ function finish(nodes) {
     for (const k of ['rig', 'rot', 'detail', 'minRes']) if (n[k] !== undefined) out[k] = n[k];
     return out;
   });
+}
+/** enlarge one authored node about the origin (keepPos: leave an explicit pos alone) */
+function scaleNode(n, k, keepPos = false) {
+  n.o = mul3(n.o, k); if (n.pos && !keepPos) n.pos = mul3(n.pos, k);
+  for (const p of flat(n.prims)) p.scale(k);
+  for (const h of flat(n.hard)) h.scale(k);
+  n.detail = (n.detail ?? 1) / k;
 }
 /** a collector: N(name, parent, pivot, extra) adds and returns a node */
 function rigOf() {
@@ -299,7 +309,7 @@ const bellK = (k) => Math.sin(clamp(k) * Math.PI);
 //  MIRE-CRAB ENGINE
 // =====================================================================================
 function mireCrab(def, o = {}) {
-  const COL = num(o.color, IRON), RST = num(o.rust, RUST), SK = num(o.skin, SKIN), GLOW = num(o.glow, BILE), VN = num(o.vine, VINE);
+  const COL = num(o.color, num(o.metal, IRON)), RST = num(o.rust, RUST), SK = num(o.skin, num(o.flesh, SKIN)), GLOW = num(o.glow, BILE), VN = num(o.vine, VINE);
   const SKD = tone(SK, 0.02, -0.05, -0.12), SKL = tone(SK, -0.02, 0.04, 0.08), HOT = mix(GLOW, 0xf0f0a0, 0.3);
   const rnd = rng(hashStr((def.id || 'crab') + ':crab'));
   const N = rigOf();
@@ -526,6 +536,7 @@ function mireCrab(def, o = {}) {
       pin.hard.push(L1(H.tube([[W[0] + 0.03, W[1] + 0.12, W[2] + 0.22], [W[0] + 0.04, W[1] + 0.02, W[2] + 0.3], [W[0] + 0.035, W[1] - 0.08, W[2] + 0.32]], [0.007, 0.005, 0.003], 6, 4).color(VN).pbr(0.9)));
     }
   }
+  for (const n of N.nodes) scaleNode(n, GROW.crab);
   return { kind: 'plague.crab', attack: 'slam', nodes: finish(N.nodes) };
 }
 /** a ring of rivets round a leg segment at c (helper for the crab) */
@@ -775,6 +786,7 @@ function fenWyrm(def, o = {}) {
       n.prims.push(S.ellipsoid(0.12, 0.05, 0.12).at(C[0], C[1] + 0.11, C[2] + 0.04).color(moss).bump(0.01, 30, 'fur').paint(0.03, 0.006));
     }
   }
+  for (const n of N.nodes) scaleNode(n, GROW.wyrm);
   return { kind: 'plague.wyrm', attack: 'bite', nodes: finish(N.nodes) };
 }
 
@@ -1034,13 +1046,6 @@ function bileThrower(def, o = {}) {
   return { kind: 'plague.catapult', attack: 'shoot', nodes: finish(N.nodes) };
 }
 
-/** enlarge one authored node about the origin (keepPos: leave an explicit pos alone) */
-function scaleNode(n, k, keepPos = false) {
-  n.o = mul3(n.o, k); if (n.pos && !keepPos) n.pos = mul3(n.pos, k);
-  for (const p of flat(n.prims)) p.scale(k);
-  for (const h of flat(n.hard)) h.scale(k);
-  n.detail = (n.detail ?? 1) / k;
-}
 function catapultAnim(rig, inner, c, base) {
   const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, dead = c.dead > 0, s = inner.scale.y || 1;
   resetAll(rig, inner);
@@ -1244,6 +1249,7 @@ function gnarlShrine(def, o = {}) {
     const f = N(`flies${s}`, 'torso', c, { rig: 'flies', detail: 1 });
     for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, r = 0.12 + rnd() * 0.12; f.hard.push(L0(ball(0.008, 5).scale(1, 0.7, 1.4).at(c[0] + Math.cos(a) * r, c[1] + (rnd() - 0.5) * 0.15, c[2] + Math.sin(a) * r).color(0x141810).pbr(0.3))); }
   }
+  for (const n of N.nodes) scaleNode(n, GROW.shrine);
   return { kind: 'plague.shrine', attack: 'claw', nodes: finish(N.nodes) };
 }
 

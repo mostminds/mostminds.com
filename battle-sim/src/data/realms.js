@@ -614,7 +614,7 @@ export const REALMS = [
       ['forsaken', 'Warped Forsaken', 'ghoul', m.b('warpedForsaken', { skin: 0x8a9a5a, scale: 1.1 }, m.h('bloat', 'claws')),
         { k: 1.3, w: 0.06, abilities: [{ type: 'poison', damage: 4, chance: 0.5 }, { type: 'cleave', radius: 1, mult: 0.4 }] }],
       // riders, fliers and the great beasts of the mire
-      ['flyRider', 'Rot-Fly Rider', 'harpy', m.b('rotFly', { body2: 0x3a4a2a, wing: 0xb8c0a0, rider: m.h('bloat', 'spear'), scale: 1.7 }, { body: 'bat', fur: 0x3a4a2a, scale: 1.7 }),
+      ['flyRider', 'Rot-Fly Rider', 'harpy', m.b('rotFly', { body2: 0x3a4a2a, wing: 0xb8c0a0, rider: m.h('bloat', 'spear', { species: 'cyclops', skin: 0x7a8a4a }), scale: 1.7 }, { body: 'bat', fur: 0x3a4a2a, scale: 1.7 }),
         { k: 1.6, w: 0.05, size: 2, abilities: [{ type: 'breath', every: 3, maxHit: 18, radius: 1 }, { type: 'poison', damage: 3, chance: 0.5 }] }],
       ['mireKnight', 'Mire-Knight', 'knight', m.b('rotSteedRider', { armor: 0x5a5a3a, mount: 0x7a6a4a, rider: m.h('bloat', 'lance', { build: 'heavy', cuirass: true, helm: true }), scale: 1 }, m.r('knight', 'horse', 'lance', 0x6a5a3a)),
         { k: 1.2, w: 0.07 }],
@@ -622,7 +622,7 @@ export const REALMS = [
         { k: 2.6, w: 0.03, size: 2, abilities: [{ type: 'charge', mult: 1.8 }, { type: 'breath', every: 4, maxHit: 22, radius: 1 }] }],
       ['bogHound', 'Bog-Hound', 'troll', m.b('bogHound', { skin: 0xa8b86a, spots: 0x6a3a5a, scale: 1.6 }, { body: 'serpent', scales: 0xa8b86a, scale: 1.4 }),
         { k: 1.1, w: 0.05, size: 2, abilities: [{ type: 'poison', damage: 5, chance: 0.5 }, { type: 'charge', mult: 1.5 }] }],
-      ['poxToad', 'Pox-Toad', 'ogre', m.b('poxToad', { skin: 0x6a8a3a, belly: 0xc8c070, rider: m.h('bloat', 'lance'), scale: 1.8 }, { body: 'quadruped', kind: 'boar', fur: 0x6a8a3a, scale: 1.8 }),
+      ['poxToad', 'Pox-Toad', 'ogre', m.b('poxToad', { skin: 0x6a8a3a, belly: 0xc8c070, rider: m.h('bloat', 'lance', { species: 'cyclops', skin: 0x7a8a4a }), scale: 1.8 }, { body: 'quadruped', kind: 'boar', fur: 0x6a8a3a, scale: 1.8 }),
         { k: 1.4, w: 0.05, size: 2, abilities: [{ type: 'swallow', chance: 0.12 }] }],
       ['rotSpawn', 'Rot-Spawn', 'troll', m.b('rotSpawn', { skin: 0x9a8a6a, scale: 1.5 }, { body: 'serpent', scales: 0x9a8a6a, scale: 1.3 }),
         { k: 1, w: 0.04, size: 2, abilities: [{ type: 'enrage', threshold: 0.5, mult: 1.5 }, { type: 'cleave', radius: 1, mult: 0.5 }] }],

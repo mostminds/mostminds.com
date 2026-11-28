@@ -1097,17 +1097,17 @@ function tallierAnim(rig, inner, c, base) {
 // =====================================================================================
 // rig: torso, head, legs[2], shins[2], arms[2], forearms[2], weapon, cape, flies
 function mouldLord(def, o = {}) {
-  const armor = col(o.armor, 0x7c6a3a), verd = col(o.trim, 0x4e8a6a), cloak = col(o.cloth, 0x40482a), skin = col(o.skin, 0x98a062), glowC = col(o.glow, 0xb8d040);
+  const armor = col(o.armor, 0x6e6436), verd = col(o.trim, 0x58806a), cloak = col(o.cloth, 0x4a4a2c), skin = col(o.skin, 0x98a062), glowC = col(o.glow, 0xb8d040);
   const armorD = tone(armor, 0, -0.05, -0.14), armorL = tone(armor, 0.01, -0.06, 0.12), rust = 0x6a3a1c, moss = 0x4e5e22;
   const C = { boilR: 0x8a3a28, pus: 0xd8c048, raw: 0x8a3a30, pit: 0x2a100c };
   const rnd = rng(hashStr((def.id || 'mouldLord') + ':lord'));
-  const br = (q) => q.color(armor).bump(0.0035, 34, 'rock').tint(0.16, 9).pbr(0.4, 0.75);
+  const br = (q) => q.color(armor).bump(0.0035, 34, 'rock').tint(0.22, 9).pbr(0.5, 0.6);
   const sk = (q) => q.color(skin).bump(0.003, 30, 'noise').tint(0.28, 10).pbr(0.45, 0);
   /** verdigris and rust blooms over a plate (an ellipsoid c, r) */
   const patina = (part, c, r, n, uR = Math.PI, vR = [-0.6, 0.8]) => {
     for (let i = 0; i < n; i++) {
       const sp = onEll(c, r, (rnd() * 2 - 1) * uR, lerp(vR[0], vR[1], rnd()));
-      part.prims.push(S.sphere(0.014 + rnd() * 0.026).at(...sp.p).color(rnd() < 0.62 ? verd : rust).pbr(0.8, 0.15).tint(0.2, 60).paint(0.012, 0.0015));
+      part.prims.push(S.sphere(0.02 + rnd() * 0.035).at(...sp.p).color(rnd() < 0.62 ? verd : rnd() < 0.5 ? rust : 0x4a4a2a).pbr(0.85, 0.15).tint(0.3, 50).paint(0.022, 0.0015));
     }
   };
   const N = rigOf();
@@ -1137,6 +1137,13 @@ function mouldLord(def, o = {}) {
     p.push(br(S.box(0.022, 0.22, 0.04, 0.011).rot(12, 0, 0).at(0, 0.86, 0.145).blend(0.012)));                      // the medial ridge
     for (const x of [-0.1, -0.055, 0.055, 0.1]) p.push(S.capsule([x * 0.8, 0.96, 0.13], [x, 0.77, 0.15], 0.007, 0.006).color(armorD).paint(0.004, -0.0045));   // fluting
     p.push(S.torus(0.105, 0.012).at(0, 0.96, 0.0).color(armorL).pbr(0.35, 0.8).paint(0.006, 0.01));                    // rolled neck edge
+    // baroque scrollwork: raised curling ribs over the breast and round the armholes
+    for (const sx of [1, -1]) {
+      const X = sideX(sx);
+      for (const [a, b, c2] of [[[0.04, 0.94, 0.14], [0.12, 0.9, 0.13], [0.14, 0.82, 0.13]], [[0.14, 0.82, 0.13], [0.1, 0.78, 0.15], [0.07, 0.8, 0.155]], [[0.17, 0.96, 0.06], [0.2, 0.86, 0.08], [0.17, 0.76, 0.1]]])
+        p.push(S.capsule(X(a), X(b), 0.007, 0.007).color(armorL).pbr(0.35, 0.75).paint(0.004, 0.006), S.capsule(X(b), X(c2), 0.007, 0.005).color(armorL).pbr(0.35, 0.75).paint(0.004, 0.006));
+      p.push(S.sphere(0.012).at(...X([0.07, 0.8, 0.155])).color(armorL).pbr(0.35, 0.75).paint(0.004, 0.008));
+    }
     // the rupture: the plackart split open, a swollen boil-crusted gut forcing through the rent
     p.push(S.ellipsoid(0.105, 0.09, 0.08).at(0.03, 0.67, 0.18).color(rust).pbr(0.6, 0.4).paint(0.012, 0.004));
     p.push(S.ellipsoid(0.09, 0.075, 0.09).at(0.03, 0.67, 0.19).color(0x3a1810).cut(0.008));
@@ -1157,8 +1164,8 @@ function mouldLord(def, o = {}) {
     for (const x of [-0.015, 0, 0.015]) h.push(...drip([x, 0.835, 0.168], 0.035, glowC, 0.0035, 0.4));
     h.push(H.box(0.05, 0.04, 0.018, 0.006).at(0, 0.615, 0.18).color(armorD).pbr(0.4, 0.8));
     // tassets over the thighs
-    for (const sx of [1, -1]) for (let i = 0; i < 2; i++) h.push(orient(H.extrude([[-0.06, 0], [0.06, 0], [0.055, -0.075], [0, -0.09], [-0.055, -0.075]], 0.01, 0.004), [sx * 0.1, 0.5 - i * 0.05, 0.13 - i * 0.01], [0, 1, 0.25], [sx * 0.3, 0, 1]).color(i ? armorD : armor).pbr(0.4, 0.75)
-      .shade((x, y, z) => (noise3(x * 50 + i, y * 50, z * 50) > 0.64 ? verd : null)));
+    for (const sx of [1, -1]) for (let i = 0; i < 2; i++) h.push(orient(H.extrude([[-0.06, 0], [0.06, 0], [0.055, -0.075], [0, -0.09], [-0.055, -0.075]], 0.01, 0.004), [sx * 0.1, 0.5 - i * 0.05, 0.13 - i * 0.01], [0, 1, 0.25], [sx * 0.3, 0, 1]).color(i ? tone(armor, 0, 0, -0.05) : armor).pbr(0.55, 0.45)
+      .shade((x, y, z) => (noise3(x * 50 + i, y * 50, z * 50) > 0.6 ? verd : Math.abs(y + 0.045) > 0.035 ? armorL : null)));
     // two rusted rot-chimneys on the back, leaking a little fume
     for (const sx of [1, -1]) {
       const b = [sx * 0.08, 0.9, -0.15], d = norm3([sx * 0.25, 1, -0.35]);
@@ -1173,13 +1180,13 @@ function mouldLord(def, o = {}) {
   // the cloak: mouldering, torn, hung from the shoulders
   const cape = N('cape', 'torso', [0, 0.95, -0.13], { rig: 'cape', detail: 1 });
   {
-    const W = 0.42, Hh = 0.8;
-    const sh = H.sheet(W, Hh, 10, 16, (u, v) => {
-      const d = 1 - v, hem = v < 0.08 ? -0.05 * noise3(u * 9, 1, 2) - 0.03 : 0;
-      return [Math.sin(u * 3.1) * 0.02 * d, hem, -0.06 - d * d * 0.1 + Math.sin(u * Math.PI * 5) * 0.018 * (0.3 + d) - Math.sin(u * Math.PI) * 0.05];
+    const W = 0.46, Hh = 0.82;
+    const sh = H.sheet(W, Hh, 18, 26, (u, v) => {
+      const d = 1 - v, x = (u - 0.5) * W, hem = v < 0.06 ? -0.06 * noise3(u * 11, 1, 2) - 0.02 : 0;
+      return [x * (-0.3 * v + 0.12 * d), hem, -0.05 - d * d * 0.1 + Math.sin(u * Math.PI * 6) * 0.02 * (0.2 + d) - Math.sin(u * Math.PI) * 0.06 * (0.4 + v)];
     }).at(0, 0.95 - Hh / 2 + 0.02, -0.12);
-    const cA = rgb(cloak), cM = rgb(0x8a9a68), cR = rgb(tone(cloak, 0.02, -0.1, -0.16));
-    sh.color(cloak).pbr(0.95).shade((x, y, z) => { const n = noise3(x * 14, y * 14, 3), m = noise3(x * 40, y * 40, 7); return m > 0.7 ? cM : n > 0.62 ? cR : y < -0.3 && n < 0.35 ? cM : cA; });
+    const cA = rgb(cloak), cM = rgb(0x7a8a5e), cR = rgb(tone(cloak, 0.02, -0.1, -0.12));
+    sh.color(cloak).pbr(0.95).shade((x, y, z) => { const n = noise3(x * 5 + 0.5, y * 4 + 0.5, 3.5), m = noise3(x * 9 + 0.3, y * 9 + 0.7, 7.5); return mixRgb(mixRgb(cA, cR, clamp(n * 1.2 - 0.1)), cM, clamp((m - 0.5) * 1.6) * 0.7 + clamp(-(y + 0.25) * 2) * 0.35); });
     cape.hard.push(sh);
     for (const sx of [1, -1]) cape.hard.push(H.sphere(0.025, 10).at(sx * 0.16, 0.95, -0.12).color(armorL).pbr(0.35, 0.8));
   }
@@ -1195,7 +1202,7 @@ function mouldLord(def, o = {}) {
     p.push(S.box(0.11, 0.013, 0.08).at(0, 1.08, 0.1).color(0x0a0806).cut(0.003));
     for (let i = 0; i < 6; i++) p.push(S.sphere(0.0065).at((i % 3 - 1) * 0.018, 1.03 - Math.floor(i / 3) * 0.018, 0.142).color(0x0a0806).cut(0.002));
     p.push(S.torus(0.087, 0.008).rot(-10, 0, 0).at(0, 1.0, 0.03).color(armorL).paint(0.004, 0.006));
-    patina(head, [0, 1.07, 0.015], [0.085, 0.098, 0.095], 5, 2.6, [-0.2, 0.8]);
+    patina(head, [0, 1.07, 0.015], [0.085, 0.098, 0.095], 5, 3.1, [0.4, 0.95]);
     head.hard.push(H.box(0.085, 0.005, 0.01, 0.001).at(0, 1.08, 0.098).color(glowC).glow(1.3).pbr(0.3));
     head.hard.push(...drip([0.012, 0.98, 0.12], 0.05, C.pus, 0.005), ...drip([-0.03, 0.985, 0.1], 0.035, C.pus, 0.004));
     for (const sx of [1, -1]) {
@@ -1210,6 +1217,7 @@ function mouldLord(def, o = {}) {
       for (const [q, l] of [[lerp3(A1, A2, 0.5), 0.12], [lerp3(A2, A3, 0.2), 0.09]]) head.hard.push(H.tube([q, add3(q, X([0.01, -l * 0.5, 0.01])), add3(q, X([-0.005, -l, 0.0]))], [0.008, 0.006, 0.003], 8, 5).color(moss).pbr(0.95).lod(1));
     }
   }
+  scaleAbout(head, head.o, 1.18);
   // arms: plate with layered pauldrons; the right fist holds the weapon, the left is a swollen bare-fleshed limb in a gauntlet
   let wn = null;
   for (const sx of [1, -1]) {
@@ -1218,11 +1226,11 @@ function mouldLord(def, o = {}) {
     const fleshy = sx > 0;
     const { up, fo } = addArm(N, nm, 'torso', Sp, El, Wr, [0.066, 0.053, 0.043], fleshy ? sk : br, { detail: 1.1, minRes: 50 });
     if (fleshy) { for (let i = 0; i < 4; i++) { const sp = onEll(lerp3(Sp, El, 0.35 + i * 0.15), [0.066, 0.07, 0.066], 0.5 + i * 0.8, 0.1); boil(up, sp.p, sp.n, 0.01 + rnd() * 0.008, C, i === 2 ? 0.04 : 0); } up.prims.push(br(S.torus(0.058, 0.014).rot(0, 0, 70).at(...lerp3(Sp, El, 0.8)).blend(0.004))); }
-    up.prims.push(br(S.ellipsoid(0.125, 0.09, 0.115).rot(0, 0, sx * -22).at(...add3(Sp, X([0.02, 0.045, 0]))).blend(0.004)));
-    up.prims.push(br(S.ellipsoid(0.11, 0.06, 0.105).rot(0, 0, sx * -36).at(...add3(Sp, X([0.06, -0.02, 0]))).blend(0.004)));
-    up.prims.push(br(S.ellipsoid(0.095, 0.045, 0.095).rot(0, 0, sx * -48).at(...add3(Sp, X([0.09, -0.07, 0]))).blend(0.004)));
-    up.prims.push(S.ellipsoid(0.128, 0.093, 0.118).rot(0, 0, sx * -22).at(...add3(Sp, X([0.02, 0.043, 0]))).color(armorL).paint(0.004, 0.005));
-    patina(up, add3(Sp, X([0.02, 0.045, 0])), [0.125, 0.09, 0.115], 5, 2.5, [-0.1, 0.9]);
+    up.prims.push(br(S.ellipsoid(0.11, 0.08, 0.105).rot(0, 0, sx * -22).at(...add3(Sp, X([0.015, 0.04, 0]))).blend(0.004)));
+    up.prims.push(br(S.ellipsoid(0.095, 0.05, 0.095).rot(0, 0, sx * -38).at(...add3(Sp, X([0.05, -0.02, 0]))).blend(0.004)));
+    up.prims.push(br(S.ellipsoid(0.08, 0.04, 0.085).rot(0, 0, sx * -50).at(...add3(Sp, X([0.075, -0.065, 0]))).blend(0.004)));
+    up.prims.push(S.ellipsoid(0.113, 0.083, 0.108).rot(0, 0, sx * -22).at(...add3(Sp, X([0.015, 0.038, 0]))).color(armorL).paint(0.004, 0.005));
+    patina(up, add3(Sp, X([0.015, 0.04, 0])), [0.11, 0.08, 0.105], 5, 2.5, [-0.1, 0.9]);
     up.prims.push(S.ellipsoid(0.07, 0.03, 0.06).at(...add3(Sp, X([0.03, 0.12, -0.01]))).color(moss).bump(0.006, 60, 'fur').pbr(0.95).paint(0.02, 0.006));
     up.hard.push(spike(add3(Sp, X([0.05, 0.1, -0.03])), X([0.4, 1, -0.3]), 0.08, 0.02, armorD, [0, 0, 1], 0.3).lod(1));
     fo.prims.push(br(S.capsule(lerp3(El, Wr, 0.2), lerp3(El, Wr, 0.9), 0.052, 0.046).blend(0.004)));
@@ -1245,15 +1253,15 @@ function rotAxe(bronze, verd, pus) {
   out.push(H.cyl(0.018, 0.02, 1.02, 9).at(0, 0.16, 0).color(0x3a2a1a).pbr(0.85));
   for (const y of [-0.3, 0.3, 0.42]) out.push(H.cyl(0.024, 0.024, 0.03, 9).at(0, y, 0).color(bronze).pbr(0.4, 0.75).lod(1));
   out.push(H.cone(0.02, 0.07, 8).rot(180, 0, 0).at(0, -0.38, 0).color(bronze).pbr(0.4, 0.75));
-  const blade = [[0.02, 0.42], [0.1, 0.4], [0.2, 0.37], [0.27, 0.43], [0.31, 0.52], [0.3, 0.62], [0.25, 0.72], [0.15, 0.76], [0.06, 0.72], [0.02, 0.66], [0.08, 0.6], [0.1, 0.54], [0.07, 0.47]];
+  const blade = [[0.02, 0.42], [0.1, 0.4], [0.2, 0.37], [0.27, 0.43], [0.31, 0.52], [0.3, 0.62], [0.25, 0.72], [0.15, 0.76], [0.06, 0.72], [0.02, 0.66], [0.08, 0.6], [0.1, 0.54], [0.07, 0.47]].map(([x, y]) => [x * 0.78, 0.56 + (y - 0.56) * 0.8]);
   out.push(H.extrude(blade, 0.016, 0.004).rot(0, -90, 0).color(iron).pbr(0.55, 0.65).shade((x, y, z) => {
-    const n = noise3(x * 30, y * 30, z * 30), m = noise3(x * 8 + 2, y * 8, 4), e = Math.hypot(x - 0.12, (y - 0.56) * 1.1);
-    return e > 0.17 ? (n > 0.62 ? rust : 0x9a948a) : m > 0.6 ? verd : n > 0.55 ? rust : m < 0.32 ? 0x7a8a3a : iron;
+    const n = noise3(x * 30, y * 30, z * 30), m = noise3(x * 8 + 2, y * 8, 4), e = Math.hypot(x - 0.09, (y - 0.56) * 1.1);
+    return e > 0.135 ? (n > 0.62 ? rust : 0x8a8478) : m > 0.6 ? verd : n > 0.5 ? rust : m < 0.32 ? 0x5a6230 : iron;
   }));
   out.push(H.box(0.04, 0.16, 0.05, 0.01).at(0, 0.54, 0.0).color(bronze).pbr(0.4, 0.75));            // socket
   out.push(spike([0, 0.54, -0.02], [0, 0.15, -1], 0.13, 0.025, bronze, [0, 1, 0], 0.4));             // back spike
   out.push(spike([0, 0.62, 0], [0, 1, 0], 0.09, 0.018, iron, [0, 0, 1], 0));                           // top spike
-  for (const [z, y] of [[0.29, 0.47], [0.31, 0.57], [0.27, 0.68], [0.2, 0.39]]) out.push(...drip([0, y, z], 0.06 + (y % 0.1) * 0.4, pus, 0.0055));
+  for (const [z, y] of [[0.22, 0.48], [0.24, 0.56], [0.21, 0.65], [0.16, 0.41]]) out.push(...drip([0, y, z], 0.06 + (y % 0.1) * 0.4, pus, 0.0055));
   return out;
 }
 /** a rusted warhammer: grip at the origin, haft along +Y, the head's striking face forward (+Z) */
@@ -1294,7 +1302,7 @@ function lordAnim(rig, inner, c, base) {
 // =====================================================================================
 // rig: torso, head, legs[2], shins[2], arms[2], forearms[2], weapon (staff), spores, flies
 function mireSorcerer(def, o = {}) {
-  const robe = col(o.cloth, 0x4e4a2e), wood = col(o.wood, 0x4a3a24), skin = col(o.skin, 0xa4a678), glowC = col(o.glow, 0xc0d850);
+  const robe = col(o.cloth, 0x4e4a2e), wood = col(o.wood, 0x4a3a24), skin = col(o.skin, 0x969a6c), glowC = col(o.glow, 0xc0d850);
   const robeD = tone(robe, 0.01, -0.05, -0.1), robeL = tone(robe, 0, -0.06, 0.08), mould = 0x9aa87a, lichen = 0xb0a84a, bone = 0xd0c4a0, LEATHER = 0x3a2616;
   const C = { boilR: 0x8a3a28, pus: 0xd0c048 };
   const rnd = rng(hashStr((def.id || 'sorcerer') + ':sorcerer'));
@@ -1307,10 +1315,10 @@ function mireSorcerer(def, o = {}) {
   const torso = N('torso', 'root', [0, 0.42, 0], { rig: 'torso', detail: 1.1 });
   {
     const p = torso.prims;
-    p.push(rb(S.cone(0.2, 0.11, 0.42, 0.02).at(0, 0.27, 0.0)));
+    p.push(rb(S.cone(0.2, 0.125, 0.42, 0.02).at(0, 0.27, 0.0)));
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.2; p.push(rb(S.capsule([Math.sin(a) * 0.1, 0.46, Math.cos(a) * 0.09], [Math.sin(a) * 0.2, 0.07, Math.cos(a) * 0.19], 0.02, 0.032).blend(0.03))); }   // folds
-    p.push(rb(S.ellipsoid(0.14, 0.15, 0.12).rot(30, 0, 0).at(0, 0.64, 0.02).blend(0.05)));
-    p.push(rb(S.ellipsoid(0.13, 0.12, 0.11).at(0, 0.7, -0.07).blend(0.05)));
+    p.push(rb(S.ellipsoid(0.13, 0.15, 0.115).rot(30, 0, 0).at(0, 0.63, 0.02).blend(0.09)));
+    p.push(rb(S.ellipsoid(0.12, 0.12, 0.1).at(0, 0.69, -0.07).blend(0.06)));
     p.push(S.ellipsoid(0.17, 0.075, 0.145).rot(25, 0, 0).at(0, 0.74, 0.0).color(robeD).bump(0.004, 24, 'noise').pbr(0.95).blend(0.02));    // mantle
     p.push(S.torus(0.118, 0.012).at(0, 0.47, 0.015).color(0x6a5a3a).pbr(0.9).paint(0.005, 0.01));                                         // rope belt
     // mould and lichen in fuzzy blooms over the cloth
@@ -1356,7 +1364,7 @@ function mireSorcerer(def, o = {}) {
     p.push(S.sphere(0.012).at(0.024, 0.79, 0.18).color(C.pus).pbr(0.2).blend(0.003));
     for (let i = 0; i < 4; i++) { const sp = onEll([0, 0.83, 0.09], [0.105, 0.1, 0.11], (rnd() * 2 - 1) * 2.6, rnd() * 0.8 - 0.1); p.push(S.sphere(0.02 + rnd() * 0.02).at(...sp.p).color(mould).bump(0.004, 90, 'fur').pbr(1).paint(0.01, 0.004)); }
     for (const sx of [1, -1]) head.hard.push(glowEye([sx * 0.02, 0.818, 0.172], 0.0065, glowC, 1.6));
-    for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.01, q = [x, 0.77, 0.175]; head.hard.push(H.tube([q, add3(q, [x * 0.5, -0.04, 0.01]), add3(q, [x, -0.075 - (i % 2) * 0.02, 0.0])], [0.004, 0.003, 0.001], 8, 4).color(0x9a9a88).pbr(0.9).lod(1)); }
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.008, q = [x, 0.772, 0.172]; head.hard.push(H.tube([q, add3(q, [x * 0.4, -0.02, 0.006]), add3(q, [x * 0.8, -0.035 - (i % 3) * 0.008, 0.0])], [0.0028, 0.002, 0.0008], 6, 4).color(0x8a8a70).pbr(0.9).lod(1)); }
     head.hard.push(...mushroom([0.06, 0.9, 0.05], [0.4, 1, -0.2], 0.03, 0.022, 0xb85a2a, 0xf0e8d0), ...mushroom([0.03, 0.91, 0.0], [0.1, 1, -0.3], 0.02, 0.014, 0xc8b8a0));
   }
   // arms in wide sleeves: the right leans on the staff, the left holds a bone fetish
