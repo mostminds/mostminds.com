@@ -14,7 +14,7 @@ export const BODIES = { example: exampleBody, ...humanoid.bodies, ...undead.bodi
 // great beasts and war machines of the realms: each file is optional, and a unit whose body is not
 // there yet is drawn with the stand-in its descriptor names (see models.js standIn)
 const laterBodies = [];
-for (const f of ['titans', 'machines', 'chaosbeasts', 'chaosbeasts2', 'fringefolk', 'fringebeasts']) {
+for (const f of ['titans', 'machines', 'chaosbeasts', 'chaosbeasts2', 'fringefolk', 'fringebeasts', 'plagueBeasts', 'plagueEngines', 'plagueFoot', 'plagueLords']) {
   try { const m = await import(`./bodies/${f}.js`); Object.assign(BODIES, m.bodies || {}); laterBodies.push(m); }
   catch (err) { console.info(`${f} models not available yet; stand-ins are used`, err?.message || err); }
 }
