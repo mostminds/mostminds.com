@@ -204,7 +204,7 @@ export function frontsTick(b) {
         if (!u.alive || u.x < 0 || u.aboard >= 0 || u.def.fly || distTo(u, p) > HOLD_R) continue;
         if (u.side === p.side) mine++; else if (u.side < 2) { theirs++; by[u.side]++; }
       }
-      if (!mine && theirs >= 2 && !p.lock && !(p.side > 1 && by[0] && by[1])) { // (a neutral banner both armies stand on is contested) // p.lock: a carnival banner whose boss still stands (carnival.js)
+      if (!mine && theirs >= 2 && !p.lock && !(p.side > 1 && by[0] && by[1])) { // p.lock: a carnival banner whose boss stands (carnival.js); a neutral banner both armies stand on is contested
         p.cap += 4;
         if (p.cap >= (b.tick > lateDay(b) ? TAKE : TAKE * (infraAt(b, p, 'campCommand') ? CMD_TAKE : 1) + (p.tier || 0) * TIER_TAKE)) {
           const from = p.side;
