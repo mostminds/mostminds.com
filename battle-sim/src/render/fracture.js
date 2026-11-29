@@ -20,7 +20,10 @@ function cells(box, count, seed) {
   if (pinata) {
     try {
       const block = new pinata.DestructibleMesh(new THREE.BoxGeometry(size.x, size.y, size.z, 2, 2, 2), new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial());
-      const frags = block.fracture(new pinata.FractureOptions({ fractureMethod: 'voronoi', fragmentCount: count, voronoiOptions: { mode: '3D' }, seed }));
+      // the library reports degenerate cells on the console and carries on; that is not an error of ours
+      const loud = console.error; console.error = (...m) => console.info('fracture:', ...m);
+      let frags;
+      try { frags = block.fracture(new pinata.FractureOptions({ fractureMethod: 'voronoi', fragmentCount: count, voronoiOptions: { mode: '3D' }, seed })); } finally { console.error = loud; }
       const out = [];
       for (const f of frags) {
         f.updateMatrix();

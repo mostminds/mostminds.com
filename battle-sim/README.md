@@ -505,6 +505,60 @@ a ring marking the ground that must be held). Rules are in `src/engine/fronts.js
   point if there is none; after a while there he returns to the fight at half strength. Left too long, he
   dies. Healers still heal in the field as before.
 
+### Supply, camps and fortification
+One resource, **Supply**, pays for everything:
+- **Ammunition:** a shooter tops up from a stocked point.
+- **Healing:** each heal a medic gives costs a little Supply.
+- **Building and repairs.**
+- **Artillery:** every shot from a crewed gun.
+
+Supply is kept at rally points. Blasts, dragon breath and splash damage burn stockpiles, loose crates and tent stores.
+
+**Camps raise themselves.** A held, quiet point with Supply to spare puts up its own camp, one tent at a time, each paid for from the stock:
+
+| Tent | Effect |
+|---|---|
+| Commander's tent | The point holds longer, and a fallen commander is replaced |
+| Barracks | Resting troops recover |
+| Mess | Squads hold firm and the wounded mend faster |
+| Medical tent | Makes Supply that any faction's medics can draw on; an engineer or medic rebuilds it |
+| Carpenter's tent | Faster building and repairs |
+| Stables | Mounted troops recover |
+
+A point that keeps being fed and stays unbroken grows through four tiers: outpost, camp, fort and stronghold. Each tier adds a ring of palisades, breastworks, towers and a gate, with fallback lines inside. Defenders fall back ring by ring.
+
+**Engineers** repair the works and build guns, rams and heavy fortifications. Ranged troops throw up sandbags and palisades. Marksmen and engineers raise watchtowers.
+
+**Garrison and assault.** Vanguards and marksmen garrison the points they hold, manning towers and fallback lines. Everyone else is sent to take the enemy's points.
+
+### Battlefield roles
+
+| Role | Who | What they do |
+|---|---|---|
+| Marksmen and snipers | Long bows and guns | Longer range and harder hits; they hold the points |
+| Anti-cavalry | Pikes and halberds | Brace against charges, break them, and step in front of riders heading for the archers |
+| Scouts and saboteurs | Light troops | Wreck enemy works and tents, steal Supply, hunt the other side's scouts, and carry tribute to mercenaries |
+| Big-game hunters | Harpoons, lances and slayers | Bonus against large foes; in quiet spells they hunt the beasts of the lairs |
+| Medics | Healers | Stay with their squad and heal the worst hurt |
+| Horse archers | Mounted shooters | Circle at bow range and draw the enemy on with feigned retreats |
+| Heavy units | Size 2 and up | Shoulder lighter troops out of their way |
+
+### Waves, heroes and floating citadels
+- **Waves.** In borderland wars and island campaigns each side has a cap on troops in the field. Below it, fresh mixed squads march in every minute or so, and they get stronger as the day goes on.
+- **Support troops.** A steady trickle of engineers and medics reaches the rally points.
+- **Heroes and champions.** Some waves are led by a named hero or champion.
+- **Floating citadels.** The sky-behemoths arrive only after both sides have had time to fortify. They seek each other out for duels, and the victor gains a decisive edge. Flier squadrons and massed ground fire can still bring one down.
+
+### Mercenaries and beast lairs
+**Mercenary camps.** Neutral mercenary camps stand on many land maps.
+- **The carnival:** the plague carnival of Morbus is the flagship camp. It has a strongbox ringed by caged wagons, a big top, sideshow booths, a ticket booth, a turning wheel, a balloon, a strength bell and a cannon act. Its company is made up of jesters, imp gangs, a ringmaster, strongmen, stilt-walkers and a cannon crew.
+- **Other camps:** a free company, an ogre band and a beast-herd camp.
+- **Hiring:** scouts carry Supply to a camp's tribute spot. The camp fights for whichever side has paid more in all, and changes sides only when it is outbid.
+- **Raiding:** a side short of Supply may raid a hoard instead. Raiding makes that camp its enemy for good.
+- **Guards** come back over time.
+
+**Beast lairs.** Lairs native to the map's land send monsters out to carry off unguarded stockpiles and caches. Hunters track them down and take the hoard home.
+
 ### Campaign maps: the borderland and the island chain
 
 With no place chosen, Generate makes a campaign map, 256 tiles a side (`site: 'region'` and `'isles'` in
