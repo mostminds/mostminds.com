@@ -9,7 +9,7 @@ import { LIFTED } from '../engine/airship.js';
 import { RIDE, sideFaction } from '../engine/transit.js';
 import { transitLook, buildConsist, buildGondola, buildBalloonFor, buildVessel, trackLook } from './props/transit.js';
 import { loadFracture, fractureModel } from './fracture.js';
-import { makeBar, setBar } from './stage.js';
+import { makeBar, setBar, disposeDeep } from './stage.js';
 import { STRUCTURES } from '../data/structures.js';
 import { structureFootprint } from '../engine/battle.js';
 import { GRASS, DEEP, SHALLOW, SAND, BIOMES } from '../engine/terrain.js';
@@ -43,14 +43,14 @@ export class LandView {
     loadFracture();
   }
 
-  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.fx?.dispose(); this.fx = null; this.airFx = null; }
+  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
 
   buildTerrain(b) {
     const key = `${b.mode}:${b.W}:${b.shape}:${b.biome}:${hashTerrain(b.terrain)}:${b.height ? hashRelief(b.height, b.cliff) : 0}`;
     if (this.terrainKey === key) return;
     this.terrainKey = key;
     const bio = BIOMES[b.biome] || BIOMES.temperate;
-    if (this.terrain) this.root.remove(this.terrain);
+    if (this.terrain) { this.root.remove(this.terrain); disposeDeep(this.terrain); }
     const g = new THREE.Group();
     const W = b.W;
     // the ground follows the battle's hills and cliffs, with soil, meadow and rock painted in (see groundcover.js)
@@ -89,7 +89,7 @@ export class LandView {
   }
 
   buildStructures(list) {
-    if (this.structGroup) this.root.remove(this.structGroup);
+    if (this.structGroup) { this.root.remove(this.structGroup); disposeDeep(this.structGroup); }
     this.structGroup = new THREE.Group();
     this.structModels = [];
     // terraces raise whatever is built on them
@@ -302,7 +302,7 @@ export class LandView {
     });
     this.pointMarks = new Map(); this.crateMarks = new Map(); this.siteMarks = new Map();
     // grasses, flowers, stones and the rest of what lies underfoot, thicker at higher graphics settings
-    if (this.cover) this.root.remove(this.cover);
+    if (this.cover) { this.root.remove(this.cover); disposeDeep(this.cover); }
     this.cover = buildCover(b, b.biome, this.heightAt, { low: 0.3, medium: 0.65, high: 1, ultra: 1.4 }[getDetail()] ?? 0.65);
     this.root.add(this.cover);
     this.buildScenery(b);
@@ -495,7 +495,7 @@ export class LandView {
   }
   /** plants, beasts and oddments of the land, by its climate: decoration only, thinner at lower graphics settings */
   buildScenery(b) {
-    if (this.sceneryGroup) this.root.remove(this.sceneryGroup);
+    if (this.sceneryGroup) { this.root.remove(this.sceneryGroup); disposeDeep(this.sceneryGroup); }
     const g = (this.sceneryGroup = new THREE.Group()); this.scenery = [];
     this.root.add(g);
     const plan = LAND_SCENERY[b.biome];

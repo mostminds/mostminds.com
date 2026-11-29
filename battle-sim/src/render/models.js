@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { instantiateCustom, animateCustom } from './customModels.js';
 import { tmat } from './textures.js';
-import { assemble, cloneRigged as cloneSculpted, getDetail, setLod } from './rigkit.js';
+import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate } from './rigkit.js';
 import { animateRig } from './animate.js';
 import * as REG from './registry.js';
 import * as AIRM from './air/index.js';
@@ -21,7 +21,24 @@ function guarded(label, fn) {
   try { return fn() || null; } catch (err) { console.warn(`[models] ${label} failed, using the fallback model`, err); sculptFailed.add(label); return null; }
 }
 /** drop cached sculpts (call after the detail preset changes) */
-export function resetModelCache() { sculptTpl.clear(); sculptFailed.clear(); AIRM.resetAirCache(); }
+export function resetModelCache() { for (const t of sculptTpl.values()) freeTemplate(t); sculptTpl.clear(); tplGen.clear(); sculptFailed.clear(); AIRM.resetAirCache(); }
+// Each battle build is a new generation; a unit template no build has used for `keep` generations is dropped and its
+// geometry freed. Without this every faction ever generated stayed in memory, which is what crashed phones.
+let modelGen = 0;
+const tplGen = new Map();
+export function beginModelGen() { modelGen++; AIRM.setAirGen?.(modelGen); }
+export function pruneModelCache(keep = 1) {
+  let n = 0;
+  for (const [k, g] of tplGen) {
+    if (g >= modelGen - keep) continue;
+    const t = sculptTpl.get(k);
+    sculptTpl.delete(k); tplGen.delete(k);
+    if (t) { freeTemplate(t); n++; }
+  }
+  n += AIRM.pruneAirCache ? AIRM.pruneAirCache(modelGen - keep) : 0;
+  return n;
+}
+export const modelGeneration = () => modelGen;
 export { setLod };
 export const LEVEL_H = 0.8; // world height of one walkable level
 
@@ -513,6 +530,7 @@ export function buildUnitModel(def) {
   if (body) {
     const k2 = `${key}:${getDetail()}`;
     const tpl = guarded(`unit:${k2}`, () => {
+      tplGen.set(k2, modelGen);
       if (!sculptTpl.has(k2)) { const desc = body(def, o); sculptTpl.set(k2, desc ? assemble(desc, o.scale || 1) : null); }
       return sculptTpl.get(k2);
     });

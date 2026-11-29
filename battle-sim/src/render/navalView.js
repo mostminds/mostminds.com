@@ -1,7 +1,7 @@
 // Renders naval battles from engine/naval.js. Engine (x, y) maps to world (x, 0, y).
 import * as THREE from 'three';
 import { buildShip, buildCreature, animateCreature, buildFortModel, shipMuzzle, setLod, mat } from './models.js';
-import { makeBar, setBar } from './stage.js';
+import { makeBar, setBar, disposeDeep } from './stage.js';
 import { SIDE_COLORS } from './landView.js';
 import { TICK_MS } from '../engine/combat.js';
 import { ARCTIC, SCENERY, animateScenery } from './registry.js';
@@ -50,10 +50,10 @@ export class NavalView {
     this.root.add(this.dynamic);
     stage.scene.add(this.root);
   }
-  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.fx?.dispose(); this.fx = null; }
+  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.fx?.dispose(); this.fx = null; disposeDeep(this.sea); this.sea = null; }
 
   buildSea(b) {
-    if (this.sea) this.root.remove(this.sea);
+    if (this.sea) { this.root.remove(this.sea); disposeDeep(this.sea); }
     const g = new THREE.Group();
     const geo = new THREE.PlaneGeometry(b.W * 3, b.H * 3, 160, 110);
     geo.rotateX(-Math.PI / 2);

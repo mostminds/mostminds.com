@@ -24,6 +24,19 @@ export function setDetail(k) { if (DETAIL[k]) detailKey = k; }
 
 const DEG = Math.PI / 180;
 const lodTable = new Map();   // level-0 geometry uuid -> [geometry per level]
+/** a template is gone for good: drop its detail levels from the table and free every geometry it holds */
+export function freeTemplate(tpl) {
+  if (!tpl) return;
+  const seen = new Set();
+  const free = (g) => { if (g && g !== EMPTY && !seen.has(g)) { seen.add(g); g.dispose(); } };
+  tpl.traverse((o) => {
+    if (!o.geometry) return;
+    const lv = lodTable.get(o.geometry.uuid);
+    if (lv) { lodTable.delete(o.geometry.uuid); lv.forEach(free); }
+    free(o.geometry);
+  });
+  for (const v of Object.values(tpl.userData?.lod || {})) for (const g of [v].flat()) if (g && g.isBufferGeometry) free(g);
+}
 const rigOf = new WeakMap();  // template -> rig description (names only)
 const EMPTY = new THREE.BufferGeometry(); // stands for "nothing to draw at this level"
 EMPTY.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));

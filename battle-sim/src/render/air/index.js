@@ -20,7 +20,7 @@
 //   (unscaled, facing +Z) for the effects code.
 // Templates are built once per spec (and detail preset) and cloned; crew figures are baked once per faction look.
 import * as THREE from 'three';
-import { assemble, cloneRigged, getDetail, setDetail } from '../rigkit.js';
+import { assemble, cloneRigged, getDetail, setDetail, freeTemplate } from '../rigkit.js';
 import { sculptMaterial } from '../sculpt.js';
 import { registerAnimators } from '../animate.js';
 import { BODIES } from '../registry.js';
@@ -50,6 +50,21 @@ const styleOfDef = (def, o) => o.style || def.faction || (def.id || '').split('_
 
 // ------------------------------------------------------------------------------------------------- templates
 const TPL = new Map();
+// battle generations (see pruneModelCache in models.js): templates no recent battle used are dropped and freed
+let airGen = 0;
+const TPLgen = new Map();
+export function setAirGen(g) { airGen = g; }
+function freeAny(v, depth = 0) {
+  if (!v || depth > 4) return;
+  if (v.isObject3D) { freeTemplate(v); return; }
+  if (Array.isArray(v)) { for (const x of v) freeAny(x, depth + 1); return; }
+  if (typeof v === 'object' && !v.isBufferGeometry && !v.isMaterial) for (const x of Object.values(v)) freeAny(x, depth + 1);
+}
+export function pruneAirCache(minGen) {
+  let n = 0;
+  for (const [k, g] of TPLgen) if (g < minGen) { freeAny(TPL.get(k)); TPL.delete(k); TPLgen.delete(k); n++; }
+  return n;
+}
 const EMPTY_SLOTS = [];
 
 /** where a role prop hangs and how big, from a mount description */
@@ -207,6 +222,7 @@ function wisps(col, torso) {
 /** a riderless beast template (puller, flock member): cached separately */
 function memberTemplate(def, kind, L, scale) {
   const key = `member|${kind}|${L.id}|${L.mount}|${scale}|${getDetail()}`;
+  TPLgen.set(key, airGen);
   if (TPL.has(key)) return TPL.get(key);
   let t = null;
   const m = mountDesc(def, { mountType: kind, mount: L.mount }, L, { riderless: true, saddle: kind !== 'wasp' && scale > 0.5, scale });
@@ -231,6 +247,7 @@ function template(def) {
   const o = def.model;
   const style = styleOfDef(def, o);
   const key = `${JSON.stringify(o)}|${style}|${getDetail()}`;
+  TPLgen.set(key, airGen);
   if (TPL.has(key)) return TPL.get(key);
   const L = lookOf(style, o);
   let t = null;
@@ -331,4 +348,4 @@ export function buildAirModel(def) {
   return m;
 }
 /** drop the cached templates (after the detail preset changes) */
-export function resetAirCache() { TPL.clear(); }
+export function resetAirCache() { for (const t of TPL.values()) freeAny(t); TPL.clear(); TPLgen.clear(); }

@@ -1,5 +1,5 @@
 import { Stage } from './render/stage.js';
-import { resetModelCache } from './render/models.js';
+import { resetModelCache, beginModelGen, pruneModelCache } from './render/models.js';
 import { LandView } from './render/landView.js';
 import { NavalView } from './render/navalView.js';
 import { createBattle, stepBattle, prepareDef, canStand, structureFootprint } from './engine/battle.js';
@@ -45,6 +45,22 @@ const sim = { b: null, playing: false, acc: 0, seed: 1, started: false, ended: f
 
 // ---------- helpers ----------
 const isNaval = () => state.mode === 'naval';
+// a phone or small tablet: touch-first, small screen or little memory. Phones get a cap on army size and keep fewer
+// models cached, because the browser kills the page when it runs out of memory.
+const PHONE = (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+// On a phone a battle holds at most this many units, both sides and every wave together. Generated borderland wars
+// and island campaigns muster 3,000+, which is more than a phone's memory can draw.
+const PHONE_CAP = 500;
+const armySize = (s) => (s?.sides || []).reduce((a, sd) => a + (sd.groups || []).reduce((b, g) => b + g.count, 0) + (sd.placed?.length || 0), 0);
+/** scale every group down in proportion so the battle fits a phone; returns the size it was, or 0 if it already fit */
+function fitToPhone(s) {
+  if (!PHONE || !s?.sides) return 0;
+  const was = armySize(s);
+  if (was <= PHONE_CAP) return 0;
+  const placed = s.sides.reduce((a, sd) => a + (sd.placed?.length || 0), 0), k = Math.max(0, PHONE_CAP - placed) / Math.max(1, was - placed);
+  for (const sd of s.sides) for (const g of sd.groups || []) g.count = Math.max(1, Math.floor(g.count * k));
+  return was;
+}
 const scn = () => state.scn[state.mode];
 const defFor = (id) => {
   if (id?.startsWith?.('ship:')) return navalDefs().SHIPS[id.slice(5)];
@@ -79,6 +95,9 @@ function showLoading(label, i = 0, n = 1) {
 }
 function buildSim(seed) {
   sim.seed = seed;
+  const was = isNaval() ? 0 : fitToPhone(scn());
+  if (was) { renderSides(); pushTicker([{ side: 0, text: `Armies scaled from ${was} to ${armySize(scn())} units to fit a phone's memory` }]); }
+  beginModelGen(); // models this build uses are stamped; the rest are freed once it has loaded
   sim.acc = 0; sim.ended = false;
   if (isNaval()) {
     sim.b = createNaval(scn(), seed, navalDefs());
@@ -92,6 +111,9 @@ function buildSim(seed) {
     view.speed = state.speed;
     view.time = performance.now() / 1000;
     view.load(b);
+    // free the models of battles that are gone: keep one build back on a computer (quick to flip between two
+    // armies), none on a phone, where memory is short
+    pruneModelCache(PHONE ? 0 : 1);
     sim.loading = false;
     showLoading(null);
     updateHud();
@@ -502,12 +524,19 @@ function renderSides() {
       const n = Math.max(1, +qty.value || 1);
       const isShip = sel.value.startsWith('ship:'), isAir = sel.value.startsWith('air:');
       const arr = isAir ? side.airships : isShip ? side.ships : side.groups, id = isAir ? sel.value.slice(4) : isShip ? sel.value.slice(5) : sel.value;
-      const cap = isAir ? 6 : isShip ? 30 : 500;
+      let cap = isAir ? 6 : isShip ? 30 : 500;
       const ex = arr.find((g) => g.unit === id);
-      if (ex) ex.count = Math.min(cap, ex.count + (isAir ? 1 : n)); else arr.push({ unit: id, count: isAir ? 1 : Math.min(n, cap) });
+      // on a phone the whole battle is capped (see PHONE_CAP): add only what still fits
+      let room = Infinity;
+      if (PHONE && !isAir && !isShip && !isNaval()) {
+        room = PHONE_CAP - armySize(scn());
+        if (room <= 0) { addedNote = { si, unit: id, text: `Phone limit reached (${PHONE_CAP} units in all): nothing added` }; const top = $('panel').scrollTop; renderSides(); $('panel').scrollTop = top; return; }
+      }
+      const want = Math.min(isAir ? 1 : n, room);
+      if (ex) ex.count = Math.min(cap, ex.count + want); else arr.push({ unit: id, count: Math.min(want, cap) });
       (addMemory[isNaval() ? 'n' : 'l'] ||= [])[si] = { unit: sel.value, n };
       const panel = $('panel'), top = panel.scrollTop;
-      addedNote = { si, unit: id, text: `Added ${isAir ? 1 : n} × ${(sel.selectedOptions[0]?.textContent || id).replace(/ \(lvl \d+\)$/, '')}` };
+      addedNote = { si, unit: id, text: `Added ${want} × ${(sel.selectedOptions[0]?.textContent || id).replace(/ \(lvl \d+\)$/, '')}${want < n ? ` (the phone limit is ${PHONE_CAP} units)` : ''}` };
       renderSides(); rebuildPreview();
       panel.scrollTop = top; // stay where you were in the list
     });

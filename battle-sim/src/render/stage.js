@@ -230,3 +230,22 @@ export function setBar(bar, ratio, width) {
   bar.children[0].scale.x = w; bar.children[0].position.x = -w / 2;
   bar.userData.fg.scale.x = Math.max(0.001, w * ratio); bar.userData.fg.position.x = -w / 2;
 }
+
+// Frees the GPU buffers (and texture uploads) behind an object that has left the scene for good. Geometry and
+// textures that other live objects share are safe to free too: three.js uploads them again the next time they are
+// drawn. Without this, each new battle's terrain, buildings and scenery stayed in video memory after the battle
+// was gone, and phones ran out after a few Generates.
+const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'lightMap', 'envMap'];
+export function disposeDeep(obj) {
+  if (!obj) return;
+  const seen = new Set();
+  obj.traverse((o) => {
+    if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    for (const m of [o.material].flat()) {
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      for (const k of TEX_KEYS) if (m[k] && m[k].isTexture && !seen.has(m[k])) { seen.add(m[k]); m[k].dispose(); }
+      m.dispose();
+    }
+  });
+}
