@@ -100,6 +100,8 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
   clear(group) { while (group.children.length) group.remove(group.children[0]); }
+  /** empty a group of models for good: their own geometry is freed; geometry shared through a template cache is kept */
+  clearAndFree(group) { const old = [...group.children]; this.clear(group); for (const o of old) disposeDeep(o, { shared: false, materials: false }); }
 
   // ---- hitsplats: damage numbers in a coloured badge ----
   splat(pos, dmg, kind = 'hit') {
@@ -236,11 +238,14 @@ export function setBar(bar, ratio, width) {
 // drawn. Without this, each new battle's terrain, buildings and scenery stayed in video memory after the battle
 // was gone, and phones ran out after a few Generates.
 const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap', 'lightMap', 'envMap'];
-export function disposeDeep(obj) {
+// With { shared: false } geometry marked userData.shared (template and cache geometry, still wanted) is left alone;
+// with { materials: false } materials are left alone (they are mostly shared, and freeing one costs a shader rebuild).
+export function disposeDeep(obj, { shared = true, materials = true } = {}) {
   if (!obj) return;
   const seen = new Set();
   obj.traverse((o) => {
-    if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    if (o.geometry && !seen.has(o.geometry) && (shared || !o.geometry.userData.shared)) { seen.add(o.geometry); o.geometry.dispose(); }
+    if (!materials) return;
     for (const m of [o.material].flat()) {
       if (!m || seen.has(m)) continue;
       seen.add(m);

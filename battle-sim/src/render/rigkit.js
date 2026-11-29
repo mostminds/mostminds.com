@@ -21,6 +21,10 @@ export const DETAIL = {
 let detailKey = 'high';
 export const getDetail = () => detailKey;
 export function setDetail(k) { if (DETAIL[k]) detailKey = k; }
+// battle-build generation: caches stamp what each build uses so models of battles long gone can be freed
+let buildGen = 0;
+export const currentGen = () => buildGen;
+export function bumpGen() { return ++buildGen; }
 
 const DEG = Math.PI / 180;
 const lodTable = new Map();   // level-0 geometry uuid -> [geometry per level]
@@ -79,6 +83,7 @@ export function assemble(desc, scale = 1) {
     mesh.castShadow = true;
     mesh.name = 'part';
     g.add(mesh);
+    for (const g of geos) if (g) g.userData.shared = true; // owned by the template cache, not by any one model
     lodTable.set(geos[0].uuid, geos);
     if (geos[geos.length - 1] !== EMPTY) farParts.push({ g, geo: geos[geos.length - 1] });
   }
@@ -89,6 +94,7 @@ export function assemble(desc, scale = 1) {
   const merged = mergeGeometries(farParts.map(({ g, geo }) => geo.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(invInner, g.matrixWorld))), false);
   let height = 1;
   if (merged) {
+    merged.userData.shared = true;
     const far = new THREE.Mesh(merged, mat);
     far.castShadow = true; far.visible = false; far.name = 'far';
     inner.add(far);

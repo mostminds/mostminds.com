@@ -31,7 +31,7 @@ import { REALMS } from '../data/realms.js';
 import { UNITS } from '../data/units.js';
 import { REALM_STYLE, styleOf } from './parts/realmStyle.js';
 import { buildUnitModel, animateUnit } from './models.js';
-import { DETAIL, getDetail, setDetail, bakePose } from './rigkit.js';
+import { DETAIL, getDetail, setDetail, bakePose, currentGen } from './rigkit.js';
 import { sculptMaterial } from './sculpt.js';
 
 const slotCache = new Map();
@@ -265,6 +265,17 @@ const DOWN = [{}, { look: 'stand2', work: 'haul2' }, { stand2: 'stand', walk2: '
 
 const units = new Map();   // unit id -> { def, state: 'new' | 'ready' | 'failed', model, scale, cloth, ranged }
 const baked = new Map();   // `${id}|${pose}|${level}` -> geometry (or null when it could not be baked)
+const usedAt = new Map();  // unit id -> the battle build that last used its crew
+/** drop the crews (and their baked poses) of factions no battle since `minGen` has used */
+export function pruneCrews(minGen) {
+  let n = 0;
+  for (const [id, g] of usedAt) {
+    if (g >= minGen) continue;
+    usedAt.delete(id); units.delete(id); n++;
+    for (const [k, geo] of baked) if (k.startsWith(`${id}|`)) { geo?.dispose(); baked.delete(k); }
+  }
+  return n;
+}
 const add = (o, x = 0, y = 0, z = 0) => { if (o) { o.rotation.x += x; o.rotation.y += y; o.rotation.z += z; } };
 const LR = (L, i) => L && L[i];
 
@@ -406,6 +417,7 @@ export function riderDress(realm) {
 }
 
 function bakeBucket(id, pose, level) {
+  usedAt.set(id, currentGen());
   const key = `${id}|${pose}|${level}`;
   if (baked.has(key)) return baked.get(key);
   const U = units.get(id);

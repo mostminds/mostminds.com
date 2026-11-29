@@ -5,7 +5,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { instantiateCustom, animateCustom } from './customModels.js';
 import { tmat } from './textures.js';
-import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate } from './rigkit.js';
+import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate, bumpGen } from './rigkit.js';
+import { pruneCrews } from './crews.js';
 import { animateRig } from './animate.js';
 import * as REG from './registry.js';
 import * as AIRM from './air/index.js';
@@ -26,7 +27,7 @@ export function resetModelCache() { for (const t of sculptTpl.values()) freeTemp
 // geometry freed. Without this every faction ever generated stayed in memory, which is what crashed phones.
 let modelGen = 0;
 const tplGen = new Map();
-export function beginModelGen() { modelGen++; AIRM.setAirGen?.(modelGen); }
+export function beginModelGen() { modelGen = bumpGen(); AIRM.setAirGen?.(modelGen); }
 export function pruneModelCache(keep = 1) {
   let n = 0;
   for (const [k, g] of tplGen) {
@@ -36,6 +37,7 @@ export function pruneModelCache(keep = 1) {
     if (t) { freeTemplate(t); n++; }
   }
   n += AIRM.pruneAirCache ? AIRM.pruneAirCache(modelGen - keep) : 0;
+  n += pruneCrews(modelGen - keep);
   return n;
 }
 export const modelGeneration = () => modelGen;
@@ -50,7 +52,7 @@ export function mat(color, o = {}) {
   return matCache.get(k);
 }
 const geoCache = new Map();
-function geo(key, make) { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); }
+function geo(key, make) { if (!geoCache.has(key)) { const g = make(); g.userData.shared = true; geoCache.set(key, g); } return geoCache.get(key); }
 // UVs are scaled by size so textures keep one density on every wall and beam
 function scaleUv(g, fn) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { const [u, v] = fn(i, uv.getX(i), uv.getY(i)); uv.setXY(i, u, v); } return g; }
 const TEX = 2; // world units per texture repeat

@@ -214,7 +214,7 @@ export class LandView {
     this.buildTerrain(b);
     this.buildStructures(b.structures);
     this.gunMarks = b.guns.map((g) => this.makeGunMark(g));
-    this.stage.clear(this.dynamic);
+    this.stage.clearAndFree(this.dynamic);
     this.stage.clearFx();
     this.models = b.units.map((u) => this.addUnitModel(u));
     this.crews?.dispose();

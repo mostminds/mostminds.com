@@ -151,7 +151,7 @@ export class NavalView {
   load(b) {
     this.b = b;
     this.buildSea(b);
-    this.stage.clear(this.dynamic);
+    this.stage.clearAndFree(this.dynamic);
     this.stage.clearFx();
     this.crews?.dispose();
     this.crews = new Crews(this.stage.scene);
