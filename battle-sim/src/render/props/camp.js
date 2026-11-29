@@ -80,7 +80,8 @@ class Geo {
   /** what the following vertices are made of */
   surf(kind, rough = 0.9, metal = 0, glow = 0) { this.kind = kind; this.rough = rough; this.metal = metal; this.glow = glow; return this; }
   v(x, y, z, nx, ny, nz, c) {
-    for (let s = this.seg; s; s = s.up) {
+    // a side-colour geometry follows the transforms of the geometry it is drawn alongside (see made)
+    for (let s = this.lead ? this.lead.seg : this.seg; s; s = s.up) {
       const e = s.e;
       if (e) {
         const px = e[0] * x + e[4] * y + e[8] * z + e[12], py = e[1] * x + e[5] * y + e[9] * z + e[13], pz = e[2] * x + e[6] * y + e[10] * z + e[14];
@@ -358,12 +359,12 @@ class Geo {
     }
     for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; this.tri(ce, inn[k], inn[k2]); this.quad(out[k], out[k2], inn[k2], inn[k]); }
   }
-  /** flat polygon with its own normal and a colour per corner (or one colour) */
+  /** flat polygon with its own normal and a colour per corner (or one colour, or a colour function of position) */
   flat(pts, cols) {
     const a = pts[0], b = pts[1], c = pts[2];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const id = pts.map((p, i) => this.v(p[0], p[1], p[2], nx, ny, nz, Array.isArray(cols[0]) ? cols[i] : cols));
+    const id = pts.map((p, i) => this.v(p[0], p[1], p[2], nx, ny, nz, typeof cols === 'function' ? cols(p[0], p[1], p[2]) : Array.isArray(cols[0]) ? cols[i] : cols));
     for (let i = 1; i < id.length - 1; i++) this.tri(id[0], id[i], id[i + 1]);
   }
   /**
@@ -699,3 +700,655 @@ function crate(g, w, h, d, wood, seed) {
   for (let i = 0; i < nl; i++) g.in(M(0, h - 0.012, -d / 2 + (d * (i + 0.5)) / nl), () => g.beam(w - 0.012, 0.024, d / nl - 0.007, 0.005, tb(80 + i), 3));
   for (const e of [-1, 1]) g.in(M(e * (w / 2 - bt / 2), h + 0.004, 0, 0, 90, 0), () => g.beam(d, 0.022, bt, 0.006, tb(90 + e, 0.8), 3));
 }
+
+// =====================================================================================================
+// Camp kit
+// =====================================================================================================
+const SIDE_HEX = [0x3d7bd9, 0xd9463d, 0xc9a640], NEUTRAL = 0xcdbf9a;
+const sideMats = new Map(), built = new Map();
+/** the shared material tinted to a side's colour (side-coloured geometry is baked in greys) */
+export function sideMaterial(hexCol) {
+  if (!sideMats.has(hexCol)) { const m = sculptMaterial().clone(); m.color.setHex(hexCol); sideMats.set(hexCol, m); }
+  return sideMats.get(hexCol);
+}
+export const sideHex = (side) => (SIDE_HEX[side] !== undefined ? SIDE_HEX[side] : NEUTRAL);
+const GREY = [0.86, 0.86, 0.86];
+const greyCloth = (k = 1) => (x, y, z) => mul(GREY, k * (0.86 + 0.18 * noise3(x * 6, y * 6, z * 6)));
+const canvasTint = (c, f = 5) => (x, y, z) => mul(c, 0.86 + 0.2 * noise3(x * f, y * f, z * f));
+const WOOD = rgb(0x7a5a3a), POLE = rgb(0x6a4c30), PALE = rgb(0xc8a472), DARK = [0.02, 0.016, 0.012], RED = rgb(0xb8221c);
+const tb = (wood, seed, k = 1) => woodTint(mul(wood, k * (0.85 + 0.3 * hash1(seed, 3))), seed);
+
+/**
+ * Build once per key and detail preset: make(g, f) draws the work into g and whatever wears the owning side's
+ * colour into f (in greys). Each placement gets its own root holding meshes that share that geometry, turned
+ * by `turn` radians about Y.
+ */
+function made(key, turn, place, make) {
+  const k = `${key}|${getDetail()}`;
+  if (!built.has(k)) { const g = new Geo(), f = new Geo(); f.lead = g; make(g, f); built.set(k, { geo: g.build(), side: f.n ? f.build() : null }); }
+  const c = built.get(k), root = new THREE.Group(), body = new THREE.Group();
+  body.add(meshOf(c.geo));
+  if (c.side) { const sm = new THREE.Mesh(c.side, sideMaterial(sideHex(place ? place.side : -1))); sm.castShadow = true; sm.receiveShadow = true; sm.name = 'colours'; body.add(sm); }
+  body.rotation.y = turn;
+  root.add(body);
+  // each placement is turned its own way, so the faction restyle (which caches one geometry per model and
+  // footprint) must leave it alone: restyle skips a model that carries its own updateMatrixWorld
+  root.updateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld;
+  root.userData.sideColours = true;
+  return root;
+}
+const snap = (a) => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+/** a square tent: the door (+Z) turned toward its rally point */
+const faceIn = (place) => { const o = place && place.out; return o && (o[0] || o[1]) ? snap(Math.atan2(-o[0], -o[1])) : 0; };
+/**
+ * A long work modelled along X with its face on +Z, laid in a w x h footprint: a quarter turn when h > w, and
+ * then whichever way round puts the face outward from the point (or, with inward, toward it).
+ */
+function lie(w, h, place, inward = false) {
+  const o = (place && place.out) || [0, 1], s = inward ? -1 : 1;
+  if (h > w) return o[0] * s >= 0 ? Math.PI / 2 : -Math.PI / 2;
+  return o[1] * s >= 0 ? 0 : Math.PI;
+}
+
+/** a pole standing on the local origin with a cloth (in f) flying toward +X; swallow-tailed if fork */
+function flag(g, f, h, len, hgt, fork = true, finial = true) {
+  g.surf(K_WOOD, 0.85);
+  g.cyl(0.024, 0.017, h, 7, woodTint(POLE, 2), false, true);
+  if (finial) { g.surf(K_PLAIN, 0.35, 0.9); g.in(M(0, h, 0), () => g.lathe([[0.018, -0.02], [0.03, 0.01], [0.022, 0.04], [0, 0.08]], 8, rgb(0xc9a23a))); }
+  f.surf(K_CLOTH, 0.9);
+  f.sheet(10, 3, (u, v) => {
+    const fk = fork && u > 0.72 ? (u - 0.72) / 0.28 : 0, w = hgt * (1 - 0.2 * u), y = (v - 0.5) * w;
+    const cut = fk * (1 - Math.abs(v - 0.5) * 2) * len * 0.3;
+    return [0.02 + u * len - cut, h - 0.04 - hgt * 0.5 + y - u * u * 0.05, Math.sin(u * 6 + v) * 0.04 * u];
+  }, (x, y, z, nx, ny, nz, u, v) => mul(GREY, Math.abs(v - 0.5) < 0.14 ? 0.62 : 0.95 + 0.08 * noise3(x * 9, y * 9, z)));
+}
+/** a cloth hanging from a bar, in f: local origin at the middle of the bar, cloth facing +Z */
+function hanging(g, f, w, hh, seed = 0) {
+  g.surf(K_WOOD, 0.85);
+  g.beam(w + 0.1, 0.03, 0.03, 0.008, woodTint(POLE, seed), 2);
+  f.surf(K_CLOTH, 0.9);
+  f.sheet(6, 5, (u, v) => {
+    const x = (u - 0.5) * w, tip = v > 0.82 ? (v - 0.82) / 0.18 * (1 - Math.abs(u - 0.5) * 2) * 0.6 : 0;
+    return [x, -v * hh + tip * hh * 0.25, 0.012 + 0.018 * Math.sin(u * 9 + seed) * v];
+  }, (x, y, z, nx, ny, nz, u, v) => mul(GREY, (u < 0.12 || u > 0.88 || v < 0.08) ? 0.6 : 0.95));
+}
+/** a ridge tent L along X, D across, centred on the local origin. o: wall, ridge, cv (canvas colour fn), skip
+ *  { front, back, left, right } walls left off, door ('right' gable / 'front'), eave overhang, lining (dark inside) */
+function ridgeTent(g, f, L, D, o) {
+  const wall = o.wall, ridge = o.ridge, ov = o.ov ?? 0.06, eo = o.eo ?? 0.08, cv = o.cv, sk = o.skip || {};
+  const raft = Math.max(2, Math.round(L / 0.45));
+  const seam = (x) => Math.pow(Math.abs(Math.cos(((x + L / 2) / L) * raft * Math.PI)), 8);
+  const roofAt = (s, u, v) => {
+    const x = lerp(-L / 2 - ov, L / 2 + ov, u), sag = 0.035 * Math.sin(Math.PI * v) * (1 - seam(x));
+    return [x, lerp(wall + 0.01, ridge, v) - sag, s * lerp(D / 2 + eo, 0, v) * (1 - sag * 0.3)];
+  };
+  g.surf(K_CLOTH, 0.96);
+  for (const s of [-1, 1]) g.sheet(Math.round(L * 12), 5, (u, v) => roofAt(s, u, v), (x, y, z) => mul(cv(x, y, z), 1 - 0.22 * seam(x)));
+  // the walls hang from the eave in loose folds
+  const wallSheet = (fn) => g.sheet(Math.round(Math.max(L, D) * 10), 2, fn, cv);
+  for (const s of [-1, 1]) {
+    if (!(s > 0 ? sk.front : sk.back)) wallSheet((u, v) => { const x = lerp(-L / 2, L / 2, u); return [x, v * (wall + 0.02) - 0.04, s * (D / 2 + 0.012 * Math.sin(x * 23) + 0.03 * (1 - v) ** 2)]; });
+    const door = o.door === 'right' && s > 0;
+    if (s > 0 ? sk.right : sk.left) continue;
+    const ex = s * L / 2;
+    if (door) {
+      // the end opens: the canvas each side of the doorway is drawn back and tied
+      const dw = Math.min(D * 0.3, 0.26);
+      for (const e of [-1, 1]) {
+        g.flat([[ex, -0.03, e * D / 2], [ex, wall, e * D / 2], [ex, lerp(wall, ridge, 1 - (dw * 1.6) / D * 2), e * dw * 1.6], [ex, -0.03, e * dw]], cv(ex, 0.3, e * 0.4));
+        g.sheet(4, 4, (u, v) => { const z = e * lerp(dw, dw + 0.12, u * (1 - v * 0.5)); return [ex + 0.03 + 0.06 * Math.sin(Math.PI * u) * (1 - v), v * wall * 1.1, z]; }, cv);
+      }
+      g.flat([[ex, lerp(wall, ridge, 1 - (dw * 1.6) / D * 2), -dw * 1.6], [ex, lerp(wall, ridge, 1 - (dw * 1.6) / D * 2), dw * 1.6], [ex, ridge, 0]], cv(ex, 1, 0));
+    } else {
+      g.flat([[ex, -0.03, -D / 2], [ex, wall, -D / 2], [ex, ridge, 0], [ex, wall, D / 2], [ex, -0.03, D / 2]], [cv(ex, 0, -D / 2), cv(ex, wall, -D / 2), cv(ex, ridge, 0), cv(ex, wall, D / 2), cv(ex, 0, D / 2)]);
+    }
+  }
+  if (o.lining) {
+    g.surf(K_PLAIN, 1);
+    const l = 0.04;
+    g.flat([[-L / 2 + l, 0.004, -D / 2 + l], [L / 2 - l, 0.004, -D / 2 + l], [L / 2 - l, 0.004, D / 2 - l], [-L / 2 + l, 0.004, D / 2 - l]], [0.05, 0.04, 0.03]);
+    for (const s of [-1, 1]) g.flat([[-L / 2 + l, 0, s * (D / 2 - l)], [L / 2 - l, 0, s * (D / 2 - l)], [L / 2 - l, wall, s * (D / 2 - l)], [-L / 2 + l, wall, s * (D / 2 - l)]], DARK);
+    g.flat([[-L / 2 + l, wall, -D / 2 + l], [L / 2 - l, wall, -D / 2 + l], [L / 2 - l, ridge - 0.05, 0], [-L / 2 + l, ridge - 0.05, 0]], DARK);
+    g.flat([[-L / 2 + l, wall, D / 2 - l], [L / 2 - l, wall, D / 2 - l], [L / 2 - l, ridge - 0.05, 0], [-L / 2 + l, ridge - 0.05, 0]], DARK);
+  }
+  // the ridge pole, its uprights, and the guys to pegs
+  g.surf(K_WOOD, 0.9);
+  g.in(M(0, ridge + 0.015, 0), () => g.beam(L + 2 * ov + 0.08, 0.035, 0.035, 0.008, woodTint(POLE, 4), 2));
+  for (const e of [-1, 1]) g.in(M(e * (L / 2 + ov * 0.5), 0, 0), () => g.cyl(0.024, 0.02, ridge + 0.08, 6, woodTint(POLE, 5 + e), false, true));
+  if (o.guys !== false) for (const e of [-1, 1]) for (const s of [-1, 1]) {
+    const x = e * (L / 2 - 0.08), z0 = s * (D / 2 + eo), z1 = s * Math.min(0.97, D / 2 + eo + 0.32);
+    if (Math.abs(z1) <= Math.abs(z0) + 0.05) continue;
+    rope(g, [[x, wall + 0.01, z0], [x, (wall + 0.01) * 0.5, (z0 + z1) / 2], [x, 0.03, z1]], 0.007);
+    g.surf(K_WOOD, 0.9);
+    g.beamTo([x, 0.08, z1 + s * 0.02], [x, -0.03, z1 - s * 0.03], 0.02, 0.02, 0.005, woodTint(POLE, 9), 1);
+  }
+  // the side's colour on a scalloped valance along both eaves
+  if (o.valance !== false) {
+    f.surf(K_CLOTH, 0.92);
+    for (const s of [-1, 1]) f.sheet(Math.round(L * 14), 1, (u, v) => {
+      const x = lerp(-L / 2 - ov, L / 2 + ov, u), drop = 0.05 + 0.045 * Math.abs(Math.sin(u * Math.round(L * 5) * Math.PI));
+      return [x, wall + 0.012 - drop * (1 - v), s * (D / 2 + eo + 0.006)];
+    }, greyCloth());
+  }
+}
+/** an open fly: the roof of a ridge tent on poles, no walls */
+function fly(g, f, L, D, eave, ridge, cv) {
+  ridgeTent(g, f, L, D, { wall: eave, ridge, cv, skip: { front: 1, back: 1, left: 1, right: 1 }, ov: 0.04, eo: 0.02 });
+  g.surf(K_WOOD, 0.9);
+  for (const e of [-1, 1]) for (const s of [-1, 1]) g.in(M(e * (L / 2 - 0.02), 0, s * (D / 2 + 0.01)), () => g.cyl(0.022, 0.018, eave + 0.03, 6, woodTint(POLE, e * 3 + s), false, true));
+}
+/** a trestle table L x d at height h, standing on the local origin */
+function table(g, L, d, h, wood, seed) {
+  g.surf(K_WOOD, 0.85);
+  for (let i = 0; i < 3; i++) g.in(M(0, h - 0.015, (i - 1) * d / 3), () => g.beam(L, 0.03, d / 3 - 0.006, 0.006, tb(wood, seed + i), 2));
+  for (const e of [-1, 1]) for (const s of [-1, 1]) g.beamTo([e * (L / 2 - 0.1), h - 0.03, 0], [e * (L / 2 - 0.1 - s * 0.05), 0, s * d * 0.42], 0.03, 0.03, 0.006, tb(wood, seed + 7, 0.8), 1);
+  for (const e of [-1, 1]) g.in(M(e * (L / 2 - 0.1), h * 0.35, 0, 0, 90, 0), () => g.beam(d * 0.7, 0.025, 0.025, 0.005, tb(wood, seed + 9, 0.8), 1));
+}
+function bench(g, L, h, wood, seed) {
+  g.surf(K_WOOD, 0.85);
+  g.in(M(0, h - 0.015, 0), () => g.beam(L, 0.03, 0.13, 0.008, tb(wood, seed), 2));
+  for (const e of [-1, 1]) for (const s of [-1, 1]) g.beamTo([e * (L / 2 - 0.08), h - 0.02, s * 0.03], [e * (L / 2 - 0.05), 0, s * 0.06], 0.025, 0.025, 0.005, tb(wood, seed + 3, 0.8), 1);
+}
+function stool(g, h, wood, seed) {
+  g.surf(K_WOOD, 0.85);
+  g.in(M(0, h - 0.02, 0), () => g.cyl(0.08, 0.08, 0.03, 9, tb(wood, seed), true, true));
+  for (let k = 0; k < 3; k++) { const a = k * TAU / 3; g.beamTo([Math.cos(a) * 0.045, h - 0.02, Math.sin(a) * 0.045], [Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08], 0.02, 0.02, 0.004, tb(wood, seed + k, 0.8), 1); }
+}
+/** a sawhorse: two splayed leg pairs under a beam along X */
+function sawhorse(g, L, h, wood, seed) {
+  g.surf(K_WOOD, 0.88);
+  g.in(M(0, h - 0.03, 0), () => g.beam(L, 0.06, 0.06, 0.01, tb(wood, seed), 2));
+  for (const e of [-1, 1]) for (const s of [-1, 1]) g.beamTo([e * (L / 2 - 0.08), h - 0.04, 0], [e * (L / 2 - 0.02), 0, s * 0.16], 0.035, 0.035, 0.006, tb(wood, seed + e + s * 3, 0.85), 1);
+}
+/** a hewn plank stack along X */
+function planks(g, L, n, wood, seed, w = 0.13, t = 0.03) {
+  g.surf(K_WOOD, 0.88);
+  const rnd = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 3), col = i % 3, y = t / 2 + row * (t + 0.004);
+    g.in(M((rnd() - 0.5) * 0.05, y, (col - 1) * (w + 0.008), 0, (rnd() - 0.5) * 4, 0), () => g.beam(L * (0.9 + 0.1 * rnd()), t, w, 0.006, tb(wood, seed + i), 2));
+  }
+}
+/** a pile of logs along X: rows of three, two, one */
+function logPile(g, L, r, seed, bark = rgb(0x5d4830)) {
+  let k = 0;
+  for (const [n, row] of [[3, 0], [2, 1], [1, 2]]) for (let i = 0; i < n; i++) {
+    const z = (i - (n - 1) / 2) * r * 2.05, y = r + row * r * 1.75;
+    logTo(g, [-L / 2, y, z], [L / 2, y, z], r, r * 0.92, seed + k++, { seg: 8, vseg: 3, capB: true, bark });
+  }
+}
+/** a strap-bound chest standing on the local origin, lid on top; a mark painted on the lid if mark */
+function chest(g, w, h, d, wood, seed, mark = null) {
+  g.surf(K_WOOD, 0.85);
+  g.in(M(0, h * 0.4, 0), () => g.cbox(w, h * 0.8, d, 0.015, tb(wood, seed)));
+  g.in(M(0, h * 0.88, 0), () => g.cbox(w + 0.01, h * 0.2, d + 0.01, 0.02, tb(wood, seed + 1, 0.9)));
+  g.surf(K_PLAIN, 0.5, 0.8);
+  for (const x of [-w * 0.3, w * 0.3]) g.in(M(x, h * 0.5, 0), () => g.cbox(0.03, h + 0.012, d + 0.014, 0.004, IRON));
+  g.in(M(0, h * 0.72, d / 2 + 0.008), () => g.cbox(0.05, 0.06, 0.012, 0.003, rgb(0x8a7a40)));
+  if (mark) { g.surf(K_PLAIN, 0.8); const y = h + 0.008, a = Math.min(w, d) * 0.3, b = a * 0.32; g.flat([[-a, y, -b], [a, y, -b], [a, y, b], [-a, y, b]], mark); g.flat([[-b, y + 0.001, -a], [b, y + 0.001, -a], [b, y + 0.001, a], [-b, y + 0.001, a]], mark); }
+}
+/** a camp cot along X: two side poles on X legs, the canvas slung between */
+function cot(g, L, wood, cloth, seed) {
+  const h = 0.24, w = 0.26;
+  g.surf(K_WOOD, 0.88);
+  for (const s of [-1, 1]) g.in(M(0, h, s * w / 2), () => g.beam(L, 0.03, 0.03, 0.006, tb(wood, seed + s), 2));
+  for (const e of [-0.35, 0.35]) for (const s of [-1, 1]) g.beamTo([e * L, h, s * w / 2], [e * L, 0, -s * w / 2], 0.022, 0.022, 0.005, tb(wood, seed + 4, 0.8), 1);
+  g.surf(K_CLOTH, 0.95);
+  g.sheet(6, 2, (u, v) => [(u - 0.5) * (L - 0.06), h + 0.012 - 0.03 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u), (v - 0.5) * w], canvasTint(cloth, 8));
+}
+/** a ground fire in a ring of stones, glowing */
+function campfire(g, seed) {
+  const rnd = rng(seed);
+  g.surf(K_STONE, 0.95);
+  for (let k = 0; k < 7; k++) { const a = k * TAU / 7 + rnd() * 0.3; g.in(M(Math.cos(a) * 0.16, 0.02, Math.sin(a) * 0.16, rnd() * 30, rnd() * 90, 0), () => g.cbox(0.07, 0.05, 0.06, 0.02, mul(rgb(0x7a766e), 0.7 + 0.4 * rnd()))); }
+  for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; logTo(g, [Math.cos(a) * 0.15, 0.03, Math.sin(a) * 0.15], [Math.cos(a) * 0.02, 0.07, Math.sin(a) * 0.02], 0.022, 0.02, seed + k, { seg: 6, vseg: 2, capB: true, bark: rgb(0x2a2018) }); }
+  g.surf(K_PLAIN, 1, 0, 1.6);
+  g.in(M(0, 0.01, 0), () => g.lathe([[0.11, 0], [0.07, 0.04], [0, 0.06]], 8, rgb(0xff7a1a)));
+  g.surf(K_PLAIN, 1, 0, 2.4);
+  for (let k = 0; k < 3; k++) { const a = k * 2.1; g.in(M(Math.cos(a) * 0.03, 0.04, Math.sin(a) * 0.03), () => g.lathe([[0.035, 0], [0.02, 0.07], [0, 0.14 + 0.04 * k]], 5, rgb(0xffb43a))); }
+}
+
+// ---------- the six camp tents (2 x 2, door on +Z; the stables 3 x 2) ----------
+function commandTent(g, f) {
+  const cream = rgb(0xe4d8b8), cv = canvasTint(cream);
+  g.in(M(0, 0, -0.3), () => ridgeTent(g, f, 1.55, 1.15, { wall: 0.62, ridge: 1.42, cv, lining: true, skip: { front: 1 } }));
+  // the front stands open under an awning on two poles; its valance is the side's colour
+  g.in(M(0, 0, -0.3), () => {
+    const z0 = 0.575;
+    g.surf(K_CLOTH, 0.96);
+    for (const e of [-1, 1]) g.flat([[e * 0.775, -0.03, z0], [e * 0.775, 0.62, z0], [e * 0.3, 0.62, z0], [e * 0.36, -0.03, z0]], cv(e, 0.3, z0));
+    g.sheet(14, 3, (u, v) => { const x = lerp(-0.8, 0.8, u); return [x, lerp(0.63, 0.9, 1 - v) - 0.03 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v), lerp(z0, 0.95, v)]; }, (x, y, z) => mul(cv(x, y, z), 0.96));
+    g.surf(K_WOOD, 0.9);
+    for (const e of [-1, 1]) g.in(M(e * 0.78, 0, 0.95), () => g.cyl(0.022, 0.018, 0.67, 6, woodTint(POLE, e), false, true));
+    for (const e of [-1, 1]) rope(g, [[e * 0.78, 0.64, 0.95], [e * 0.86, 0.32, 1.02], [e * 0.92, 0.03, 1.1]], 0.007);
+    f.surf(K_CLOTH, 0.92);
+    f.sheet(16, 1, (u, v) => { const x = lerp(-0.82, 0.82, u), drop = 0.05 + 0.05 * Math.abs(Math.sin(u * 8 * Math.PI)); return [x, 0.64 - drop * (1 - v), 0.955]; }, greyCloth());
+  });
+  // the map table under the awning, a stool either side, a lantern
+  g.in(M(0.05, 0, 0.62), () => {
+    table(g, 0.7, 0.4, 0.42, WOOD, 11);
+    g.surf(K_PLAIN, 0.95);
+    const y = 0.425, parch = rgb(0xd8c48e);
+    g.flat([[-0.26, y, -0.16], [0.24, y, -0.17], [0.27, y, 0.15], [-0.25, y, 0.16]], (x, yy, z) => mul(parch, 0.85 + 0.2 * noise3(x * 20, 1, z * 20)));
+    const ink = rgb(0x3a2e22);
+    for (const [a, b] of [[[-0.2, -0.1], [0.05, 0.02]], [[0.05, 0.02], [0.2, -0.08]], [[-0.15, 0.1], [0.1, 0.06]]]) g.flat([[a[0], y + 0.002, a[1] - 0.006], [b[0], y + 0.002, b[1] - 0.006], [b[0], y + 0.002, b[1] + 0.006], [a[0], y + 0.002, a[1] + 0.006]], ink);
+    g.surf(K_PLAIN, 0.6, 0.3);
+    for (const [x, z, c] of [[-0.12, -0.05, 0x3d7bd9], [-0.02, 0.04, 0x3d7bd9], [0.14, -0.02, 0xd9463d], [0.16, 0.09, 0xd9463d]]) g.in(M(x, y, z), () => g.cyl(0.016, 0.012, 0.04, 6, rgb(c), false, true));
+    g.in(M(0.2, y, 0.1), () => { g.cyl(0.012, 0.012, 0.06, 6, rgb(0xe8e0c8), false, true); g.surf(K_PLAIN, 1, 0, 2); g.in(M(0, 0.06, 0), () => g.lathe([[0.007, 0], [0, 0.025]], 5, rgb(0xffc060))); });
+    g.in(M(-0.3, y, -0.12, 0, 0, 90), () => { g.surf(K_PLAIN, 0.9); g.cyl(0.018, 0.018, 0.16, 7, parch, true, true); });
+    g.in(M(-0.5, 0, 0.05), () => stool(g, 0.28, WOOD, 4)); g.in(M(0.52, 0, -0.02), () => stool(g, 0.28, WOOD, 5));
+  });
+  // the standard: a tall staff by the door with the side's banner, and pennants on both ridge poles
+  g.in(M(0.86, 0, 0.82), () => {
+    g.surf(K_WOOD, 0.85); g.cyl(0.03, 0.024, 2.05, 7, woodTint(rgb(0x4a3422), 3), false, true);
+    g.surf(K_PLAIN, 0.3, 0.9); g.in(M(0, 2.05, 0), () => g.lathe([[0.03, 0], [0.05, 0.04], [0.03, 0.09], [0, 0.17]], 8, rgb(0xd0a838)));
+    g.in(M(0, 1.92, 0.03), () => hanging(g, f, 0.42, 0.62, 3));
+    g.surf(K_STONE, 0.95); g.in(M(0, 0.04, 0), () => g.cyl(0.09, 0.07, 0.08, 7, rgb(0x6a665e), false, true));
+  });
+  for (const e of [-1, 1]) g.in(M(e * 0.81, 1.49, -0.3), () => flag(g, f, 0.4, e > 0 ? 0.34 : 0.28, 0.15, true, true));
+  g.shade(-0.8, 0, -0.9, 0.8, 0.6, 0.3, 0.25, 0.1, [1, -1]);
+}
+function barracksTent(g, f) {
+  const drab = rgb(0x8f8262), cv = canvasTint(drab, 4);
+  g.in(M(0, 0, -0.05), () => {
+    ridgeTent(g, f, 1.86, 1.16, { wall: 0.42, ridge: 1.08, cv, skip: { front: 1 } });
+    // the front wall rolled up and tied under the eave
+    g.surf(K_CLOTH, 0.96);
+    g.in(M(0, 0.4, 0.6, 0, 0, 90), () => g.in(M(0, -0.93, 0), () => g.cyl(0.04, 0.04, 1.86, 8, (x, y, z) => mul(drab, 0.75 + 0.2 * noise3(x * 30, y * 3, z * 30)), true, true)));
+    for (let i = 0; i < 5; i++) { const x = -0.8 + i * 0.4; rope(g, [[x, 0.43, 0.57], [x, 0.36, 0.66], [x, 0.43, 0.64]], 0.006); }
+    // a ground sheet and five bedrolls laid side by side, each blanket in the side's colour, pillow to the back
+    g.surf(K_PLAIN, 1);
+    g.flat([[-0.9, 0.006, -0.54], [0.9, 0.006, -0.54], [0.9, 0.006, 0.54], [-0.9, 0.006, 0.54]], rgb(0x3e3426));
+    const straw = rgb(0xc4a865);
+    for (let i = 0; i < 5; i++) {
+      const x = -0.72 + i * 0.36, rr = hash1(i, 5);
+      g.surf(K_CLOTH, 0.96);
+      g.in(M(x, 0.03, -0.02, 0, (rr - 0.5) * 6, 0), () => g.cbox(0.27, 0.045, 0.78, 0.018, canvasTint(straw, 9)));
+      g.in(M(x, 0.08, -0.4, 0, 90, 90), () => g.in(M(0, -0.12, 0), () => g.cyl(0.04, 0.04, 0.24, 8, canvasTint(rgb(0xe0d6bc), 9), true, true)));
+      f.surf(K_CLOTH, 0.95);
+      f.sheet(4, 4, (u, v) => { const xx = (u - 0.5) * 0.29, zz = lerp(-0.26, 0.4, v); return [xx + x, 0.058 + 0.012 * Math.sin(Math.PI * u) - (Math.abs(u - 0.5) > 0.45 ? 0.02 : 0), zz - 0.02]; }, (xx, y, z, nx, ny, nz, u, v) => mul(GREY, (Math.abs(v - 0.2) < 0.05 ? 0.55 : 0.9) * (0.9 + 0.12 * noise3(xx * 20, 1, z * 20))));
+    }
+    // a rack of spears at the end, a kit chest at the other
+    g.surf(K_WOOD, 0.88);
+    g.in(M(1.02, 0.5, 0.3, 0, 90, 0), () => g.beam(0.4, 0.03, 0.03, 0.006, woodTint(WOOD, 8), 1));
+    for (let k = 0; k < 3; k++) {
+      const z = 0.17 + k * 0.12;
+      g.surf(K_WOOD, 0.85); g.beamTo([0.98, 0, z], [1.05, 1.15, z + 0.02], 0.018, 0.018, 0.004, woodTint(rgb(0x8a6a44), k), 2);
+      g.surf(K_PLAIN, 0.4, 0.9); g.in(M(1.052, 1.15, z + 0.02, 0, 0, -3), () => g.lathe([[0.016, 0], [0.024, 0.04], [0, 0.17]], 4, rgb(0x9aa0a8)));
+    }
+    g.in(M(-1.0, 0, 0.32), () => chest(g, 0.22, 0.2, 0.32, WOOD, 13));
+  });
+}
+function messTent(g, f) {
+  const tan = rgb(0xc8a060), cv = canvasTint(tan, 4);
+  g.in(M(-0.05, 0, -0.18), () => {
+    fly(g, f, 1.6, 1.2, 0.86, 1.32, cv);
+    g.in(M(0, 0, 0), () => table(g, 1.15, 0.34, 0.4, WOOD, 21));
+    for (const s of [-1, 1]) g.in(M(0, 0, s * 0.35), () => bench(g, 1.1, 0.25, WOOD, 25 + s));
+    // bowls, a loaf and a jug down the table
+    g.surf(K_WOOD, 0.8);
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) if ((i + (s > 0)) % 2 === 0) g.in(M(-0.44 + i * 0.22, 0.41, s * 0.08), () => g.lathe([[0.025, 0], [0.042, 0.018], [0.046, 0.032], [0.038, 0.03], [0.02, 0.012]], 8, mul(rgb(0x8a6040), 0.9 + 0.2 * hash1(i, s))));
+    g.surf(K_PLAIN, 0.9);
+    g.in(M(0.1, 0.41, 0), () => g.lathe([[0.07, 0], [0.075, 0.025], [0.05, 0.05], [0, 0.058]], 9, rgb(0xb07a3a)));
+    g.in(M(-0.12, 0.41, -0.02), () => g.lathe([[0.03, 0], [0.04, 0.04], [0.03, 0.09], [0.022, 0.11], [0.028, 0.12]], 8, rgb(0x9a5a36)));
+    // barrels of salt meat and water at the back
+    g.in(M(-0.6, 0, -0.5), () => barrel(g, 0.13, 0.32, rgb(0x7a5634), 3));
+    g.in(M(-0.32, 0, -0.52), () => barrel(g, 0.11, 0.28, rgb(0x6e4c2e), 4));
+  });
+  // out front: the cooking fire, an iron cauldron on a tripod, and the firewood
+  g.in(M(0.42, 0, 0.66), () => {
+    campfire(g, 7);
+    g.surf(K_WOOD, 0.9);
+    for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + 0.3; g.beamTo([Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28], [0, 0.62, 0], 0.022, 0.022, 0.005, woodTint(rgb(0x4a3422), k + 3), 1); }
+    g.surf(K_PLAIN, 0.55, 0.75);
+    rope(g, [[0, 0.62, 0], [0.004, 0.5, 0], [0, 0.4, 0]], 0.006, [0.05, 0.05, 0.05]);
+    g.in(M(0, 0.17, 0), () => g.lathe([[0.03, 0], [0.11, 0.04], [0.14, 0.12], [0.13, 0.2], [0.12, 0.22], [0.13, 0.23]], 12, [0.035, 0.035, 0.038]));
+    g.add(new THREE.TorusGeometry(0.13, 0.006, 4, 12, Math.PI).rotateY(Math.PI / 2).translate(0, 0.4, 0), [0.04, 0.04, 0.045]);
+    g.surf(K_PLAIN, 0.4, 0, 0.25);
+    g.in(M(0, 0.375, 0), () => g.cyl(0.118, 0.118, 0.001, 12, rgb(0x8a6a38), false, true));
+    g.in(M(0.3, 0, 0.12, 0, 30, 0), () => logPile(g, 0.36, 0.035, 41));
+  });
+  g.in(M(-0.78, 0, 0.7), () => chest(g, 0.26, 0.2, 0.2, WOOD, 17));
+}
+function medicalTent(g, f) {
+  const white = rgb(0xf2eee2), cv = canvasTint(white, 4), L = 1.45, D = 1.12, wall = 0.5, ridge = 1.24;
+  // a white ridge tent running front to back, its door at the front end, a red cross on both slopes and over the door
+  g.in(M(-0.36, 0, -0.1, 0, -90, 0), () => {
+    ridgeTent(g, f, L, D, { wall, ridge, cv, door: 'right', lining: true, valance: false });
+    g.surf(K_PLAIN, 0.9);
+    for (const s of [-1, 1]) {
+      // the cross lies on the slope: v across the slope, x along it
+      const pt = (x, v) => [x, lerp(wall + 0.01, ridge, v) + 0.012, s * lerp(D / 2 + 0.08, 0, v)];
+      const c0 = 0.45, a = 0.17, b = 0.055, va = 0.27, vb = 0.09;
+      g.flat([pt(-a, c0 - vb), pt(a, c0 - vb), pt(a, c0 + vb), pt(-a, c0 + vb)], RED);
+      g.flat([pt(-b, c0 - va), pt(b, c0 - va), pt(b, c0 + va), pt(-b, c0 + va)], RED);
+    }
+    const ex = L / 2 + 0.008, cy = lerp(wall, ridge, 0.62);
+    g.flat([[ex, cy - 0.035, -0.1], [ex, cy - 0.035, 0.1], [ex, cy + 0.035, 0.1], [ex, cy + 0.035, -0.1]], RED);
+    g.flat([[ex + 0.001, cy - 0.1, -0.035], [ex + 0.001, cy - 0.1, 0.035], [ex + 0.001, cy + 0.1, 0.035], [ex + 0.001, cy + 0.1, -0.035]], RED);
+    g.in(M(L / 2 + 0.03, ridge + 0.08, 0), () => flag(g, f, 0.36, 0.3, 0.14, false, false));
+  });
+  // two cots in the open beside it, one with a blanket and a rolled dressing on it; a basin on a stool
+  g.in(M(0.6, 0, -0.42, 0, 90, 0), () => cot(g, 0.74, WOOD, rgb(0xe8e2d2), 31));
+  g.in(M(0.6, 0, 0.3, 0, 90, 0), () => {
+    cot(g, 0.74, WOOD, rgb(0xe8e2d2), 33);
+    g.surf(K_CLOTH, 0.95);
+    g.sheet(4, 3, (u, v) => [(u - 0.5) * 0.4 + 0.12, 0.27 + 0.02 * Math.sin(Math.PI * v) - (v < 0.08 || v > 0.92 ? 0.05 : 0), (v - 0.5) * 0.32], canvasTint(rgb(0x8a8270), 10));
+  });
+  g.in(M(0.86, 0, -0.02), () => { stool(g, 0.24, WOOD, 8); g.surf(K_PLAIN, 0.4, 0.8); g.in(M(0, 0.24, 0), () => g.lathe([[0.04, 0], [0.08, 0.03], [0.09, 0.05], [0.085, 0.05]], 10, rgb(0xa8a6a0))); });
+  // the supply chest, marked, with a roll of linen on it
+  g.in(M(-0.2, 0, 0.78, 0, 8, 0), () => {
+    chest(g, 0.42, 0.26, 0.26, rgb(0x8a6a44), 19, RED);
+    g.surf(K_CLOTH, 0.95); g.in(M(0.12, 0.31, 0.04, 0, 0, 90), () => g.in(M(0, -0.06, 0), () => g.cyl(0.035, 0.035, 0.12, 8, canvasTint(white, 10), true, true)));
+  });
+  g.in(M(-0.72, 0, 0.74), () => barrel(g, 0.1, 0.26, rgb(0x7a5634), 6));
+}
+function carpenterTent(g, f) {
+  const oil = rgb(0xa88a5c), cv = canvasTint(oil, 4);
+  // a lean-to fly: high at the back, low at the front, the ends open
+  const zb = -0.82, zf = 0.12, yb = 1.32, yf = 0.92, X = 0.86;
+  g.surf(K_CLOTH, 0.96);
+  g.sheet(16, 5, (u, v) => { const x = lerp(-X, X, u), sag = 0.04 * Math.sin(Math.PI * v) * (1 - Math.pow(Math.abs(Math.cos(u * 4 * Math.PI)), 8)); return [x, lerp(yb, yf, v) - sag, lerp(zb, zf, v)]; }, cv);
+  g.sheet(12, 2, (u, v) => { const x = lerp(-X, X, u); return [x, v * (yb - 0.02) - 0.03, zb - 0.01 + 0.012 * Math.sin(x * 21)]; }, cv);
+  g.surf(K_WOOD, 0.9);
+  for (const x of [-X + 0.02, 0, X - 0.02]) { g.in(M(x, 0, zb + 0.02), () => g.cyl(0.025, 0.02, yb + 0.03, 6, woodTint(POLE, x * 9), false, true)); g.in(M(x, 0, zf), () => g.cyl(0.025, 0.02, yf + 0.03, 6, woodTint(POLE, x * 9 + 1), false, true)); }
+  g.in(M(0, yf + 0.02, zf), () => g.beam(2 * X + 0.06, 0.035, 0.035, 0.008, woodTint(POLE, 4), 2));
+  for (const e of [-1, 1]) rope(g, [[e * X, yf, zf], [e * (X + 0.04), yf * 0.5, zf + 0.12], [e * (X + 0.08), 0.03, zf + 0.24]], 0.007);
+  f.surf(K_CLOTH, 0.92);
+  f.sheet(16, 1, (u, v) => { const x = lerp(-X - 0.02, X + 0.02, u), drop = 0.05 + 0.05 * Math.abs(Math.sin(u * 9 * Math.PI)); return [x, yf - 0.01 - drop * (1 - v), zf + 0.01]; }, greyCloth());
+  // under it the workbench with its tools and a vice, and a rack of saws on the back wall
+  g.in(M(-0.1, 0, -0.5), () => {
+    g.surf(K_WOOD, 0.85);
+    g.in(M(0, 0.46, 0), () => g.cbox(1.2, 0.07, 0.36, 0.012, tb(rgb(0x9a7a50), 3)));
+    for (const e of [-1, 1]) for (const s of [-1, 1]) g.in(M(e * 0.52, 0.21, s * 0.13), () => g.cbox(0.06, 0.42, 0.06, 0.01, tb(rgb(0x8a6a44), 5 + e + s)));
+    g.in(M(0, 0.12, 0), () => g.cbox(1.0, 0.03, 0.26, 0.006, tb(rgb(0x8a6a44), 7)));
+    g.in(M(0.5, 0.52, 0.12), () => g.cbox(0.1, 0.08, 0.1, 0.01, tb(WOOD, 8, 0.8)));
+    g.surf(K_PLAIN, 0.5, 0.85);
+    g.in(M(0.5, 0.56, 0.12), () => g.cbox(0.02, 0.02, 0.18, 0.004, IRON));
+    // a mallet, chisels, a plane on the bench; shavings curled under it
+    g.surf(K_WOOD, 0.85);
+    g.in(M(-0.3, 0.52, 0.02, 0, 30, 0), () => { g.cbox(0.12, 0.06, 0.06, 0.012, tb(rgb(0x6a4a30), 9)); g.in(M(0.12, 0, 0), () => g.beam(0.16, 0.02, 0.02, 0.004, woodTint(PALE, 2), 1)); });
+    g.in(M(0.1, 0.52, -0.05, 0, -10, 0), () => g.cbox(0.2, 0.05, 0.06, 0.01, tb(rgb(0x8a6a44), 10)));
+    for (let k = 0; k < 3; k++) g.in(M(-0.05 + k * 0.05, 0.505, 0.1, 0, 80 + k * 6, 0), () => { g.surf(K_WOOD, 0.85); g.beam(0.08, 0.016, 0.016, 0.003, woodTint(PALE, k), 1); g.surf(K_PLAIN, 0.4, 0.9); g.in(M(0.07, 0, 0), () => g.cbox(0.06, 0.006, 0.014, 0.002, rgb(0x9aa0a8))); });
+    g.surf(K_PLAIN, 0.9);
+    for (let k = 0; k < 9; k++) { const x = -0.5 + hash1(k, 1) * 1.0, z = -0.15 + hash1(k, 2) * 0.4; g.in(M(x, 0.012, z, 0, hash1(k, 3) * 180, 0), () => g.lathe([[0.03, 0], [0.032, 0.008], [0.02, 0.014]], 6, mul(PALE, 1.15), 0, Math.PI * 1.3)); }
+  });
+  g.surf(K_PLAIN, 0.5, 0.85);
+  for (let k = 0; k < 2; k++) g.in(M(-0.5 + k * 0.32, 0.95, zb + 0.04), () => { g.cbox(0.26, 0.09, 0.004, 0.001, rgb(0x9aa0a8)); g.surf(K_WOOD, 0.85); g.in(M(0.15, 0, 0), () => g.cbox(0.06, 0.1, 0.025, 0.008, woodTint(WOOD, k))); g.surf(K_PLAIN, 0.5, 0.85); });
+  // in the open front: the sawhorse with a plank across it and the saw in the cut, a plank stack, a chopping block and axe
+  g.in(M(0.2, 0, 0.6, 0, 8, 0), () => {
+    sawhorse(g, 0.5, 0.36, rgb(0x8a6a44), 51);
+    g.in(M(0.1, 0.39, 0, 0, 0, 0), () => { g.surf(K_WOOD, 0.88); g.in(M(0, 0.015, 0), () => g.beam(0.95, 0.03, 0.15, 0.006, tb(PALE, 3), 2)); });
+    g.surf(K_PLAIN, 0.5, 0.85);
+    g.in(M(0.3, 0.52, 0.0, 0, 0, 62), () => { g.cbox(0.26, 0.08, 0.004, 0.001, rgb(0x9aa0a8)); g.surf(K_WOOD, 0.85); g.in(M(0.15, 0, 0), () => g.cbox(0.06, 0.1, 0.03, 0.008, woodTint(WOOD, 4))); });
+  });
+  g.in(M(-0.48, 0, 0.62, 0, -6, 0), () => planks(g, 0.9, 7, PALE, 61));
+  g.in(M(0.78, 0, 0.14), () => {
+    log(g, 0.11, 0.1, 0.26, 71, { seg: 9, vseg: 2, capB: false });
+    g.surf(K_WOOD, 0.85); g.beamTo([0.01, 0.25, 0], [0.12, 0.52, 0.1], 0.02, 0.02, 0.004, woodTint(rgb(0x8a6a44), 6), 2);
+    g.surf(K_PLAIN, 0.45, 0.85); g.in(M(0.0, 0.27, -0.01, 0, 40, 68), () => g.cbox(0.1, 0.06, 0.012, 0.004, rgb(0x8a9098)));
+  });
+}
+function stables(g, f, L, D) {
+  // long and open-sided: a board roof sloping to the front on posts, a hay rack along the back, stall rails
+  const X = L / 2 - 0.08, zb = -D / 2 + 0.12, zf = D / 2 - 0.42, yb = 1.42, yf = 1.12;
+  g.surf(K_WOOD, 0.88);
+  const nb = Math.round(L / 0.16), roof = rgb(0x7a6046);
+  for (let i = 0; i < nb; i++) {
+    const x = -X - 0.05 + (2 * X + 0.1) * (i + 0.5) / nb;
+    g.beamTo([x, yb + 0.03, zb - 0.12], [x, yf + 0.03 - 0.02, zf + 0.12], 0.03, (2 * X + 0.1) / nb - 0.008, 0.006, tb(roof, i, 0.9 + 0.2 * hash1(i, 7)), 2, [0, 0, 1]);
+  }
+  for (const [z, y] of [[zb, yb], [zf, yf]]) g.in(M(0, y - 0.03, z), () => g.beam(2 * X + 0.12, 0.07, 0.07, 0.012, tb(WOOD, z * 9), 3));
+  const posts = [-X, -X / 3, X / 3, X];
+  for (const x of posts) for (const [z, y] of [[zb, yb], [zf, yf]]) logTo(g, [x, -0.05, z], [x, y - 0.05, z], 0.045, 0.04, x * 7 + z, { seg: 7, vseg: 3, bark: rgb(0x5a4430) });
+  // the hay rack: slatted, leaning out from the back rail, full of hay
+  g.surf(K_WOOD, 0.88);
+  g.in(M(0, 0.92, zb + 0.22), () => g.beam(2 * X - 0.1, 0.04, 0.04, 0.008, tb(WOOD, 31), 2));
+  g.in(M(0, 0.48, zb + 0.04), () => g.beam(2 * X - 0.1, 0.04, 0.04, 0.008, tb(WOOD, 32), 2));
+  for (let i = 0; i <= 14; i++) { const x = -X + 0.08 + (2 * X - 0.16) * i / 14; g.beamTo([x, 0.48, zb + 0.04], [x, 0.94, zb + 0.24], 0.018, 0.018, 0.004, tb(PALE, i, 0.8), 1); }
+  const hay = rgb(0xc8a850);
+  g.surf(K_LEAF, 0.95);
+  g.sheet(20, 3, (u, v) => { const x = lerp(-X + 0.06, X - 0.06, u), n = noise3(x * 7, v * 3, 2); return [x, lerp(0.52, 0.98 + 0.05 * n, v), lerp(zb + 0.03, zb + 0.2, v) - 0.03 * Math.sin(Math.PI * v)]; }, (x, y, z) => mul(hay, 0.75 + 0.4 * noise3(x * 18, y * 18, z * 18)));
+  // stall rails between the posts and along the front
+  g.surf(K_WOOD, 0.88);
+  for (const x of posts.slice(1, -1)) for (const y of [0.42, 0.72]) g.beamTo([x, y, zb + 0.05], [x, y, zf], 0.035, 0.035, 0.008, tb(PALE, x * 13 + y, 0.85), 2);
+  for (const y of [0.5, 0.82]) g.in(M(0, y, zf + 0.03), () => g.beam(2 * X, 0.04, 0.04, 0.008, tb(PALE, y * 10, 0.85), 3));
+  // horse blankets over the rails, in the side's colour
+  f.surf(K_CLOTH, 0.94);
+  for (const x of [-X * 2 / 3, X * 2 / 3]) f.sheet(5, 6, (u, v) => { const zz = lerp(-0.2, 0.2, v), dn = Math.abs(v - 0.5) * 2; return [x + (u - 0.5) * 0.4, 0.86 - dn * dn * 0.32 + 0.02 * Math.sin(u * 9), zf + 0.03 + zz * 0.55]; }, (xx, y, z, nx, ny, nz, u, v) => mul(GREY, (u < 0.1 || u > 0.9) ? 0.6 : 0.92));
+  // straw on the floor, a pair of hay bales, a water trough at the end, a hitching post with a bucket
+  g.surf(K_LEAF, 0.97);
+  g.flat([[-X, 0.008, zb], [X, 0.008, zb], [X, 0.008, zf + 0.1], [-X, 0.008, zf + 0.1]], (x, y, z) => mul(hay, 0.55 + 0.35 * noise3(x * 9, 1, z * 9)));
+  for (const [x, z, r] of [[-X + 0.25, zf + 0.42, 10], [-X + 0.68, zf + 0.46, -14]]) g.in(M(x, 0.13, z, 0, r, 0), () => {
+    g.surf(K_LEAF, 0.97); g.cbox(0.38, 0.24, 0.24, 0.05, (xx, y, zz) => mul(hay, 0.75 + 0.4 * noise3(xx * 30, y * 30, zz * 30)));
+    g.surf(K_CLOTH, 0.9); for (const e of [-0.1, 0.1]) g.in(M(e, 0, 0), () => g.cbox(0.012, 0.25, 0.25, 0.01, rgb(0x6a5a3a)));
+  });
+  g.in(M(X - 0.32, 0, zf + 0.45), () => {
+    g.surf(K_WOOD, 0.85);
+    for (const s of [-1, 1]) g.in(M(0, 0.17, s * 0.12), () => g.cbox(0.6, 0.22, 0.03, 0.008, tb(WOOD, 41 + s)));
+    for (const e of [-1, 1]) g.in(M(e * 0.29, 0.17, 0), () => g.cbox(0.03, 0.22, 0.27, 0.008, tb(WOOD, 43 + e)));
+    g.in(M(0, 0.07, 0), () => g.cbox(0.6, 0.03, 0.25, 0.008, tb(WOOD, 45)));
+    g.surf(K_PLAIN, 0.15, 0.2); g.flat([[-0.27, 0.24, -0.1], [0.27, 0.24, -0.1], [0.27, 0.24, 0.1], [-0.27, 0.24, 0.1]], rgb(0x3a5a64));
+  });
+  g.in(M(0.1, 0, zf + 0.5), () => { logTo(g, [0, -0.04, 0], [0, 0.72, 0], 0.04, 0.035, 77, { seg: 7, vseg: 2 }); g.surf(K_PLAIN, 0.5, 0.8); g.in(M(0, 0.6, 0), () => g.add(new THREE.TorusGeometry(0.05, 0.008, 4, 10).rotateY(Math.PI / 2).translate(0.045, 0, 0), IRON)); g.in(M(0.16, 0, 0.06), () => barrel(g, 0.08, 0.16, rgb(0x7a5634), 9)); });
+  g.in(M(X + 0.02, yb - 0.02, zb, 0, 0, 0), () => flag(g, f, 0.5, 0.36, 0.16));
+  g.shade(-X, 0, zb - 0.1, X, 1.2, zf, 0.2, 0.2, [1, -1]);
+}
+
+// ---------- the rings of works (face on +Z, looking out from the point) ----------
+/** a stake hewn to a point, standing up +Y from the local origin */
+function stake(g, r, h, seed, bark, nseg = 7) {
+  log(g, r, r * 0.88, h, seed, { seg: nseg, vseg: 3, bark, capT: false, amp: 0.12 });
+  g.surf(K_WOOD, 0.85);
+  const k = 4 + (seed & 1), rt = r * 0.88, th = 0.18 + 0.1 * hash1(seed, 2), ox = (hash1(seed, 3) - 0.5) * rt * 0.5, oz = (hash1(seed, 4) - 0.5) * rt * 0.5;
+  for (let q = 0; q < k; q++) {
+    const a0 = (q / k) * TAU, a1 = ((q + 1) / k) * TAU, c = mul(PALE, 0.75 + 0.35 * hash1(seed, q + 5));
+    g.flat([[Math.cos(a0) * rt, h - 0.005, Math.sin(a0) * rt], [Math.cos(a1) * rt, h - 0.005, Math.sin(a1) * rt], [ox, h + th, oz]], [mul(c, 0.8), mul(c, 0.8), mul(c, 1.15)]);
+  }
+}
+function earthBank(g, L, z0, z1, hgt, seed) {
+  g.surf(K_PLAIN, 1);
+  const zc = (z0 + z1) / 2, hz = (z1 - z0) / 2;
+  g.sheet(Math.round(L * 5), 6, (u, v) => {
+    const x = lerp(-L / 2, L / 2, u), z = lerp(z0, z1, v), e = Math.min(1, (1 - Math.abs(u * 2 - 1)) * L * 3);
+    return [x, hgt * Math.pow(Math.max(0, 1 - ((z - zc) / hz) ** 2), 0.8) * (0.7 + 0.5 * noise3(x * 3 + seed, 2, z * 3)) * (0.5 + 0.5 * e) - 0.03, z];
+  }, (x, y, z) => mix(mul(rgb(0x5c4a34), 0.75 + 0.5 * noise3(x * 7, 1, z * 7)), rgb(0x55783a), smooth(0.5, 0.75, noise3(x * 2.5 + 4, 3, z * 2.5)) * 0.7));
+}
+function ringPalisade(g, f, L, D, tier) {
+  const rnd = rng(400 + tier), bark = rgb(0x6a5236), sturdy = tier >= 2;
+  const n = Math.round(L * (sturdy ? 3.4 : 3)), H0 = [0, 1.3, 1.6, 1.8][tier], R0 = [0, 0.13, 0.15, 0.165][tier];
+  earthBank(g, L, -0.5, 0.5, sturdy ? 0.26 : 0.2, tier);
+  if (tier >= 3) {
+    // a ditch dug out in front, its spoil thrown up into the bank
+    g.surf(K_PLAIN, 1);
+    g.flat([[-L / 2, 0.004, 0.32], [L / 2, 0.004, 0.32], [L / 2, 0.004, 0.5], [-L / 2, 0.004, 0.5]], rgb(0x2e2418));
+  }
+  const tops = [];
+  for (let i = 0; i < n; i++) {
+    const x = -L / 2 + (L * (i + 0.5)) / n, r = (L / n) * 0.48 * (0.9 + 0.15 * rnd()), h = H0 + rnd() * 0.22, zz = 0.02 + (rnd() - 0.5) * 0.04;
+    g.in(M(x, -0.12, zz, (rnd() - 0.5) * 4, rnd() * 360, (rnd() - 0.5) * 4), () => stake(g, Math.min(r, R0), h, i * 7 + tier, mul(bark, 0.7 + 0.3 * rnd()), sturdy ? 8 : 7));
+    tops.push([x, Math.min(r, R0)]);
+  }
+  // rails behind, lashed; a sturdier work gets a third rail and iron bands
+  const rails = sturdy ? [0.38, 0.86, 1.3] : [0.4, 0.98];
+  for (const y of rails) {
+    logTo(g, [-L / 2 + 0.03, y, -0.17], [L / 2 - 0.03, y, -0.17], 0.055, 0.05, y * 10 + tier, { seg: 7, vseg: 3, capB: true, bark: mul(bark, 0.6) });
+    if (!sturdy) for (const [x, r] of tops) rope(g, [[x - r * 0.8, y - 0.04, -0.22], [x - r, y, 0.02], [x + r, y, 0.02], [x + r * 0.8, y + 0.04, -0.22]], 0.01);
+  }
+  if (sturdy) { g.surf(K_PLAIN, 0.5, 0.8); for (const y of [0.55, 1.15]) g.in(M(0, y, 0.02), () => g.beam(L - 0.04, 0.035, 0.012, 0.004, IRON, 2)); }
+  // raking shores; at tier two and up a fire-step of planks on trestles runs along behind
+  const ns = Math.max(1, Math.round(L / 1.5));
+  for (let i = 0; i < ns; i++) {
+    const x = -L / 2 + (L * (i + 0.5)) / ns;
+    logTo(g, [x + 0.12, -0.1, -0.48], [x + 0.12, 0.96, -0.2], 0.05, 0.042, i + 30 + tier, { seg: 7, vseg: 3, capB: true, bark: mul(bark, 0.6) });
+  }
+  if (sturdy) {
+    g.surf(K_WOOD, 0.88);
+    g.in(M(0, 0.5, -0.36), () => g.beam(L - 0.1, 0.035, 0.2, 0.008, tb(PALE, 3 + tier, 0.9), 4));
+    for (let i = 0; i <= Math.round(L); i++) { const x = -L / 2 + 0.1 + (L - 0.2) * i / Math.round(L); g.in(M(x, 0.24, -0.36), () => g.cbox(0.05, 0.5, 0.18, 0.01, tb(WOOD, i + 50))); }
+  }
+  if (tier >= 3) {
+    // abatis: sharpened stakes driven in slanting out over the ditch, and the side's pennons on the posts
+    for (let i = 0; i < Math.round(L * 2); i++) {
+      const x = -L / 2 + 0.2 + (L - 0.4) * (i + 0.5) / Math.round(L * 2);
+      g.in(M(x, 0, 0.3, 50 + rnd() * 10, 0, (rnd() - 0.5) * 16), () => stake(g, 0.035, 0.55, 90 + i, mul(bark, 0.8), 5));
+    }
+    for (const e of [-1, 1]) g.in(M(e * (L / 2 - 0.3), 0, -0.3), () => flag(g, f, 2.05, 0.4, 0.17));
+  } else if (sturdy) g.in(M(L / 2 - 0.3, 0, -0.3), () => flag(g, f, 1.9, 0.34, 0.15));
+}
+/** one sandbag (a chamfered pillow), standing on the local origin, laid along X */
+function bag(g, len, col, seed) {
+  g.surf(K_CLOTH, 0.97);
+  const c = mul(col, 0.82 + 0.3 * hash1(seed, 1));
+  g.in(M(0, 0.07, 0), () => g.cbox(len, 0.13, 0.2, 0.05, (x, y, z) => mul(c, 0.86 + 0.2 * noise3(x * 25 + seed, y * 25, z * 25))));
+}
+function ringSandbags(g, f, L, D, tier) {
+  const col = rgb(0xc2ad84), rnd = rng(500 + tier), courses = tier + 2, bl = 0.34;
+  earthBank(g, L, -0.5, 0.5, 0.12, tier + 3);
+  // each course breaks joint with the one below and steps back a little from the face
+  for (let c = 0; c < courses; c++) {
+    const n = Math.floor((L - 0.1) / bl) - (c % 2), rows = c < courses - 1 ? 2 : 1;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+      const x = -((n - 1) / 2) * bl + i * bl + (rnd() - 0.5) * 0.02, z = 0.15 - c * 0.04 - r * 0.22 + (rows === 1 ? -0.1 : 0);
+      g.in(M(x, c * 0.125 - 0.02, z, (rnd() - 0.5) * 4, (rnd() - 0.5) * 7, (rnd() - 0.5) * 4), () => bag(g, bl - 0.02, mix(col, rgb(0x9a8660), rnd() * 0.5), c * 40 + r * 20 + i));
+    }
+  }
+  if (tier >= 2) {
+    // gabions: wicker baskets rammed with earth, one at each end
+    for (const e of [-1, 1]) g.in(M(e * (L / 2 - 0.2), 0, -0.05), () => {
+      g.surf(K_WOOD, 0.95);
+      g.cyl(0.19, 0.19, 0.62, 12, (x, y, z) => mul(rgb(0x8a6a40), (Math.floor(y * 30) % 2 ? 0.7 : 1.05) * (0.85 + 0.25 * noise3(x * 20, y * 20, z * 20))), false, false);
+      g.surf(K_PLAIN, 1); g.in(M(0, 0.6, 0), () => g.cyl(0.18, 0.15, 0.04, 10, rgb(0x5c4a34), false, true));
+    });
+  }
+  if (tier >= 3) {
+    // a timber revetment behind, a head-log over the crest, and a pennon
+    g.surf(K_WOOD, 0.88);
+    for (let k = 0; k < 3; k++) g.in(M(0, 0.12 + k * 0.16, -0.36), () => g.beam(L - 0.5, 0.15, 0.05, 0.01, tb(PALE, k + 70, 0.85), 3));
+    for (const e of [-1, 0, 1]) g.in(M(e * (L / 2 - 0.45), 0.25, -0.4), () => g.cbox(0.06, 0.6, 0.06, 0.01, tb(WOOD, e + 80)));
+    logTo(g, [-L / 2 + 0.4, courses * 0.125 + 0.04, -0.1], [L / 2 - 0.4, courses * 0.125 + 0.04, -0.1], 0.06, 0.055, 88, { seg: 8, vseg: 3, capB: true });
+    g.in(M(L / 2 - 0.2, 0.62, -0.05), () => flag(g, f, 0.9, 0.3, 0.13));
+  }
+}
+function ringWatchtower(g, f, tier) {
+  const deck = 2 * LEVEL_H, bark = rgb(0x5e4630), wood = rgb(0x9c7a4c), rnd = rng(600 + tier);
+  const fb = 0.82, ft = 0.66, r = tier >= 3 ? 0.075 : 0.065;
+  // four raking legs, braced in an X on every face
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) logTo(g, [sx * fb, -0.1, sz * fb], [sx * ft, deck + (tier >= 3 ? 1.08 : 0.55), sz * ft], r, r * 0.85, sx * 3 + sz, { seg: 8, vseg: 4, bark });
+  for (let s = 0; s < 4; s++) {
+    const ang = s * 90;
+    g.in(M(0, 0, 0, 0, ang, 0), () => {
+      const z = (lerp(fb, ft, 0.45) + 0.02);
+      for (const [y0, y1] of [[0.15, deck * 0.52], [deck * 0.52, deck - 0.1]]) {
+        const w0 = lerp(fb, ft, y0 / deck), w1 = lerp(fb, ft, y1 / deck);
+        logTo(g, [-w0, y0, lerp(fb, ft, y0 / deck) + 0.04], [w1, y1, lerp(fb, ft, y1 / deck) + 0.04], 0.03, 0.028, s * 5 + y0, { seg: 6, vseg: 2, capB: true, bark: mul(bark, 0.8) });
+        if (tier >= 3 || y0 < 0.5) logTo(g, [w0, y0, lerp(fb, ft, y0 / deck) + 0.04], [-w1, y1, lerp(fb, ft, y1 / deck) + 0.04], 0.03, 0.028, s * 5 + y0 + 1, { seg: 6, vseg: 2, capB: true, bark: mul(bark, 0.8) });
+      }
+      void z;
+    });
+  }
+  // the platform: joists and planks, a breastwork of planks round it, open at the ladder head
+  g.surf(K_WOOD, 0.88);
+  for (const z of [-0.5, 0, 0.5]) g.in(M(0, deck - 0.09, z), () => g.beam(1.5, 0.08, 0.08, 0.012, tb(wood, z * 9 + 1, 0.8), 2));
+  const np = 10;
+  for (let i = 0; i < np; i++) g.in(M(0, deck - 0.025, -0.78 + 1.56 * (i + 0.5) / np), () => g.beam(1.62, 0.04, 1.56 / np - 0.008, 0.006, tb(wood, i + 10), 2));
+  const bh = tier >= 3 ? 0.62 : 0.5;
+  for (let s = 0; s < 4; s++) g.in(M(0, 0, 0, 0, s * 90, 0), () => {
+    const nb = 9;
+    for (let i = 0; i < nb; i++) {
+      const x = -0.8 + 1.6 * (i + 0.5) / nb;
+      if (s === 2 && Math.abs(x) < 0.26) continue; // the ladder comes up at the back
+      g.in(M(x, deck + bh / 2, 0.8), () => g.cbox(1.6 / nb - 0.012, bh + (hash1(i, s) - 0.5) * 0.06, 0.035, 0.008, tb(wood, s * 20 + i, 0.9)));
+    }
+    g.in(M(0, deck + bh - 0.04, 0.83), () => g.beam(1.66, 0.05, 0.05, 0.01, tb(wood, s + 40, 0.75), 2));
+  });
+  ladder(g, [0, 0, -1.02], [0, deck + 0.05, -0.8], 0.36, 0.25, rgb(0x8a6a44), 7);
+  if (tier >= 3) {
+    // a pitched roof of boards on the corner posts, and the side's pennant from its peak
+    const ry = deck + 1.08, apex = ry + 0.55;
+    g.surf(K_WOOD, 0.9);
+    for (let s = 0; s < 4; s++) g.in(M(0, 0, 0, 0, s * 90, 0), () => {
+      for (let i = 0; i < 6; i++) { const t0 = i / 6; g.flat([[lerp(-0.92, 0, t0), ry - 0.05 + 0.55 * t0, lerp(0.92, 0, t0)], [lerp(0.92, 0, t0), ry - 0.05 + 0.55 * t0, lerp(0.92, 0, t0)], [lerp(0.92, 0, t0 + 1 / 6), ry - 0.05 + 0.55 * (t0 + 1 / 6), lerp(0.92, 0, t0 + 1 / 6)], [lerp(-0.92, 0, t0 + 1 / 6), ry - 0.05 + 0.55 * (t0 + 1 / 6), lerp(0.92, 0, t0 + 1 / 6)]], mul(rgb(0x6e5438), 0.8 + 0.3 * hash1(i, s))); }
+      g.in(M(0, ry - 0.05, 0.92), () => g.beam(1.9, 0.05, 0.05, 0.01, tb(wood, s + 60, 0.7), 2));
+    });
+    g.in(M(0, apex - 0.02, 0), () => flag(g, f, 0.6, 0.44, 0.18));
+  } else g.in(M(ft - 0.02, deck + 0.55, ft - 0.02), () => flag(g, f, 0.75, 0.4, 0.16));
+  // a bundle of javelins and a water butt on the deck
+  g.in(M(-0.5, deck, 0.45), () => barrel(g, 0.1, 0.24, rgb(0x7a5634), 3));
+  void rnd;
+}
+function ringGate(g, f, L, D, tier) {
+  const bark = rgb(0x5e4630), wood = rgb(0x8a6a44), gap = 1.9, px = gap / 2 + 0.28, H = 2.3;
+  earthBank(g, L, -0.9, 0.9, 0.12, 9);
+  g.surf(K_PLAIN, 1);
+  g.flat([[-gap / 2, 0.006, -D / 2], [gap / 2, 0.006, -D / 2], [gap / 2, 0.006, D / 2], [-gap / 2, 0.006, D / 2]], (x, y, z) => mul(rgb(0x6a5638), 0.7 + 0.4 * noise3(x * 6, 1, z * 6)));
+  // two gate posts, each a square of four trunks, joined over the way by a fighting stage
+  for (const e of [-1, 1]) {
+    for (const ox of [-0.2, 0.2]) for (const oz of [-0.22, 0.22]) g.in(M(e * px + ox, -0.1, oz), () => stake(g, 0.1, H + (oz > 0 ? 0.25 : 0.1), 20 + ox * 10 + oz * 10 + e, bark, 8));
+    g.surf(K_WOOD, 0.88);
+    for (const y of [0.5, 1.2]) g.in(M(e * px, y, 0.31), () => g.beam(0.55, 0.12, 0.04, 0.01, tb(wood, y * 10 + e), 2));
+    // palisade stubs out to the ends of the footprint
+    const x0 = e * (px + 0.3), x1 = e * (L / 2 - 0.05), n = 3;
+    for (let i = 0; i < n; i++) g.in(M(lerp(x0, x1, (i + 0.5) / n), -0.12, 0.05), () => stake(g, 0.12, 1.55 + hash1(i, e) * 0.2, 40 + i + e * 5, mul(bark, 0.85), 7));
+    logTo(g, [x0, 0.8, -0.12], [x1, 0.8, -0.12], 0.05, 0.045, 50 + e, { seg: 7, vseg: 2, capB: true, bark: mul(bark, 0.6) });
+  }
+  const sy = 1.85;
+  g.surf(K_WOOD, 0.88);
+  for (const z of [-0.26, 0.26]) logTo(g, [-px - 0.32, sy, z], [px + 0.32, sy, z], 0.07, 0.065, z * 10 + 3, { seg: 8, vseg: 4, capB: true, bark });
+  for (let i = 0; i < 12; i++) { const x = -px - 0.28 + (2 * px + 0.56) * (i + 0.5) / 12; g.in(M(x, sy + 0.09, 0), () => g.cbox((2 * px + 0.56) / 12 - 0.01, 0.04, 0.7, 0.008, tb(wood, i + 60))); }
+  for (let i = 0; i < 14; i++) { const x = -px - 0.28 + (2 * px + 0.56) * (i + 0.5) / 14; g.in(M(x, sy + 0.38, 0.33), () => g.cbox((2 * px + 0.56) / 14 - 0.012, 0.56, 0.04, 0.008, tb(wood, i + 80, 0.9))); }
+  // the two leaves of the gate, swung back inward
+  for (const e of [-1, 1]) g.in(M(e * (gap / 2 - 0.02), 0, -0.25, 0, e * -78, 0), () => {
+    const lw = gap / 2 - 0.04;
+    g.surf(K_WOOD, 0.88);
+    for (let i = 0; i < 5; i++) g.in(M(-e * (lw * (i + 0.5) / 5), 0.78, 0), () => g.cbox(lw / 5 - 0.012, 1.5 + (i % 2) * 0.04, 0.06, 0.012, tb(wood, i + e * 7 + 90)));
+    for (const y of [0.3, 1.25]) g.in(M(-e * lw / 2, y, 0.045), () => g.beam(lw, 0.1, 0.04, 0.01, tb(wood, y * 7 + e, 0.8), 1));
+    g.beamTo([-e * 0.05, 0.35, 0.05], [-e * (lw - 0.05), 1.2, 0.05], 0.08, 0.035, 0.01, tb(wood, 99 + e, 0.8), 1, [0, 0, 1]);
+    g.surf(K_PLAIN, 0.5, 0.8);
+    for (const y of [0.3, 1.25]) g.in(M(-e * 0.14, y, 0.07), () => g.cbox(0.26, 0.04, 0.01, 0.003, IRON));
+  });
+  // the side's banner hangs over the way; pennants fly from both posts
+  g.in(M(0, sy - 0.04, 0.35), () => hanging(g, f, 0.6, 0.62, 5));
+  for (const e of [-1, 1]) g.in(M(e * (px + 0.2), H + 0.35, 0.22), () => flag(g, f, 0.6, 0.42, 0.17));
+  void tier;
+}
+function siegeYard(g, f) {
+  // a pile of trunks, a stack of squared timber, and a ram's frame half raised on its rails
+  g.in(M(-0.3, 0, -0.62), () => logPile(g, 1.2, 0.09, 11));
+  g.surf(K_WOOD, 0.88);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - (r > 1); i++) g.in(M(0.62 + (i - 1) * 0.14 + r * 0.03, 0.06 + r * 0.115, 0.15, 0, 90, 0), () => g.beam(1.1, 0.11, 0.12, 0.012, tb(PALE, r * 3 + i), 2));
+  g.in(M(-0.25, 0, 0.3), () => {
+    for (const z of [-0.26, 0.26]) g.in(M(0, 0.06, z), () => g.beam(1.1, 0.1, 0.1, 0.015, tb(WOOD, z * 9 + 2), 2));
+    for (const x of [-0.42, 0, 0.42]) g.in(M(x, 0.06, 0, 0, 90, 0), () => g.beam(0.64, 0.08, 0.08, 0.012, tb(WOOD, x * 9 + 3), 1));
+    // one A-frame up, the other lying ready; the ridge pole not yet in
+    for (const s of [-1, 1]) g.beamTo([-0.42, 0.1, s * 0.26], [-0.42, 0.95, 0], 0.08, 0.08, 0.012, tb(PALE, s + 10), 2);
+    g.beamTo([-0.42, 0.45, -0.18], [-0.42, 0.45, 0.18], 0.06, 0.06, 0.01, tb(PALE, 12), 1);
+    for (const s of [-1, 1]) g.beamTo([0.1, 0.14, s * 0.18], [0.7, 0.18, s * 0.06], 0.08, 0.08, 0.012, tb(PALE, s + 14), 2);
+    g.beamTo([-0.42, 0.95, 0], [0.25, 0.12, 0.02], 0.09, 0.09, 0.014, tb(PALE, 16), 2);
+    rope(g, [[-0.42, 0.95, 0.04], [-0.3, 0.6, 0.18], [-0.1, 0.25, 0.3], [0.05, 0.03, 0.4]], 0.01);
+    g.surf(K_PLAIN, 0.5, 0.8);
+    for (const s of [-1, 1]) g.in(M(-0.42, 0.45, s * 0.2), () => g.cbox(0.09, 0.09, 0.02, 0.004, IRON));
+  });
+  // a wheel leant against the timber, a sawhorse, the yard's pennant
+  g.in(M(0.86, 0.32, -0.4, 0, 90, 12), () => wheel(g, 0.3, rgb(0x7a5a3a)));
+  g.in(M(0.55, 0, 0.75, 0, 15, 0), () => sawhorse(g, 0.45, 0.3, rgb(0x8a6a44), 21));
+  g.in(M(-0.88, 0, 0.82), () => flag(g, f, 1.1, 0.34, 0.15));
+}
+
+// ---------- what the camp's structure kinds are drawn with (models.js REG.STRUCT) ----------
+// (globalThis.__campTier lets the model viewer, which passes no placement, preview a tier)
+const tierOf = (place, dflt) => Math.max(1, Math.min(3, (place && place.tier) || globalThis.__campTier || dflt));
+const tent = (name, make) => (def, w, h, place) => made(`camp:${name}`, faceIn(place), place, make);
+export const structures = {
+  commandTent: tent('command', commandTent),
+  barracksTent: tent('barracks', barracksTent),
+  messTent: tent('mess', messTent),
+  medicalTent: tent('medical', medicalTent),
+  carpenterTent: tent('carpenter', carpenterTent),
+  stables: (def, w, h, place) => { const L = Math.max(w, h), D = Math.min(w, h); return made(`camp:stables:${L}x${D}`, lie(w, h, place, true), place, (g, f) => stables(g, f, L, D)); },
+  ringPalisade: (def, w, h, place) => { const L = Math.max(w, h), D = Math.min(w, h), t = tierOf(place, 1); return made(`ring:palisade:${L}x${D}:${t}`, lie(w, h, place), place, (g, f) => ringPalisade(g, f, L, D, t)); },
+  ringSandbags: (def, w, h, place) => { const L = Math.max(w, h), D = Math.min(w, h), t = tierOf(place, 1); return made(`ring:sandbags:${L}x${D}:${t}`, lie(w, h, place), place, (g, f) => ringSandbags(g, f, L, D, t)); },
+  ringWatchtower: (def, w, h, place) => { const t = tierOf(place, 2); return made(`ring:tower:${t}`, faceIn(place) + Math.PI, place, (g, f) => ringWatchtower(g, f, t)); },
+  ringGate: (def, w, h, place) => { const L = Math.max(w, h), D = Math.min(w, h), t = tierOf(place, 3); return made(`ring:gate:${L}x${D}:${t}`, lie(w, h, place), place, (g, f) => ringGate(g, f, L, D, t)); },
+  siegeYard: (def, w, h, place) => made('camp:siegeYard', faceIn(place), place, siegeYard),
+};

@@ -102,46 +102,46 @@ export const STRUCTURES = {
 
   // ---- The camp a held, fed rally point raises by itself (src/engine/supply.js) ----
   // `kind` names the model wave 2 sculpts for each; until then `model` borrows an existing one.
-  campCommand:   { name: "Commander's tent", w: 2, h: 2, blocksMove: true, hp: 260, model: 'tent', kind: 'commandTent', camp: true, color: 0xb03a2e },
-  campBarracks:  { name: 'Barracks tent',    w: 2, h: 2, blocksMove: true, hp: 200, model: 'tent', kind: 'barracksTent', camp: true, color: 0x8a7a5a },
-  campMess:      { name: 'Mess tent',        w: 2, h: 2, blocksMove: true, hp: 160, model: 'tent', kind: 'messTent', camp: true, color: 0xc8a060 },
-  campMedical:   { name: 'Medical tent',     w: 2, h: 2, blocksMove: true, hp: 180, heals: 1, model: 'tent', kind: 'medicalTent', camp: true, color: 0xf0ece0 },
-  campCarpenter: { name: "Carpenter's tent", w: 2, h: 2, blocksMove: true, hp: 200, model: 'tent', kind: 'carpenterTent', camp: true, color: 0x9a6a3a },
-  campStables:   { name: 'Makeshift stables', w: 3, h: 2, blocksMove: true, hp: 220, model: 'hut', kind: 'stables', camp: true, color: 0x7a5a3a },
+  campCommand:   { name: "Commander's tent", w: 2, h: 2, blocksMove: true, hp: 260, model: 'commandTent', kind: 'commandTent', camp: true, color: 0xb03a2e },
+  campBarracks:  { name: 'Barracks tent',    w: 2, h: 2, blocksMove: true, hp: 200, model: 'barracksTent', kind: 'barracksTent', camp: true, color: 0x8a7a5a },
+  campMess:      { name: 'Mess tent',        w: 2, h: 2, blocksMove: true, hp: 160, model: 'messTent', kind: 'messTent', camp: true, color: 0xc8a060 },
+  campMedical:   { name: 'Medical tent',     w: 2, h: 2, blocksMove: true, hp: 180, heals: 1, model: 'medicalTent', kind: 'medicalTent', camp: true, color: 0xf0ece0 },
+  campCarpenter: { name: "Carpenter's tent", w: 2, h: 2, blocksMove: true, hp: 200, model: 'carpenterTent', kind: 'carpenterTent', camp: true, color: 0x9a6a3a },
+  campStables:   { name: 'Makeshift stables', w: 3, h: 2, blocksMove: true, hp: 220, model: 'stables', kind: 'stables', camp: true, color: 0x7a5a3a },
   // the rings of works a point throws round itself as it rises in tier (outpost, camp, fort, stronghold)
-  ringPalisade:  { name: 'Ring palisade',    w: 4, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 420, model: 'palisade', kind: 'ringPalisade', color: 0x7a5a36 },
-  ringSandbags:  { name: 'Ring breastwork',  w: 2, h: 1, cover: true, hp: 300, model: 'sandbags', kind: 'ringSandbags', color: 0xc8b48a },
-  ringTower:     { name: 'Ring tower',       w: 2, h: 2, level: 2, ladder: true, hp: 480, model: 'tower', kind: 'ringWatchtower', color: 0x9c7a4c },
-  ringGate:      { name: 'Ring gate',        w: 4, h: 2, cover: true, hp: 600, model: 'gate', kind: 'ringGate', color: 0x7a5a36 },
-  siegeYard:     { name: 'Siege yard',       w: 2, h: 2, model: 'crates', kind: 'siegeYard', color: 0xa07a48 },
+  ringPalisade:  { name: 'Ring palisade',    w: 4, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 420, model: 'ringPalisade', kind: 'ringPalisade', color: 0x7a5a36 },
+  ringSandbags:  { name: 'Ring breastwork',  w: 2, h: 1, cover: true, hp: 300, model: 'ringSandbags', kind: 'ringSandbags', color: 0xc8b48a },
+  ringTower:     { name: 'Ring tower',       w: 2, h: 2, level: 2, ladder: true, hp: 480, model: 'ringWatchtower', kind: 'ringWatchtower', color: 0x9c7a4c },
+  ringGate:      { name: 'Ring gate',        w: 4, h: 2, cover: true, hp: 600, model: 'ringGate', kind: 'ringGate', color: 0x7a5a36 },
+  siegeYard:     { name: 'Siege yard',       w: 2, h: 2, model: 'siegeYard', kind: 'siegeYard', color: 0xa07a48 },
 };
 // ---- Neutrals: mercenary camps and beast lairs (src/data/mercs.js, src/engine/neutrals.js) ----
 // `kind` names the model wave 2 sculpts for each; until then `model` borrows an existing one. They belong to
 // nobody (no side), carry no cargo and heal no one: the camp's hoard is kept by the engine.
 const NEUTRAL_STRUCTURES = {
   // the Morbus carnival
-  carnivalHoard:   { name: 'Carnival strongbox',  w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 2400, model: 'hoard', kind: 'carnivalStrongbox', color: 0x6a2a6a },
-  cageWagon:       { name: 'Caged wagon',         w: 3, h: 1, blocksMove: true, cover: true, hp: 500, model: 'railCar', kind: 'cageWagon', color: 0x5a3a5a },
-  carnivalBigTop:  { name: 'Big top',             w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 4, hp: 500, model: 'yurt', kind: 'bigTop', color: 0xb8742a },
-  carnivalTent:    { name: 'Circus tent',         w: 2, h: 2, blocksMove: true, hp: 150, model: 'tent', kind: 'circusTent', color: 0x8a9a5a },
-  sideshowBooth:   { name: 'Sideshow booth',      w: 2, h: 1, blocksMove: true, cover: true, hp: 120, model: 'stall', kind: 'sideshowBooth', color: 0x6a2a6a },
-  ticketBooth:     { name: 'Ticket booth',        w: 2, h: 1, blocksMove: true, cover: true, hp: 300, model: 'stall', kind: 'ticketBooth', tribute: true, color: 0xd8b84a },
-  ferrisWheel:     { name: 'Wheel of wonders',    w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 6, hp: 600, model: 'cableTower', kind: 'ferrisWheel', color: 0x6a5a3a },
-  strengthBell:    { name: 'Strength-test bell',  w: 1, h: 1, blocksMove: true, hp: 150, model: 'pillar', kind: 'strengthBell', color: 0xb07a2a },
-  carnivalBalloon: { name: 'Carnival balloon',    w: 2, h: 2, blocksMove: true, hp: 300, model: 'balloonMast', kind: 'hotAirBalloon', color: 0x4a7a3a },
-  jesterCannon:    { name: 'Jester cannon',       w: 1, h: 1, blocksMove: true, cover: true, hp: 200, model: 'cannon', kind: 'jesterCannon', color: 0x6a2a6a },
+  carnivalHoard:   { name: 'Carnival strongbox',  w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 2400, model: 'carnivalStrongbox', kind: 'carnivalStrongbox', color: 0x6a2a6a },
+  cageWagon:       { name: 'Caged wagon',         w: 3, h: 1, blocksMove: true, cover: true, hp: 500, model: 'cageWagon', kind: 'cageWagon', color: 0x5a3a5a },
+  carnivalBigTop:  { name: 'Big top',             w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 4, hp: 500, model: 'bigTop', kind: 'bigTop', color: 0xb8742a },
+  carnivalTent:    { name: 'Circus tent',         w: 2, h: 2, blocksMove: true, hp: 150, model: 'circusTent', kind: 'circusTent', color: 0x8a9a5a },
+  sideshowBooth:   { name: 'Sideshow booth',      w: 2, h: 1, blocksMove: true, cover: true, hp: 120, model: 'sideshowBooth', kind: 'sideshowBooth', color: 0x6a2a6a },
+  ticketBooth:     { name: 'Ticket booth',        w: 2, h: 1, blocksMove: true, cover: true, hp: 300, model: 'ticketBooth', kind: 'ticketBooth', tribute: true, color: 0xd8b84a },
+  ferrisWheel:     { name: 'Wheel of wonders',    w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 6, hp: 600, model: 'ferrisWheel', kind: 'ferrisWheel', color: 0x6a5a3a },
+  strengthBell:    { name: 'Strength-test bell',  w: 1, h: 1, blocksMove: true, hp: 150, model: 'strengthBell', kind: 'strengthBell', color: 0xb07a2a },
+  carnivalBalloon: { name: 'Carnival balloon',    w: 2, h: 2, blocksMove: true, hp: 300, model: 'hotAirBalloon', kind: 'hotAirBalloon', color: 0x4a7a3a },
+  jesterCannon:    { name: 'Jester cannon',       w: 1, h: 1, blocksMove: true, cover: true, hp: 200, model: 'jesterCannon', kind: 'jesterCannon', color: 0x6a2a6a },
   // the other camps
-  mercHoard:       { name: 'Mercenary hoard',     w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 2200, model: 'hoard', kind: 'mercHoard', color: 0xd8b04a },
-  mercStockade:    { name: 'Camp stockade',       w: 3, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 350, model: 'palisade', kind: 'mercStockade', color: 0x7a5a36 },
-  mercPavilion:    { name: 'Captain\'s pavilion', w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 400, model: 'yurt', kind: 'mercPavilion', color: 0xa88a5a },
-  mercYurt:        { name: 'Camp hut',            w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 2, hp: 250, model: 'hut', kind: 'mercYurt', color: 0x8d6e4a },
-  mercBanner:      { name: 'Company banner',      w: 1, h: 1, blocksMove: true, hp: 150, model: 'totem', kind: 'mercBanner', color: 0x8a2a2a },
-  mercTotem:       { name: 'Band totem',          w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 4, hp: 300, model: 'totem', kind: 'mercTotem', color: 0x8a5a3a },
-  ballistaProp:    { name: 'Camp bolt-thrower',   w: 1, h: 1, blocksMove: true, hp: 120, model: 'ballista', kind: 'campBallista', color: 0x7a5a36 },
-  tributeTable:    { name: 'Pay table',           w: 2, h: 1, blocksMove: true, cover: true, hp: 200, model: 'stall', kind: 'tributeTable', tribute: true, color: 0xd8b04a },
+  mercHoard:       { name: 'Mercenary hoard',     w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 2200, model: 'mercHoard', kind: 'mercHoard', color: 0xd8b04a },
+  mercStockade:    { name: 'Camp stockade',       w: 3, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 350, model: 'mercStockade', kind: 'mercStockade', color: 0x7a5a36 },
+  mercPavilion:    { name: 'Captain\'s pavilion', w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 400, model: 'mercPavilion', kind: 'mercPavilion', color: 0xa88a5a },
+  mercYurt:        { name: 'Camp hut',            w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 2, hp: 250, model: 'mercYurt', kind: 'mercYurt', color: 0x8d6e4a },
+  mercBanner:      { name: 'Company banner',      w: 1, h: 1, blocksMove: true, hp: 150, model: 'mercBanner', kind: 'mercBanner', color: 0x8a2a2a },
+  mercTotem:       { name: 'Band totem',          w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 4, hp: 300, model: 'mercTotem', kind: 'mercTotem', color: 0x8a5a3a },
+  ballistaProp:    { name: 'Camp bolt-thrower',   w: 1, h: 1, blocksMove: true, hp: 120, model: 'campBallista', kind: 'campBallista', color: 0x7a5a36 },
+  tributeTable:    { name: 'Pay table',           w: 2, h: 1, blocksMove: true, cover: true, hp: 200, model: 'tributeTable', kind: 'tributeTable', tribute: true, color: 0xd8b04a },
   // a beast lair and its leavings
-  beastLair:       { name: 'Beast lair',          w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 1800, model: 'hoard', kind: 'beastLair', color: 0x5a4a3a },
-  lairBones:       { name: 'Gnawed bones',        w: 2, h: 2, cover: true, model: 'bonePit', kind: 'lairBones', color: 0xcfc4a8 },
+  beastLair:       { name: 'Beast lair',          w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 1800, model: 'beastLair', kind: 'beastLair', color: 0x5a4a3a },
+  lairBones:       { name: 'Gnawed bones',        w: 2, h: 2, cover: true, model: 'lairBones', kind: 'lairBones', color: 0xcfc4a8 },
 };
 Object.assign(STRUCTURES, NEUTRAL_STRUCTURES);
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)

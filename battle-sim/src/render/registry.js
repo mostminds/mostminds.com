@@ -36,6 +36,12 @@ for (const f of ['realmsOrder', 'realmsRuin', 'realmsFar', 'realmsChaos', 'realm
   try { const m = await import(`./props/${f}.js`); Object.assign(STRUCT, m.structures || {}); }
   catch (err) { console.info(`${f} buildings not available yet`, err?.message || err); }
 }
+// the camp a rally point raises, its rings of works and the siege yard (optional until sculpted)
+try { const m = await import('./props/camp.js'); Object.assign(STRUCT, m.structures || {}); }
+catch (err) { console.info('camp models not available yet', err?.message || err); }
+// the neutrals: the Morbus carnival, the mercenary camps and the beast lairs (optional until sculpted)
+try { const m = await import('./props/carnival.js'); Object.assign(STRUCT, m.structures || {}); }
+catch (err) { console.info('carnival and camp models not available yet', err?.message || err); }
 export const rubble = buildings.rubble;
 export const SIEGE = siegeMod.siege;
 export const craft = siegeMod.craft;

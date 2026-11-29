@@ -104,7 +104,10 @@ export class LandView {
     {
       const { w, h, def } = structureFootprint(s);
       // a railway laid for a line of supply is drawn as one curving track with the line (see load)
-      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null });
+      // a camp's works know their rally point: tents turn their doors to it, ring works face out from it and
+      // are built as stoutly as the ring they belong to (campPlace)
+      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, ...this.campPlace(s, w, h) });
+      if (s.point !== undefined) m.userData.out = this.campPlace(s, w, h).out;
       // weapons sitting on a bastion or deck are raised to its top
       const onTop = def.stretch2 ? 0 : this.podium[Math.min(this.b.H - 1, s.y + (h >> 1)) * this.b.W + Math.min(this.b.W - 1, s.x + (w >> 1))];
       const base = def.level ? (def.model === 'stairs' && onTop ? onTop * LEVEL_H : 0) : onTop ? onTop * LEVEL_H : Math.max(0, this.groundY(s.x + (w >> 1), s.y + (h >> 1)));
@@ -124,9 +127,20 @@ export class LandView {
       if (s.destroyed) { m.visible = false; this.addRubble(s); }
       else if (s.maxHp && s.hp < s.maxHp) this.pendingStages = (this.pendingStages || []).concat(this.structModels.length - 1);
       m.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+      // whatever wears the holder's colours is retinted when the work changes hands (see syncCamp)
+      const colours = []; m.traverse((c) => { if (c.isMesh && c.name === 'colours') colours.push(c); });
+      if (colours.length) { m.userData.colours = colours; m.userData.side = s.side ?? s.owner ?? null; (this.colourStructs ||= []).push(this.structModels.length - 1); }
       this.structGroup.add(m);
       return m;
     }
+  }
+
+  /** where a camp work stands against its rally point: { out: [dx, dz] from the point to it, tier: its ring } */
+  campPlace(s, w, h) {
+    const p = s.point !== undefined && this.b.cmd ? this.b.cmd.points[s.point] : null;
+    if (!p) return {};
+    const si = this.structModels.length, ring = (p.rings || []).findIndex((r) => r.structs.includes(si));
+    return { out: [s.x + w / 2 - (p.x + 0.5), s.y + h / 2 - (p.y + 0.5)], tier: ring >= 0 ? ring + 1 : p.tier || 0 };
   }
 
   addRubble(s) {
@@ -167,7 +181,8 @@ export class LandView {
     bar.position.y = top;
     m.add(bar);
     setBar(bar, 1, 0.5 + 0.3 * u.def.size);
-    m.userData.bar = bar; m.userData.disc = disc; m.userData.top = top;
+    m.userData.bar = bar; m.userData.disc = disc; m.userData.top = top; m.userData.side = u.side;
+    if (u.side === 2) { m.userData.side = undefined; this.unitSide(m, u); } // a neutral's bar is gold
     m.userData.phase = (u.id * 1.7) % 6.28;
     m.userData.rotY = Math.PI / 2 - u.face;
     if (u.def.leader) {
@@ -212,6 +227,7 @@ export class LandView {
   load(b) {
     this.b = b;
     this.buildTerrain(b);
+    this.colourStructs = []; this.transients = []; this.campSync = -1;
     this.buildStructures(b.structures);
     this.gunMarks = b.guns.map((g) => this.makeGunMark(g));
     this.stage.clearAndFree(this.dynamic);
@@ -443,11 +459,17 @@ export class LandView {
     ring.position.y = 0.06; g.add(ring);
     // a headquarters wears a second, gold ring
     if (p.role === 'hq') { const r2 = new THREE.Mesh(new THREE.RingGeometry(4.15, 4.3, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.6 })); r2.position.y = 0.06; g.add(r2); }
-    const stores = buildStructure(STRUCTURES.crates, 1, 1, null);
-    stores.position.set(0.9, 0, 0.7); stores.visible = p.stock > 0; g.add(stores);
+    const stores = this.makePile();
+    stores.position.set(1.0, 0, 0.8); g.add(stores);
+    // the point's standing: a gold star under the finial for each tier it has risen (camp, fort, stronghold)
+    const badge = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0x8a6a10, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.35 });
+    for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), gold); st.scale.set(1, 1.3, 0.45); st.position.y = H - 0.25 - k * 0.42; st.visible = false; badge.add(st); }
+    badge.position.x = -0.02; g.add(badge);
     g.position.set(p.x + 0.5, y, p.y + 0.5);
     this.dynamic.add(g);
-    this.pointMarks.set(p.id, { g, stores, pennant, ring, base: geo.attributes.position.array.slice(), fixed: true });
+    const pm = { g, stores, pennant, ring, badge, base: geo.attributes.position.array.slice(), fixed: true, H, pw: p.role === 'hq' ? 2.2 : 1.7, ph: p.role === 'hq' ? 1.3 : 1.0, tier: -1, line: 0 };
+    this.pointMarks.set(p.id, pm);
+    this.setPile(pm, p.stock); this.setTier(pm, p.tier || 0, p.line || 0);
   }
   /** one curving line of track along these points: ballast, sleepers and two rails, or for a pack trail a beaten path with marker stakes */
   layTrack(pts, T) {
@@ -542,12 +564,169 @@ export class LandView {
     g.add(pennant);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.68, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: p.kind === 'beachhead' ? 0xf0d060 : p.kind === 'fort' || p.kind === 'hold' ? 0xffffff : SIDE_COLORS[p.side], transparent: true, opacity: 0.55 }));
     ring.position.y = 0.05; g.add(ring);
-    const stores = buildStructure(STRUCTURES.crates, 1, 1, null);
-    stores.position.set(0.7, 0, 0.5); stores.visible = false; g.add(stores);
+    const stores = this.makePile();
+    stores.position.set(0.8, 0, 0.6); g.add(stores);
     g.position.set(p.x + 0.5, y, p.y + 0.5);
     this.dynamic.add(g);
-    this.pointMarks.set(p.id, { g, stores, pennant });
+    const pm = { g, stores, pennant };
+    this.pointMarks.set(p.id, pm);
+    this.setPile(pm, p.stock);
   }
+  /** a hero or champion: a gold aura at his feet and a gold-fringed banner of his side over his shoulder */
+  heroMark(m, u) {
+    if (m.userData.heroMark) return;
+    const g = new THREE.Group(), size = u.def.size || 1, champ = u.hero === 'champion', top = m.userData.top || 1.05;
+    const gold = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.85 });
+    for (let k = 0; k < (champ ? 2 : 1); k++) { const r = new THREE.Mesh(new THREE.RingGeometry((0.66 + k * 0.2) * size, (0.76 + k * 0.2) * size, 28).rotateX(-Math.PI / 2), gold); r.position.y = 0.035; g.add(r); }
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.66 * size, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.position.y = 0.03; g.add(glow);
+    const st = new THREE.Group(), hgt = top + (champ ? 1.25 : 1.0);
+    st.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, hgt, 6).translate(0, hgt / 2, 0), mat(0x6a5020)));
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.5), new THREE.MeshStandardMaterial({ color: SIDE_COLORS[u.side] ?? 0xffffff, side: THREE.DoubleSide, roughness: 0.8 }));
+    cloth.position.set(0.21, hgt - 0.3, 0); st.add(cloth);
+    const trim = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.08), new THREE.MeshStandardMaterial({ color: 0xffd24a, side: THREE.DoubleSide, metalness: 0.6, roughness: 0.4 }));
+    trim.position.set(0.21, hgt - 0.58, 0.001); st.add(trim);
+    st.add(new THREE.Mesh(new THREE.OctahedronGeometry(champ ? 0.1 : 0.075, 0), new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0x8a6a10, metalness: 0.8, roughness: 0.3 })).translateY(hgt + 0.06));
+    st.position.set(0.24 * size, 0, -0.22 * size); g.add(st);
+    m.add(g); m.userData.heroMark = g; m.userData.heroCloth = cloth;
+  }
+  /** a unit has changed sides (hired, bought over, deserted): its disc, bar and colours go with it */
+  unitSide(m, u) {
+    const ud = m.userData, was = ud.side;
+    ud.side = u.side;
+    const col = SIDE_COLORS[u.side] ?? 0xffffff;
+    ud.disc.material.color.set(col);
+    const barCol = u.side === 2 ? 0xe0c050 : 0x4fd36a;
+    this.barMats ||= new Map();
+    if (!this.barMats.has(barCol)) this.barMats.set(barCol, new THREE.SpriteMaterial({ color: barCol, depthTest: false }));
+    ud.bar.userData.fg.material = this.barMats.get(barCol);
+    ud.heroCloth?.material.color.set(col);
+    ud.standard?.traverse((c) => { if (c.isMesh && c.geometry.type === 'PlaneGeometry') c.material.color.set(col); });
+    if (was !== undefined && u.alive) { const v = new THREE.Vector3(); this.unitPos(u, 1, v); this.stage.ring(v.setY(0.05), 0.8 * (u.def.size || 1), col, 0.8); }
+  }
+  /** the specialists' small signs: pikes levelled, saboteurs' smoke, stolen stores carried off, riders cut off */
+  roleMark(e, u) {
+    const b = this.b, st = this.stage, v = new THREE.Vector3();
+    if (e.type === 'brace' && u) {
+      const key = `br${u.id}`;
+      if ((this[key] || -9) + 1.2 > this.time) return;
+      this[key] = this.time;
+      const foe = b.units[e.against], ang = foe ? Math.atan2(foe.y - u.y, foe.x - u.x) : u.face;
+      this.unitPos(u, 1, v);
+      const g = new THREE.Group(), wood = mat(0x6a5236), iron = mat(0xb8bcc4, { metalness: 0.8, roughness: 0.35 });
+      for (let k = -1; k <= 1; k++) {
+        const pk = new THREE.Group();
+        pk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 5).rotateZ(Math.PI / 2).translate(0.55, 0, 0), wood));
+        pk.add(new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2, 4).rotateZ(-Math.PI / 2).translate(1.38, 0, 0), iron));
+        pk.position.set(0, 0.75, k * 0.22); pk.rotation.z = -0.22; g.add(pk);
+      }
+      g.position.copy(v); g.rotation.y = -ang;
+      this.transient(g, 1.4);
+      st.ring(v.clone().setY(0.05), 0.75, 0xd8dde8, 0.6);
+    } else if (e.type === 'intercept' && u) {
+      this.unitPos(u, 1, v); st.ring(v.clone().setY(0.05), 0.5, 0x9ad0ff, 0.5);
+      const t = b.units[e.to]; if (t && t.alive) { this.unitPos(t, 1, v); st.ring(v.setY(0.05), 0.9, 0xffb040, 0.5); }
+    } else if (e.type === 'sabotage') {
+      const sx = b.structures[e.si]; if (!sx) return;
+      const x = sx.x + sx.w / 2, z = sx.y + sx.h / 2;
+      if (e.wrecked) this.burn(x, z, 3, `sab${e.si}`, 1.4);
+      else if ((this[`sb${e.si}`] || -9) + 1.5 < this.time) { this[`sb${e.si}`] = this.time; this.burn(x, z, 0.9, `sab${e.si}`, 0.5); }
+    } else if (e.type === 'stolen' && u) {
+      const pm = this.pointMarks.get(e.point); if (!pm) return;
+      pm.stores.getWorldPosition(v); const to = new THREE.Vector3(); this.unitPos(u, 1, to); to.y += 0.6;
+      st.projectile(v.clone().setY(v.y + 0.4), to, 'rock', 0.5 / Math.max(0.25, this.speed || 1), 0.8);
+      st.splat(v.clone().setY(v.y + 1.2), `-${Math.max(1, Math.round(e.n))}`, 'hit');
+      const p = b.cmd.points[e.point]; if (p) this.setPile(pm, p.stock);
+    } else if (e.type === 'chargeBroken' && u) {
+      this.unitPos(u, 1, v); st.puff(v.setY(0.6), 0xc8b090, 0.45, 0.6);
+    } else if (e.type === 'feint' && u) {
+      this.unitPos(u, 1, v); st.puff(v.setY(0.2), 0xb8a888, 0.4, 0.7);
+    }
+  }
+  /** a short-lived mark: shown for `life` seconds of animation time, then removed */
+  transient(obj, life) { obj.traverse((c) => { if (c.isMesh) c.castShadow = true; }); this.dynamic.add(obj); this.transients.push({ obj, until: this.time + life }); }
+  /** flames and smoke at (x, z) for dur seconds; once a second per key */
+  burn(x, z, dur, key, k = 1) {
+    const fx = this.fx; if (!fx) return;
+    this.burning ||= new Map();
+    if ((this.burning.get(key) ?? -9) + 1 > this.time) return;
+    this.burning.set(key, this.time);
+    const q = new THREE.Vector3(x, Math.max(0, this.groundY(Math.floor(x), Math.floor(z))) + 0.25, z), o = {};
+    fx.emitter(dur, (kk, dt) => {
+      const nk = fx.near(q);
+      const nf = fx.rate(o, 'f', 22 * k * (1 - kk * 0.6) * nk, dt); if (nf) fx.emit(P.FIRE, q.x + (Math.random() - 0.5) * 0.6, q.y, q.z + (Math.random() - 0.5) * 0.6, nf, 0, 1, 0, 0.5, 0.9 * Math.max(0.6, k));
+      const ns = fx.rate(o, 's', 6 * k * nk, dt); if (ns) fx.emit(P.SMOKE, q.x, q.y + 0.5, q.z, ns, 0, 1, 0, 0.35, 0.8);
+      if (Math.random() < dt * 4 * k) fx.emit(P.EMBER, q.x, q.y + 0.2, q.z, 1, 0, 1, 0, 1.2);
+    });
+  }
+  /** every few ticks: the camps' colours, the Supply piles, the tiers and fallen-back lines, the medical stores */
+  syncCamp() {
+    const b = this.b;
+    if (this.transients.length) this.transients = this.transients.filter((x) => { if (x.until > this.time) return true; this.dynamic.remove(x.obj); return false; });
+    if (b.tick === this.campSync || b.tick % 5) return;
+    this.campSync = b.tick;
+    for (const i of this.colourStructs) {
+      const m = this.structModels[i], s = b.structures[i], side = s ? s.side ?? s.owner ?? null : null;
+      if (!m || m.userData.side === side) continue;
+      m.userData.side = side;
+      this.campMats ||= new Map();
+      const hex = SIDE_COLORS[side] ?? 0xcdbf9a;
+      for (const c of m.userData.colours) {
+        const src = c.userData.mat00 || (c.userData.mat00 = c.userData.mat0 || c.material);
+        if (!this.campMats.has(`${src.uuid}|${hex}`)) { const mt = src.clone(); mt.color.setHex(hex); this.campMats.set(`${src.uuid}|${hex}`, mt); }
+        c.material = c.userData.mat0 = this.campMats.get(`${src.uuid}|${hex}`);
+      }
+      if (m.userData.stage) { m.userData.stage = undefined; this.structStage(i); } // a scorched work stays scorched in its new colours
+    }
+    if (b.cmd) for (const p of b.cmd.points) { const pm = this.pointMarks.get(p.id); if (!pm) continue; this.setPile(pm, p.stock); if (pm.fixed) this.setTier(pm, p.tier || 0, p.line || 0); }
+    if (b.supply && b.supply.med) for (const si of b.supply.med) { const sx = b.structures[si]; if (sx) this.setMedStore(si, sx.destroyed ? 0 : sx.stock); }
+  }
+
+  /** the Supply at a rally point: a pile of up to seven crates that grows with the stock */
+  makePile() {
+    const g = new THREE.Group();
+    const SLOTS = [[0, 0, 0, 0], [0.62, 0, 0.05, 0.4], [0.3, 0, 0.55, -0.3], [0.32, 0.34, 0.22, 0.2], [-0.05, 0, 0.62, 0.7], [0.9, 0, 0.6, -0.5], [0.05, 0.34, 0.1, -0.6]];
+    for (const [x, y, z, r] of SLOTS) { const c = buildStructure(STRUCTURES.crates, 1, 1, null); c.scale.setScalar(0.62); c.position.set(x, y, z); c.rotation.y = r; c.visible = false; g.add(c); }
+    g.userData.n = -1;
+    return g;
+  }
+  setPile(pm, stock) {
+    const n = !(stock > 0) ? 0 : Math.min(7, 1 + Math.floor(stock / 2));
+    if (!pm || pm.stores.userData.n === n) return;
+    pm.stores.userData.n = n;
+    pm.stores.children.forEach((c, k) => { c.visible = k < n; });
+  }
+  /** a fixed point's tier: stars under the finial and a larger pennant; while the garrison has fallen back, the pennant flies lower */
+  setTier(pm, tier, line) {
+    if (!pm || !pm.fixed || (pm.tier === tier && pm.line === line)) return;
+    pm.tier = tier; pm.line = line;
+    pm.badge.children.forEach((c, k) => { c.visible = k < tier; });
+    const k = 1 + 0.2 * tier;
+    pm.pennant.scale.setScalar(k);
+    pm.pennant.position.set(pm.pw * k / 2 + 0.06, pm.H - pm.ph * k / 2 - 0.1 - (line ? Math.min(0.5, 0.2 * line) * pm.H : 0), 0);
+  }
+  /** the store of a medical tent, stacked by its door: up to four white chests with the red mark */
+  setMedStore(si, stock) {
+    const m = this.structModels[si];
+    if (!m) return;
+    let pile = m.userData.medPile;
+    if (!pile) {
+      pile = m.userData.medPile = new THREE.Group();
+      const white = new THREE.MeshStandardMaterial({ color: 0xeeeae0, roughness: 0.8 }), red = new THREE.MeshBasicMaterial({ color: 0xc0201a });
+      const box = new THREE.BoxGeometry(0.26, 0.16, 0.18), bar1 = new THREE.PlaneGeometry(0.14, 0.04).rotateX(-Math.PI / 2), bar2 = new THREE.PlaneGeometry(0.04, 0.12).rotateX(-Math.PI / 2);
+      [[0, 0, 0], [0.28, 0, 0.02], [0.14, 0.16, 0.01], [0.42, 0, -0.18]].forEach(([x, y, z], k) => {
+        const c = new THREE.Group(); c.add(new THREE.Mesh(box, white)); c.add(new THREE.Mesh(bar1, red).translateY(0.082)); c.add(new THREE.Mesh(bar2, red).translateY(0.083));
+        c.position.set(x, y + 0.08, z); c.rotation.y = k * 0.3; c.visible = false; pile.add(c);
+      });
+      const o = m.userData.out || [0, 1], l = Math.hypot(o[0], o[1]) || 1;
+      pile.position.set(-o[0] / l * 0.95 - 0.2, 0, -o[1] / l * 0.95);
+      pile.traverse((c) => { if (c.isMesh) c.castShadow = true; });
+      m.add(pile);
+    }
+    const n = !(stock > 0) ? 0 : Math.min(4, Math.ceil(stock));
+    pile.children.forEach((c, k) => { c.visible = k < n; });
+  }
+
   markCrate(c) {
     if (this.crateMarks.has(c.id)) return;
     const m = buildStructure(STRUCTURES.crates, 1, 1, null);
@@ -839,13 +1018,16 @@ export class LandView {
         const N = b.neutrals, camp = N.camps[e.camp], who = b.sides[e.side]?.name || 'Someone', key = `nt:${e.type}:${e.camp ?? e.lair}`;
         const once = (gap) => { if ((this[key] || -999) + gap > b.tick) return false; this[key] = b.tick; return true; };
         if (e.type === 'tribute' && camp && once(30)) msgs.push({ side: e.side, text: `Scouts pay ${e.n} Supply to ${camp.name} (${e.total} in all)` });
-        else if (e.type === 'mercsHired' && camp) msgs.push({ side: e.side, text: e.prev >= 0 ? `${camp.name} turn their coats: outbid, they now fight for the ${who}` : `${camp.name} take the pay of the ${who}` });
+        if (e.type === 'mercsHired' && e.x !== undefined) { const at = new THREE.Vector3(e.x + 0.5, 0.08, e.y + 0.5); for (let k = 0; k < 3; k++) st.ring(at.clone(), 2 + k * 1.5, k === 1 ? SIDE_COLORS[e.side] : 0xffd24a, 0.9 + k * 0.3); } // the company's side discs turn with them (see update)
+        if (e.type === 'mercsHired' && camp) msgs.push({ side: e.side, text: e.prev >= 0 ? `${camp.name} turn their coats: outbid, they now fight for the ${who}` : `${camp.name} take the pay of the ${who}` });
         else if (e.type === 'campHostile' && camp) msgs.push({ side: 1 - e.side, text: `${camp.name} swear vengeance on the ${who} for raiding their hoard` });
         else if (e.type === 'mercRaid' && camp) msgs.push({ side: e.side, text: `Short of Supply, the ${who} raid the hoard of ${camp.name}` });
         else if (e.type === 'lairRaid' && once(120)) msgs.push({ side: e.side, text: `Hunters close in on a beast lair` });
         else if (e.type === 'hoardTaken' && once(40)) msgs.push({ side: e.side, text: camp ? `Raiders make off with Supply from ${camp.name}'s hoard` : `Hunters carry off the hoard of a beast lair` });
         else if (e.type === 'beastHaul' && once(60)) { const v = b.units[e.id], p = b.cmd && b.cmd.points[e.point]; msgs.push({ side: p ? p.side : 0, text: `${v ? v.def.name : 'A beast'} carries off ${e.n} Supply from a ${e.from || 'store'}` }); }
       } else if (e.type === 'hero') { // waves.js: a hero or champion comes with a wave
+        const m = this.models[e.id], u = b.units[e.id];
+        if (m && u) { this.heroMark(m, u); this.unitPos(u, 1, v); st.ring(v.setY(0.06), 1.6, 0xffd24a, 1.2); }
         msgs.push({ side: e.side, text: e.champion ? `A champion takes the field: ${e.name}` : `A hero joins the fight: ${e.name}` });
       } else if (e.type === 'citadelArrives') { // airship.js: a floating citadel, held back until both sides had fortified
         const a = b.airships[e.air];
@@ -896,8 +1078,7 @@ export class LandView {
       } else if (e.type === 'crateGone') {
         const m = this.crateMarks.get(e.crate); if (m) { this.dynamic.remove(m); this.crateMarks.delete(e.crate); }
       } else if (e.type === 'supplyIn' || (e.type === 'raid' && e.point !== undefined)) {
-        const pm = this.pointMarks.get(e.point);
-        if (pm) { pm.stores.visible = e.stock > 0; pm.stores.scale.setScalar(Math.min(1.5, 0.7 + e.stock * 0.12)); }
+        this.setPile(this.pointMarks.get(e.point), e.stock);
         if (e.type === 'raid') msgs.push({ side: e.side, text: 'Vanguard raiders burn enemy stores' });
       } else if (e.type === 'raid') {
         msgs.push({ side: e.side, text: e.what === 'crate' ? 'Vanguard raiders carry off enemy supplies' : 'Vanguard raiders wreck a supply wagon' });
@@ -926,6 +1107,7 @@ export class LandView {
         const u = b.units[e.type === 'chargeBroken' ? e.id : e.by ?? e.id], nm = u ? (u.baseDef || u.def).name : 'Soldier', key = `rl:${e.type}:${e.side}`;
         const once = (gap) => { if ((this[key] || -999) + gap > b.tick) return false; this[key] = b.tick; return true; };
         if (u && (e.type === 'brace' || e.type === 'chargeBroken' || e.type === 'feint')) { this.unitPos(u, 1, v); st.ring(v.setY(0.05), 0.45, e.type === 'feint' ? 0xc8a050 : 0xd8dde8, 0.4); }
+        this.roleMark(e, u);
         if (e.type === 'brace' && once(50)) msgs.push({ side: e.side, text: `${nm}s level their pikes and brace for the charge` });
         else if (e.type === 'chargeBroken' && once(40)) msgs.push({ side: e.side, text: `A charge breaks on the braced ${nm}s` });
         else if (e.type === 'intercept' && once(80)) msgs.push({ side: e.side, text: `${nm}s move to cut off riders bearing down on the archers` });
@@ -939,11 +1121,26 @@ export class LandView {
         else if (e.type === 'cover' && once(90)) msgs.push({ side: e.side, text: `${nm}s dig in round their rally point: ${(STRUCTURES[e.kind]?.name || 'cover').toLowerCase()}` });
         else if (e.type === 'watchtower') msgs.push({ side: e.side, text: 'Marksmen and engineers raise a watchtower' });
       } else if (e.type === 'pointTier') {
+        // the new ring is paced out in gold, and the point's pennant and stars grow
+        const p = b.cmd.points[e.point], R = [0, 6, 9, 12][e.tier] || 6;
+        if (p) { v.set(p.x + 0.5, 0.08, p.y + 0.5); st.ring(v.clone(), R, 0xffd24a, 1.6); st.ring(v.clone(), 2.2, SIDE_COLORS[e.side] ?? 0xffffff, 1); this.setTier(this.pointMarks.get(e.point), p.tier || e.tier, p.line || 0); }
         msgs.push({ side: e.side, text: `A rally point grows into a ${e.name}: a new ring of works goes up` });
-      } else if (e.type === 'fallbackLine') {
-        msgs.push({ side: e.side, text: `The outer ring is breached: the garrison falls back to the ${['second', 'third', 'last'][Math.min(2, e.ring)]} line` });
+      } else if (e.type === 'fallbackLine' || e.type === 'lineRetaken') {
+        // a horn: rings sound out from the point, and its pennant drops while the garrison holds an inner line
+        const p = b.cmd.points[e.point], col = SIDE_COLORS[e.side] ?? 0xffffff;
+        if (p) {
+          const at = new THREE.Vector3(p.x + 0.5, 0.08, p.y + 0.5);
+          for (let k = 0; k < 3; k++) this.later(k * 2, () => st.ring(at.clone(), 1.5 + k * 1.4, e.type === 'fallbackLine' ? 0xffb040 : col, 0.9));
+          st.puff(at.clone().setY(3.2), col, 0.5, 0.8);
+          this.setTier(this.pointMarks.get(e.point), p.tier || 0, e.type === 'fallbackLine' ? (p.line || e.ring + 1) : 0);
+        }
+        if (e.type === 'fallbackLine') msgs.push({ side: e.side, text: `The outer ring is breached: the garrison falls back to the ${['second', 'third', 'last'][Math.min(2, e.ring)]} line` });
+        else if (b.tick - (this.retakeSaid || -999) > 60) { this.retakeSaid = b.tick; msgs.push({ side: e.side, text: 'The enemy is thrown back: the garrison retakes its outer line' }); }
       } else if (e.type === 'supplyLost') {
-        if (e.point >= 0) { const pm = this.pointMarks.get(e.point); if (pm) { pm.stores.visible = e.stock > 0; pm.stores.scale.setScalar(Math.min(1.5, 0.7 + e.stock * 0.12)); } }
+        // the stores burn: flames and smoke over the pile (or the lone crate), which shrinks to what is left
+        const pm = e.point >= 0 ? this.pointMarks.get(e.point) : null;
+        if (pm) { this.setPile(pm, e.stock); pm.stores.getWorldPosition(v); this.burn(v.x + 0.3, v.z + 0.3, 2.5, `p${e.point}`); }
+        else if (e.x !== undefined) this.burn(e.x + 0.5, e.y + 0.5, 1.8, `c${e.crate ?? `${e.x},${e.y}`}`);
         if (!this.saidBurn || this.time - this.saidBurn > 4) { this.saidBurn = this.time; msgs.push({ side: -1, text: e.point >= 0 ? 'Fire takes hold of a supply stockpile' : 'A supply crate goes up in flames' }); }
       } else if (e.type === 'commanderRaised') {
         msgs.push({ side: e.side, text: `The commander's tent names a new commander: ${(b.units[e.id].baseDef || b.units[e.id].def).name}` });
@@ -1215,6 +1412,7 @@ export class LandView {
     }
     if (this.grid) this.grid.visible = b.tick === 0;
     this.updateFlags(alpha, t, dt);
+    this.syncCamp();
     // the land's own life stirs: a few pieces a frame
     if (this.scenery && this.scenery.length) {
       const n = this.scenery.length, step = Math.max(1, Math.ceil(n / 60));
@@ -1256,6 +1454,9 @@ export class LandView {
       // grid, cuts corners, keeps his own spot within the tile, and turns the way he is really going.
       let walkDir = null, walked = 0;
       const ud = m.userData;
+      if (ud.side !== u.side) this.unitSide(m, u);
+      if (u.hero && !ud.heroMark && u.alive) this.heroMark(m, u);
+      if (ud.heroMark) ud.heroMark.visible = u.alive;
       if (u.aboard < 0) {
         if (u.def.size === 1) { m.position.x += (((u.id * 73) % 17) / 17 - 0.5) * 0.3; m.position.z += (((u.id * 137) % 19) / 19 - 0.5) * 0.3; } // not ruler-straight ranks
         if (died !== undefined) { if (ud.sp) m.position.copy(ud.sp); } // he lies where he actually was
