@@ -306,9 +306,11 @@ export function frontDuty(b, u) {
     const s = postSpot(b, u);
     if (!s) return false;
     if (s.tower >= 0 && u.x >= b.structures[s.tower].x && u.y >= b.structures[s.tower].y && u.x < b.structures[s.tower].x + 2 && u.y < b.structures[s.tower].y + 2) return true;
-    if (Math.max(Math.abs(u.x - s.x), Math.abs(u.y - s.y)) <= (s.tower >= 0 ? 0 : 2)) return true; // on post
-    const f = field(b, s.tower >= 0 ? `ptw${s.tower}` : `post${post.id}:${s.x},${s.y}`, 60, () => (walkable(b, s.x, s.y) ? [s.y * b.W + s.x] : [post.y * b.W + post.x]));
-    if (f && f[u.y * b.W + u.x] < 32767) { walk(b, u, f, 1, s.tower >= 0 ? 0 : 2); return true; }
+    // one walk per point and line (shared by the whole garrison), or per tower
+    const c = s.tower >= 0 ? s : s.line;
+    if (Math.max(Math.abs(u.x - c.x), Math.abs(u.y - c.y)) <= (s.tower >= 0 ? 0 : 3)) return true; // on post
+    const f = field(b, s.tower >= 0 ? `ptw${s.tower}` : `post${post.id}:${c.x},${c.y}`, 60, () => (walkable(b, c.x, c.y) ? [c.y * b.W + c.x] : [post.y * b.W + post.x]));
+    if (f && f[u.y * b.W + u.x] < 32767) { walk(b, u, f, 1, s.tower >= 0 ? 0 : 3); return true; }
     return false;
   }
   if (sq && (sq.state === 'fallback' || sq.state === 'regroup')) return false;

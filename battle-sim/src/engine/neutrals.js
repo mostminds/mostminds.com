@@ -172,14 +172,14 @@ function lairUpkeep(b, L) {
   const reach = Math.max(b.W, b.H) * 0.55;
   const guarded = (x, y, side) => { let g = false; near(b, x, y, 6, (v) => { if (!g && v.alive && v.side === side && v.aboard < 0 && Math.hypot(v.x - x, v.y - y) <= 6) g = true; }); return g; };
   for (const p of b.cmd.points) {
-    if (!(p.stock >= 4) || p.side < 0) continue;
+    if (!(p.stock >= 6) || p.side < 0) continue; // only a big heap is worth the trip
     const d = Math.hypot(p.x - L.cx, p.y - L.cy);
     if (d > reach || guarded(p.x, p.y, p.side)) continue;
     const s = p.stock / (10 + d);
     if (s > bs) { bs = s; best = { point: p.id, x: p.x, y: p.y }; }
   }
   for (const c of b.cmd.crates) {
-    if (!(c.n >= 2)) continue;
+    if (!(c.n >= 3)) continue;
     const d = Math.hypot(c.x - L.cx, c.y - L.cy);
     if (d > reach || guarded(c.x, c.y, c.side)) continue;
     const s = c.n / (10 + d);
@@ -192,7 +192,7 @@ function lairUpkeep(b, L) {
     const s = T.cargo / (14 + d);
     if (s > bs) { bs = s; best = { line: T.id, x, y }; }
   }
-  L.nextRaid = b.tick + 400 + b.rng.int(0, 200);
+  L.nextRaid = b.tick + 600 + b.rng.int(0, 300);
   if (!best) return;
   L.target = { ...best, seq: ++L.seq, until: b.tick + 700 };
 }

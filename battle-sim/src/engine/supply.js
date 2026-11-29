@@ -218,7 +218,8 @@ export function postSpot(b, u) {
   }
   const f = p.fallbacks.length ? p.fallbacks[Math.min(p.line, p.fallbacks.length - 1)] : p;
   const a = u.id * 2.39996, r = f === p ? 1.5 + (u.id % 3) : 1 + (u.id % 3) * 0.8;
-  return { x: Math.round(f.x + Math.cos(a) * r), y: Math.round(f.y + Math.sin(a) * r), tower: -1 };
+  // x, y: his own place on the line; line: the line's centre (walk there, stop within 3)
+  return { x: Math.round(f.x + Math.cos(a) * r), y: Math.round(f.y + Math.sin(a) * r), tower: -1, line: { x: f.x, y: f.y } };
 }
 
 /** an engineer or a medic puts back a point's destroyed medical tent. True when his turn was used. */
