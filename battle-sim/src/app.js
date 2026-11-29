@@ -239,6 +239,8 @@ function lockEditing(on) {
     el.disabled = on;
   });
   $('modeHint').textContent = on ? 'Battle running. Press Reset to edit the armies and map.' : modeHint();
+  // say so where the eye is, under each Add button, not only at the top of the panel
+  document.querySelectorAll('#panel .add-note').forEach((n) => { n.textContent = on ? 'Battle running: press Reset to add or change units.' : ''; n.classList.toggle('locked', on); });
 }
 function modeHint() {
   if (scn().ctf) return 'Capture the flag. Each fort keeps a flag at its heart: take the enemy flag and carry it to your own stand to score. Kill the carrier and the flag falls. The fallen return at their fort. First to three, or the higher score when time runs out.';
@@ -331,6 +333,25 @@ $('genMap').onclick = () => { if (sim.started) $('reset').click(); $('generate')
 
 // ---------- armies ----------
 const addMemory = {}; // per mode and side: the unit and count last added
+let addedNote = null; // what the last press of Add did, shown under the button after the panel redraws
+/**
+ * a button that answers a tap reliably on phones as well as a click: on a touch screen the press fires when the
+ * finger lifts without having moved (so a tap that also closes the on-screen keyboard is not lost), and the
+ * click that follows is ignored
+ */
+let touchPresses = 0; // touches that already pressed a button: the clicks the browser sends after them (however late) are not second presses
+function tapped(el, fn) {
+  let downAt = null;
+  el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') touchPresses = 0; downAt = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', (e) => {
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 12) { e.preventDefault(); touchPresses++; fn(); }
+    downAt = null;
+  });
+  el.addEventListener('pointercancel', () => { downAt = null; });
+  el.addEventListener('click', () => { if (touchPresses > 0) { touchPresses--; return; } fn(); });
+}
+// a touch that lifts anywhere else and sends no click must not swallow the next real click
+document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') touchPresses = 0; }, true);
 function unitOptions(sel, withLevels = true, withShips = false) {
   sel.replaceChildren();
   const groups = new Map();
@@ -423,7 +444,7 @@ function renderSides() {
       ...(isNaval() ? [] : side.airships.map((g, gi) => ({ g, gi, arr: side.airships, ship: true, air: true })))];
     rows.forEach(({ g, gi, arr, ship, air }) => {
       const def = air ? AIRSHIPS[g.unit] : ship ? navalDefs().SHIPS[g.unit] : defFor(g.unit);
-      const li = document.createElement('li');
+      const li = document.createElement('li'); li.dataset.unit = g.unit;
       if (ship) li.className = air ? 'ship air' : 'ship';
       const nm = document.createElement('span'); nm.className = 'nm';
       nm.innerHTML = `${def?.name || g.unit} <span class="lv">lvl ${def ? levelOf(def) : '?'}</span>`;
@@ -458,7 +479,7 @@ function renderSides() {
         b.setAttribute('aria-selected', o.value === sel.value ? 'true' : 'false');
         b.innerHTML = `<span class="pn"></span><span class="pg"></span>`;
         b.querySelector('.pn').textContent = o.text; b.querySelector('.pg').textContent = o.group;
-        b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); search.value = ''; picks.hidden = true; btn.focus({ preventScroll: true }); };
+        tapped(b, () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); search.value = ''; search.blur(); picks.hidden = true; });
         picks.append(b);
       }
       if (!hits.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'No units match.'; picks.append(p); }
@@ -472,12 +493,12 @@ function renderSides() {
     const plus = document.createElement('button'); plus.type = 'button'; plus.className = 'step'; plus.textContent = '+'; plus.setAttribute('aria-label', 'More');
     const qty = document.createElement('input'); qty.type = 'number'; qty.min = 1; qty.value = isNaval() ? 1 : 10; qty.id = `addQty${si}`; qty.setAttribute('aria-label', 'Quantity'); qty.inputMode = 'numeric';
     const stepBy = () => (isNaval() ? 1 : +qty.value >= 20 ? 10 : +qty.value >= 5 ? 5 : 1);
-    minus.onclick = () => { qty.value = Math.max(1, (+qty.value || 1) - stepBy()); label(); };
-    plus.onclick = () => { qty.value = Math.min(500, (+qty.value || 0) + stepBy()); label(); };
+    tapped(minus, () => { qty.value = Math.max(1, (+qty.value || 1) - stepBy()); label(); });
+    tapped(plus, () => { qty.value = Math.min(500, (+qty.value || 0) + stepBy()); label(); });
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'primary add-btn';
     const label = () => { const o = sel.selectedOptions[0]; btn.textContent = `Add ${sel.value.startsWith('air:') ? 1 : Math.max(1, +qty.value || 1)} × ${(o?.textContent || 'unit').replace(/ \(lvl \d+\)$/, '')}`; };
     qty.oninput = label;
-    btn.onclick = () => {
+    tapped(btn, () => {
       const n = Math.max(1, +qty.value || 1);
       const isShip = sel.value.startsWith('ship:'), isAir = sel.value.startsWith('air:');
       const arr = isAir ? side.airships : isShip ? side.ships : side.groups, id = isAir ? sel.value.slice(4) : isShip ? sel.value.slice(5) : sel.value;
@@ -485,13 +506,24 @@ function renderSides() {
       const ex = arr.find((g) => g.unit === id);
       if (ex) ex.count = Math.min(cap, ex.count + (isAir ? 1 : n)); else arr.push({ unit: id, count: isAir ? 1 : Math.min(n, cap) });
       (addMemory[isNaval() ? 'n' : 'l'] ||= [])[si] = { unit: sel.value, n };
+      const panel = $('panel'), top = panel.scrollTop;
+      addedNote = { si, unit: id, text: `Added ${isAir ? 1 : n} × ${(sel.selectedOptions[0]?.textContent || id).replace(/ \(lvl \d+\)$/, '')}` };
       renderSides(); rebuildPreview();
-    };
+      panel.scrollTop = top; // stay where you were in the list
+    });
     // remember what was last added on this side, so adding more of it is one tap
     const last = (addMemory[isNaval() ? 'n' : 'l'] ||= [])[si];
     if (last && [...sel.options].some((o) => o.value === last.unit)) { sel.value = last.unit; qty.value = last.n; }
     bar.append(minus, qty, plus);
-    add.append(search, picks, sel, bar, btn);
+    const note = document.createElement('p'); note.className = 'add-note'; note.setAttribute('role', 'status');
+    if (addedNote && addedNote.si === si) {
+      note.textContent = `${addedNote.text} to ${side.name || `side ${'AB'[si]}`}`;
+      // light up the row that grew
+      const unitRow = [...ul.children].find((li) => li.dataset.unit === addedNote.unit);
+      if (unitRow) unitRow.classList.add('just-added');
+      addedNote = null;
+    }
+    add.append(search, picks, sel, bar, btn, note);
     el.append(add);
     label();
     const card = unitCard(defFor(sel.value));
