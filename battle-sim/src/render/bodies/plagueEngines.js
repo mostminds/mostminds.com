@@ -1,32 +1,44 @@
 // Plague engines of Morbus: the walking war-engines, the great swamp-wyrm and the living shrine.
 //
 //   bodies.mireCrab(def, o)     towering six-legged biomechanical crab-daemon: a rusted, vine-clogged iron chassis,   'plague.crab'
-//                               a bloated daemon torso fused into it, a pestilence cannon arm (+X) and a crushing
-//                               iron claw (-X).                       o: color | metal (iron), rust, skin | flesh, glow (bile), vine
-//   bodies.fenWyrm(def, o)      colossal wingless swamp-dragon: bloated toad maw, armoured dorsal scutes, a clubbed   'plague.wyrm'
-//                               tail; breathes acid gas.              o: skin, belly, scute (dorsal plates), glow (gas)
+//                               a bloated daemon torso fused into it (honeycomb lesions, red boils, guts spilling from
+//                               a split belly), a pestilence cannon arm (+X), a crushing iron claw (-X), mites riding.
+//                                                                     o: color | metal (iron), rust, skin | flesh, glow (bile), vine
+//   bodies.fenWyrm(def, o)      colossal wingless swamp-dragon: bloated toad maw with jaw tusks, bone dorsal scutes, a   'plague.wyrm'
+//                               clubbed tail, warty mottled hide with lesions and boil clusters, mites riding; breathes
+//                               acid gas.                             o: skin, belly, scute (dorsal plates), glow (gas)
 //   bodies.bileThrower(def, o)  worm-eaten timber catapult bound in rusted chains, a dripping ball of filth in the   'plague.catapult'
-//                               bucket, worked by two fever-thralls.  o: wood, iron (chains / bands), glow (filth),
+//                               bucket, a pot of bile slung from the rail, two mites aboard, worked by two fever-thralls.
+//                                                                     o: wood, iron (chains / bands), glow (filth),
 //                               skin (crew), cloth (crew rags), crew (0 = no crew; default 2)
-//   bodies.gnarlShrine(def, o)  twisted daemon tree on root-feet, grasping branch-claws, plague-bells on chains and   'plague.shrine'
-//                               pulsing fungal fruit.                 o: bark, moss, fruit, glow (eyes / fruit), bell
+//   bodies.gnarlShrine(def, o)  a towering daemon tree that stalks on two root-and-bone stilts: a bloated trunk-head    'plague.shrine'
+//                               with a drooping elephant-trunk snout, a crescent maw ringed with tusks, a great horn
+//                               crest, honeycomb lesions and red boils; one long branch-claw arm (+X) with hooked
+//                               talons and a withered twig-arm (-X); boughs on its back hung with plague bells and
+//                               pulsing fungal fruit; mites clambering about its feet.
+//                                                                     o: bark, skin (the bloated head), moss, fruit, glow
+//                                                                        (eyes / fruit / sap), bell, claw (talons), mite
 //
 // Every builder honours o.scale through rigkit.assemble and ignores what it does not know. Each is sized so that scale 1
 // is its intended size in the field (GROW below): crab ~2.25 tall and ~3.6 across the legs; wyrm ~1.5 tall, ~4.3 long;
-// catapult ~1.5 tall and ~2.3 long with man-sized crew (keep it at scale 1); shrine ~2.2 tall.
+// catapult ~1.5 tall and ~2.3 long with man-sized crew (keep it at scale 1); shrine ~3.1 tall to the horn tip.
+// Triangle budgets at level 0 (high preset): crab ~72k, wyrm ~79k (size 3, cap 80k); shrine ~60k (size 2, cap 60k);
+// catapult ~35k (cap 40k). Detail falls off steeply: level 1 is under half, level 2 under a sixth.
 //
 // Rig keys beyond the stock ones (all lists unless stock singles):
 //   crab:      body (chassis), torso, head, jaw, arms[2] / forearms[2] ([cannon +X, claw -X]), legs[6] / shins[6]
 //              ([+X front, mid, back, -X front, mid, back]), gun (recoiling barrel), gas (muzzle puffs), pincer (the claw's
-//              upper jaw), smoke (exhaust puffs), stacks (exhaust pipes, shed on death), eye
+//              upper jaw), smoke (exhaust puffs), stacks (exhaust pipes, shed on death), mites (riders, thrown on death)
 //   wyrm:      torso, neck, head, jaw, legs[4] / shins[4] (FL FR BL BR), tail[] (the club is the last), throat (gular
-//              sac that swells), breath (gas puffs that pour from the maw on attack), tongue
+//              sac that swells), breath (gas puffs that pour from the maw on attack), tongue, mites
 //   catapult:  body (frame), beam (throwing arm), shot (the filth ball in the bucket), wheels[4], crank, drips,
 //              crew (one per thrall, its hips), crewTorso, crewHead, crewArms (2 per thrall), crewFore (2 per thrall),
-//              crewLegs (2 per thrall)
-//   shrine:    torso (upper trunk), jaw (the maw in the bark), arms[2] / forearms[2] (branch claws: bough + talon cluster),
-//              boughs (upper branches that sway), bells (each hangs from its chain top), fruit (pulsing), legs[4]
-//              (root-feet), flies
+//              crewLegs (2 per thrall), mites
+//   shrine:    body (the root-knot pelvis the stilts hang from), legs[2] / shins[2] (stilts [+X, -X]; the shin carries the
+//              root-toes), torso (the bloated trunk-head, on the pelvis), jaw (the face hanging in the maw), trunk[5]
+//              (the snout, root to tip), arms[2] / forearms[2] ([claw arm +X, withered arm -X]), hands[1] (the talon
+//              cluster), boughs, bells (each hangs from its chain top), fruit (pulsing), mites (on the feet, the arm and
+//              the ground; they scatter on death), flies
 //
 // Authoring convention (the same one titans.js and chaosbeasts.js use): a model is laid out in ONE space, its rest pose
 // (Y up, facing +Z, feet on y = 0, an adult man stands 1.0 tall). Every node records the point it pivots about (`o`);
@@ -35,7 +47,7 @@
 // Detail tiers: L0 / L1 pieces (rivets, leaves, small fungus) show on the closest levels; N() pieces on every level but the
 // last; Fr() pieces are the plain stand-ins that make up the last level and the merged far mesh.
 import * as THREE from 'three';
-import { S, H, rgb, noise3, distanceField } from '../sculpt.js';
+import { S, H, rgb, noise3, cells3, distanceField } from '../sculpt.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -131,7 +143,7 @@ const ironDark = (p, c = IRON) => p.color(c).pbr(0.52, 0.75).shade(rusty(c, RUST
 const woodP = (p, c, seed = 0) => p.color(c).pbr(0.88, 0).shade(wormwood(c, seed));
 
 // the size each model is laid out at is multiplied by this at the end, so scale 1 is the intended size in the field
-const GROW = { crab: 1.5, wyrm: 1.5, shrine: 1.25 };
+const GROW = { crab: 1.5, wyrm: 1.5, shrine: 1 };
 
 // ---------- nodes ----------
 function node(name, parent, o, extra = {}) { return { name, parent, o, prims: [], hard: [], ...extra }; }
@@ -266,6 +278,80 @@ function vine(pts, r, rnd, c = VINE, leafC = LEAF, leaves = 4) {
   return out;
 }
 
+/** first point on a sculpt surface met marching in from `from + dir * far` toward `from`; returns { p, n } or null */
+function onSurf(df, from, dir, far = 1.6) {
+  const d = norm3(dir);
+  for (let t = far; t > 0; t -= 0.006) {
+    const p = add3(from, mul3(d, t));
+    if (df(p[0], p[1], p[2]) < 0) {
+      const e = 0.01, n = norm3([df(p[0] + e, p[1], p[2]) - df(p[0] - e, p[1], p[2]), df(p[0], p[1] + e, p[2]) - df(p[0], p[1] - e, p[2]), df(p[0], p[1], p[2] + e) - df(p[0], p[1], p[2] - e)]);
+      return { p, n };
+    }
+  }
+  return null;
+}
+/** honeycomb lesion: a raised pale crust pitted with dark cells, a dome along +Y (hi: dense for the closest level) */
+function lesionGeo(hi, seed) {
+  return cached(`lesion${hi}:${seed}`, () => {
+    const g = new THREE.SphereGeometry(1, hi ? 22 : 10, hi ? 10 : 5, 0, Math.PI * 2, 0, Math.PI * 0.5), q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) {
+      const x = q.getX(i), y = q.getY(i), z = q.getZ(i), d = cells3(x * 2.7 + seed * 1.7, y * 2.7, z * 2.7 + seed);
+      const k = hi && d < 0.3 ? 1 - (0.3 - d) * 1.2 : 1;
+      q.setXYZ(i, x, y * k, z);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+function lesion(q, n, r, seed = 0, hi = true) {
+  const pale = rgb(0xc4cc8a), rim = rgb(0x8a9a52), hole = rgb(0x162008), wet = rgb(0x4a6420), edge = rgb(0x6a5a2a);
+  return orient(H.geo(lesionGeo(hi, seed % 3)).scale(r, r * 0.3, r).at(0, -r * 0.12, 0).color(0xc4cc8a).pbr(0.3)
+    .shade((x, y, z) => {
+      const d = cells3(x * 2.7 + (seed % 3) * 1.7, y * 2.7, z * 2.7 + (seed % 3));
+      const c = d < 0.24 ? hole : d < 0.32 ? mixRgb(wet, hole, (0.32 - d) / 0.08) : mixRgb(rim, pale, clamp((d - 0.32) * 2.4));
+      return y < 0.3 ? mixRgb(edge, c, y / 0.3) : c;                     // an angry raw margin where it meets the skin
+    }), q, n);
+}
+/** a lesion at both tiers: dense for level 0, light for level 1 */
+const lesion2 = (q, n, r, seed) => [lesion(q, n, r, seed, true).lod(0), lesion(q, n, r, seed, false).from(1).lod(1)];
+/** a cluster of glossy red boils and dark pocks round q on a surface with normal n */
+function boilCluster(q, n, r, rnd, count = 4) {
+  const side = norm3(len3(cross3(n, [0, 1, 0])) > 0.1 ? cross3(n, [0, 1, 0]) : [1, 0, 0]), up = cross3(side, n), out = [];
+  for (let i = 0; i < count; i++) {
+    const a = rnd() * Math.PI * 2, rr = r * (i ? 0.7 + rnd() * 0.9 : 0), s = r * (i ? 0.45 + rnd() * 0.35 : 0.8);
+    const p = add3(q, add3(mul3(side, Math.cos(a) * rr), mul3(up, Math.sin(a) * rr)));
+    out.push(orient(ball(1, 8).scale(s, s * 0.7, s), p, n).color(0xc0402e).pbr(0.12)
+      .shade((x, y) => (y > 0.82 ? 0xf08a6a : y < 0.25 ? 0x6a1a12 : null)).lod(1));
+  }
+  for (let i = 0; i < count + 2; i++) {
+    const a = rnd() * Math.PI * 2, rr = r * (1.4 + rnd() * 1.4), s = r * (0.2 + rnd() * 0.2);
+    out.push(orient(H.torus(s, s * 0.45, 6, 3).rot(90, 0, 0), add3(q, add3(mul3(side, Math.cos(a) * rr), mul3(up, Math.sin(a) * rr))), n).color(0x2a2a12).pbr(0.6).lod(0));
+  }
+  return out;
+}
+/**
+ * a mite: a little round grinning imp with one or two horns, built facing +Z and posed at p with yaw / pitch (degrees).
+ * Hard pieces for level 0-1 only (too small to matter further out).
+ */
+function mite(p, yaw, r, skin, seed = 0, pitch = 0) {
+  const rnd = rng(seed * 977 + 13), out = [], belly = rgb(tone(skin, -0.02, -0.05, 0.12)), dk = rgb(tone(skin, 0.02, 0, -0.12)), sp = rgb(0x8a3a2a);
+  const put = (q, lod = 1) => out.push(q.rot(pitch, yaw, 0).at(p[0], p[1], p[2]).lod(lod));
+  put(ball(r, 10).scale(1, 0.92, 0.95).at(0, r * 0.92, 0).color(skin).pbr(0.45)
+    .shade((x, y, z) => { if (noise3(x * 30 / r + seed, y * 30 / r, z * 30 / r) > 0.74) return sp; return z > r * 0.3 && y < r * 0.4 ? belly : y > r * 0.6 ? dk : null; }));
+  // the grin, teeth, eyes and horns
+  put(ball(1, 7).scale(r * 0.55, r * 0.2, r * 0.3).at(0, r * 0.72, r * 0.8).color(0x3a0e0a).pbr(0.3));
+  put(H.geo(cached('box', () => new THREE.BoxGeometry(1, 1, 1))).scale(r * 0.7, r * 0.1, r * 0.12).at(0, r * 0.8, r * 0.86).color(0xe0d8b0).pbr(0.4), 0);
+  for (const sx of [1, -1]) {
+    put(ball(r * 0.2, 6).at(sx * r * 0.32, r * 1.2, r * 0.78).color(0xe8d040).glow(0.35).pbr(0.2));
+    put(stud(r * 0.08).at(sx * r * 0.33, r * 1.21, r * 0.97).color(0x100808), 0);
+    if (sx > 0 || rnd() > 0.4) put(orient(claw(r * (0.6 + rnd() * 0.3), r * 0.15, BONE_D, 0.5), [sx * r * 0.45, r * 1.55, r * 0.1], [sx * 0.9, 1, 0], [sx, 0, 0]));
+    // stubby arms and feet
+    put(H.tube([[sx * r * 0.85, r * 0.9, r * 0.2], [sx * r * 1.25, r * 0.7, r * 0.5], [sx * r * 1.2, r * 0.45, r * 0.85]], r * 0.16, 6, 4).color(skin).pbr(0.5), 0);
+    put(ball(r * 0.22, 6).scale(1, 0.6, 1.4).at(sx * r * 0.45, r * 0.12, r * 0.45).color(tone(skin, 0, 0, -0.06)).pbr(0.5));
+  }
+  return out;
+}
+
 // ---------- animation helpers ----------
 /** put every rigged node back in its rest pose (position, rotation, size, visibility) */
 function resetAll(rig, inner) {
@@ -316,7 +402,7 @@ function mireCrab(def, o = {}) {
   N('root', null, [0, 0, 0]);
   const CZ = -0.1, CY = 0.56;
   // ---------------- chassis: a rusted iron carapace, clogged with swamp-growth ----------------
-  const ch = N('chassis', 'root', [0, CY, CZ], { rig: 'body', detail: 0.62 });
+  const ch = N('chassis', 'root', [0, CY, CZ], { rig: 'body', detail: 0.5 });
   const crust = (q) => q.color(RST).bump(0.006, 16, 'rock').tint(0.32, 7).pbr(0.62, 0.55);
   const ironC = (q) => q.color(COL).bump(0.004, 22, 'rock').tint(0.22, 9).pbr(0.5, 0.75);
   {
@@ -391,7 +477,7 @@ function mireCrab(def, o = {}) {
     const dirU = norm3(sub3(K, P0)), dirL = norm3(sub3(Ft, K));
     const out = norm3([d0, 0, d2]);
     const lg = N(`leg${li}`, 'chassis', P0, { rig: 'legs', detail: 1 });
-    lg.hard.push(NF((hi) => ironDark(bar(P0, K, 0.1, 0.085, [0, 1, 0]), tone(COL, 0, 0, 0.02))));
+    lg.hard.push(NF((hi) => (hi ? ironP : ironDark)(bar(P0, K, 0.1, 0.085, [0, 1, 0]), tone(COL, 0, 0, 0.02))));
     for (const u of [0.35, 0.7]) lg.hard.push(L1(spikeAt(add3(lerp3(P0, K, u), [0, 0.06, 0]), [out[0] * 0.5, 1, out[2] * 0.5], 0.07, 0.016, 4).color(BONE_D).pbr(0.5)));
     lg.hard.push(Nr(ironP(bar(add3(P0, [0, 0.05, 0]), add3(K, [0, 0.04, 0]), 0.06, 0.05, [0, 1, 0]), RST)));                       // a crest along the top
     lg.hard.push(NF((hi) => ball(0.075, hi ? 12 : 6).at(...P0).color(BRONZE).pbr(0.45, 0.8).shade(hi ? rusty(BRONZE, VERD, 16) : null)));
@@ -415,7 +501,7 @@ function mireCrab(def, o = {}) {
 
   // ---------------- the daemon: a bloated torso grown up out of the chassis ----------------
   const TO = [0, CY + 0.18, CZ + 0.24];
-  const torso = N('torso', 'chassis', TO, { rig: 'torso', detail: 0.8 });
+  const torso = N('torso', 'chassis', TO, { rig: 'torso', detail: 0.66 });
   const sk = (q) => q.color(SK).bump(0.004, 22, 'noise').tint(0.24, 10).pbr(0.5, 0);
   {
     const p = torso.prims;
@@ -427,6 +513,10 @@ function mireCrab(def, o = {}) {
     // a split in the gut, weeping
     p.push(S.ellipsoid(0.07, 0.016, 0.06).rot(0, 0, 18).at(0.04, CY + 0.28, CZ + 0.46).color(0x3a1414).cut(0.008));
     p.push(S.ellipsoid(0.09, 0.03, 0.06).rot(0, 0, 18).at(0.04, CY + 0.28, CZ + 0.46).color(GUM).paint(0.012));
+    // loops of gut spilled out of the split and draped over the iron collar
+    const gut = (q) => q.color(0xb86a5a).bump(0.003, 30, 'noise').tint(0.2, 20).pbr(0.2);
+    p.push(gut(S.capsule([0.06, CY + 0.27, CZ + 0.47], [0.1, CY + 0.2, CZ + 0.5], 0.026, 0.024).blend(0.01)), gut(S.capsule([0.1, CY + 0.2, CZ + 0.5], [0.02, CY + 0.17, CZ + 0.52], 0.024).blend(0.01)),
+      gut(S.capsule([0.02, CY + 0.17, CZ + 0.52], [-0.06, CY + 0.2, CZ + 0.5], 0.024, 0.022).blend(0.01)), gut(S.capsule([-0.06, CY + 0.2, CZ + 0.5], [-0.04, CY + 0.12, CZ + 0.5], 0.022, 0.02).blend(0.01)));
     // the iron collar it grows out of, and plates bolted into the flesh
     p.push(S.torus(0.18, 0.03).at(0, CY + 0.18, CZ + 0.28).color(COL).pbr(0.5, 0.75).tint(0.25, 12).blend(0.02));
     p.push(S.ellipsoid(0.2, 0.06, 0.18).at(0, CY + 0.2, CZ + 0.28).color(SKD).paint(0.03));
@@ -443,6 +533,10 @@ function mireCrab(def, o = {}) {
     const bt = [[0.16, 0.42, 0.4], [-0.18, 0.47, 0.38], [0.08, 0.2, 0.44], [-0.12, 0.25, 0.43], [0.2, 0.58, 0.24], [-0.06, 0.62, 0.3], [0.0, 0.4, 0.46]];
     bt.forEach(([x, y, z], i) => boil([x, CY + y, CZ + z], norm3([x, (y - 0.4) * 0.6, z - 0.28]), 0.02 + (i % 3) * 0.008, torso.prims, h));
     for (let k = 0; k < 5; k++) h.push(Nr(spike([(k - 2) * 0.05, CY + 0.62 - Math.abs(k - 2) * 0.02, CZ + 0.14], [(k - 2) * 0.3, 1, -0.6], 0.08 + (k % 2) * 0.03, 0.02, BONE_D, [0, 0, -1], 0.25)));
+    // honeycomb lesions and clusters of red boils eating the daemon's hide
+    const tdf = distanceField(torso.prims), TC = [0, CY + 0.42, CZ + 0.27];
+    for (const [dir, r, sd] of [[[-0.8, 0.3, 0.5], 0.075, 0], [[0.6, -0.4, 0.6], 0.06, 1], [[0.3, 0.7, -0.6], 0.07, 2]]) { const q = onSurf(tdf, TC, dir); if (q) h.push(lesion2(add3(q.p, mul3(q.n, -0.012)), q.n, r, sd)); }
+    for (const dir of [[0.7, 0.4, 0.5], [-0.5, -0.2, 0.8], [-0.7, 0.5, -0.4], [0.2, 0.9, 0.3]]) { const q = onSurf(tdf, TC, dir); if (q) h.push(boilCluster(add3(q.p, mul3(q.n, -0.004)), q.n, 0.016, rnd, 3 + Math.floor(rnd() * 2))); }
     // flies about the gut
     for (let k = 0; k < 6; k++) h.push(L0(ball(0.008, 5).scale(1, 0.7, 1.4).at((rnd() - 0.5) * 0.4, CY + 0.25 + rnd() * 0.3, CZ + 0.5 + rnd() * 0.12).color(0x141810).pbr(0.3)));
     h.push(L1(drip([0.06, CY + 0.25, CZ + 0.475], 0.08, 0.01, PUS)));
@@ -450,7 +544,7 @@ function mireCrab(def, o = {}) {
 
   // ---------------- head: one rheumy eye, one crooked horn, a wide maw ----------------
   const HO = [0, CY + 0.6, CZ + 0.36];
-  const head = N('head', 'torso', HO, { rig: 'head', detail: 1.1 });
+  const head = N('head', 'torso', HO, { rig: 'head', detail: 0.95 });
   {
     const p = head.prims, Y = CY + 0.66, Z = CZ + 0.42;
     p.push(sk(S.ellipsoid(0.105, 0.095, 0.11).at(0, Y, Z)));
@@ -469,7 +563,7 @@ function mireCrab(def, o = {}) {
     head.hard.push(NF((hi) => H.tube(hp, [0.028, 0.02, 0.012, 0.002], hi ? 18 : 5, hi ? 7 : 4).color(BONE_D).pbr(0.5).shade((x, y, z) => mixRgb(rgb(0x4a3a24), rgb(BONE), clamp((y - Y - 0.06) * 5)))));
     head.hard.push(Nr(H.cyl(0.016, 0.022, 0.035, 7).rot(0, 0, -20).at(0.05, Y + 0.085, Z - 0.0).color(0x6a5a3a).pbr(0.6)));
   }
-  const jaw = N('jaw', 'head', [0, CY + 0.62, CZ + 0.38], { rig: 'jaw', detail: 1.1 });
+  const jaw = N('jaw', 'head', [0, CY + 0.62, CZ + 0.38], { rig: 'jaw', detail: 0.9 });
   {
     const Y = CY + 0.66, Z = CZ + 0.42;
     jaw.prims.push(sk(S.ellipsoid(0.09, 0.04, 0.08).at(0, Y - 0.1, Z + 0.04)));
@@ -485,12 +579,12 @@ function mireCrab(def, o = {}) {
   // ---------------- arms: the pestilence cannon (+X) and the crushing claw (-X) ----------------
   for (const sd of [1, -1]) {
     const nm = sd > 0 ? 'L' : 'R', S0 = [sd * 0.24, CY + 0.52, CZ + 0.27], E = [sd * 0.4, CY + 0.36, CZ + 0.38];
-    const A = N(`arm${nm}`, 'torso', S0, { rig: 'arms', detail: 0.9 });
+    const A = N(`arm${nm}`, 'torso', S0, { rig: 'arms', detail: 0.7 });
     A.prims.push(sk(S.sphere(0.1).at(...S0)), sk(S.capsule(S0, E, 0.085, 0.07).blend(0.03)), sk(S.ellipsoid(0.08, 0.1, 0.08).at(...lerp3(S0, E, 0.35)).blend(0.04)));
     A.hard.push(NF((hi) => (H.lathe([[0.001, 0.1], [0.07, 0.09], [0.12, 0.04], [0.13, -0.02], [0.11, -0.06], [0.001, -0.06]], hi ? 12 : 6).scale(1, 1, 1).rot(0, 0, sd * -40).at(S0[0] + sd * 0.03, S0[1] + 0.03, S0[2]).color(BRONZE).pbr(0.45, 0.8).shade(rusty(BRONZE, VERD, 10, 0.7)))));   // pauldron
     for (let k = 0; k < 3; k++) A.hard.push(L1(spikeAt([S0[0] + sd * (0.06 + k * 0.03), S0[1] + 0.1 - k * 0.02, S0[2] - 0.04 + k * 0.04], [sd * 0.6, 1, 0], 0.08, 0.018, 4).color(BONE_D).pbr(0.5)));
     boil(add3(lerp3(S0, E, 0.6), [0, 0.02, 0.06]), [0, 0.3, 1], 0.018, A.prims, A.hard);
-    const F = N(`fore${nm}`, `arm${nm}`, E, { rig: 'forearms', detail: 0.9 });
+    const F = N(`fore${nm}`, `arm${nm}`, E, { rig: 'forearms', detail: 0.72 });
     F.prims.push(sk(S.sphere(0.07).at(...E)));
     if (sd > 0) {
       // the cannon: a great bronze-and-iron gun fused onto the forearm, its breech a riveted vat of bile
@@ -536,6 +630,11 @@ function mireCrab(def, o = {}) {
       pin.hard.push(L1(H.tube([[W[0] + 0.03, W[1] + 0.12, W[2] + 0.22], [W[0] + 0.04, W[1] + 0.02, W[2] + 0.3], [W[0] + 0.035, W[1] - 0.08, W[2] + 0.32]], [0.007, 0.005, 0.003], 6, 4).color(VN).pbr(0.9)));
     }
   }
+  // mites riding the engine: one astride the hump among the stacks, one clinging to the rim, one on a leg
+  [[[0.12, CY + 0.2, CZ - 0.3], 200, 0.045, 1, 0, 'chassis'], [[-0.52, CY + 0.06, CZ + 0.16], -80, 0.04, 2, -30, 'chassis'], [[0.3, CY + 0.08, CZ - 0.02], 160, 0.04, 3, 10, 'chassis']].forEach(([p, yaw, r, sd, pitch, par]) => {
+    const m = N(`mite${sd}`, par, p, { rig: 'mites', detail: 1 });
+    m.hard.push(mite(p, yaw, r, tone(SK, 0.02 * sd, 0.05, 0.04), sd + 20, pitch));
+  });
   for (const n of N.nodes) scaleNode(n, GROW.crab);
   return { kind: 'plague.crab', attack: 'slam', nodes: finish(N.nodes) };
 }
@@ -566,6 +665,7 @@ function crabAnim(rig, inner, c, base) {
     R(A[1], -idle * 0.03 - k * Math.sin(gait) * 0.05); R(F[1], 0);
     R(one(rig.pincer), -0.1 - 0.1 * Math.max(0, Math.sin(t * 1.1 + ph)));
     hide(rig.gas);
+    (rig.mites || []).forEach((m, i) => R(m, Math.sin(t * 5 + i * 2.1) * 0.1, Math.sin(t * 1.7 + i * 1.3) * 0.4, Math.sin(t * 6.3 + i) * 0.08 + (a >= 0 ? Math.sin(t * 20 + i) * 0.1 : 0)));
     smokeAnim(rig.smoke, c, c.moving ? 0.7 : 0.45, 0.45, -0.18, a >= 0 ? 1.3 : 1);
     if (a >= 0) {
       // the cannon heaves up and fires: recoil, a gout of gas from the muzzle; then the claw rises, gapes and crushes
@@ -602,6 +702,7 @@ function crabAnim(rig, inner, c, base) {
   R(one(rig.pincer), -0.5 * e2);
   hide(rig.gas);
   (rig.stacks || []).forEach((n, i) => shed(n, e2, (i - 1) * 0.25, -0.35, -0.3, -1.3, 0, (i - 1) * 0.9));
+  (rig.mites || []).forEach((m, i) => shed(m, ease(c.dead * 1.8 - i * 0.1), (i - 1) * 0.35, -0.3, 0.2, 0.8, (i % 2 ? 1 : -1) * 2, 1.5));
   smokeAnim(rig.smoke, c, 0.5, 0.4, -0.1, 1.2 * (1 - clamp(c.dead - 0.8) * 2.5));
   inner.position.y -= Math.max(0, c.dead - 0.9) * 0.45 * s;
 }
@@ -645,20 +746,20 @@ function dropTo(df, x, z, from = 2, to = -0.5) {
 }
 /** a keeled dorsal scute: a faceted bony cone, pointing up (+Y), long along Z: w half-width, h height, l half-length */
 function scute(w, h, l, c, hi) {
-  const a = rgb(tone(c, 0, -0.04, -0.1)), b = rgb(mix(c, BONE, 0.4)), mo = rgb(MOSS);
+  const a = rgb(tone(c, 0, -0.04, -0.03)), b = rgb(mix(c, BONE, 0.65)), mo = rgb(MOSS);
   const prof = hi ? [[0.001, 1], [0.18, 0.86], [0.45, 0.55], [0.8, 0.2], [1, 0], [0.85, -0.12], [0.001, -0.16]] : [[0.001, 1], [1, 0], [0.001, -0.16]];
-  return H.lathe(prof, hi ? 7 : 4).scale(w, h, l).color(c).pbr(0.62, 0)
+  return H.lathe(prof.slice().reverse(), hi ? 7 : 4).scale(w, h, l).color(c).pbr(0.62, 0)
     .shade(hi ? (x, y, z) => { const t = clamp(y); const base = mixRgb(a, b, t * t); return noise3(x * 9 + 2, y * 9, z * 9) > 0.62 && t < 0.5 ? mixRgb(base, mo, 0.75) : base; } : null);
 }
 
 function fenWyrm(def, o = {}) {
-  const skin = num(o.skin, 0x5e6a36), belly = num(o.belly, 0xb8b070), SC = num(o.scute, 0x6a5e3e), GAS = num(o.glow, 0xa8c84a);
+  const skin = num(o.skin, 0x5e6a36), belly = num(o.belly, 0xb8b070), SC = num(o.scute, 0x9a8a64), GAS = num(o.glow, 0xa8c84a);
   const skinD = tone(skin, 0.02, -0.06, -0.12), skinL = tone(skin, -0.02, 0.05, 0.08), wart = tone(skin, -0.04, 0.08, -0.05), moss = mix(MOSS, skin, 0.3);
   const rnd = rng(hashStr((def.id || 'wyrm') + ':wyrm'));
-  const sk = (q) => q.color(skin).bump(0.008, 14, 'scales').tint(0.22, 7).pbr(0.55, 0);
+  const sk = (q) => q.color(skin).bump(0.01, 11, 'scales').tint(0.34, 6).pbr(0.55, 0);
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  const torso = N('torso', 'root', [0, 0.5, 0], { rig: 'torso', detail: 0.42 });
+  const torso = N('torso', 'root', [0, 0.5, 0], { rig: 'torso', detail: 0.3 });
   {
     const p = torso.prims;
     p.push(sk(S.ellipsoid(0.44, 0.3, 0.72).at(0, 0.56, -0.06)));
@@ -671,15 +772,21 @@ function fenWyrm(def, o = {}) {
     for (const sx of [1, -1]) p.push(S.ellipsoid(0.1, 0.12, 0.5).at(sx * 0.42, 0.34, -0.04).color(MUD).tint(0.3, 16).paint(0.08));
     p.push(...S.mirrorX([S.ellipsoid(0.04, 0.18, 0.4).at(0.43, 0.56, 0.0).color(skinD).paint(0.06)]));   // darker flank stripe
   }
+  // blotches of a darker, sicker hide
+  for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1; torso.prims.push(S.ellipsoid(0.1 + rnd() * 0.08, 0.08 + rnd() * 0.08, 0.12 + rnd() * 0.1).at(sx * (0.3 + rnd() * 0.15), 0.5 + rnd() * 0.3, -0.6 + rnd() * 1.1).color(i % 3 ? skinD : mix(skin, 0x6a5a2a, 0.6)).tint(0.3, 20).paint(0.05)); }
   // warts, boils, weed and dorsal scutes (placed on the surface the prims above make)
   const df = distanceField(torso.prims);
   {
     const h = torso.hard;
-    for (let i = 0; i < 60; i++) {
-      const x = (rnd() - 0.5) * 0.8, z = -0.75 + rnd() * 1.4, y = dropTo(df, x, z);
+    for (let i = 0; i < 70; i++) {
+      const x = (rnd() - 0.5) * 0.84, z = -0.75 + rnd() * 1.4, y = dropTo(df, x, z);
       if (y == null || y < 0.4) continue;
-      torso.prims.push(S.sphere(0.012 + rnd() * 0.02).at(x, y - 0.004, z).color(i % 3 ? wart : skinD).tint(0.2, 60).pbr(0.5).blend(0.012));
+      const r = 0.012 + rnd() * 0.022;
+      h.push(L1(ball(r, 7).scale(1, 0.6, 1).at(x, y - r * 0.15, z).color(i % 3 ? wart : skinD).pbr(0.5).shade((X, Y) => (Y > r * 0.5 ? tone(wart, 0, 0.1, 0.12) : null))));
     }
+    // honeycomb lesions on the flanks, clusters of red boils, a mite or two riding the back
+    for (const [dir, r, sd] of [[[1, 0.1, 0.3], 0.13, 0], [[-1, 0.2, -0.3], 0.15, 1], [[0.6, 0.4, -0.8], 0.1, 2], [[-0.7, -0.2, 0.7], 0.09, 0]]) { const q = onSurf(df, [0, 0.56, -0.06], dir); if (q) h.push(lesion2(add3(q.p, mul3(q.n, -0.02)), q.n, r, sd)); }
+    for (const dir of [[0.8, 0.5, 0.1], [-0.6, 0.6, 0.4], [0.5, 0.6, -0.6], [-0.9, 0.0, -0.5], [0.9, -0.1, -0.3], [-0.3, 0.8, -0.2]]) { const q = onSurf(df, [0, 0.56, -0.06], dir); if (q) h.push(boilCluster(add3(q.p, mul3(q.n, -0.006)), q.n, 0.026, rnd, 3 + Math.floor(rnd() * 3))); }
     for (let i = 0; i < 10; i++) {
       const x = (rnd() > 0.5 ? 1 : -1) * (0.18 + rnd() * 0.18), z = -0.6 + rnd() * 1.1, y = dropTo(df, x, z);
       if (y == null) continue;
@@ -703,12 +810,12 @@ function fenWyrm(def, o = {}) {
   }
   // ---------- neck, head and the toad maw ----------
   const NO = [0, 0.64, 0.6];
-  const neck = N('neck', 'torso', NO, { rig: 'neck', detail: 0.55 });
+  const neck = N('neck', 'torso', NO, { rig: 'neck', detail: 0.4 });
   neck.prims.push(sk(S.capsule(NO, [0, 0.64, 0.92], 0.26, 0.22)), sk(S.ellipsoid(0.24, 0.16, 0.2).at(0, 0.5, 0.78).blend(0.06)));
   neck.prims.push(S.ellipsoid(0.2, 0.1, 0.22).at(0, 0.44, 0.78).color(belly).tint(0.12, 12).paint(0.04));
   for (let i = 0; i < 2; i++) { const z = 0.74 + i * 0.14, y = 0.88 - i * 0.02; neck.hard.push(NF((hi) => scute(0.045, 0.1 - i * 0.02, 0.07, SC, hi).rot(-25, 0, 0).at(0, y - 0.03, z))); }
   const HO = [0, 0.66, 0.92];
-  const head = N('head', 'neck', HO, { rig: 'head', detail: 0.7 });
+  const head = N('head', 'neck', HO, { rig: 'head', detail: 0.52 });
   {
     const p = head.prims;
     p.push(sk(S.ellipsoid(0.32, 0.14, 0.28).at(0, 0.7, 1.12)));                                   // broad flat skull
@@ -730,15 +837,16 @@ function fenWyrm(def, o = {}) {
     for (let k = 0; k < 11; k++) { const u = (k - 5) / 5, x = u * 0.26, z = 1.38 - u * u * 0.2; head.hard.push(Nr(spike([x, 0.6, z], [0, -1, 0.15], 0.035, 0.012, TOOTH, [0, 0, 1], 0.1))); }
   }
   const JO = [0, 0.6, 0.98];
-  const jaw = N('jaw', 'head', JO, { rig: 'jaw', detail: 0.7 });
+  const jaw = N('jaw', 'head', JO, { rig: 'jaw', detail: 0.5 });
   {
     jaw.prims.push(sk(S.ellipsoid(0.3, 0.08, 0.28).at(0, 0.54, 1.14)));
     jaw.prims.push(S.ellipsoid(0.27, 0.05, 0.24).at(0, 0.5, 1.14).color(belly).paint(0.03));
     jaw.prims.push(S.ellipsoid(0.26, 0.02, 0.22).at(0, 0.59, 1.15).color(GUM).pbr(0.3).blend(0.006));
     for (let k = 0; k < 11; k++) { const u = (k - 5) / 5, x = u * 0.25, z = 1.36 - u * u * 0.2; jaw.hard.push(Nr(spike([x, 0.59, z], [0, 1, 0.1], 0.03, 0.011, TOOTH, [0, 0, 1], 0.1))); }
     for (const [x, d] of [[-0.2, 0.12], [-0.04, 0.07], [0.15, 0.14], [0.24, 0.08]]) { const z = 1.38 - Math.abs(x) * 0.6; jaw.hard.push(L1(drip([x, 0.5, z], d, 0.008, 0xa8c070))); }
+    for (const sx of [1, -1]) jaw.hard.push(NF((hi) => spike([sx * 0.24, 0.58, 1.24], norm3([sx * 0.35, 1, 0.25]), 0.16, 0.035, BONE, [0, 0, 1], 0.3)));   // tusks jutting from the lower jaw
   }
-  const throat = N('throat', 'jaw', [0, 0.46, 1.0], { rig: 'throat', detail: 0.9 });
+  const throat = N('throat', 'jaw', [0, 0.46, 1.0], { rig: 'throat', detail: 0.5 });
   throat.prims.push(S.ellipsoid(0.22, 0.1, 0.2).at(0, 0.46, 1.04).color(belly).bump(0.005, 18, 'ridges').tint(0.12, 18).pbr(0.35));
   const tongue = N('tongue', 'jaw', [0, 0.58, 1.0], { rig: 'tongue', detail: 1 });
   tongue.hard.push(H.capsule(0.06, 0.3, 10).rot(90, 0, 0).scale(1, 0.4, 1).at(0, 0.585, 1.14).color(0x9a5a5a).pbr(0.25));
@@ -758,7 +866,7 @@ function fenWyrm(def, o = {}) {
     ['BR', -1, [[0.3, 0.54, -0.58], [0.56, 0.42, -0.42], [0.54, 0.1, -0.62], [0.58, 0, -0.58]], [0.19, 0.12, 0.09], bFoot],
   ];
   for (const [nm, sx, pts, radii, foot] of legs) {
-    const lg = addLeg(N, nm, 'torso', sx, pts, radii, sk, { detail: 0.6, foot, muscle: 1.2, clawLod: 1 });
+    const lg = addLeg(N, nm, 'torso', sx, pts, radii, sk, { detail: 0.38, foot, muscle: 1.2, clawLod: 1 });
     lg.lo.prims.push(S.ellipsoid(radii[2] * 1.6, 0.08, radii[2] * 2).at(lg.A[0], 0.08, lg.A[2]).color(MUD).tint(0.3, 20).paint(0.04));
   }
   // ---------- tail: a long chain ending in a knobbed bone club ----------
@@ -766,7 +874,7 @@ function fenWyrm(def, o = {}) {
   const tr = [0.24, 0.19, 0.15, 0.11, 0.085, 0.07];
   for (let i = 0; i < tp.length - 1; i++) {
     const a = tp[i], b = tp[i + 1];
-    const n = N(`tail${i}`, i ? `tail${i - 1}` : 'torso', a, { rig: 'tail', detail: 0.6 });
+    const n = N(`tail${i}`, i ? `tail${i - 1}` : 'torso', a, { rig: 'tail', detail: 0.36 });
     n.prims.push(sk(S.sphere(tr[i]).at(...a)), sk(bone(a, b, tr[i], tr[i + 1]).blend(0.02)));
     n.prims.push(S.capsule(add3(a, [0, -tr[i] * 0.7, 0]), add3(b, [0, -tr[i + 1] * 0.7, 0]), tr[i] * 0.45, tr[i + 1] * 0.45).color(belly).tint(0.1, 12).paint(0.03));
     const d = norm3(sub3(b, a)), e = frameEuler(d, [0, 1, 0]);
@@ -786,6 +894,12 @@ function fenWyrm(def, o = {}) {
       n.prims.push(S.ellipsoid(0.12, 0.05, 0.12).at(C[0], C[1] + 0.11, C[2] + 0.04).color(moss).bump(0.01, 30, 'fur').paint(0.03, 0.006));
     }
   }
+  // mites riding the wyrm: one astride the shoulders, one clinging to a flank, one capering on the tail
+  [[0.0, 0.62, 'torso', 0.055, 1, 0], [-0.3, -0.3, 'torso', 0.05, 2, 0], [0.12, -0.12, 'torso', 0.045, 3, 1]].forEach(([x, z, par, r, sd, yawSide]) => {
+    const y = dropTo(df, x, z); if (y == null) return;
+    const p = [x, y - 0.01, z], m = N(`mite${sd}`, par, p, { rig: 'mites', detail: 1 });
+    m.hard.push(mite(p, yawSide ? 160 : x < 0 ? -50 : 10, r, tone(skin, -0.04, 0.1, 0.1), sd + 40, x < -0.2 ? -25 : 0));
+  });
   for (const n of N.nodes) scaleNode(n, GROW.wyrm);
   return { kind: 'plague.wyrm', attack: 'bite', nodes: finish(N.nodes) };
 }
@@ -812,6 +926,7 @@ function wyrmAnim(rig, inner, c, base) {
   let nx = breathe * 0.02 + k * Math.sin(gait * 2) * 0.04, hx = 0, hy = Math.sin(t * 0.6 + ph) * 0.12 * (1 - k), jaw = 0.03 + 0.03 * Math.max(0, breathe), throat = 1 + 0.12 * Math.max(0, Math.sin(t * 1.9 + ph));
   (rig.tail || []).forEach((seg, i) => R(seg, Math.sin(t * 1.1 + ph - i * 0.6) * 0.025, Math.sin(t * (k ? 3.4 : 1.2) + ph - i * 0.7) * (0.07 + 0.05 * k) * (1 + i * 0.15), 0));
   hide(rig.breath);
+  (rig.mites || []).forEach((m, i) => (dead ? shed(m, ease(c.dead * 1.8 - i * 0.1), (i - 1) * 0.4, -0.2, 0.15, 0.8, 2, 1.5) : R(m, Math.sin(t * 5 + i * 2.1) * 0.1, Math.sin(t * 1.7 + i * 1.3) * 0.4, Math.sin(t * 6.3 + i) * 0.08 + k * Math.sin(gait * 2 + i) * 0.12)));
   if (!dead) {
     if (a >= 0) {
       // it rears and fills its throat, then thrusts the maw forward and pours out the gas
@@ -862,14 +977,16 @@ function plankWheel(R, w, wood, ironC, seed) {
 }
 /** chain wrapped round a timber: n turns at c, around axis dir, radius r */
 function chainWrap(c, dir, r, turns, color, lod = 1) {
-  const d = norm3(dir), side = norm3(len3(cross3(d, [0, 1, 0])) > 0.1 ? cross3(d, [0, 1, 0]) : [1, 0, 0]), up = cross3(side, d), out = [];
+  const d = norm3(dir), side = norm3(len3(cross3(d, [0, 1, 0])) > 0.1 ? cross3(d, [0, 1, 0]) : [1, 0, 0]), up = cross3(side, d), out = [], pts = [];
   const n = Math.round(turns * 10);
   for (let i = 0; i < n; i++) {
     const a = (i / 10) * Math.PI * 2, along = (i / n - 0.5) * 0.06 * turns;
     const p = add3(add3(c, mul3(d, along)), add3(mul3(side, Math.cos(a) * r), mul3(up, Math.sin(a) * r)));
     const tg = add3(mul3(side, -Math.sin(a)), mul3(up, Math.cos(a)));
-    out.push(orient(H.torus(0.014, 0.0045, 7, 4).scale(0.75, 1.25, 1).rot(0, i % 2 ? 90 : 0, 0), p, tg).color(i % 4 ? color : RUST_L).pbr(0.6, 0.6).lod(lod));
+    pts.push(p);
+    out.push(orient(H.torus(0.014, 0.0045, 6, 3).scale(0.75, 1.25, 1).rot(0, i % 2 ? 90 : 0, 0), p, tg).color(i % 4 ? color : RUST_L).pbr(0.6, 0.6).lod(0));
   }
+  if (lod >= 1) out.push(H.tube(pts, 0.007, n, 3).color(color).pbr(0.6, 0.6).from(1).lod(lod));
   return out;
 }
 /** a ball of filth: lumpy, dripping, flecked with glowing bile */
@@ -894,13 +1011,13 @@ function addThrall(N, id, parent, at, yaw, o) {
   const skin = o.skin, cloth = o.cloth, rnd = rng(o.seed), skD = tone(skin, 0.02, -0.05, -0.12), sore = 0x8a3a2a;
   const sk = (q) => q.color(skin).tint(0.22, 18).pbr(0.6);
   const rag = (q) => q.color(cloth).bump(0.003, 60, 'weave').tint(0.3, 14).pbr(0.95);
-  const root = N(`${id}`, parent, [0, 0, 0], { pos: at, rot: [0, yaw, 0], rig: 'crew', detail: 1.4 });
+  const root = N(`${id}`, parent, [0, 0, 0], { pos: at, rot: [0, yaw, 0], rig: 'crew', detail: 0.6 });
   // ragged kilt hung from the hips
   root.hard.push(NF((hi) => H.lathe(hi ? [[0.095, 0.56], [0.12, 0.5], [0.135, 0.42], [0.15, 0.34]] : [[0.095, 0.56], [0.15, 0.34]], hi ? 12 : 6, false).color(cloth).pbr(0.95)
     .shade(hi ? (x, y, z) => { const a = Math.atan2(z, x), tear = Math.sin(a * 7) * 0.5 + Math.sin(a * 13) * 0.3; return y < 0.36 + tear * 0.03 ? tone(cloth, 0, 0, -0.18) : noise3(x * 40, y * 40, z * 40) > 0.7 ? 0x2a2418 : null; } : null)));
   root.prims.push(rag(S.ellipsoid(0.11, 0.06, 0.08).at(0, 0.52, 0)));
   root.prims.push(S.torus(0.105, 0.014).at(0, 0.55, 0).color(0x6a5a3a).pbr(0.9).blend(0.01));        // rope belt
-  const T = N(`${id}T`, `${id}`, [0, 0.52, 0], { rig: 'crewTorso', detail: 1.4 });
+  const T = N(`${id}T`, `${id}`, [0, 0.52, 0], { rig: 'crewTorso', detail: 0.62 });
   {
     const p = T.prims;
     p.push(sk(S.ellipsoid(0.1, 0.09, 0.075).at(0, 0.6, 0.01)));                                     // the fever-swollen gut
@@ -909,10 +1026,11 @@ function addThrall(N, id, parent, at, yaw, o) {
     p.push(sk(S.capsule([0, 0.76, -0.01], [0, 0.82, 0.0], 0.035).blend(0.02)));
     for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, y = 0.58 + rnd() * 0.18; p.push(S.sphere(0.012 + rnd() * 0.008).at(Math.cos(a) * 0.1, y, Math.sin(a) * 0.08).color(i % 2 ? sore : BOIL).pbr(0.3).paint(0.006, 0.004)); }
     p.push(rag(S.box(0.05, 0.3, 0.18, 0.01).rot(0, 0, 35).at(0.03, 0.66, 0).paint(0.006, 0.004)));       // a rag sash
+    T.hard.push(boilCluster([-0.04, 0.7, -0.07], [0, 0.2, -1], 0.012, rnd, 3));
     // a scrap pauldron on one shoulder, rusted
     T.hard.push(NF((hi) => H.lathe([[0.001, 0.05], [0.04, 0.045], [0.065, 0.02], [0.07, -0.02], [0.001, -0.02]], hi ? 9 : 5).rot(0, 0, -30).at(0.13, 0.77, 0).color(RUST).pbr(0.6, 0.6).shade(hi ? rusty(0x4a4440, RUST, 40) : null)));
   }
-  const Hd = N(`${id}H`, `${id}T`, [0, 0.82, 0], { rig: 'crewHead', detail: 1.6 });
+  const Hd = N(`${id}H`, `${id}T`, [0, 0.82, 0], { rig: 'crewHead', detail: 0.8 });
   {
     const p = Hd.prims;
     p.push(sk(S.ellipsoid(0.058, 0.068, 0.062).at(0, 0.875, 0.005)));
@@ -926,16 +1044,16 @@ function addThrall(N, id, parent, at, yaw, o) {
   }
   for (const sx of [1, -1]) {
     const X = sideX(sx), Sh = X([0.125, 0.755, -0.01]), El = X([0.15, 0.62, 0.02]), Wr = X([0.15, 0.5, 0.06]);
-    const A = N(`${id}A${sx > 0 ? 'L' : 'R'}`, `${id}T`, Sh, { rig: 'crewArms', detail: 1.6 });
+    const A = N(`${id}A${sx > 0 ? 'L' : 'R'}`, `${id}T`, Sh, { rig: 'crewArms', detail: 0.6, minRes: 20 });
     A.prims.push(sk(S.capsule(Sh, El, 0.03, 0.025)), sk(S.sphere(0.034).at(...Sh).blend(0.015)));
-    const F = N(`${id}F${sx > 0 ? 'L' : 'R'}`, `${id}A${sx > 0 ? 'L' : 'R'}`, El, { rig: 'crewFore', detail: 1.6 });
+    const F = N(`${id}F${sx > 0 ? 'L' : 'R'}`, `${id}A${sx > 0 ? 'L' : 'R'}`, El, { rig: 'crewFore', detail: 0.6, minRes: 20 });
     F.prims.push(sk(S.capsule(El, Wr, 0.025, 0.02)), sk(S.ellipsoid(0.022, 0.03, 0.016).at(Wr[0], Wr[1] - 0.025, Wr[2]).blend(0.01)).color(skD));
     F.prims.push(rag(S.torus(0.026, 0.008).at(...lerp3(El, Wr, 0.6)).blend(0.004)));
     if (o.role === 'load' && sx < 0) F.hard.push(filthBall([-0.11, 0.44, 0.09], 0.06, o.glow, true).map((q) => q.lod(1)), filthBall([-0.11, 0.44, 0.09], 0.06, o.glow, false).map((q) => q.from(2)));
   }
   for (const sx of [1, -1]) {
     const X = sideX(sx), Hp = X([0.06, 0.5, 0]), Kn = X([0.065, 0.27, 0.02]), Ft = X([0.065, 0.04, 0.0]);
-    const L = N(`${id}L${sx > 0 ? 'L' : 'R'}`, `${id}`, Hp, { rig: 'crewLegs', detail: 1.6 });
+    const L = N(`${id}L${sx > 0 ? 'L' : 'R'}`, `${id}`, Hp, { rig: 'crewLegs', detail: 0.55, minRes: 20 });
     L.prims.push(sk(S.capsule(Hp, Kn, 0.04, 0.03)), sk(S.capsule(Kn, Ft, 0.03, 0.022).blend(0.015)));
     L.prims.push(rag(S.capsule(add3(Kn, [0, -0.06, 0]), add3(Ft, [0, 0.03, 0]), 0.034, 0.028).blend(0.01)).color(tone(cloth, 0.02, -0.1, -0.1)));   // leg-wraps
     L.prims.push(S.ellipsoid(0.03, 0.022, 0.055).at(Ft[0], 0.022, Ft[2] + 0.03).color(0x3a2a1a).pbr(0.9).blend(0.012));
@@ -961,8 +1079,8 @@ function bileThrower(def, o = {}) {
     h.push(NF((hi) => woodP(bar([sx * 0.3, Y0, -0.34], top, 0.075, 0.075, [1, 0, 0]), WOOD, sx * 7)));
     h.push(NF((hi) => woodP(bar([sx * 0.3, Y0, 0.52], top, 0.075, 0.075, [1, 0, 0]), WD, sx * 9)));
     h.push(Nr(woodP(bar([sx * 0.3, 0.62, -0.2], [sx * 0.3, 0.62, 0.3], 0.05, 0.05, [1, 0, 0]), WD, sx * 11)));        // a brace
-    for (const z of [-0.6, 0.55]) h.push(L1(chainWrap([sx * 0.3, Y0, z], [0, 0, 1], 0.07, 2.2, IRN)));
-    h.push(L1(chainWrap([sx * 0.3, 0.8, 0.3], sub3(top, [sx * 0.3, Y0, 0.52]), 0.05, 1.6, IRN)));
+    for (const z of [-0.6, 0.55]) h.push((chainWrap([sx * 0.3, Y0, z], [0, 0, 1], 0.07, 2.2, IRN)));
+    h.push((chainWrap([sx * 0.3, 0.8, 0.3], sub3(top, [sx * 0.3, Y0, 0.52]), 0.05, 1.6, IRN)));
     // iron straps and nails
     for (const z of [-0.78, -0.2, 0.25, 0.7]) h.push(Nr(ironP(box(0.1, 0.11, 0.025).at(sx * 0.3, Y0, z), IRN)));
     for (let k = 0; k < 6; k++) h.push(L0(stud(0.009).at(sx * 0.352, Y0 + (k % 2 ? 0.03 : -0.03), -0.7 + k * 0.27).color(RUST_L).pbr(0.5, 0.7)));
@@ -1004,6 +1122,23 @@ function bileThrower(def, o = {}) {
     .shade((x, y) => { const d = [[0, 0.05], [-0.04, -0.03], [0.04, -0.03]].some(([a, b]) => Math.hypot(x - a, y - b) < 0.03); return d ? 0x2a2a14 : y < -0.12 + Math.sin(x * 60) * 0.03 ? 0x3a3a20 : null; })));
   h.push(L1(H.sphere(0.03, 8).at(-0.3, 1.34, -0.84).color(BONE).pbr(0.55)));
 
+  // a rusted pot of bile slung from the rail, for dipping the shot
+  {
+    const V = [0.47, Y0 - 0.04, -0.42];
+    h.push(NF((hi) => H.lathe(hi ? [[0.001, -0.09], [0.06, -0.085], [0.09, -0.04], [0.095, 0.03], [0.085, 0.07], [0.095, 0.08], [0.08, 0.085], [0.07, 0.05], [0.001, 0.05]] : [[0.001, -0.09], [0.095, -0.02], [0.09, 0.08], [0.001, 0.05]], hi ? 14 : 6)
+      .at(...V).color(RUST).pbr(0.6, 0.6).shade(hi ? rusty(0x4a4038, RUST, 30, 0.7) : null)));
+    h.push(Nr(H.cyl(0.075, 0.075, 0.01, 12).at(V[0], V[1] + 0.06, V[2]).color(GLOW).glow(0.8)));
+    h.push(L1(ironP(H.torus(0.07, 0.006, 10, 3, Math.PI).rot(0, 90, 0).at(V[0], V[1] + 0.08, V[2]), IRN)));
+    h.push(L1(chain([0.34, Y0 + 0.02, -0.42], [V[0], V[1] + 0.15, V[2]], 0.01, IRN)));
+    for (const [x, z, l] of [[0.07, 0.02, 0.09], [-0.04, 0.06, 0.06], [0.0, -0.07, 0.12]]) h.push(L1(drip([V[0] + x, V[1] + 0.07, V[2] + z], l, 0.008, mix(GLOW, 0x5a6a2a, 0.3)).glow(0.4)));
+    for (let k = 0; k < 3; k++) h.push(L0(H.sphere(0.012 + k * 0.004, 6).at(V[0] + (k - 1) * 0.03, V[1] + 0.065, V[2] + (k % 2) * 0.02).color(mix(GLOW, 0xf0f0a0, 0.3)).glow(0.6)));
+  }
+  // mites: one sat astride the crossbar by the bell, one hugging a ball in the ammunition heap
+  [[[-0.12, 1.09, -0.04], 10, 0.05, 1, 0], [[0.16, Y0 + 0.2, 0.5], 30, 0.045, 2, 15]].forEach(([p, yaw, r, sd, pitch]) => {
+    const m = N(`mite${sd}`, 'frame', p, { rig: 'mites', detail: 1 });
+    m.hard.push(mite(p, yaw, r, 0x8aa04a, sd + 60, pitch));
+  });
+
   // ---------- wheels ----------
   [[0.41, -0.5], [-0.41, -0.5], [0.41, 0.46], [-0.41, 0.46]].forEach(([x, z], i) => {
     const w = N(`wheel${i}`, 'root', [x, 0.23, z], { rig: 'wheels', detail: 1 });
@@ -1018,7 +1153,7 @@ function bileThrower(def, o = {}) {
     const b = beam.hard;
     b.push(NF((hi) => woodP(orient(H.cyl(0.032, 0.05, L + 0.14, hi ? 8 : 5).at(0, (L + 0.14) / 2 - 0.14, 0), PV, dir, [0, 1, 0]), WOOD, 31)));
     for (const u of [0.2, 0.5, 0.82]) b.push(Nr(ironP(orient(H.torus(0.046 - u * 0.012, 0.009, 10, 4).rot(90, 0, 0), add3(PV, mul3(dir, L * u)), dir), IRN)));
-    b.push(L1(chainWrap(add3(PV, mul3(dir, L * 0.36)), dir, 0.05, 1.8, IRN)));
+    b.push((chainWrap(add3(PV, mul3(dir, L * 0.36)), dir, 0.05, 1.8, IRN)));
     // the bucket: an iron-bound wooden bowl, open upward
     const bowl = add3(END, [0, 0.03, 0]);
     b.push(NF((hi) => H.lathe(hi ? [[0.001, -0.04], [0.08, -0.035], [0.12, 0.0], [0.13, 0.05], [0.115, 0.06], [0.1, 0.02], [0.06, -0.01], [0.001, -0.015]] : [[0.001, -0.04], [0.13, 0.0], [0.12, 0.06], [0.001, 0.0]], hi ? 14 : 6).at(...bowl).color(WD).pbr(0.85).shade(hi ? wormwood(WD, 37) : null)));
@@ -1062,6 +1197,8 @@ function catapultAnim(rig, inner, c, base) {
   }
   R(one(rig.beam), beam);
   R(one(rig.crank), crank);
+  (rig.mites || []).forEach((m, i) => (dead ? shed(m, ease(c.dead * 2 - i * 0.2), (i ? 1 : -1) * 0.25, -0.5, 0.2, 1, 2, 1.4)
+    : R(m, Math.sin(t * 5 + i * 2.1) * 0.08 + (a >= 0 ? keys(a, [[0, 0], [0.2, 0], [0.26, -0.5], [0.4, 0.2], [0.6, 0], [1, 0]]) : 0), Math.sin(t * 1.7 + i * 1.3) * 0.35, Math.sin(t * 6.3 + i) * 0.08)));
   const shot = one(rig.shot);
   if (shot) shot.scale.setScalar(Math.max(0.001, shotK));
   if (!dead) {
@@ -1112,100 +1249,251 @@ function catapultAnim(rig, inner, c, base) {
 }
 
 // =====================================================================================
-//  GNARL-SHRINE: a twisted daemon tree that walks on its roots
+//  GNARL-SHRINE: a towering daemon tree that stalks on root-and-bone stilts
 // =====================================================================================
 /** points along a twisting path from a to b: the line, wound `turns` times round a helix of radius r */
-function twist(a, b, n, r, turns, phase = 0) {
+function twist(a, b, n, r, turns, phase = 0, keepEnds = true) {
   const d = norm3(sub3(b, a)), side = norm3(len3(cross3(d, [0, 0, 1])) > 0.1 ? cross3(d, [0, 0, 1]) : [1, 0, 0]), up = cross3(side, d), out = [];
-  for (let i = 0; i <= n; i++) { const u = i / n, ang = phase + u * turns * Math.PI * 2, k = Math.sin(u * Math.PI); out.push(add3(lerp3(a, b, u), add3(mul3(side, Math.cos(ang) * r * k), mul3(up, Math.sin(ang) * r * k)))); }
+  for (let i = 0; i <= n; i++) { const u = i / n, ang = phase + u * turns * Math.PI * 2, k = keepEnds ? Math.sin(u * Math.PI) : 1; out.push(add3(lerp3(a, b, u), add3(mul3(side, Math.cos(ang) * r * k), mul3(up, Math.sin(ang) * r * k)))); }
   return out;
 }
+const taper = (n, r0, r1) => Array.from({ length: n + 1 }, (_, i) => lerp(r0, r1, i / n));
 
 function gnarlShrine(def, o = {}) {
   const BARK = num(o.bark, 0x4a3e2c), MS = num(o.moss, MOSS), FRUIT = num(o.fruit, 0xd8b84a), GLOW = num(o.glow, BILE), BELL = num(o.bell, BRONZE);
-  const barkD = tone(BARK, 0, -0.04, -0.09), barkL = mix(BARK, 0x8a8a6a, 0.3), heart = mix(BARK, 0xb89a60, 0.5), sap = mix(GLOW, 0x6a7a2a, 0.3);
+  const SKN = num(o.skin, 0x7a9a3a), CLAW = num(o.claw, 0xe8a032), MITE = num(o.mite, 0x8aa04a);
+  const barkD = tone(BARK, 0, -0.04, -0.09), barkL = mix(BARK, 0x8a8a5a, 0.35), sap = mix(GLOW, 0x6a7a2a, 0.3);
+  const sknD = tone(SKN, 0.03, -0.08, -0.13), sknL = tone(SKN, -0.03, 0.05, 0.1);
   const rnd = rng(hashStr((def.id || 'gnarl') + ':gnarl'));
-  const bk = (q) => q.color(BARK).bump(0.014, 30, 'fur').tint(0.4, 18).pbr(0.92);
+  const bk = (q) => q.color(BARK).bump(0.012, 22, 'fur').tint(0.4, 12).pbr(0.9);
+  const bone2 = (q) => q.color(mix(BONE, BARK, 0.25)).bump(0.006, 18, 'rock').tint(0.25, 10).pbr(0.6);
+  const sk = (q) => q.color(SKN).bump(0.008, 16, 'noise').tint(0.32, 9).pbr(0.5);
   const mossy = (q) => q.color(MS).bump(0.01, 34, 'fur').tint(0.35, 16).pbr(0.95);
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  // ---------- root-feet: four splayed root-clusters it shuffles on ----------
-  [[40, 0], [140, 1], [220, 2], [320, 3]].forEach(([deg, i]) => {
-    const a = deg * DEG, d = [Math.sin(a), 0, Math.cos(a)], P0 = [d[0] * 0.12, 0.26, d[2] * 0.12];
-    const knee = [d[0] * 0.36, 0.22, d[2] * 0.36], tip = [d[0] * 0.58, 0.02, d[2] * 0.58];
-    const lg = N(`root${i}`, 'root', P0, { rig: 'legs', detail: 0.75 });
-    lg.prims.push(...S.limb([P0, knee, add3(tip, [0, 0.03, 0])], [0.11, 0.075, 0.04]).map((q) => bk(q).blend(0.04)));
-    lg.prims.push(bk(S.sphere(0.075).at(...lerp3(knee, tip, 0.25)).blend(0.03)));
-    // toes: smaller roots clawing into the mud
-    for (let k = -1; k <= 1; k++) {
-      const b2 = a + k * 0.55, e = [Math.sin(b2) * (0.5 + 0.06 * (1 - Math.abs(k))), 0.012, Math.cos(b2) * (0.5 + 0.06 * (1 - Math.abs(k)))];
-      lg.prims.push(...S.limb([knee, lerp3(knee, e, 0.55).map((v, j) => (j === 1 ? 0.12 : v)), e], [0.06, 0.035, 0.012]).map((q) => bk(q).color(barkD).blend(0.03)));
-    }
-    lg.prims.push(mossy(S.ellipsoid(0.1, 0.05, 0.1).at(knee[0], 0.29, knee[2]).paint(0.03, 0.006)));
-    lg.prims.push(S.ellipsoid(0.12, 0.06, 0.12).at(tip[0] * 0.85, 0.03, tip[2] * 0.85).color(MUD).tint(0.3, 20).paint(0.05));
-  });
-  // ---------- the trunk: twisted, split, a face in the bark ----------
-  const torso = N('torso', 'root', [0, 0.24, 0], { rig: 'torso', detail: 0.56 });
-  {
-    const p = torso.prims, h = torso.hard;
-    // two strands wound about each other make the trunk
-    for (const ph of [0, Math.PI]) p.push(...S.limb(twist([0, 0.14, 0], [0.02, 1.2, -0.02], 6, 0.07, 0.6, ph), [0.17, 0.16, 0.14, 0.13, 0.12, 0.12, 0.11]).map((q) => bk(q).blend(0.05)));
-    p.push(bk(S.ellipsoid(0.2, 0.17, 0.19).at(0, 0.3, 0).blend(0.07)));                         // the flared base
-    p.push(bk(S.ellipsoid(0.17, 0.16, 0.15).at(0.03, 0.72, 0.06).blend(0.06)));                  // a burl, where the face sits
-    p.push(bk(S.ellipsoid(0.12, 0.12, 0.12).at(-0.08, 0.98, -0.06).blend(0.06)));
-    // the face: knotted brows, two sunken glowing eye-holes, a split maw full of splinter teeth
-    p.push(...S.mirrorX([
-      bk(S.capsule([0.02, 0.86, 0.17], [0.12, 0.9, 0.12], 0.03, 0.04).blend(0.02)).color(barkD),
-      S.ellipsoid(0.04, 0.03, 0.05).rot(0, 0, 18).at(0.065, 0.82, 0.17).color(0x0c0804).cut(0.01),
-    ]));
-    p.push(bk(S.capsule([0, 0.82, 0.2], [0, 0.74, 0.24], 0.022, 0.035).blend(0.02)));                 // a broken-knot nose
-    p.push(S.ellipsoid(0.11, 0.06, 0.08).at(0, 0.63, 0.17).color(0x140c06).cut(0.012));                // the maw
-    p.push(S.ellipsoid(0.13, 0.08, 0.06).at(0, 0.63, 0.2).color(sap).paint(0.02));                     // sap staining the lips
-    for (const sx of [1, -1]) h.push(H.sphere(0.018, 8).at(sx * 0.065, 0.818, 0.165).color(GLOW).glow(1.6).pbr(0.3));
-    for (let k = 0; k < 6; k++) { const x = (k - 2.5) * 0.034; h.push(Nr(spike([x, 0.685, 0.2], [x * 0.5, -1, 0.15], 0.04 + (k % 2) * 0.015, 0.01, heart, [0, 0, 1], 0.1))); }
-    // bark seams, moss, lichen, a hollow, and sap weeping from the cracks
-    for (let i = 0; i < 7; i++) { const a = rnd() * Math.PI * 2, y = 0.3 + rnd() * 0.8; p.push(S.box(0.012, 0.18 + rnd() * 0.15, 0.04, 0.004).rot(0, -a / DEG, (rnd() - 0.5) * 30).at(Math.sin(a) * 0.14, y, Math.cos(a) * 0.14).color(0x1a120a).paint(0.006, -0.006)); }
-    p.push(mossy(S.ellipsoid(0.2, 0.22, 0.12).at(-0.06, 0.5, -0.12).paint(0.05, 0.01)));
-    p.push(mossy(S.ellipsoid(0.14, 0.1, 0.1).at(0.1, 1.05, 0.04).paint(0.04, 0.008)));
-    p.push(S.ellipsoid(0.12, 0.1, 0.12).at(0.12, 0.4, 0.1).color(0x8a9a6a).tint(0.3, 30).paint(0.03));    // lichen
-    p.push(S.sphere(0.05).at(-0.14, 0.62, 0.07).color(0x0c0804).cut(0.015), bk(S.torus(0.05, 0.016).rot(90, -60, 0).at(-0.145, 0.62, 0.075).blend(0.01)).color(barkD));
-    for (const [x, y, z, l] of [[0.06, 0.58, 0.2, 0.12], [-0.05, 0.6, 0.2, 0.09], [0.15, 0.78, 0.08, 0.1], [-0.12, 0.9, 0.1, 0.08]]) h.push(L1(drip([x, y, z], l, 0.01, sap).glow(0.35)));
-    for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, y = 0.3 + rnd() * 0.6; h.push(L1(bracket([Math.sin(a) * 0.15, y, Math.cos(a) * 0.15], [Math.sin(a), 0.1, Math.cos(a)], 0.04 + rnd() * 0.03, [0xb8a070, 0x8a6a3a, 0xa89a7a][i % 3]))); }
-    // skulls caught in the roots at the foot of the trunk
-    for (const [x, z] of [[0.18, 0.12], [-0.16, -0.14]]) { h.push(Nr(H.sphere(0.04, 9).at(x, 0.2, z).color(BONE).pbr(0.55))); h.push(L1(H.sphere(0.011, 5).at(x * 1.12 - 0.01, 0.21, z * 1.12 + 0.02).color(0x120a08)), L1(H.sphere(0.011, 5).at(x * 1.12 + 0.012, 0.21, z * 1.12 + 0.02).color(0x120a08))); }
-  }
-  const jaw = N('jaw', 'torso', [0, 0.6, 0.15], { rig: 'jaw', detail: 1 });
-  jaw.prims.push(bk(S.ellipsoid(0.1, 0.035, 0.05).at(0, 0.575, 0.2)).color(barkD));
-  for (let k = 0; k < 5; k++) { const x = (k - 2) * 0.036; jaw.hard.push(Nr(spike([x, 0.585, 0.215], [x * 0.5, 1, 0.1], 0.035 + (k % 2) * 0.012, 0.01, heart, [0, 0, 1], 0.1))); }
-  jaw.hard.push(L1(drip([0.02, 0.555, 0.22], 0.08, 0.008, sap).glow(0.35)));
 
-  // ---------- fungal fruit: bulbous pods that pulse with sick light ----------
-  const fruitAt = (parent, at, r, i) => {
-    const f = N(`fruit${i}`, parent, at, { rig: 'fruit', detail: 1 });
+  // ---------- the pelvis: a knot of roots the stilts hang from, a screaming face in it ----------
+  const HIP = [0, 1.42, -0.06];
+  const body = N('pelvis', 'root', HIP, { rig: 'body', detail: 0.34, minRes: 10 });
+  {
+    const p = body.prims, h = body.hard;
+    p.push(bk(S.ellipsoid(0.27, 0.19, 0.24).at(0, 1.44, -0.06)));
+    for (const ph of [0, 2.1, 4.2]) p.push(...S.limb(twist([0, 1.3, -0.04], [0, 1.72, 0.0], 4, 0.07, 0.5, ph), taper(4, 0.09, 0.11)).map((q) => bk(q).blend(0.04)));
+    p.push(S.ellipsoid(0.045, 0.06, 0.04).at(0, 1.38, 0.17).color(0x120a06).cut(0.012));                       // the little screaming mouth
+    p.push(...S.mirrorX([S.ellipsoid(0.03, 0.02, 0.03).at(0.05, 1.47, 0.16).color(0x120a06).cut(0.008)]));
+    p.push(bk(S.torus(0.05, 0.016).rot(80, 0, 0).at(0, 1.38, 0.17).blend(0.012)).color(barkD));
+    for (let k = 0; k < 5; k++) h.push(Nr(spike([(k - 2) * 0.018, 1.42, 0.19], [0, -1, 0.2], 0.03, 0.007, BONE_D, [0, 0, 1], 0.1)));
+    // a cage of roots dangling beneath: thin, crooked, clawing at the air
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.3, ca = Math.sin(a), cz = Math.cos(a), r0 = 0.2, L = 0.32 + rnd() * 0.3;
+      const s0 = [ca * r0, 1.36, -0.06 + cz * r0 * 0.9], m = [ca * (r0 + 0.08), 1.36 - L * 0.5, -0.06 + cz * (r0 + 0.06)], e = [ca * r0 * 0.55, 1.36 - L, -0.06 + cz * r0 * 0.6];
+      h.push(Nr(H.tube([s0, m, e], [0.022, 0.014, 0.003], 8, 5).color(i % 2 ? barkD : BARK).pbr(0.9)));
+      h.push(L1(spike(m, norm3([ca, -0.3, cz]), 0.05, 0.008, barkD, [0, -1, 0], 0.4)));
+    }
+  }
+
+  // ---------- the stilts: two long legs of twisted root grown round a core of bone ----------
+  const legInfo = [];
+  for (const sx of [1, -1]) {
+    const nm = sx > 0 ? 'L' : 'R', X = sideX(sx);
+    const Hp = X([0.2, 1.4, -0.06]), K = X([0.55, 0.78, 0.06]), A = X([0.74, 0.14, -0.02]);
+    const lg = N(`leg${nm}`, 'pelvis', Hp, { rig: 'legs', detail: 0.36, minRes: 13 });
+    lg.prims.push(bk(S.ellipsoid(0.13, 0.15, 0.13).at(...Hp)));
+    lg.prims.push(bone2(S.capsule(Hp, K, 0.06, 0.05)));                                                       // the bone core
+    for (const ph of [0, 2.2, 4.4]) lg.prims.push(...S.limb(twist(add3(Hp, [0, -0.04, 0]), K, 5, 0.055, 0.8 * sx, ph, false), taper(5, 0.055, 0.04)).map((q) => bk(q).blend(0.025)));
+    lg.prims.push(bone2(S.sphere(0.085).at(...K).blend(0.03)));                                                // knee knuckle
+    lg.prims.push(mossy(S.ellipsoid(0.08, 0.05, 0.08).at(...add3(lerp3(Hp, K, 0.35), [0, 0.05, 0])).paint(0.02, 0.006)));
+    lg.hard.push(L1(spike(add3(K, [0, 0.02, -0.07]), [0, 0.2, -1], 0.13, 0.03, BONE, [0, 1, 0], 0.4)));          // a bone spur behind the knee
+    for (let k = 0; k < 3; k++) lg.hard.push(L1(spike(lerp3(Hp, K, 0.25 + k * 0.22), norm3([sx * 0.8, 0.3, (k - 1) * 0.6]), 0.07, 0.012, barkD, [0, 1, 0], 0.35)));
+    lg.hard.push(L1(H.tube([lerp3(Hp, K, 0.5), add3(lerp3(Hp, K, 0.5), [sx * 0.03, -0.14, 0.01]), add3(lerp3(Hp, K, 0.5), [sx * 0.02, -0.3, 0])], [0.012, 0.008, 0.002], 6, 4).color(tone(MS, 0, -0.1, -0.03)).pbr(0.95)));
+    const sh = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 0.36, minRes: 13 });
+    sh.prims.push(bone2(S.capsule(K, A, 0.05, 0.04)));
+    for (const ph of [1, 3.2]) sh.prims.push(...S.limb(twist(K, A, 5, 0.045, 0.7 * sx, ph, false), taper(5, 0.05, 0.035)).map((q) => bk(q).blend(0.02)));
+    sh.prims.push(bk(S.sphere(0.07).at(...A).blend(0.025)));
+    // root-toes clawing into the mud, tipped with bone
+    for (let k = 0; k < 4; k++) {
+      const a = (k === 3 ? Math.PI : (k - 1) * 0.6) + sx * 0.25, d = [Math.sin(a), 0, Math.cos(a)], L = k === 3 ? 0.2 : 0.3 - Math.abs(k - 1) * 0.04;
+      const m = [A[0] + d[0] * L * 0.5, 0.1, A[2] + d[2] * L * 0.5], e = [A[0] + d[0] * L, 0.02, A[2] + d[2] * L];
+      sh.prims.push(...S.limb([A, m, e], [0.04, 0.03, 0.014]).map((q) => bk(q).color(barkD).blend(0.015)));
+      sh.hard.push(Nr(spike(e, norm3([d[0], -0.5, d[2]]), 0.07, 0.016, BONE_D, [0, -1, 0], 0.4)));
+    }
+    sh.prims.push(S.ellipsoid(0.16, 0.06, 0.16).at(A[0], 0.04, A[2]).color(MUD).tint(0.3, 20).paint(0.05));
+    for (let k = 0; k < 2; k++) sh.hard.push(L1(spike(lerp3(K, A, 0.3 + k * 0.3), norm3([sx, 0.4, k ? 0.5 : -0.5]), 0.06, 0.011, barkD, [0, 1, 0], 0.35)));
+    legInfo.push({ sx, nm, Hp, K, A, lg, sh });
+  }
+  // a honeycomb lesion eating up one thigh
+  {
+    const { Hp, K, lg } = legInfo[0], c = lerp3(Hp, K, 0.55);
+    lg.hard.push(lesion2(add3(c, [0.03, 0, 0.06]), norm3([0.5, 0.2, 1]), 0.07, 1));
+  }
+
+  // ---------- the bloated trunk-head: one great swollen sack of a body that is all head ----------
+  const TO = [0, 1.66, -0.02];
+  const torso = N('torso', 'pelvis', TO, { rig: 'torso', detail: 0.2 });
+  {
+    const p = torso.prims;
+    p.push(sk(S.ellipsoid(0.5, 0.42, 0.52).at(0, 2.0, -0.08)));                       // the bulk
+    p.push(sk(S.ellipsoid(0.42, 0.4, 0.38).at(0, 2.14, -0.34).blend(0.12)));            // the hump behind
+    p.push(sk(S.ellipsoid(0.38, 0.32, 0.3).at(0, 1.94, 0.3).blend(0.12)));              // the brow-mass the face hangs from
+    p.push(sk(S.ellipsoid(0.36, 0.22, 0.36).at(0, 1.74, -0.04).blend(0.12)));           // the sagging underside
+    p.push(bk(S.ellipsoid(0.2, 0.12, 0.2).at(0, 1.64, -0.04).blend(0.1)));             // where the root-spine grows into it
+    // swellings: the sack is lumpy with tumours and pus-pockets
+    for (const [x, y, z, r] of [[0.34, 2.22, 0.06, 0.16], [-0.3, 2.28, -0.02, 0.14], [0.4, 1.96, -0.36, 0.15], [-0.42, 1.92, -0.3, 0.16], [0.16, 2.4, -0.3, 0.13], [-0.22, 1.78, 0.24, 0.12], [0.3, 1.76, 0.22, 0.11]]) p.push(sk(S.sphere(r).at(x, y, z).blend(0.08)));
+    // mottling, sagging folds, a darker crown
+    p.push(S.ellipsoid(0.44, 0.2, 0.46).at(0, 2.3, -0.16).color(sknD).tint(0.3, 12).paint(0.08));
+    p.push(...S.mirrorX([S.ellipsoid(0.08, 0.22, 0.34).at(0.47, 1.94, -0.1).color(sknL).tint(0.2, 14).paint(0.06)]));
+    for (let k = 0; k < 4; k++) p.push(S.torus(0.44 - k * 0.02, 0.012).rot(90, 0, 0).at(0, 1.82 + k * 0.004, -0.1 - k * 0.06).color(sknD).paint(0.01, -0.004));
+    // the maw: a great crescent of a mouth gaping above the face
+    p.push(S.ellipsoid(0.27, 0.13, 0.2).at(0, 2.13, 0.44).color(0x1a0808).cut(0.03));
+    p.push(S.ellipsoid(0.24, 0.1, 0.16).at(0, 2.11, 0.4).color(0x5a1a14).paint(0.03));
+    p.push(S.ellipsoid(0.32, 0.18, 0.12).at(0, 2.13, 0.5).color(GUM).tint(0.2, 20).paint(0.04, 0.01));
+  }
+  const tdf = distanceField(torso.prims);
+  {
+    const h = torso.hard, C = [0, 2.0, -0.08];
+    // tusks round the maw: long and yellowed above, a fringe of short ones along the lip
+    for (let k = 0; k < 13; k++) {
+      const u = (k - 6) / 6, a = u * 1.25, rr = 0.27;
+      const base = [Math.sin(a) * rr, 2.14 + Math.cos(a) * 0.12, 0.5 + Math.cos(a) * 0.06 - Math.abs(u) * 0.1];
+      const L = 0.09 + (1 - Math.abs(u)) * 0.1 + (k % 2) * 0.04;
+      h.push(NF((hi) => spike(base, norm3([-Math.sin(a) * 0.4, -1, 0.5]), L, L * 0.24, TOOTH, [0, 0, 1], 0.25)));
+    }
+    for (const sx of [1, -1]) h.push(NF((hi) => spike([sx * 0.27, 2.04, 0.44], norm3([sx * 0.6, -0.2, 1]), 0.32, 0.06, BONE, [0, 1, 0], 0.5)));   // two great tusks at the corners
+    // the horn crest: one huge curved horn and a ridge of lesser spines down the back
+    const hp = [[0, 2.32, 0.18], [0.0, 2.62, 0.14], [0.02, 2.9, 0.0], [0.04, 3.1, -0.2]];
+    h.push(NF((hi) => H.tube(hp, [0.12, 0.08, 0.04, 0.004], hi ? 22 : 6, hi ? 10 : 5).color(BONE).pbr(0.5)
+      .shade((x, y, z) => mixRgb(rgb(0x5a4a2a), rgb(0xe8dcc0), clamp((y - 2.3) * 1.6)))));
+    for (let k = 0; k < 4; k++) h.push(L1(ironP(rod(add3(lerp3(hp[1], hp[2], k / 3), [0, 0, -0.02]), add3(lerp3(hp[1], hp[2], k / 3), [0.0, 0.02, -0.12]), 0.008, 5), 0x6a6a6a)));   // iron pins driven through
+    for (let k = 0; k < 6; k++) {
+      const z = 0.0 - k * 0.11, s = onSurf(tdf, [0, 2.0, z], [0, 1, -0.2]);
+      if (s) h.push(NF((hi) => spike(add3(s.p, mul3(s.n, -0.02)), norm3([0, 1, -0.4]), 0.24 - k * 0.025, 0.05 - k * 0.004, BONE, [0, 0, 1], -0.35)));
+      for (const sx of [1, -1]) { const s2 = onSurf(tdf, [0, 2.05, z], [sx * 0.5, 1, -0.2]); if (s2 && k % 2 === 0) h.push(L1(spike(add3(s2.p, mul3(s2.n, -0.01)), norm3(add3(s2.n, [0, 0.5, -0.4])), 0.1, 0.025, BONE_D, [0, 0, 1], -0.3))); }
+    }
+    // honeycomb lesions and clusters of red boils
+    for (const [dir, r, sd] of [[[0.9, -0.2, 0.5], 0.2, 0], [[-0.85, 0.2, -0.3], 0.16, 1], [[0.5, 0.5, -0.7], 0.13, 2], [[-0.3, -0.5, -0.8], 0.12, 0]]) {
+      const s = onSurf(tdf, C, dir); if (s) h.push(lesion2(add3(s.p, mul3(s.n, -0.03)), s.n, r, sd));
+    }
+    for (const dir of [[-0.7, 0.1, 0.6], [0.6, 0.55, 0.3], [-0.4, 0.6, -0.5], [0.9, 0.1, -0.5], [-0.9, -0.4, 0.1], [0.2, 0.8, 0.5]]) {
+      const s = onSurf(tdf, C, dir); if (s) h.push(boilCluster(add3(s.p, mul3(s.n, -0.01)), s.n, 0.035, rnd, 3 + Math.floor(rnd() * 3)));
+    }
+    for (let i = 0; i < 8; i++) {
+      const d = norm3([rnd() - 0.5, rnd() * 0.8, rnd() - 0.6]), s = onSurf(tdf, C, d);
+      if (s) boil(add3(s.p, mul3(s.n, -0.005)), s.n, 0.02 + rnd() * 0.02, torso.prims, h);
+    }
+    // moss on the crown, fungus and weed hanging from the underside
+    for (let i = 0; i < 5; i++) { const d = norm3([rnd() - 0.5, 1, rnd() - 0.7]), s = onSurf(tdf, C, d); if (s) h.push(L1(shroom(add3(s.p, mul3(s.n, -0.01)), s.n, 0.04 + rnd() * 0.05, 0.03 + rnd() * 0.03, [0xb8783a, 0xc8b8a0, 0x9a6a9a][i % 3], 0xd8d0b0, i % 2 ? 0xf0e8d0 : null))); }
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2, s = onSurf(tdf, [0, 1.85, -0.08], [Math.sin(a), -0.6, Math.cos(a)]);
+      if (!s || Math.cos(a) > 0.6) continue;
+      const l = 0.12 + rnd() * 0.2;
+      h.push(L1(H.tube([s.p, add3(s.p, [Math.sin(a) * 0.02, -l * 0.5, Math.cos(a) * 0.02]), add3(s.p, [0, -l, 0])], [0.012, 0.008, 0.002], 6, 4).color(i % 2 ? tone(MS, 0, -0.1, -0.04) : sap).pbr(0.9)));
+    }
+    for (const [x, y, z, l] of [[0.12, 2.0, 0.52, 0.12], [-0.16, 2.0, 0.5, 0.1], [0.0, 2.02, 0.54, 0.16]]) h.push(L1(drip([x, y, z], l, 0.012, sap).glow(0.3)));
+  }
+
+  // ---------- the face: hanging in the maw, eyes yellow, the elephant trunk drooping from it ----------
+  const JO = [0, 2.02, 0.36];
+  const jaw = N('jaw', 'torso', JO, { rig: 'jaw', detail: 0.36 });
+  {
+    const p = jaw.prims;
+    p.push(sk(S.ellipsoid(0.22, 0.17, 0.16).at(0, 1.88, 0.56)));
+    p.push(sk(S.ellipsoid(0.16, 0.12, 0.12).at(0, 1.8, 0.66).blend(0.06)));
+    for (const sx of [1, -1]) {
+      p.push(sk(S.ellipsoid(0.07, 0.06, 0.05).at(sx * 0.12, 1.95, 0.65).blend(0.03)).color(sknD));      // eye-bags
+      p.push(S.sphere(0.05).at(sx * 0.12, 1.95, 0.68).color(0x8a2a1a).cut(0.01));
+      jaw.hard.push(eyeAt([sx * 0.12, 1.95, 0.672], [sx * 0.35, 0.1, 1], 0.045, { iris: 0xe8d030, rim: 0x8a2a10, white: 0xd8c860, pupilR: 0.16, glow: 0.2 }));
+      jaw.hard.push(L0(H.torus(0.05, 0.012, 12, 5).rot(0, sx * 18, 0).at(sx * 0.12, 1.95, 0.675).color(0xa83a28).pbr(0.3)));
+    }
+    p.push(S.ellipsoid(0.2, 0.03, 0.08).at(0, 2.02, 0.6).color(GUM).paint(0.02));
+    // lower teeth jutting up from the face into the maw
+    for (let k = 0; k < 7; k++) { const u = (k - 3) / 3; jaw.hard.push(Nr(spike([u * 0.17, 2.02, 0.6 - u * u * 0.06], [u * 0.3, 1, 0.3], 0.07 + (k % 2) * 0.03, 0.018, TOOTH, [0, 0, 1], 0.15))); }
+    for (let i = 0; i < 4; i++) jaw.hard.push(boilCluster([(rnd() - 0.5) * 0.3, 1.84 + rnd() * 0.1, 0.68], [0, 0, 1], 0.018, rnd, 2));
+  }
+  // the trunk: ringed, warty, drooping in a long curl
+  const tpts = [[0, 1.8, 0.7], [0, 1.6, 0.82], [0.02, 1.36, 0.88], [0.05, 1.14, 0.84], [0.04, 0.98, 0.74], [0.0, 0.92, 0.64]];
+  const trad = [0.12, 0.1, 0.085, 0.07, 0.06, 0.055];
+  for (let i = 0; i < tpts.length - 1; i++) {
+    const a = tpts[i], b = tpts[i + 1];
+    const n = N(`trunk${i}`, i ? `trunk${i - 1}` : 'jaw', a, { rig: 'trunk', detail: 0.36, minRes: 12 });
+    n.prims.push(sk(S.sphere(trad[i]).at(...a)), sk(bone(a, b, trad[i], trad[i + 1]).blend(0.02)));
+    const d = norm3(sub3(b, a)), e = frameEuler(d, [0, 0, 1]);
+    for (let k = 0; k < 4; k++) { const u = (k + 0.5) / 4, c = lerp3(a, b, u), r = lerp(trad[i], trad[i + 1], u); n.prims.push(S.torus(r * 0.98, 0.012).rot(e[0], e[1], e[2]).at(...c).color(sknD).paint(0.012, -0.004)); }
+    n.prims.push(S.capsule(add3(a, [0, 0, trad[i] * 0.8]), add3(b, [0, 0, trad[i + 1] * 0.8]), trad[i] * 0.4, trad[i + 1] * 0.4).color(sknL).paint(0.02));
+    if (i % 2 === 0) n.hard.push(boilCluster(add3(lerp3(a, b, 0.5), [trad[i] * 0.9, 0, 0]), [1, 0, 0.3], 0.022, rnd, 3));
+    if (i === tpts.length - 2) {
+      n.prims.push(sk(S.ellipsoid(0.075, 0.06, 0.075).at(...b).blend(0.02)));
+      n.prims.push(S.ellipsoid(0.04, 0.03, 0.04).at(b[0], b[1] - 0.04, b[2] - 0.02).color(0x1a0808).cut(0.01));
+      n.hard.push(L1(drip(add3(b, [0, -0.05, -0.02]), 0.12, 0.012, sap).glow(0.3)));
+    }
+  }
+
+  // ---------- the branch-claw arm (+X): long and crooked, ending in great hooked talons ----------
+  const S0 = [0.42, 1.86, 0.16], E = [0.74, 1.52, 0.42], W = [0.82, 1.1, 0.62];
+  const armL = N('armL', 'torso', S0, { rig: 'arms', detail: 0.4, minRes: 12 });
+  armL.prims.push(sk(S.ellipsoid(0.17, 0.2, 0.18).at(...S0)));
+  armL.prims.push(...S.limb(twist(S0, E, 4, 0.03, 0.6, 0.5), taper(4, 0.1, 0.085)).map((q) => bk(q).blend(0.04)));
+  armL.prims.push(bone2(S.sphere(0.085).at(...E).blend(0.03)));
+  armL.hard.push(lesion2(add3(S0, [0.1, -0.02, 0.1]), norm3([0.7, -0.1, 0.7]), 0.13, 2));
+  for (let k = 0; k < 2; k++) armL.hard.push(L1(spike(add3(lerp3(S0, E, 0.4 + k * 0.3), [0, 0.07, 0]), [0.3, 1, -0.3], 0.08, 0.014, barkD, [0, 0, -1], 0.3)));
+  const foreL = N('foreL', 'armL', E, { rig: 'forearms', detail: 0.4, minRes: 12 });
+  foreL.prims.push(bk(S.sphere(0.08).at(...E)), ...S.limb(twist(E, W, 4, 0.025, 0.5, 1), taper(4, 0.085, 0.075)).map((q) => bk(q).blend(0.03)));
+  foreL.prims.push(sk(S.ellipsoid(0.08, 0.13, 0.08).at(...lerp3(E, W, 0.4)).blend(0.04)));
+  foreL.hard.push(lesion2(add3(lerp3(E, W, 0.45), [0.05, 0, 0.05]), norm3([0.7, 0, 0.7]), 0.1, 0));
+  foreL.hard.push(L1(H.tube([lerp3(E, W, 0.3), add3(lerp3(E, W, 0.3), [0.02, -0.12, -0.03]), add3(lerp3(E, W, 0.3), [0.0, -0.26, -0.02])], [0.012, 0.008, 0.002], 6, 4).color(tone(MS, 0, -0.1, -0.03)).pbr(0.95)));
+  // a mite riding the forearm, hanging on with both hands
+  foreL.hard.push(mite(add3(lerp3(E, W, 0.25), [0.07, 0.02, 0.06]), 70, 0.06, MITE, 7, -20));
+  const hand = N('handL', 'foreL', W, { rig: 'hands', detail: 0.5, minRes: 12 });
+  hand.prims.push(bk(S.ellipsoid(0.09, 0.08, 0.09).at(...W)).color(barkD));
+  const clawShade = (len) => (x, y) => mixRgb(rgb(tone(CLAW, 0, 0, -0.2)), rgb(mix(CLAW, 0xf8e8a0, 0.5)), clamp(y / len));
+  for (let k = 0; k < 4; k++) {
+    const a = (k - 1.5) * 0.42, b0 = add3(W, [Math.sin(a) * 0.07, -0.03, Math.cos(a) * 0.04]);
+    const d = norm3([Math.sin(a) * 0.5, -1, 0.45]), L = 0.4 - Math.abs(k - 1.5) * 0.05;
+    hand.prims.push(bk(S.capsule(W, b0, 0.04, 0.03).blend(0.015)).color(barkD));
+    hand.hard.push(NF((hi) => orient(claw(L, L * 0.14, CLAW, 0.4).shade(clawShade(1)), b0, d, [Math.sin(a) * 0.3, 0, 1]).pbr(0.3)));
+  }
+  hand.hard.push(NF((hi) => orient(claw(0.22, 0.034, CLAW, 0.4).shade(clawShade(1)), add3(W, [-0.06, 0, 0.03]), norm3([-0.6, -0.6, 0.6]), [1, 0, 0]).pbr(0.3)));
+
+  // ---------- the withered arm (-X): a short branch with twig fingers, a bell hung from it ----------
+  const S1 = [-0.42, 1.8, 0.06], E1 = [-0.6, 1.66, 0.26], W1 = [-0.62, 1.5, 0.42];
+  const armR = N('armR', 'torso', S1, { rig: 'arms', detail: 0.4, minRes: 12 });
+  armR.prims.push(...S.limb([S1, lerp3(S1, E1, 0.5), E1], [0.08, 0.06, 0.05]).map((q) => bk(q).blend(0.03)));
+  const foreR = N('foreR', 'armR', E1, { rig: 'forearms', detail: 0.4, minRes: 12 });
+  foreR.prims.push(...S.limb([E1, W1], [0.05, 0.04]).map((q) => bk(q)));
+  for (let k = 0; k < 3; k++) { const d = norm3([(k - 1) * 0.5 - 0.2, -0.6, 1]); foreR.hard.push(Nr(H.tube([W1, add3(W1, mul3(d, 0.08)), add3(add3(W1, mul3(d, 0.16)), [0, -0.04, 0])], [0.018, 0.012, 0.003], 6, 4).color(barkD).pbr(0.9))); }
+
+  // ---------- plague bells, fungal fruit ----------
+  let fi = 0, bi = 0;
+  const fruitAt = (parent, at, r) => {
+    const i = fi++, f = N(`fruit${i}`, parent, at, { rig: 'fruit', detail: 1 });
     const c = [FRUIT, tone(FRUIT, 0.08, -0.1, -0.08), mix(FRUIT, 0x8a5a8a, 0.65)][i % 3];
-    f.hard.push(NF((hi) => H.sphere(r, hi ? 14 : 6).scale(1, 1.2, 1).at(...at).color(c).pbr(0.2).glow(0.25)
-      .shade(hi ? (x, y, z) => { const n = noise3(x / r * 2 + i, y / r * 2, z / r * 2); return n > 0.68 ? GLOW : n < 0.25 ? tone(c, 0, 0, -0.2) : null; } : null)));
+    f.hard.push(NF((hi) => H.sphere(r, hi ? 14 : 6).scale(1, 1.2, 1).at(...at).color(c).pbr(0.2).glow(0.3)
+      .shade(hi ? (x, y, z) => { const n = noise3(x / r * 2 + i, y / r * 2, z / r * 2); return n > 0.66 ? GLOW : n < 0.25 ? tone(c, 0, 0, -0.2) : null; } : null)));
     f.hard.push(Nr(H.cyl(r * 0.25, r * 0.35, r * 0.6, 6).at(at[0], at[1] + r * 1.3, at[2]).color(barkD).pbr(0.9)));
     f.hard.push(L1(drip([at[0], at[1] - r * 1.1, at[2]], r * 0.9, r * 0.12, mix(c, GLOW, 0.5)).glow(0.3)));
     return f;
   };
-  let fi = 0, bi = 0;
-  fruitAt('torso', [0.15, 0.95, 0.08], 0.05, fi++);
-  fruitAt('torso', [-0.16, 0.74, 0.02], 0.045, fi++);
-  fruitAt('torso', [0.12, 0.48, -0.12], 0.04, fi++);
   const bellAt = (parent, top, len, r) => {
     const b = N(`bell${bi++}`, parent, top, { rig: 'bells', detail: 1 });
-    b.hard.push(...L1(chain(top, add3(top, [0, -len, 0]), 0.011, RUST)), Fr(rod(top, add3(top, [0, -len, 0]), 0.006, 3).color(RUST)));
+    b.hard.push(...L0(chain(top, add3(top, [0, -len, 0]), 0.012, RUST)), Fr(rod(top, add3(top, [0, -len, 0]), 0.007, 3).color(RUST)), rod(top, add3(top, [0, -len, 0]), 0.007, 4).color(RUST).from(1).lod(2));
     b.hard.push(...bellPiece(add3(top, [0, -len, 0]), r, BELL));
     return b;
   };
-  // ---------- crown: boughs that sway, hung with moss, bells and fruit ----------
-  const boughs = [[[0.02, 1.18, -0.02], [0.2, 1.42, 0.0], [0.34, 1.64, -0.08], [0.38, 1.76, -0.04]], [[0.0, 1.18, -0.02], [-0.18, 1.46, -0.06], [-0.3, 1.68, 0.02], [-0.42, 1.74, 0.06]],
-    [[0.02, 1.2, -0.02], [0.04, 1.48, -0.18], [0.0, 1.7, -0.3], [0.06, 1.8, -0.36]], [[0.02, 1.2, 0.0], [-0.04, 1.42, 0.16], [0.08, 1.58, 0.28], [0.14, 1.62, 0.36]]];
+  bellAt('foreR', lerp3(E1, W1, 0.5), 0.14, 0.07);
+  bellAt('torso', [-0.38, 1.76, 0.3], 0.18, 0.06);
+  bellAt('torso', [0.34, 1.74, -0.38], 0.2, 0.065);
+  {
+    const C = [0, 2.0, -0.08];
+    for (const [dir, r] of [[[-0.75, -0.1, 0.5], 0.06], [[0.55, -0.3, -0.75], 0.055]]) { const s = onSurf(tdf, C, dir); if (s) fruitAt('torso', add3(s.p, [0, -0.06, 0]), r); }
+  }
+
+  // ---------- crown: crooked boughs grown out of the hump, hung with bells and fruit ----------
+  const boughs = [[[0.18, 2.36, -0.36], [0.36, 2.6, -0.5], [0.5, 2.82, -0.58], [0.62, 2.92, -0.52]],
+    [[-0.2, 2.34, -0.34], [-0.38, 2.56, -0.42], [-0.52, 2.74, -0.36], [-0.66, 2.8, -0.26]],
+    [[0.0, 2.24, -0.6], [0.06, 2.42, -0.86], [0.02, 2.62, -1.04], [0.1, 2.72, -1.14]]];
   boughs.forEach((pts, i) => {
-    const b = N(`bough${i}`, 'torso', pts[0], { rig: 'boughs', detail: 0.72 });
-    b.prims.push(...S.limb(pts, [0.09, 0.06, 0.035, 0.015]).map((q) => bk(q).blend(0.03)));
-    // twigs: crooked, hooked, bare
+    const b = N(`bough${i}`, 'torso', pts[0], { rig: 'boughs', detail: 0.34, minRes: 12 });
+    b.prims.push(...S.limb(pts, [0.075, 0.05, 0.03, 0.014]).map((q) => bk(q).blend(0.03)));
+    b.prims.push(bk(S.sphere(0.1).at(...pts[0]).blend(0.04)));
     for (let k = 0; k < 4; k++) {
       const s0 = lerp3(pts[1 + (k % 2)], pts[2 + (k % 2)], 0.3 + rnd() * 0.5), d = norm3([rnd() - 0.5, 0.5 + rnd() * 0.5, rnd() - 0.5]), L = 0.12 + rnd() * 0.1;
       const e = add3(s0, mul3(d, L));
@@ -1213,91 +1501,101 @@ function gnarlShrine(def, o = {}) {
       b.hard.push(L1(spike(e, d, 0.04, 0.006, barkD, [0, -1, 0], 0.5)));
       if (k % 2 === 0) b.hard.push(L1(leaf(e, norm3(add3(d, [0, -0.6, 0])), 0.06, 0.035, 0x6a6a2a, 0x8a7a3a)));
     }
-    // hanging moss strands
-    for (let k = 0; k < 3; k++) { const s0 = lerp3(pts[1], pts[2], 0.2 + k * 0.3), l = 0.12 + rnd() * 0.16; b.hard.push(L1(H.tube([s0, add3(s0, [0.01, -l * 0.5, 0.01]), add3(s0, [0, -l, 0])], [0.012, 0.009, 0.003], 6, 4).color(tone(MS, 0, -0.1, -0.03)).pbr(0.95))); }
+    for (let k = 0; k < 2; k++) { const s0 = lerp3(pts[1], pts[2], 0.2 + k * 0.4), l = 0.14 + rnd() * 0.16; b.hard.push(L1(H.tube([s0, add3(s0, [0.01, -l * 0.5, 0.01]), add3(s0, [0, -l, 0])], [0.012, 0.009, 0.003], 6, 4).color(tone(MS, 0, -0.1, -0.03)).pbr(0.95))); }
     b.prims.push(mossy(S.ellipsoid(0.06, 0.03, 0.06).at(...lerp3(pts[0], pts[1], 0.6)).paint(0.02, 0.005)));
-    if (i < 2) bellAt(`bough${i}`, lerp3(pts[1], pts[2], 0.6), 0.14 + i * 0.05, 0.058);
-    if (i >= 2) fruitAt(`bough${i}`, add3(lerp3(pts[1], pts[2], 0.5), [0.0, -0.06, 0]), 0.045, fi++);
+    if (i < 2) bellAt(`bough${i}`, lerp3(pts[1], pts[2], 0.6), 0.14 + i * 0.05, 0.055);
+    else fruitAt(`bough${i}`, add3(lerp3(pts[1], pts[2], 0.5), [0.0, -0.07, 0]), 0.05);
   });
-  // ---------- the branch-claws: two great lower limbs reaching forward, ending in hooked talons ----------
-  for (const sx of [1, -1]) {
-    const nm = sx > 0 ? 'L' : 'R', X = sideX(sx), Sp = X([0.1, 1.0, 0.0]), El = X([0.4, 1.08, 0.16]), Wr = X([0.5, 0.86, 0.42]);
-    const A = N(`arm${nm}`, 'torso', Sp, { rig: 'arms', detail: 0.85 });
-    A.prims.push(...S.limb(twist(Sp, El, 3, 0.025, 0.5, sx), [0.1, 0.085, 0.075, 0.07]).map((q) => bk(q).blend(0.03)));
-    A.prims.push(bk(S.sphere(0.08).at(...El).blend(0.02)));
-    A.prims.push(mossy(S.ellipsoid(0.07, 0.03, 0.06).at(...add3(lerp3(Sp, El, 0.5), [0, 0.06, 0])).paint(0.02, 0.005)));
-    A.hard.push(L1(H.tube([lerp3(Sp, El, 0.6), add3(lerp3(Sp, El, 0.6), [0, -0.12, 0.01]), add3(lerp3(Sp, El, 0.6), [0.01, -0.24, 0])], [0.012, 0.008, 0.003], 6, 4).color(tone(MS, 0, -0.1, -0.03)).pbr(0.95)));
-    for (let k = 0; k < 2; k++) A.hard.push(L1(spike(add3(lerp3(Sp, El, 0.4 + k * 0.3), [0, 0.06, 0]), [sx * 0.3, 1, -0.3], 0.06, 0.012, barkD, [0, 0, -1], 0.3)));
-    const F = N(`fore${nm}`, `arm${nm}`, El, { rig: 'forearms', detail: 0.9 });
-    F.prims.push(bk(S.sphere(0.075).at(...El)), ...S.limb([El, lerp3(El, Wr, 0.5), Wr], [0.07, 0.06, 0.07]).map((q) => bk(q).blend(0.02)));
-    F.prims.push(bk(S.ellipsoid(0.08, 0.07, 0.07).at(...Wr).blend(0.03)).color(barkD));
-    // four talons and a thumb, long and hooked like a heron's claw
-    for (let k = 0; k < 4; k++) {
-      const a = (k - 1.5) * 0.38, b0 = add3(Wr, [Math.sin(a) * 0.06, -0.02, 0.04]);
-      const d = norm3([Math.sin(a) * 0.6, -0.5, 1]), L = 0.28 - Math.abs(k - 1.5) * 0.04;
-      const m = add3(b0, mul3(d, L * 0.55)), e = add3(add3(b0, mul3(d, L)), [0, -0.1, -0.02]);
-      F.prims.push(...S.limb([b0, m, e], [0.03, 0.022, 0.006]).map((q) => bk(q).color(barkD).blend(0.012)));
-      F.hard.push(Nr(spike(e, norm3(sub3(e, m)), 0.06, 0.012, 0x1a120a, [0, -1, 0], 0.5)));
-    }
-    const tb = add3(Wr, [-sx * 0.06, -0.02, 0.0]);
-    F.prims.push(...S.limb([tb, add3(tb, [-sx * 0.08, -0.08, 0.08]), add3(tb, [-sx * 0.08, -0.18, 0.15])], [0.03, 0.02, 0.006]).map((q) => bk(q).color(barkD).blend(0.012)));
-    bellAt(`arm${nm}`, add3(lerp3(Sp, El, 0.7), [0, -0.04, 0]), 0.12, 0.064);
+
+  // ---------- mites clambering about its feet ----------
+  {
+    const [Lf, Rt] = legInfo;
+    const put = (parent, p, yaw, r, seed, pitch = 0) => { const m = N(`mite${seed}`, parent, p, { rig: 'mites', detail: 1 }); m.hard.push(mite(p, yaw, r, tone(MITE, (seed % 3) * 0.01, 0, (seed % 2) * 0.05 - 0.02), seed, pitch)); };
+    put(Lf.sh.name, lerp3(Lf.K, Lf.A, 0.55).map((v, j) => (j === 0 ? v + 0.06 : j === 2 ? v + 0.05 : v)), 60, 0.08, 1, -70);   // climbing the left shin
+    put(Lf.sh.name, [Lf.A[0] + 0.12, 0.06, Lf.A[2] + 0.18], 20, 0.09, 2);                                                  // squatting on the toes
+    put(Rt.sh.name, [Rt.A[0] - 0.06, 0.06, Rt.A[2] + 0.22], -30, 0.095, 3);
+    put(Rt.sh.name, lerp3(Rt.K, Rt.A, 0.7).map((v, j) => (j === 0 ? v - 0.06 : j === 2 ? v + 0.05 : v)), -60, 0.075, 4, -60);
+    put('root', [0.2, 0, 0.5], 200, 0.09, 5);                                                                          // and one capering in front
   }
   // ---------- flies ----------
   for (let s = 0; s < 2; s++) {
-    const c = [s ? -0.1 : 0.12, s ? 1.5 : 0.9, s ? -0.05 : 0.2];
+    const c = s ? [-0.1, 2.6, -0.2] : [0.2, 1.7, 0.6];
     const f = N(`flies${s}`, 'torso', c, { rig: 'flies', detail: 1 });
-    for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, r = 0.12 + rnd() * 0.12; f.hard.push(L0(ball(0.008, 5).scale(1, 0.7, 1.4).at(c[0] + Math.cos(a) * r, c[1] + (rnd() - 0.5) * 0.15, c[2] + Math.sin(a) * r).color(0x141810).pbr(0.3))); }
+    for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, r = 0.14 + rnd() * 0.14; f.hard.push(L0(ball(0.01, 5).scale(1, 0.7, 1.4).at(c[0] + Math.cos(a) * r, c[1] + (rnd() - 0.5) * 0.18, c[2] + Math.sin(a) * r).color(0x141810).pbr(0.3))); }
   }
-  for (const n of N.nodes) scaleNode(n, GROW.shrine);
+  if (GROW.shrine !== 1) for (const n of N.nodes) scaleNode(n, GROW.shrine);
   return { kind: 'plague.shrine', attack: 'claw', nodes: finish(N.nodes) };
 }
 
 function shrineAnim(rig, inner, c, base) {
   const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, dead = c.dead > 0, s = inner.scale.y || 1;
   resetAll(rig, inner);
-  const k = c.moving && !dead ? 1 : 0, A = rig.arms || [], F = rig.forearms || [];
-  const wind = Math.sin(t * 0.8 + ph);
-  // the root-shuffle: one root at a time heaves up out of the mud and plants itself again
-  let lean = 0, leanZ = 0;
-  (rig.legs || []).forEach((l, i) => {
-    const r = l.userData.rest, d = norm3([r[3], 0, r[5]]);
-    const g = t * 2.1 + ph + i * (Math.PI / 2), lift = k * Math.max(0, Math.sin(g)) ** 2 * 0.4;
-    R(l, -d[2] * lift - k * 0.06 * Math.cos(g), 0, d[0] * lift);
-    lean += d[0] * lift * 0.08; leanZ += d[2] * lift * 0.08;
-  });
+  const k = c.moving && !dead ? 1 : 0, A = rig.arms || [], F = rig.forearms || [], Hd = (rig.hands || [])[0];
+  const L = rig.legs || [], Sh = rig.shins || [], T = rig.trunk || [];
+  const breathe = Math.sin(t * 1.2 + ph);
+  // ---- the stalking stride: a slow, high-kneed step, the great bulk rolling over the planted leg ----
+  const g = t * 1.9 + ph;
+  let roll = 0, bob = 0;
+  for (let i = 0; i < L.length; i++) {
+    const sg = sideOf(L[i], i), gi = g + i * Math.PI, sw = Math.sin(gi), lift = Math.max(0, Math.cos(gi));
+    const stance = (1 - k) * (i ? -0.08 : 0.1);                    // standing, one stilt is set a little forward
+    R(L[i], k * (-sw * 0.3 - lift * 0.22) - stance, 0, sg * k * lift * 0.05);
+    R(Sh[i], k * lift * 0.55 + stance * 0.4);
+    roll += sg * k * (1 - lift) * 0.035;
+    bob += k * lift * 0.5;
+  }
   if (!dead) {
-    inner.position.y = k * Math.abs(Math.sin(t * 4.2 + ph)) * 0.015 * s;
-    let tx = wind * 0.015 + k * 0.05 - leanZ, ty = Math.sin(t * 0.4 + ph) * 0.06, tz = -lean + Math.sin(t * 0.6 + ph) * 0.01;
-    let jaw = 0.05 + 0.05 * Math.max(0, Math.sin(t * 1.1 + ph)), ring = 0.12 + k * 0.15, rate = 1.8 + k * 2, pulse = 1;
-    // the branch-claws flex, idly grasping
-    for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1; R(A[i], Math.sin(t * 0.7 + ph + i * 2) * 0.06, sg * Math.sin(t * 0.5 + i) * 0.08, 0); R(F[i], -0.05 - 0.08 * Math.max(0, Math.sin(t * 0.9 + ph + i * 1.7))); }
+    if (rig.body) { R(rig.body, k * 0.04, k * Math.sin(g) * 0.05, -roll); base.P(rig.body, 0, -k * (0.06 - bob * 0.05) + breathe * 0.006, 0); }
+    let tx = k * 0.1 + breathe * 0.015, ty = Math.sin(t * 0.35 + ph) * 0.1 * (1 - k) + k * Math.sin(g) * 0.06, tz = roll * 0.6 + Math.sin(t * 0.5 + ph) * 0.012;
+    let jaw = 0.04 + 0.05 * Math.max(0, Math.sin(t * 0.9 + ph)), ring = 0.12 + k * 0.18, rate = 1.6 + k * 1.8, pulse = 1, grip = 0;
+    let trunkX = 0, trunkY = 0;
+    // the claw-arm hangs heavy, swinging with the stride; the withered arm twitches
+    R(A[0], Math.sin(t * 0.7 + ph) * 0.04 + k * Math.sin(g) * 0.12, 0, Math.sin(t * 0.5) * 0.03);
+    R(F[0], -0.05 - 0.05 * Math.max(0, Math.sin(t * 0.8 + ph)));
+    R(A[1], Math.sin(t * 1.1 + ph + 2) * 0.06, 0, -Math.sin(t * 0.9) * 0.05);
+    R(F[1], Math.sin(t * 1.7 + ph) * 0.08);
+    grip = 0.12 * Math.max(0, Math.sin(t * 0.6 + ph));
     if (a >= 0) {
-      // it lunges: both claws rear up, sweep down and close on the prey; the bells clang, the fruit swells, the maw gapes
-      for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1, lag = i ? 0.06 : 0; R(A[i], keys(a, [[0, 0], [0.3 + lag, -0.75], [0.52 + lag, 0.45], [0.75, 0.3], [1, 0]]), sg * keys(a, [[0, 0], [0.3, 0.2], [0.52, -0.35], [1, 0]]), sg * keys(a, [[0, 0], [0.3, 0.3], [0.52, -0.05], [1, 0]])); R(F[i], keys(a, [[0, -0.05], [0.3 + lag, -0.6], [0.52 + lag, 0.35], [0.8, 0.3], [1, -0.05]])); }
-      tx += keys(a, [[0, 0], [0.3, -0.1], [0.52, 0.2], [0.8, 0.12], [1, 0]]);
-      jaw = keys(a, [[0, 0.05], [0.3, 0.5], [0.55, 0.15], [1, 0.05]]);
-      ring = 0.15 + 0.6 * bellK(a); rate = 9;
-      pulse = 1 + 0.35 * bellK(a);
-      inner.position.z = keys(a, [[0, 0], [0.3, -0.03], [0.52, 0.08], [1, 0]]) * s;
+      // the claw-sweep: the arm rears out and back, talons splayed, then rakes across the front and closes
+      R(A[0], keys(a, [[0, 0], [0.32, -0.35], [0.56, -0.15], [0.78, 0.1], [1, 0]]),
+        keys(a, [[0, 0], [0.32, 0.55], [0.56, -1.0], [0.72, -1.15], [1, 0]]),
+        keys(a, [[0, 0], [0.32, 0.85], [0.56, 0.55], [0.72, 0.35], [1, 0]]));
+      R(F[0], keys(a, [[0, 0], [0.32, -0.5], [0.52, 0.15], [0.72, 0.05], [1, 0]]));
+      grip = keys(a, [[0, 0], [0.32, -0.55], [0.5, -0.4], [0.62, 0.45], [0.85, 0.3], [1, 0]]);
+      ty += keys(a, [[0, 0], [0.32, 0.3], [0.56, -0.4], [0.72, -0.42], [1, 0]]);
+      tx += keys(a, [[0, 0], [0.32, -0.12], [0.56, 0.16], [0.8, 0.08], [1, 0]]);
+      jaw = keys(a, [[0, 0.04], [0.3, 0.42], [0.56, 0.2], [1, 0.04]]);
+      trunkX = keys(a, [[0, 0], [0.32, -0.3], [0.56, 0.25], [1, 0]]);
+      trunkY = keys(a, [[0, 0], [0.32, 0.25], [0.56, -0.35], [0.8, -0.2], [1, 0]]);
+      ring = 0.15 + 0.6 * bellK(a); rate = 9; pulse = 1 + 0.3 * bellK(a);
+      inner.position.z = keys(a, [[0, 0], [0.32, -0.05], [0.56, 0.1], [1, 0]]) * s;
     }
-    R(rig.torso, tx, ty, tz); R(rig.jaw, jaw);
-    (rig.boughs || []).forEach((b, i) => R(b, Math.sin(t * 1.1 + i * 1.9 + ph) * 0.05 + (a >= 0 ? Math.sin(t * 14 + i) * 0.03 * bellK(a) : 0), 0, Math.sin(t * 0.8 + i * 2.7) * 0.05));
+    R(rig.torso, tx, ty, tz); R(rig.jaw, jaw); if (Hd) R(Hd, grip);
+    T.forEach((n, i) => R(n, (Math.sin(t * 1.3 + ph - i * 0.7) * 0.05 + k * Math.sin(g * 2 - i * 0.6) * 0.06) * (1 + i * 0.25) + trunkX * (0.4 + i * 0.15),
+      (Math.sin(t * 0.8 + ph - i * 0.9) * 0.09 + k * Math.sin(g - i * 0.5) * 0.1) + trunkY * (0.3 + i * 0.12), 0));
+    (rig.boughs || []).forEach((b, i) => R(b, Math.sin(t * 1.1 + i * 1.9 + ph) * 0.04 + (a >= 0 ? Math.sin(t * 14 + i) * 0.03 * bellK(a) : 0), 0, Math.sin(t * 0.8 + i * 2.7) * 0.04 + k * Math.sin(g) * 0.03));
     (rig.bells || []).forEach((b, i) => R(b, Math.sin(t * rate + i * 1.7 + ph) * ring, 0, Math.sin(t * rate * 0.8 + i * 2.3) * ring * 0.7));
-    (rig.fruit || []).forEach((f, i) => { const q = pulse * (1 + 0.1 * Math.max(0, Math.sin(t * 2.6 + i * 1.3 + ph)) ** 3); f.scale.setScalar(q); });
+    (rig.fruit || []).forEach((f, i) => f.scale.setScalar(pulse * (1 + 0.12 * Math.max(0, Math.sin(t * 2.6 + i * 1.3 + ph)) ** 3)));
+    (rig.mites || []).forEach((m, i) => R(m, Math.sin(t * 6 + i * 2.1) * 0.12, Math.sin(t * 2.3 + i * 1.3) * 0.35, Math.sin(t * 7.3 + i) * 0.1));
     (rig.flies || []).forEach((f, i) => R(f, Math.sin(t * 3 + i) * 0.2, t * (2.5 + i) * (i ? -1 : 1), Math.cos(t * 2.3 + i) * 0.2));
     return;
   }
-  // it dies: the roots tear free, the trunk topples forward, the claws fall open, the fruit wither
-  const e = ease(c.dead * 1.1), e2 = ease(c.dead * 1.6);
-  (rig.legs || []).forEach((l, i) => { const r = l.userData.rest, d = norm3([r[3], 0, r[5]]); R(l, -d[2] * 0.4 * e2, 0, d[0] * 0.4 * e2); });
-  inner.rotation.x = e * Math.PI / 2 * 0.92;
-  inner.position.y = (0.12 * e - Math.max(0, c.dead - 1) * 0.4) * s;
-  R(rig.torso, 0.15 * e, 0, 0.1 * e); R(rig.jaw, 0.4 * e2);
-  for (let i = 0; i < 2; i++) { R(A[i], 0.5 * e, 0, (i ? -1 : 1) * 0.5 * e); R(F[i], 0.4 * e); }
-  (rig.boughs || []).forEach((b, i) => R(b, 0.2 * e, 0, (i % 2 ? -1 : 1) * 0.2 * e));
-  (rig.bells || []).forEach((b, i) => R(b, -e * 1.3 + Math.sin(t * 6 + i) * 0.3 * (1 - e2 * 0.6), 0, 0));
-  (rig.fruit || []).forEach((f) => f.scale.setScalar(Math.max(0.2, 1 - 0.6 * e)));
+  // ---- it topples: the stilts buckle, the bulk pitches forward and crashes down, the mites scatter ----
+  const d = c.dead, e1 = ease(d * 2.2), e2 = ease(d * 1.25 - 0.25), e3 = ease(d * 1.6 - 0.6);
+  L.forEach((l, i) => { const sg = sideOf(l, i); R(l, -0.35 * e1 + 0.55 * e2, 0, sg * 0.25 * e2); });
+  Sh.forEach((n, i) => R(n, 0.75 * e1 - 0.3 * e2));
+  if (rig.body) base.P(rig.body, 0, -0.32 * e1, 0);
+  inner.rotation.x = e2 * 1.42; inner.rotation.z = e2 * 0.22 * ((ph * 7) % 2 > 1 ? 1 : -1);
+  inner.position.y = (-0.12 * e2 - Math.max(0, d - 1) * 0.45) * s;
+  inner.position.z = 0.25 * e2 * s;
+  R(rig.torso, -0.2 * e1 + 0.15 * e3, 0.15 * e2, 0); R(rig.jaw, 0.45 * e1);
+  R(A[0], -0.6 * e2, 0, 0.9 * e2); R(F[0], 0.3 * e2); if (Hd) R(Hd, -0.5 * e3);
+  R(A[1], -0.4 * e2, 0, -0.6 * e2);
+  T.forEach((n, i) => R(n, (-0.25 * e2 + 0.35 * e3) * (1 + i * 0.2), Math.sin(i) * 0.1 * e3, 0));
+  (rig.boughs || []).forEach((b, i) => R(b, 0.3 * e3, 0, (i % 2 ? -1 : 1) * 0.3 * e3));
+  (rig.bells || []).forEach((b, i) => R(b, -e2 * 1.3 + Math.sin(t * 6 + i) * 0.3 * (1 - e3 * 0.7), 0, 0));
+  (rig.fruit || []).forEach((f) => f.scale.setScalar(Math.max(0.25, 1 - 0.6 * e2)));
+  (rig.mites || []).forEach((m, i) => shed(m, ease(d * 2 - i * 0.08), (i % 2 ? 1 : -1) * 0.3, -0.05, 0.25 + i * 0.05, 0, (i % 2 ? 1 : -1) * 2, 1.2));
   (rig.flies || []).forEach((f, i) => R(f, 0, t * (1.5 + i), 0));
 }
 

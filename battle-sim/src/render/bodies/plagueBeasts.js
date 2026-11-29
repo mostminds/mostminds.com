@@ -8,12 +8,17 @@
 //        a three-bladed bone-and-skin rotor spinning on the end of its abdomen; the rider gets antlers.
 //   bodies.rotSteedRider(def, o)  swollen mutated warhorse in rusted barding, bog-mud on its hooves  'plague.steed'
 //        o: { hide (or mount), flesh, armor (rusted barding), cloth (rotten caparison), mud, rider }
-//   bodies.bogHound(def, o)       huge affectionate slug-amphibian: frilled collar, grinning maw     'plague.hound'
-//        o: { skin, belly, spots, frill }
+//   bodies.bogHound(def, o)       huge affectionate slug-beast that bounds like a hound              'plague.hound'
+//        o: { skin (yellow-green), belly, spots (the pits of its pocks), frill, pod (orange honeycomb spore-pods) }
+//        Two big yellow cross-pupilled eyes, a wide grin of ragged fangs, a lolling mauve tongue, ropes of bile;
+//        pods on its back and slug body, a frilled collar, facial tentacles, stubby forelegs with long pale claws.
 //   bodies.poxToad(def, o)        house-sized warty toad with a cavernous mouth, ridden             'plague.toad'
 //        o: { skin, belly, armor (rusted howdah fittings), rider, riderHorn }
-//   bodies.rotSpawn(def, o)       shambling mound of weeping flesh, antler-bone, insect legs, maws  'plague.spawn'
-//        o: { skin, flesh, bone, chitin }
+//        Its warts are crisp hard domes over a coarse sculpt; the maw has gum ridges, ragged teeth top and bottom.
+//   bodies.rotSpawn(def, o)       shambling sack-bodied slug-daemon                                  'plague.spawn'
+//        o: { skin, flesh (lips, guts), bone (antlers, claws), chitin (insect legs), crown (tube-tentacles) }
+//        A crown of purple tube-tentacles on a grinning head, a toothed belly mouth that splits open, a mantis pair
+//        of hooked arms and two walking pairs of insect legs, a curling slug tail, antler-bone through its back.
 //   o.rider is a humanoid descriptor (the roster's m.h(...)); it is seated with the stock humanoid upper-body keys
 //   (torso, head, arms, forearms, hands, weapon) and posed by poseRider. o.riderHorn (default on for the fly and the toad,
 //   off for the heavy fly) grows one crooked horn from the rider's brow; o.riderAntlers (default on for the heavy fly)
@@ -28,12 +33,16 @@
 //                  child of maw), wings[4] (FL FR HL HR), blur[4] (wing-blur fans, one per wing), legs[6], shins[6]
 //                  (front, middle, hind; L before R), halteres[2], rotor[1] (heavy only: spins about the abdomen axis)
 //   rotSteedRider  body, mneck[2], mhead, mjaw, legs[4] (FL FR BL BR), shins[4], tail[]
-//   bogHound       torso, head, jaw, legs[2], shins[2], tail[] (the slug body), tentacles[], frill, tongue, stalks[]
+//   bogHound       torso, head, jaw, legs[2], shins[2], tail[] (the slug body), tentacles[], frill, tongue, stalks[] (feelers)
 //   poxToad        body, mhead, mjaw, throat, tongue, legs[4], shins[4]
-//   rotSpawn       torso, head, jaw, maws[] (snapping side-mouths), legs[6], shins[6], tentacles[]
+//   rotSpawn       torso, head, jaw, maws[2] (the belly mouth's lips: L, R; open about Y), legs[6], shins[6] (front pair:
+//                  the hooked arms), tentacles[8] (the crown), tail[] (the slug tail)
+// Budget (LOD0, 'high'): the steed, toad, hound and spawn stay under 60k triangles with their riders. Riders are sculpted coarser
+// (coarseRider); fine detail (warts, pocks, teeth, pods) is hard geometry dropped on .lod(1) / .lod(2).
 // Helpers below are copied from chaosbeasts.js (which exports none).
 import * as THREE from 'three';
-import { S, H, rgb, noise3 } from '../sculpt.js';
+import { S, H, rgb, noise3, cells3, distanceField } from '../sculpt.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { humanoid, poseCarried } from './humanoid.js';
 import { proportions } from './anatomy.js';
 
@@ -550,6 +559,38 @@ function riderMarks(nodes, R, o, defHorn, defAntler) {
   }
 }
 
+/** the true sculpted surface of a prim list: (c, d) => [point, outward normal] where a ray from c (inside) along d leaves it */
+function surfaceOf(prims) {
+  const df = distanceField(flat(prims)), at = (c, d, t) => df(c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t);
+  return (c, d) => {
+    d = norm3(d);
+    let lo = 0, hi = 0.04;
+    while (at(c, d, hi) < 0 && hi < 4) { lo = hi; hi *= 1.4; }
+    for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (at(c, d, m) < 0) lo = m; else hi = m; }
+    const q = add3(c, mul3(d, hi)), e = 0.004;
+    const n = norm3([df(q[0] + e, q[1], q[2]) - df(q[0] - e, q[1], q[2]), df(q[0], q[1] + e, q[2]) - df(q[0], q[1] - e, q[2]), df(q[0], q[1], q[2] + e) - df(q[0], q[1], q[2] - e)]);
+    return [q, n];
+  };
+}
+/** a crisp hard wart (a low dome along +Y, lighter at its crown) set on a surface point q with normal n: it stays sharp
+ *  however coarse the sculpt underneath is meshed */
+function wartGeo() { return cached('wart', () => new THREE.LatheGeometry([[0.001, 0.95], [0.42, 0.88], [0.78, 0.6], [0.98, 0.22], [1.02, -0.3]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 8)); }
+function wart(q, n, r, c, tip, lodN = 0) {
+  const a = rgb(c), b = rgb(tip);
+  return orient(H.geo(wartGeo()).shade((x, y) => mixRgb(a, b, clamp((y - 0.45) * 2))).scale(r, r * 0.9, r).color(c).pbr(0.5, 0), q, n).lod(lodN);
+}
+/** a pock: a raised lighter rim around a dark weeping pit, as two cheap hard pieces on q (normal n) */
+function pock(q, n, r, rim, pit, lodN = 0) {
+  return [orient(H.torus(r, r * 0.32, 9, 4).rot(90, 0, 0).color(rim).pbr(0.4), add3(q, mul3(n, r * 0.05)), n).lod(lodN),
+    orient(H.geo(cached('pit', () => new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2))).scale(r * 0.9).color(pit).pbr(0.12), add3(q, mul3(n, r * 0.12)), n).lod(lodN)];
+}
+
+/** a rider is a fraction of a big mount on screen: sculpt it coarser than a man on foot (phones carry whole armies) */
+const RIDER_DET = { rider: 0.4, r_legL: 0.36, r_legR: 0.36, r_shinL: 0.36, r_shinR: 0.36, r_head: 0.56, r_handL: 0.36, r_handR: 0.36 };
+function coarseRider(nodes, k = 1) {
+  for (const n of nodes) if (n.name === 'rider' || n.name.startsWith('r_')) n.detail = (n.detail ?? 1) * (RIDER_DET[n.name] ?? 0.48) * k;
+}
+
 // =====================================================================================
 //  ROT-FLY: a gigantic plague fly hovering nose-up on two pairs of huge rotted wings, ridden
 // =====================================================================================
@@ -1017,7 +1058,7 @@ function rotSteedRider(def, o = {}) {
   const N = rigOf();
   N('root', null, [0, 0, 0]);
   const BO = [0, 0.8, 0];
-  const body = N('body', 'root', BO, { rig: 'body', detail: 0.7 });
+  const body = N('body', 'root', BO, { rig: 'body', detail: 0.34 });
   const BC = [0, 0.74, -0.02], BR = [0.27, 0.27, 0.52];
   {
     const p = body.prims;
@@ -1040,6 +1081,13 @@ function rotSteedRider(def, o = {}) {
     for (let i = 0; i < 12; i++) {
       const [q, n] = ellSurf(BC, BR, rdir(rnd, [1, 0.7, 1], [0, 0, 0]));
       boil(body, add3(q, mul3(n, -0.004)), n, 0.016 + rnd() * 0.014);
+    }
+    // weeping pocks eaten into the bare hide below and behind the barding: crisp hard rims that survive the coarse sculpt
+    const hideSurf = surfaceOf(p.slice(0, 8));
+    for (let i = 0, k = 0; i < 40 && k < 11; i++) {
+      const [q, n] = hideSurf(BC, rdir(rnd, [1, 0.8, 1], [0, -0.25, 0]));
+      if (q[1] > 0.62 && q[2] > -0.5 && q[2] < 0.45) continue;
+      body.hard.push(...pock(q, n, 0.016 + rnd() * 0.016, mix(hide, 0xc8b070, 0.45), k % 3 ? 0x3a1a1a : 0x6a6a1a, 0)); k++;
     }
     for (let i = 0; i < 10; i++) { const [q, n] = ellSurf(BC, BR, rdir(rnd, [1, 0.6, 1])), t = norm3(cross3(n, [0, 1, 0])); p.push(vein(add3(q, mul3(n, -0.005)), add3(q, add3(mul3(t, 0.1), [0, -0.05, 0])), 0.007, mix(hide, 0x4a2a4a, 0.5))); }
     for (let i = 0; i < 4; i++) { const [q] = ellSurf(BC, BR, rdir(rnd, [0.8, 0.2, 0.8], [0, -1, 0])); body.hard.push(...drip(q, 0.05 + rnd() * 0.07, 0.007, i % 2 ? 0xb8c870 : PUS, 1)); }
@@ -1073,7 +1121,7 @@ function rotSteedRider(def, o = {}) {
   }
   // neck (two links) under rusted crinet plates, a lank rotten mane
   const NK = [[0, 1.0, 0.5], [0, 1.15, 0.64], [0, 1.28, 0.76]];
-  const necks = addChain(N, 'mneck', 'body', NK, [0.16, 0.135, 0.115], sk, { rig: 'mneck', detail: 0.8, cap: false,
+  const necks = addChain(N, 'mneck', 'body', NK, [0.16, 0.135, 0.115], sk, { rig: 'mneck', detail: 0.36, cap: false,
     deco: (n, a, b, ra, rb, i, fr) => {
       for (let k = 0; k < 2; k++) { const c = lerp3(a, b, 0.3 + k * 0.45), r = lerp(ra, rb, 0.3 + k * 0.45); n.prims.push(pl(orient(S.ellipsoid(r * 1.05, 0.045, r * 0.75), add3(c, mul3(fr.dor, r * 0.45)), fr.t, fr.dor)).paint(0.006, 0.014)); }
       for (let k = 0; k < 8; k++) { const c = add3(lerp3(a, b, k / 8), mul3(fr.dor, ra * 0.95)), sd = k % 2 ? 1 : -1; n.hard.push(H.tube([c, add3(c, [sd * 0.04, -0.05, -0.03]), add3(c, [sd * 0.08, -0.16, -0.05]), add3(c, [sd * 0.09, -0.24, -0.04])], [0.018, 0.012, 0.007, 0.002], 8, 5).color(k % 3 ? 0x2a2418 : 0x4a3a22).pbr(0.9).lod(1)); }
@@ -1081,7 +1129,7 @@ function rotSteedRider(def, o = {}) {
     } });
   // the head: long, gaunt, its lip peeled back from the teeth, a rusted chanfron with a single spiral horn
   const HO = [0, 1.28, 0.76];
-  const head = N('mhead', necks[necks.length - 1].name, HO, { rig: 'mhead', detail: 1.0 });
+  const head = N('mhead', necks[necks.length - 1].name, HO, { rig: 'mhead', detail: 0.46 });
   {
     const p = head.prims, hs = (q) => sk(q).pbr(0.65);
     p.push(hs(S.ellipsoid(0.09, 0.1, 0.12).at(0, 1.33, 0.81)));                                       // cranium
@@ -1107,7 +1155,7 @@ function rotSteedRider(def, o = {}) {
     for (const sx of [1, -1]) head.hard.push(spike([sx * 0.07, 1.4, 0.82], [sx * 0.5, 1, -0.5], 0.08, 0.016, armL, [0, 0, -1], 0.3).lod(1));
   }
   const JO = [0, 1.18, 0.86];
-  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 1.0 });
+  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 0.52 });
   jaw.prims.push(sk(S.capsule([0, 1.17, 0.87], [0, 1.065, 1.04], 0.055, 0.042)).pbr(0.65));
   jaw.prims.push(S.ellipsoid(0.04, 0.012, 0.08).at(0, 1.095, 1.0).color(0x5a2a24).pbr(0.4).blend(0.008));
   jaw.hard.push(...drip([0.02, 1.04, 1.05], 0.07, 0.006, 0xb8c870, 1));
@@ -1122,7 +1170,7 @@ function rotSteedRider(def, o = {}) {
     ['BR', -1, [[0.15, 0.8, -0.42], [0.17, 0.38, -0.54], [0.16, 0.11, -0.46], [0.16, 0, -0.44]], [0.13, 0.055, 0.045]],
   ];
   for (const [nm, sx, pts, radii] of legs) {
-    const lg = addLeg(N, nm, 'body', sx, pts, radii, sk, { detail: 0.75, foot: { kind: 'root', w: 0.05 }, muscle: 1.3, minRes: 22 });
+    const lg = addLeg(N, nm, 'body', sx, pts, radii, sk, { detail: 0.36, foot: { kind: 'root', w: 0.05 }, muscle: 1.3, minRes: 12 });
     const { J, K, A, F } = lg;
     if (nm[0] === 'B') lg.up.prims.push(sk(S.ellipsoid(0.1, 0.16, 0.12).at(...add3(lerp3(J, K, 0.35), [0, 0, 0.02])).blend(0.05)));
     lg.lo.prims.push(sk(S.sphere(0.058).at(...A).blend(0.02)));
@@ -1138,13 +1186,14 @@ function rotSteedRider(def, o = {}) {
     lg.up.hard.push(spike(add3(K, [sx * 0.02, 0.03, nm[0] === 'F' ? 0.06 : -0.06]), [sx * 0.2, 0, nm[0] === 'F' ? 1 : -1], 0.06, 0.02, armL, [0, 1, 0], 0.2).lod(2));
   }
   // a thin, ratty tail
-  addChain(N, 'tail', 'body', [[0, 0.98, -0.6], [0, 0.88, -0.7], [0, 0.7, -0.75], [0, 0.5, -0.74]], [0.05, 0.035, 0.025, 0.015], sk, { rig: 'tail', detail: 0.8,
+  addChain(N, 'tail', 'body', [[0, 0.98, -0.6], [0, 0.88, -0.7], [0, 0.7, -0.75], [0, 0.5, -0.74]], [0.05, 0.035, 0.025, 0.015], sk, { rig: 'tail', detail: 0.45,
     deco: (n, a, b, ra, rb, i) => { for (let k = 0; k < 4; k++) n.hard.push(H.tube([a, add3(lerp3(a, b, 0.5), [(k - 1.5) * 0.02, 0, -0.02]), add3(b, [(k - 1.5) * 0.03, -0.03, -0.02])], [0.01, 0.007, 0.003], 6, 4).color(0x2a2418).pbr(0.9).lod(1)); } });
   const nodes = finish(N.nodes);
   let extra = { attack: 'bite' };
   if (ridden) {
     const R = makeRider(def, o.rider, 0.95);
     extra = seatRider(nodes, R, 'body', BO, [0, 1.1, 0.06], { legL: [-40, 0, 50], legR: [-40, 0, -50], shinL: [58, 0, -26], shinR: [58, 0, 26] });
+    coarseRider(nodes, 0.7);
   }
   return { ...extra, kind: 'plague.steed', mounted: ridden, nodes };
 }
@@ -1185,14 +1234,14 @@ function steedAnim(rig, inner, c, base) {
 function poxToad(def, o = {}) {
   const skin = col(o.skin, 0x5e6e34), belly = col(o.belly, 0xc0b070), armor = col(o.armor, RUST);
   const rnd = rng(hashStr((def.id || 'poxtoad') + ':poxtoad'));
-  const skinD = tone(skin, 0.02, -0.05, -0.12), skinL = tone(skin, -0.02, 0.05, 0.1), wart = mix(tone(skin, -0.04, 0.08, -0.02), 0x8a7a4a, 0.3), mud = 0x4a3a22;
+  const skinD = tone(skin, 0.02, -0.05, -0.12), skinL = tone(skin, -0.02, 0.05, 0.1), wartC = mix(tone(skin, -0.04, 0.08, -0.02), 0x8a7a4a, 0.3), wartT = mix(wartC, 0xd8c890, 0.4), mud = 0x4a3a22;
   const armD = tone(armor, 0, 0, -0.12), armL = mix(armor, VERDI, 0.5), mouth = 0x5a1a1e, mouthD = 0x2a0a0c;
   const ridden = !!(o.rider && typeof o.rider === 'object');
   const sk = (q, c = skin) => q.color(c).bump(0.008, 14, 'scales').tint(0.38, 6).pbr(0.62, 0);
   const N = rigOf();
   N('root', null, [0, 0, 0]);
   const BO = [0, 0.55, -0.05];
-  const body = N('body', 'root', BO, { rig: 'body', detail: 0.46 });
+  const body = N('body', 'root', BO, { rig: 'body', detail: 0.23 });
   const BC = [0, 0.62, -0.12], BR = [0.6, 0.42, 0.66];
   {
     const p = body.prims;
@@ -1206,10 +1255,17 @@ function poxToad(def, o = {}) {
       p.push(S.ellipsoid(0.12, 0.12, 0.5).at(sx * 0.6, 0.36, -0.1).color(mud).tint(0.3, 20).paint(0.08));
       p.push(sk(S.capsule([sx * 0.3, 0.98, 0.3], [sx * 0.38, 0.9, -0.5], 0.07, 0.05).blend(0.06), skinD));     // the dorsolateral ridges
     }
-    for (let i = 0; i < 70; i++) {
-      const [q, n] = ellSurf(BC, BR, rdir(rnd, [1, 0.8, 1], [0, 0.2, 0])), r = 0.018 + rnd() * 0.035;
-      p.push(S.sphere(r).at(...add3(q, mul3(n, -r * 0.2))).color(i % 3 ? wart : skinD).tint(0.25, 60).pbr(0.55).blend(0.015));
-      if (i % 4 === 0) p.push(S.sphere(r * 0.45).at(...add3(q, mul3(n, r * 0.75))).color(tone(wart, 0, 0.1, 0.12)).paint(0.01));
+    // the warts: a few big lumps in the sculpt for the silhouette, and a hide of crisp hard warts over it that stay sharp
+    const surf = surfaceOf(p.slice(0, 4));
+    for (let i = 0; i < 16; i++) {
+      const [q, n] = surf(BC, rdir(rnd, [1, 0.8, 1], [0, 0.2, 0])), r = 0.045 + rnd() * 0.035;
+      p.push(S.sphere(r).at(...add3(q, mul3(n, -r * 0.3))).color(i % 3 ? wartC : skinD).tint(0.25, 60).pbr(0.55).blend(0.03));
+      p.push(S.sphere(r * 0.5).at(...add3(q, mul3(n, r * 0.62))).color(wartT).paint(0.02));
+    }
+    for (let i = 0; i < 74; i++) {
+      const [q, n] = surf(BC, rdir(rnd, [1, 0.85, 1], [0, 0.25, 0])), r = 0.022 + rnd() * rnd() * 0.045;
+      if (ridden && Math.abs(q[0]) < 0.3 && q[2] > -0.4 && q[2] < 0.2 && q[1] > 0.9) continue;
+      body.hard.push(wart(add3(q, mul3(n, -0.006)), n, r, i % 4 ? wartC : skinD, i % 3 ? wartT : PUS, r > 0.034 ? 2 : r > 0.026 ? 1 : 0));
     }
     for (let i = 0; i < 12; i++) { const [q, n] = ellSurf(BC, BR, rdir(rnd, [1, 0.8, 1], [0, 0.1, 0])); boil(body, add3(q, mul3(n, -0.006)), n, 0.025 + rnd() * 0.025); }
     for (let i = 0; i < 6; i++) { const [q] = ellSurf(BC, BR, rdir(rnd, [0.8, 0.2, 0.8], [0, -1, 0])); body.hard.push(...drip(q, 0.06 + rnd() * 0.1, 0.009, i % 2 ? 0xb8c870 : PUS, 1)); }
@@ -1241,7 +1297,8 @@ function poxToad(def, o = {}) {
   }
   // the head (mhead): broad, flat, low, eyes up on warty turrets; the upper lip, the roof of the mouth, peg teeth
   const HO = [0, 0.62, 0.32];
-  const head = N('mhead', 'body', HO, { rig: 'mhead', detail: 0.55 });
+  const lipArc = (y, rx, rz, z0, n) => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1) - 0.5) * 2.5; return [Math.sin(a) * rx, y, z0 + Math.cos(a) * rz]; });
+  const head = N('mhead', 'body', HO, { rig: 'mhead', detail: 0.3 });
   {
     const p = head.prims;
     p.push(sk(S.ellipsoid(0.56, 0.2, 0.42).at(0, 0.72, 0.6)));
@@ -1255,32 +1312,41 @@ function poxToad(def, o = {}) {
       p.push(S.ellipsoid(0.1, 0.09, 0.04).at(sx * 0.48, 0.74, 0.4).color(skinD).paint(0.015, 0.006));           // eardrum
       p.push(S.sphere(0.018).at(sx * 0.08, 0.76, 0.98).color(0x1a1408).cut(0.006));
     }
-    for (let i = 0; i < 22; i++) { const [q, n] = ellSurf([0, 0.72, 0.6], [0.56, 0.2, 0.42], rdir(rnd, [1, 0.3, 0.8], [0, 0.8, 0])), r = 0.014 + rnd() * 0.02; p.push(S.sphere(r).at(...q).color(wart).tint(0.25, 60).blend(0.012)); void n; }
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 15 - 0.5) * 2.4, q = [Math.sin(a) * 0.46, 0.585, 0.62 + Math.cos(a) * 0.36];
-      head.hard.push(spike(q, [0, -1, 0.1], 0.035 + (i % 3) * 0.012, 0.012, i % 4 ? 0xc8b890 : 0x8a7a50, [Math.sin(a), 0, Math.cos(a)], 0.1).lod(1));
+    for (let i = 0; i < 26; i++) { const [q, n] = ellSurf([0, 0.72, 0.6], [0.56, 0.2, 0.42], rdir(rnd, [1, 0.3, 0.8], [0, 0.8, 0])), r = 0.012 + rnd() * 0.022; head.hard.push(wart(add3(q, mul3(n, -0.003)), n, r, i % 3 ? wartC : skinD, wartT, r > 0.025 ? 1 : 0)); }
+    // the maw: a wet gum ridge along the upper lip, ragged yellowed peg-teeth (some snapped), strings of slime
+    head.hard.push(H.tube(lipArc(0.6, 0.47, 0.37, 0.62, 9), 0.026, 30, 7).color(0x7a2a34).pbr(0.25));
+    head.hard.push(H.tube(lipArc(0.618, 0.5, 0.4, 0.62, 9), 0.022, 30, 6).color(skinD).pbr(0.5).lod(1));
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 19 - 0.5) * 2.4, q = [Math.sin(a) * 0.455, 0.59, 0.62 + Math.cos(a) * 0.355], broken = i % 7 === 3;
+      head.hard.push(spike(q, [0, -1, 0.12], broken ? 0.025 : 0.04 + ((i * 5) % 3) * 0.014, 0.013, i % 4 ? 0xd8c8a0 : 0x9a8a5a, [Math.sin(a), 0, Math.cos(a)], 0.12).lod(i % 2 ? 1 : 2));
     }
+    for (let i = 0; i < 5; i++) { const a = (i / 4 - 0.5) * 1.8; head.hard.push(...drip([Math.sin(a) * 0.4, 0.57, 0.62 + Math.cos(a) * 0.32], 0.05 + (i % 2) * 0.04, 0.006, 0xb8c870, 0)); }
   }
   const JO = [0, 0.56, 0.3];
-  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 0.55 });
+  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 0.3 });
   {
     const p = jaw.prims;
     p.push(sk(S.ellipsoid(0.54, 0.14, 0.42).at(0, 0.48, 0.6)));
     p.push(S.ellipsoid(0.47, 0.1, 0.36).at(0, 0.58, 0.6).color(mouth).pbr(0.3).cut(0.03));                         // the bowl of the mouth
     p.push(S.ellipsoid(0.38, 0.05, 0.28).at(0, 0.5, 0.6).color(mouthD).paint(0.06));
     p.push(S.ellipsoid(0.46, 0.1, 0.36).at(0, 0.4, 0.6).color(belly).tint(0.2, 14).paint(0.04));
+    jaw.hard.push(H.tube(lipArc(0.575, 0.45, 0.35, 0.6, 9), 0.028, 30, 7).color(0x7a2a34).pbr(0.25));
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 17 - 0.5) * 2.3, q = [Math.sin(a) * 0.44, 0.585, 0.6 + Math.cos(a) * 0.34];
+      jaw.hard.push(spike(q, [0, 1, 0.08], i % 5 === 2 ? 0.022 : 0.034 + ((i * 3) % 3) * 0.01, 0.012, i % 3 ? 0xd8c8a0 : 0x9a8a5a, [Math.sin(a), 0, Math.cos(a)], 0.1).lod(i % 2 ? 1 : 2));
+    }
     for (let i = 0; i < 6; i++) { const x = (rnd() - 0.5) * 0.7, z = 0.9 - Math.abs(x) * 0.4; jaw.hard.push(H.tube([[x, 0.56, z], [x + 0.006, 0.5, z + 0.01], [x, 0.44 - rnd() * 0.06, z + 0.006]], [0.008, 0.005, 0.01], 6, 5).color(0xa8c070).pbr(0.08).lod(1)); }
     // a half-swallowed trophy on the tongue's root: a rusted helm
     jaw.hard.push(H.sphere(0.07, 12, 8).scale(1, 0.8, 1).at(0.12, 0.55, 0.45).color(armD).pbr(0.6, 0.6).lod(1));
   }
-  const throat = N('throat', 'mjaw', [0, 0.36, 0.5], { rig: 'throat', detail: 0.8 });
+  const throat = N('throat', 'mjaw', [0, 0.36, 0.5], { rig: 'throat', detail: 0.34 });
   throat.prims.push(S.ellipsoid(0.3, 0.12, 0.26).at(0, 0.36, 0.52).color(belly).tint(0.15, 20).pbr(0.35));
   const tongue = N('tongue', 'mjaw', [0, 0.53, 0.42], { rig: 'tongue', detail: 1 });
   tongue.hard.push(H.capsule(0.07, 0.36, 12).rot(90, 0, 0).scale(1.3, 0.5, 1).at(0, 0.53, 0.58).color(0xb85a6a).pbr(0.25));
   tongue.hard.push(H.sphere(0.1, 12).scale(1.2, 0.55, 1).at(0, 0.54, 0.76).color(0xc86a7a).pbr(0.2));
   // legs: splayed arms, huge folded hind legs with webbed feet
-  const fFoot = { kind: 'claw', len: 0.22, w: 0.08, toes: 4, clawLen: 0.0001, claw: skinL, spread: 0.55 };
-  const bFoot = { kind: 'claw', len: 0.4, w: 0.1, toes: 5, clawLen: 0.0001, claw: skinL, spread: 0.36 };
+  const fFoot = { kind: 'paw', len: 0.22, w: 0.08, toes: 4, clawLen: 0, claw: skinL, spread: 0.55 };
+  const bFoot = { kind: 'paw', len: 0.4, w: 0.1, toes: 5, clawLen: 0, claw: skinL, spread: 0.36 };
   const legs = [
     ['FL', 1, [[0.42, 0.46, 0.34], [0.62, 0.26, 0.46], [0.6, 0.1, 0.6], [0.62, 0, 0.64]], [0.14, 0.09, 0.065], fFoot],
     ['FR', -1, [[0.42, 0.46, 0.34], [0.62, 0.26, 0.46], [0.6, 0.1, 0.6], [0.62, 0, 0.64]], [0.14, 0.09, 0.065], fFoot],
@@ -1288,7 +1354,7 @@ function poxToad(def, o = {}) {
     ['BR', -1, [[0.48, 0.56, -0.48], [0.82, 0.44, -0.1], [0.72, 0.13, -0.52], [0.74, 0, -0.34]], [0.24, 0.13, 0.08], bFoot],
   ];
   for (const [nm, sx, pts, radii, foot] of legs) {
-    const lg = addLeg(N, nm, 'body', sx, pts, radii, sk, { detail: 0.6, foot, muscle: 1.25, clawLod: 0 });
+    const lg = addLeg(N, nm, 'body', sx, pts, radii, sk, { detail: 0.23, foot, muscle: 1.25 });
     lg.up.prims.push(S.ellipsoid(radii[0], radii[0] * 0.5, radii[0] * 1.4).at(...lerp3(lg.J, lg.K, 0.5)).color(skinD).paint(0.03));
     for (let i = 0; i < 6; i++) lg.up.prims.push(S.sphere(0.018 + rnd() * 0.02).at(...add3(lerp3(lg.J, lg.K, 0.2 + rnd() * 0.6), [sx * radii[0] * 0.9, radii[0] * 0.3, 0])).color(wart).blend(0.012));
   }
@@ -1298,6 +1364,7 @@ function poxToad(def, o = {}) {
     const R = makeRider(def, o.rider, 1.0);
     extra = seatRider(nodes, R, 'body', BO, [0, 1.11, -0.08], { legL: [-35, 0, 62], legR: [-35, 0, -62], shinL: [55, 0, -34], shinR: [55, 0, 34] });
     riderMarks(nodes, R, o, true, false);
+    coarseRider(nodes, 0.65);
   }
   return { ...extra, kind: 'plague.toad', mounted: ridden, nodes };
 }
@@ -1348,118 +1415,207 @@ function poxToadAnim(rig, inner, c, base) {
 }
 
 // =====================================================================================
-//  BOG-HOUND: a gigantic, devoted slug-amphibian: frilled collar, a wide grin, writhing facial tentacles
+//  BOG-HOUND: a gigantic, devoted slug-beast: two big yellow eyes, a wide grinning maw with a lolling tongue and
+//  drooling bile, orange honeycomb spore-pods on its pocked back, a frilled collar, facial tentacles, stubby clawed
+//  forelegs and a slug body behind
 // =====================================================================================
+/** a honeycomb spore-pod: a ball pitted with hexagonal cells (true geometry, so the pits catch light), unit radius */
+function podGeo(det) {
+  return cached(`pod${det}`, () => {
+    let g = new THREE.IcosahedronGeometry(1, det);
+    g.deleteAttribute('normal'); g.deleteAttribute('uv');
+    g = mergeVertices(g);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = 1 - 0.16 * podPit(x, y, z);
+      p.setXYZ(i, x * r, y * r * 0.9, z * r);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+function podPit(x, y, z) { const l = Math.hypot(x, y, z) || 1; return 1 - smooth((cells3(x / l * 2.7 + 11, y / l * 2.7, z / l * 2.7) - 0.2) / 0.28); }
+/** a pod of colour c on the surface point q (normal n), radius r: cells near and far, a plain ball at distance */
+function sporePod(q, n, r, c, det = 9) {
+  const rim = rgb(tone(c, 0.025, 0.05, 0.06)), mid = rgb(tone(c, -0.01, 0.05, -0.04)), pit = rgb(tone(c, -0.04, 0.05, -0.3)), base = rgb(tone(c, -0.02, -0.05, -0.1));
+  const shade = (x, y, z) => { const k = podPit(x, y / 0.9, z), b = clamp((-y / 0.9 - 0.2) * 1.2); return mixRgb(mixRgb(rim, mid, clamp(k * 1.6)), pit, clamp((k - 0.55) * 2.4)).map((v, i) => lerp(v, base[i], b * 0.6)); };
+  const at = add3(q, mul3(n, r * 0.72));
+  return [orient(H.geo(podGeo(det)).shade(shade).scale(r).color(c).pbr(0.42, 0), at, n).lod(0),
+    orient(H.geo(podGeo(3)).shade(shade).scale(r).color(c).pbr(0.42, 0), at, n).from(1).lod(1),
+    orient(H.sphere(r * 0.95, 8).color(c).pbr(0.5, 0), at, n).from(2)];
+}
+/** a big round eye looking along +Z: yellow bulb, a black cross for a pupil */
+function crossEye(r, iris = 0xf0d020) {
+  const Y = rgb(iris), Yd = rgb(tone(iris, -0.03, 0, -0.22));
+  const bulb = H.sphere(1, 14).shade((x, y, z) => mixRgb(Y, Yd, clamp((0.75 - z) * 0.9))).color(iris).pbr(0.08, 0).scale(r);
+  const bar = (rz) => H.geo(cached('bar', () => new THREE.BoxGeometry(0.78, 0.17, 0.3))).scale(r).rot(0, 0, rz).at(0, 0, r * 0.86).color(0x0a0806).pbr(0.1, 0);
+  return [bulb, bar(0), bar(90)];
+}
 function bogHound(def, o = {}) {
-  const skin = col(o.skin, 0x9aa858), belly = col(o.belly, 0xe0d4a0), spots = col(o.spots, 0x7a4a5a), frillC = col(o.frill, 0xd89a5a);
+  const skin = col(o.skin, 0xb8c060), belly = col(o.belly, 0xd8d498), spots = col(o.spots, 0x5a3a2a), frillC = col(o.frill, 0xc89a50), podC = col(o.pod, 0xe8761c);
   const rnd = rng(hashStr((def.id || 'boghound') + ':hound'));
-  const skinD = tone(skin, 0.02, 0.02, -0.12), skinL = tone(skin, -0.02, 0.05, 0.08), slime = tone(skin, -0.03, 0.2, 0.1), mouth = 0x5a1426, tongueC = 0xd87a8a;
-  const sk = (q, c = skin) => q.color(c).bump(0.005, 18, 'noise').tint(0.32, 6).pbr(0.24, 0.05);     // glistening
+  const skinD = tone(skin, 0.02, -0.02, -0.14), skinL = tone(skin, -0.02, 0.02, 0.1), rimC = mix(skinL, 0xf0e8b0, 0.35), bile = 0xc8d038, mouth = 0x4a1838, mouthD = 0x26080e, tongueC = 0x8a4a86;
+  const toothC = 0xf0c8a0, clawC = 0xe8dcb0, hornC = 0xe0cc90;
+  const sk = (q, c = skin) => q.color(c).bump(0.006, 16, 'noise').tint(0.28, 6).pbr(0.3, 0.04);     // wet, glistening
+  const pocks = (node, surf, c, dirs, n, r0, r1, bias = [0, 0, 0]) => {
+    for (let i = 0; i < n; i++) {
+      const [q, nn] = surf(c, rdir(rnd, dirs, bias)), r = r0 + rnd() * (r1 - r0);
+      node.hard.push(...pock(q, nn, r, rimC, i % 3 ? spots : mix(spots, 0x6a2a4a, 0.5), r > (r0 + r1) * 0.62 ? 1 : 0));
+    }
+  };
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  // the forebody (torso): chest and shoulders reared up off the ground on two stubby clawed legs
-  const TO = [0, 0.5, 0.1];
-  const torso = N('torso', 'root', TO, { rig: 'torso', detail: 0.6 });
-  const TC = [0, 0.56, 0.24], TR = [0.34, 0.36, 0.38];
+  // ---- the body (torso): a great round pocked hump on two stubby forelegs, honeycomb pods along its back ----
+  const TO = [0, 0.5, 0.05];
+  const torso = N('torso', 'root', TO, { rig: 'torso', detail: 0.27 });
+  const TC = [0, 0.55, 0.05];
   {
     const p = torso.prims;
-    p.push(sk(S.ellipsoid(...TR).at(...TC)));
-    p.push(sk(S.ellipsoid(0.32, 0.3, 0.3).at(0, 0.46, -0.02).blend(0.1)));
-    p.push(S.ellipsoid(0.28, 0.26, 0.3).at(0, 0.38, 0.34).color(belly).tint(0.15, 10).paint(0.06));
-    p.push(S.ellipsoid(0.3, 0.2, 0.36).at(0, 0.84, 0.16).color(skinD).tint(0.3, 10).paint(0.1));
-    for (let i = 0; i < 14; i++) { const [q] = ellSurf(TC, TR, rdir(rnd, [1, 0.7, 0.9], [0, 0.4, -0.2])), r = 0.025 + rnd() * 0.05; p.push(S.sphere(r).at(...q).color(spots).tint(0.2, 40).paint(0.012)); }
-    for (let i = 0; i < 5; i++) { const [q, n] = ellSurf(TC, TR, rdir(rnd, [1, 0.6, 1], [0, 0.3, 0])); boil(torso, add3(q, mul3(n, -0.004)), n, 0.02 + rnd() * 0.015); }
-    for (let i = 0; i < 5; i++) { const [q] = ellSurf(TC, TR, rdir(rnd, [0.8, 0.2, 0.8], [0, -1, 0.3])); torso.hard.push(...drip(q, 0.05 + rnd() * 0.08, 0.008, slime, 1)); }
-    // a ridge of pustules down the spine
-    for (let i = 0; i < 6; i++) p.push(S.sphere(0.035 - i * 0.003).at(0, 0.9 - i * 0.04, 0.2 - i * 0.08).color(skinD).blend(0.03));
+    p.push(sk(S.ellipsoid(0.5, 0.42, 0.52).at(0, 0.58, 0.05)));
+    p.push(sk(S.ellipsoid(0.46, 0.3, 0.46).at(0, 0.36, 0.12).blend(0.12)));
+    p.push(...S.mirrorX([sk(S.ellipsoid(0.2, 0.22, 0.22).at(0.32, 0.44, 0.32).blend(0.1))]));               // shoulders
+    p.push(sk(S.ellipsoid(0.36, 0.26, 0.24).at(0, 0.62, 0.38).blend(0.12)));                                // the neck, thick as the head
+    const surf = surfaceOf(p.slice());
+    p.push(S.ellipsoid(0.4, 0.16, 0.44).at(0, 0.18, 0.12).color(belly).tint(0.15, 10).paint(0.08));
+    p.push(S.ellipsoid(0.36, 0.2, 0.4).at(0, 0.98, -0.02).color(skinD).tint(0.3, 8).paint(0.12));
+    for (let i = 0; i < 12; i++) { const [q] = surf(TC, rdir(rnd, [1, 0.8, 1], [0, 0.3, 0])); p.push(S.sphere(0.05 + rnd() * 0.07).at(...q).color(i % 3 ? skinL : mix(skin, 0x8a9a3a, 0.5)).tint(0.25, 30).paint(0.04)); }   // a mottle
+    // fleshy stalks for the pods to grow from, then the pods
+    const PODS = [[[0.02, 1, -0.12], 0.2], [[0.55, 0.8, -0.2], 0.16], [[-0.55, 0.78, -0.1], 0.15], [[0.25, 0.85, 0.35], 0.12], [[-0.3, 0.85, 0.3], 0.11]];
+    PODS.forEach(([d, r], i) => {
+      const [q, n] = surf(TC, d);
+      p.push(sk(S.capsule(add3(q, mul3(n, -0.04)), add3(q, mul3(n, r * 0.5)), r * 0.5, r * 0.42).blend(0.05), skinD));
+      torso.hard.push(...sporePod(q, n, r, podC, i < 2 ? 8 : 5));
+    });
+    pocks(torso, surf, TC, [1, 0.8, 1], 24, 0.018, 0.042, [0, 0.1, 0]);
+    // short ridged bone horns between the pods and on the shoulders
+    for (const [d, L] of [[[0.36, 0.7, 0.4], 0.12], [[-0.38, 0.66, 0.38], 0.1], [[0.62, 0.5, -0.2], 0.1], [[-0.6, 0.55, -0.3], 0.11], [[0.3, 0.9, -0.5], 0.09], [[-0.2, 0.95, -0.45], 0.08], [[0.7, 0.2, 0.3], 0.08], [[-0.7, 0.25, 0.25], 0.08]]) {
+      const [q, n] = surf(TC, d);
+      torso.hard.push(spike(add3(q, mul3(n, -0.01)), add3(n, [0, 0.3, 0]), L, L * 0.38, hornC, [0, 1, 0], 0.18).lod(1));
+      p.push(S.sphere(L * 0.4).at(...q).color(skinD).blend(0.03));
+    }
+    for (let i = 0; i < 5; i++) { const [q, n] = surf(TC, rdir(rnd, [1, 0.6, 1], [0, 0.2, 0])); boil(torso, add3(q, mul3(n, -0.004)), n, 0.024 + rnd() * 0.016); }
+    for (let i = 0; i < 6; i++) { const [q] = surf(TC, rdir(rnd, [0.8, 0.2, 0.8], [0, -1, 0.3])); torso.hard.push(...drip(q, 0.05 + rnd() * 0.08, 0.009, i % 2 ? bile : skinL, 1)); }
   }
-  // the frilled collar (rig 'frill'): spines fanned out behind the head with a scalloped skin between them
-  const FO = [0, 0.78, 0.4];
+  // ---- the frilled collar (rig 'frill'): a fan of webbed spines flaring behind the head ----
+  const FO = [0, 0.82, 0.36];
   const frill = N('frill', 'torso', FO, { rig: 'frill', detail: 1 });
   {
     const n = 9, spines = [];
     for (let i = 0; i < n; i++) {
-      const a = (i / (n - 1) - 0.5) * 3.4, d = norm3([Math.sin(a), Math.cos(a) * 0.9 + 0.1, -0.35]);
-      const b = add3(FO, [Math.sin(a) * 0.2, Math.cos(a) * 0.16 - 0.02, 0]);
-      spines.push([b, add3(b, mul3(d, 0.3 + 0.06 * Math.cos(a * 2)))]);
+      const a = (i / (n - 1) - 0.5) * 3.0, d = norm3([Math.sin(a), Math.cos(a) * 0.8 + 0.25, -0.45]);
+      const b = add3(FO, [Math.sin(a) * 0.3, Math.cos(a) * 0.16 - 0.08, -0.02]);
+      spines.push([b, add3(b, mul3(d, 0.22 + 0.05 * Math.cos(a * 2)))]);
     }
-    for (const [b, e] of spines) frill.hard.push(H.tube([b, lerp3(b, e, 0.5), e], [0.018, 0.012, 0.004], 8, 5).color(tone(frillC, 0, 0, -0.25)).pbr(0.4));
-    const cF = rgb(frillC), cE = rgb(tone(frillC, -0.04, 0.1, 0.12)), cV = rgb(mix(frillC, 0x6a2a4a, 0.5));
+    for (const [b, e] of spines) frill.hard.push(H.tube([b, lerp3(b, e, 0.5), e], [0.02, 0.013, 0.004], 6, 5).color(hornC).pbr(0.4));
+    const cF = rgb(frillC), cE = rgb(tone(frillC, -0.02, 0.1, 0.12)), cV = rgb(mix(frillC, 0x6a2a4a, 0.55));
     for (let i = 0; i < spines.length - 1; i++) {
       const [b0, e0] = spines[i], [b1, e1] = spines[i + 1];
-      frill.hard.push(membrane(lineFn(b0, e0), lineFn(b1, e1), { nu: 6, nv: 4, scallop: 0.15, billow: 0.02, up: [0, 0, -1],
-        col: (u, v) => { let c3 = mixRgb(cF, cE, u); if (Math.abs(v - 0.5) < 0.08) c3 = mixRgb(c3, cV, 0.5); if (noise3(u * 6 + i, v * 4, 2) > 0.65) c3 = mixRgb(c3, rgb(spots), 0.7); return c3; } }).pbr(0.35, 0).glow(0.05));
+      frill.hard.push(membrane(lineFn(b0, e0), lineFn(b1, e1), { nu: 5, nv: 4, scallop: 0.18, billow: 0.02, up: [0, 0.3, -1],
+        col: (u, v) => { let c3 = mixRgb(cF, cE, u); if (Math.abs(v - 0.5) < 0.1) c3 = mixRgb(c3, cV, 0.55); if (noise3(u * 6 + i, v * 4, 2) > 0.66) c3 = mixRgb(c3, rgb(spots), 0.6); return c3; } }).pbr(0.35, 0));
     }
   }
-  // the head: a broad round skull split by an enormous grin, beady eyes, eye-stalks, a crown of feelers
-  const HO = [0, 0.78, 0.5];
-  const head = N('head', 'torso', HO, { rig: 'head', detail: 0.8 });
-  const HC = [0, 0.84, 0.72], HR = [0.3, 0.25, 0.27];
+  // ---- the head: one with the body, a heavy brow over two big yellow eyes, the grin splitting it ear to ear ----
+  const HO = [0, 0.64, 0.5];
+  const head = N('head', 'torso', HO, { rig: 'head', detail: 0.4 });
+  const HC = [0, 0.68, 0.64];
   {
     const p = head.prims;
-    p.push(sk(S.ellipsoid(...HR).at(...HC)));
-    p.push(sk(S.ellipsoid(0.27, 0.12, 0.2).at(0, 0.73, 0.86).blend(0.06)));                       // the upper lip, wide
-    p.push(S.ellipsoid(0.27, 0.07, 0.2).at(0, 0.67, 0.84).color(mouth).pbr(0.3).cut(0.015));      // the roof of the grin
-    for (let i = 0; i < 9; i++) { const [q] = ellSurf(HC, HR, rdir(rnd, [1, 0.5, 0.8], [0, 0.7, -0.2])), r = 0.02 + rnd() * 0.035; p.push(S.sphere(r).at(...q).color(spots).paint(0.01)); }
+    p.push(sk(S.ellipsoid(0.38, 0.28, 0.27).at(...HC)));
+    p.push(sk(S.ellipsoid(0.36, 0.13, 0.2).at(0, 0.6, 0.78).blend(0.07)));                                   // the upper lip, wide
+    p.push(sk(S.capsule([-0.2, 0.84, 0.8], [0.2, 0.84, 0.8], 0.06, 0.06).blend(0.06)));                       // the brow
+    p.push(sk(S.ellipsoid(0.08, 0.09, 0.08).at(0, 0.9, 0.78).blend(0.05)));
     for (const sx of [1, -1]) {
-      p.push(sk(S.ellipsoid(0.07, 0.06, 0.06).at(sx * 0.16, 0.96, 0.88).blend(0.04)));
-      head.hard.push(eyeAt([sx * 0.17, 0.97, 0.92], [sx * 0.35, 0.15, 1], 0.034, { iris: 0x1a1a10, rim: 0x0a0a06, white: 0xd8d0a0, pupil: 0x050505, slit: false }));
-      head.hard.push(H.sphere(0.008, 6).at(sx * 0.16, 0.99, 0.955).color(0xffffff).pbr(0.05).lod(0));
-      // grin corners pulled up toward the cheeks
-      p.push(S.capsule([sx * 0.2, 0.71, 0.8], [sx * 0.29, 0.78, 0.66], 0.02, 0.012).color(mouth).cut(0.01));
-      p.push(sk(S.ellipsoid(0.09, 0.08, 0.08).at(sx * 0.27, 0.8, 0.74).blend(0.05)));                  // cheeks bunched in a smile
+      p.push(sk(S.ellipsoid(0.1, 0.09, 0.08).at(sx * 0.17, 0.77, 0.84).blend(0.05)));                         // the bulging eye-mounds
+      p.push(sk(S.ellipsoid(0.11, 0.1, 0.1).at(sx * 0.3, 0.62, 0.74).blend(0.06)));                           // cheeks bunched in a grin
+      p.push(S.capsule([sx * 0.31, 0.53, 0.76], [sx * 0.36, 0.6, 0.62], 0.03, 0.018).color(mouthD).cut(0.012));   // the grin's corners
     }
-    // little teeth along the upper lip
-    for (let i = 0; i < 14; i++) { const a = (i / 13 - 0.5) * 2.2, q = [Math.sin(a) * 0.24, 0.685, 0.8 + Math.cos(a) * 0.16]; head.hard.push(spike(q, [0, -1, 0.15], 0.03, 0.01, 0xe8e0b8, [Math.sin(a), 0, Math.cos(a)], 0.05).lod(1)); }
+    const surf = surfaceOf(p.slice());
+    p.push(S.ellipsoid(0.3, 0.12, 0.26).at(0, 0.48, 0.78).color(mouth).pbr(0.3).cut(0.02));                  // the roof of the cavern
+    p.push(S.ellipsoid(0.24, 0.08, 0.16).at(0, 0.5, 0.7).color(mouthD).paint(0.03));
+    for (const sx of [1, -1]) {
+      head.hard.push(...crossEye(0.072).map((q) => orient(q.rot(-90, 0, 0), [sx * 0.165, 0.78, 0.88], [sx * 0.3, 0.12, 1])));
+      p.push(sk(S.torus(0.072, 0.022).rot(90, 0, 0).rot(-8, sx * 16, 0).at(sx * 0.165, 0.78, 0.875)).blend(0.015));   // the lids
+      head.hard.push(H.sphere(0.012, 6).at(sx * 0.15, 0.81, 0.955).color(0xffffff).pbr(0.04).lod(0));
+      head.hard.push(...crossEye(0.03).map((q) => orient(q.rot(-90, 0, 0), [sx * 0.3, 0.72, 0.8], [sx * 0.8, 0.2, 0.7]).lod(1)));   // small eyes on the cheeks
+      p.push(sk(S.torus(0.03, 0.011).rot(90, 0, 0).rot(0, sx * 48, 0).at(sx * 0.3, 0.72, 0.8)).blend(0.01));
+      p.push(S.ellipsoid(0.018, 0.012, 0.01).at(sx * 0.05, 0.66, 0.97).color(0x1a1408).cut(0.006));          // nostrils
+    }
+    head.hard.push(spike([0, 0.94, 0.72], [0, 1, 0.25], 0.11, 0.04, hornC, [0, 0, 1], 0.15).lod(1));           // a nub of horn on the crown
+    pocks(head, surf, HC, [1, 0.9, 0.5], 14, 0.014, 0.03, [0, 0.4, -0.3]);
+    // the upper fangs: ragged, uneven, flushed orange at the gum
+    const TA = (y, rx, rz, z0, a) => [Math.sin(a) * rx, y, z0 + Math.cos(a) * rz];
+    head.hard.push(H.tube(Array.from({ length: 9 }, (_, i) => TA(0.535, 0.3, 0.22, 0.72, (i / 8 - 0.5) * 2.4)), 0.022, 26, 6).color(0x8a3a4a).pbr(0.25));
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 12 - 0.5) * 2.3, q = TA(0.53, 0.29, 0.21, 0.72, a), L = [0.07, 0.1, 0.06, 0.12, 0.08][i % 5];
+      head.hard.push(spike(q, [0, -1, 0.1], L, 0.016, i % 3 ? toothC : 0xe8a880, [Math.sin(a), 0, Math.cos(a)], 0.1).lod(i % 2 ? 1 : 2));
+    }
   }
-  // eye-stalks: slug horns with a small eye on each
+  // feelers (rig 'stalks'): two slug horns above the brow
   for (const sx of [1, -1]) {
-    const b = [sx * 0.09, 1.04, 0.72], st = N(`stalk${sx > 0 ? 'L' : 'R'}`, 'head', b, { rig: 'stalks', detail: 1 });
-    const e = add3(b, [sx * 0.08, 0.2, 0.06]);
-    st.hard.push(H.tube([b, add3(lerp3(b, e, 0.5), [sx * 0.02, 0, -0.02]), e], [0.03, 0.02, 0.016], 10, 8).color(skinL).pbr(0.25));
-    st.hard.push(H.sphere(0.028, 10).at(...e).color(0xe8d890).pbr(0.15), H.sphere(0.014, 8).at(...add3(e, [0, 0.005, 0.022])).color(0x1a1408).pbr(0.1));
+    const b = [sx * 0.08, 0.9, 0.74], st = N(`stalk${sx > 0 ? 'L' : 'R'}`, 'head', b, { rig: 'stalks', detail: 1 });
+    const e = add3(b, [sx * 0.1, 0.16, -0.02]);
+    st.hard.push(H.tube([b, add3(lerp3(b, e, 0.5), [sx * 0.02, 0.01, 0.02]), e], [0.026, 0.017, 0.012], 8, 6).color(skinL).pbr(0.25), H.sphere(0.02, 8).at(...e).color(mix(skinL, PUS, 0.5)).pbr(0.15));
   }
-  const JO = [0, 0.7, 0.62];
-  const jaw = N('jaw', 'head', JO, { rig: 'jaw', detail: 0.95 });
+  // ---- the jaw: a deep lower lip lined with pegs, the mouth's purple floor ----
+  const JO = [0, 0.5, 0.58];
+  const jaw = N('jaw', 'head', JO, { rig: 'jaw', detail: 0.45 });
   {
     const p = jaw.prims;
-    p.push(sk(S.ellipsoid(0.26, 0.1, 0.22).at(0, 0.63, 0.78)));
-    p.push(S.ellipsoid(0.23, 0.05, 0.18).at(0, 0.69, 0.79).color(mouth).pbr(0.3).cut(0.015));
-    p.push(S.ellipsoid(0.22, 0.08, 0.2).at(0, 0.58, 0.78).color(belly).paint(0.03));
-    for (let i = 0; i < 12; i++) { const a = (i / 11 - 0.5) * 2.0, q = [Math.sin(a) * 0.22, 0.68, 0.79 + Math.cos(a) * 0.15]; jaw.hard.push(spike(q, [0, 1, 0.1], 0.025, 0.009, 0xe8e0b8, [Math.sin(a), 0, Math.cos(a)], 0.05).lod(1)); }
-    jaw.hard.push(...drip([0.12, 0.6, 0.92], 0.12, 0.008, slime, 1), ...drip([-0.06, 0.59, 0.95], 0.08, 0.007, slime, 1));
+    p.push(sk(S.ellipsoid(0.33, 0.13, 0.24).at(0, 0.37, 0.76)));
+    p.push(sk(S.ellipsoid(0.24, 0.1, 0.14).at(0, 0.32, 0.7).blend(0.06)));                                   // the wattled chin
+    p.push(S.ellipsoid(0.27, 0.07, 0.21).at(0, 0.46, 0.77).color(mouth).pbr(0.3).cut(0.015));
+    p.push(S.ellipsoid(0.26, 0.08, 0.2).at(0, 0.28, 0.76).color(belly).paint(0.04));
+    const TA = (y, rx, rz, z0, a) => [Math.sin(a) * rx, y, z0 + Math.cos(a) * rz];
+    jaw.hard.push(H.tube(Array.from({ length: 9 }, (_, i) => TA(0.445, 0.29, 0.21, 0.76, (i / 8 - 0.5) * 2.4)), 0.022, 26, 6).color(0x8a3a4a).pbr(0.25));
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 10 - 0.5) * 2.1, q = TA(0.45, 0.28, 0.2, 0.76, a);
+      jaw.hard.push(spike(q, [0, 1, 0.12], [0.06, 0.045, 0.075][i % 3], 0.015, i % 4 ? toothC : 0xe8a880, [Math.sin(a), 0, Math.cos(a)], 0.1).lod(i % 2 ? 1 : 2));
+    }
+    // bile: ropes of yellow drool off the lip, long enough to reach the ground
+    for (const [x, z, L] of [[0.2, 0.9, 0.3], [-0.16, 0.93, 0.22], [0.27, 0.84, 0.16], [-0.25, 0.86, 0.34], [0.05, 0.96, 0.12]]) jaw.hard.push(...drip([x, 0.43, z], L, 0.011, bile, L > 0.2 ? 1 : 0));
   }
-  // the lolling tongue (rig 'tongue')
-  const tongue = N('tongue', 'jaw', [0, 0.68, 0.76], { rig: 'tongue', detail: 1 });
-  tongue.hard.push(H.tube([[0, 0.68, 0.76], [0.02, 0.69, 0.92], [0.05, 0.62, 1.02], [0.06, 0.52, 1.04]], [0.06, 0.06, 0.05, 0.035], 16, 10).scale(1, 1, 1).color(tongueC).pbr(0.2)
-    .shade((x, y, z) => (Math.abs(x - 0.02) < 0.006 ? rgb(tone(tongueC, 0, 0, -0.15)) : null)));
-  // writhing facial tentacles from the chin and jowls (rig 'tentacles')
-  const TENT = [[0.18, 0.66, 0.76], [-0.18, 0.66, 0.76], [0.1, 0.6, 0.84], [-0.1, 0.6, 0.84], [0.26, 0.74, 0.7], [-0.26, 0.74, 0.7], [0.0, 0.58, 0.86]];
+  // ---- the lolling tongue (rig 'tongue'): broad, mauve, hanging over the lip and down to the ground ----
+  const tongue = N('tongue', 'jaw', [0, 0.44, 0.7], { rig: 'tongue', detail: 1 });
+  {
+    const pts = [[0, 0.44, 0.66], [0.02, 0.46, 0.84], [0.05, 0.4, 0.98], [0.07, 0.24, 1.04], [0.08, 0.1, 1.04]];
+    const cT = rgb(tongueC), cG = rgb(tone(tongueC, 0, 0, -0.18)), cB = rgb(mix(tongueC, bile, 0.4));
+    tongue.hard.push(H.tube(pts, [0.05, 0.052, 0.048, 0.042, 0.032], 18, 9).scale(1.4, 1, 1).color(tongueC).pbr(0.18)
+      .shade((x, y, z) => (y < 0.2 ? mixRgb(cT, cB, clamp((0.2 - y) * 6)) : Math.abs(x - lerp(0, 0.07, clamp((0.46 - y) / 0.36))) < 0.012 && z > 0.8 ? cG : cT)));
+    tongue.hard.push(...drip([0.08, 0.075, 1.05], 0.04, 0.014, bile, 1));
+  }
+  // ---- writhing facial tentacles from the jowls and chin (rig 'tentacles') ----
+  const TENT = [[0.3, 0.5, 0.72], [-0.3, 0.5, 0.72], [0.18, 0.3, 0.78], [-0.18, 0.3, 0.78], [0.36, 0.58, 0.6], [-0.36, 0.58, 0.6]];
   TENT.forEach((b, i) => {
-    const sx = b[0] >= 0 ? 1 : -1, len = 0.3 + rnd() * 0.14, curl = (rnd() - 0.5) * 0.14;
-    const parent = i < 4 || i === 6 ? 'jaw' : 'head';
-    const tn = N(`tent${i}`, parent, b, { rig: 'tentacles', detail: 1.1 });
-    const pts = [b, add3(b, [sx * 0.04, -len * 0.4, 0.05]), add3(b, [sx * (0.07 + curl), -len * 0.75, 0.04]), add3(b, [sx * (0.05 + curl * 2), -len, -0.02 + curl])];
-    tn.hard.push(H.tube(pts, [0.036, 0.028, 0.016, 0.004], 14, 8).color(i % 2 ? skinD : mix(skin, spots, 0.3)).pbr(0.25)
-      .shade((x, y, z) => (Math.sin((y - b[1]) * 120) > 0.75 ? rgb(belly) : null)));
+    const sx = b[0] >= 0 ? 1 : -1, len = 0.26 + rnd() * 0.12, curl = (rnd() - 0.5) * 0.14;
+    const tn = N(`tent${i}`, i === 2 || i === 3 ? 'jaw' : 'head', b, { rig: 'tentacles', detail: 1.1 });
+    const pts = [b, add3(b, [sx * 0.06, -len * 0.4, 0.05]), add3(b, [sx * (0.09 + curl), -len * 0.75, 0.03]), add3(b, [sx * (0.06 + curl * 2), -len, -0.03 + curl])];
+    const c0 = rgb(skin), c1 = rgb(mix(skin, 0x8a4a7a, 0.6)), bands = rgb(skinD);
+    tn.hard.push(H.tube(pts, [0.034, 0.026, 0.015, 0.004], 12, 7).color(skin).pbr(0.22)
+      .shade((x, y, z) => { const t = clamp((b[1] - y) / len); return Math.sin((y - b[1]) * 110) > 0.7 ? bands : mixRgb(c0, c1, t); }));
   });
-  // two stubby front legs with sticky splayed claws
-  const foot = { kind: 'claw', len: 0.14, w: 0.06, toes: 4, clawLen: 0.06, claw: 0x3a2a1a, spread: 0.45 };
+  // ---- two stubby forelegs with long pale claws ----
+  const foot = { kind: 'claw', len: 0.16, w: 0.075, toes: 4, clawLen: 0.1, claw: clawC, spread: 0.5 };
   for (const sx of [1, -1]) {
-    const lg = addLeg(N, sx > 0 ? 'L' : 'R', 'torso', sx, [[0.24, 0.48, 0.32], [0.33, 0.26, 0.44], [0.32, 0.08, 0.5], [0.33, 0, 0.52]], [0.12, 0.085, 0.06], sk, { detail: 0.85, foot, muscle: 1.3 });
-    lg.up.prims.push(S.ellipsoid(0.06, 0.06, 0.06).at(...lerp3(lg.J, lg.K, 0.5)).color(spots).paint(0.02));
+    const lg = addLeg(N, sx > 0 ? 'L' : 'R', 'torso', sx, [[0.3, 0.44, 0.36], [0.42, 0.24, 0.48], [0.42, 0.08, 0.54], [0.43, 0, 0.56]], [0.14, 0.1, 0.075], sk, { detail: 0.4, foot, muscle: 1.25, clawLod: 1 });
+    const ls = surfaceOf(lg.up.prims);
+    for (let i = 0; i < 3; i++) { const [q, n] = ls(lerp3(lg.J, lg.K, 0.4 + i * 0.15), [sx, (rnd() - 0.5) * 0.6, rnd() - 0.3]); lg.up.hard.push(...pock(q, n, 0.016 + rnd() * 0.012, rimC, spots, 0)); }
   }
-  // the slug body behind (rig 'tail'): a long muscular foot that undulates as it bounds
-  const TP = [[0, 0.5, 0.0], [0, 0.44, -0.36], [0, 0.34, -0.72], [0, 0.24, -1.04], [0, 0.17, -1.32], [0, 0.12, -1.55]];
-  const TRd = [0.34, 0.32, 0.27, 0.2, 0.13, 0.05];
-  addChain(N, 'tail', 'torso', TP, TRd, sk, { rig: 'tail', detail: 0.55,
+  // ---- the slug body behind (rig 'tail'): a muscular foot that ripples as it bounds ----
+  const TP = [[0, 0.5, -0.24], [0, 0.42, -0.6], [0, 0.31, -0.92], [0, 0.21, -1.2], [0, 0.13, -1.42], [0, 0.08, -1.57]];
+  const TRd = [0.42, 0.37, 0.29, 0.2, 0.12, 0.05];
+  addChain(N, 'tail', 'torso', TP, TRd, sk, { rig: 'tail', detail: 0.21,
     deco: (n, a, b, ra, rb, i, fr) => {
-      n.prims.push(S.ellipsoid(ra * 0.85, ra * 0.3, len3(sub3(b, a)) * 0.6).at(...add3(lerp3(a, b, 0.5), [0, -ra * 0.75, 0])).color(belly).paint(0.03));
-      n.prims.push(S.ellipsoid(ra * 0.7, ra * 0.4, len3(sub3(b, a)) * 0.6).at(...add3(lerp3(a, b, 0.5), [0, ra * 0.8, 0])).color(skinD).paint(0.06));
-      for (let k = 0; k < 4; k++) { const ang = (rnd() - 0.5) * 2.4, q = add3(lerp3(a, b, rnd()), [Math.sin(ang) * ra * 0.97, Math.cos(ang) * ra * 0.97, 0]); n.prims.push(S.sphere(0.02 + rnd() * 0.04).at(...q).color(spots).paint(0.012)); }
-      if (i < 3) { const ang = (rnd() - 0.5) * 2; const q = add3(lerp3(a, b, 0.5), [Math.sin(ang) * ra, Math.cos(ang) * ra * 0.95, 0]); boil(n, q, norm3([Math.sin(ang), Math.cos(ang), 0]), 0.02 + rnd() * 0.012); }
-      n.prims.push(S.sphere(ra * 0.25).at(...add3(lerp3(a, b, 0.5), mul3(fr.dor, ra * 0.92))).color(skinD).blend(0.04));
-      if (i % 2) n.hard.push(...drip(add3(lerp3(a, b, 0.5), [ra * 0.7, -ra * 0.5, 0]), 0.04, 0.008, slime, 1));
+      const m = lerp3(a, b, 0.5), L = len3(sub3(b, a));
+      n.prims.push(S.ellipsoid(ra * 1.02, ra * 0.32, L * 0.62).at(...add3(m, [0, -ra * 0.72, 0])).color(belly).paint(0.03));   // the pale sole
+      n.prims.push(sk(S.ellipsoid(ra * 1.06, ra * 0.22, L * 0.55).at(...add3(m, [0, -ra * 0.78, 0])).blend(0.04), tone(belly, 0, 0, -0.08)));   // the skirt it slides on
+      n.prims.push(S.ellipsoid(ra * 0.7, ra * 0.4, L * 0.6).at(...add3(m, [0, ra * 0.8, 0])).color(skinD).paint(0.06));
+      n.prims.push(S.sphere(ra * 0.25).at(...add3(m, mul3(fr.dor, ra * 0.92))).color(skinD).blend(0.04));
+      const ts = surfaceOf(n.prims.slice(0, 3));
+      for (let k = 0; k < [5, 5, 3, 1, 0][i]; k++) { const ang = (rnd() - 0.5) * 2.6, [q, nn] = ts(m, [Math.sin(ang), Math.cos(ang), (rnd() - 0.5) * 0.8]); n.hard.push(...pock(q, nn, 0.015 + rnd() * 0.022, rimC, spots, 0)); }
+      if (i === 0) { const [q, nn] = ts(m, [0.2, 1, 0.1]); n.prims.push(sk(S.capsule(add3(q, mul3(nn, -0.04)), add3(q, mul3(nn, 0.08)), 0.08, 0.07).blend(0.05), skinD)); n.hard.push(...sporePod(q, nn, 0.17, podC, 8)); }
+      if (i === 1) { const [q, nn] = ts(m, [-0.4, 1, 0]); n.hard.push(...sporePod(q, nn, 0.12, podC, 5)); }
+      if (i < 3) { const ang = (rnd() - 0.5) * 2; boil(n, add3(m, [Math.sin(ang) * ra, Math.cos(ang) * ra * 0.95, 0]), norm3([Math.sin(ang), Math.cos(ang), 0]), 0.02 + rnd() * 0.012); }
+      if (i % 2) n.hard.push(...drip(add3(m, [ra * 0.7, -ra * 0.5, 0]), 0.04, 0.008, bile, 1));
     } });
   return { kind: 'plague.hound', attack: 'bite', nodes: finish(N.nodes) };
 }
@@ -1470,13 +1626,13 @@ function houndAnim(rig, inner, c, base) {
   // the bound: the forebody rears and lands like a playful hound, the slug body rippling after it
   const g = t * 7.5 + ph, hop = k * Math.max(0, Math.sin(g)), pitch = k * Math.cos(g) * 0.22;
   const pant = Math.sin(t * 9 + ph), wagRate = k ? 7 : 4.5;
-  let tx = -pitch + Math.sin(t * 1.3 + ph) * 0.02 * (1 - k), hx = pitch * 0.6, jaw = 0.3 + 0.07 * pant * (1 - k) + 0.1 * k, pz = 0, open = 0, hug = 0, lick = 0;
+  let tx = -pitch + Math.sin(t * 1.3 + ph) * 0.02 * (1 - k), hx = pitch * 0.6, jaw = 0.03 + 0.05 * pant * (1 - k) + 0.08 * k, pz = 0, open = 0, hug = 0, lick = 0;
   if (a >= 0 && !dead) {                                   // the slime-hug: rear up, arms wide, crash forward and squeeze, a slobbering lick
     tx = keys(a, [[0, 0], [0.3, -0.55], [0.52, 0.25], [0.8, 0.15], [1, 0]]);
     open = keys(a, [[0, 0], [0.3, 1], [0.5, 0.2], [1, 0]]);
     hug = keys(a, [[0, 0], [0.4, 0], [0.55, 1], [0.85, 1], [1, 0]]);
     hx = keys(a, [[0, 0], [0.3, -0.2], [0.55, 0.35], [0.85, 0.2], [1, 0]]);
-    jaw = keys(a, [[0, 0.3], [0.3, 0.6], [0.6, 0.4], [1, 0.3]]);
+    jaw = keys(a, [[0, 0.03], [0.3, 0.42], [0.55, 0.0], [0.8, 0.2], [1, 0.03]]);
     lick = keys(a, [[0, 0], [0.5, 0], [0.65, 1], [0.85, 0.5], [1, 0]]);
     pz = keys(a, [[0, 0], [0.3, -0.06], [0.52, 0.3], [0.85, 0.2], [1, 0]]);
   }
@@ -1514,133 +1670,187 @@ function houndAnim(rig, inner, c, base) {
 }
 
 // =====================================================================================
-//  ROT-SPAWN: a shambling mound of weeping flesh, antler-bone, insect legs and snapping maws
+//  ROT-SPAWN: a shambling sack of weeping flesh: a crown of purple tube-tentacles on a grinning head, a gaping
+//  toothed belly mouth, chitin insect legs (the front pair hooked like a mantis'), a curling slug tail, antler-bone
 // =====================================================================================
 function rotSpawn(def, o = {}) {
-  const skin = col(o.skin, 0x6a7a42), flesh = col(o.flesh, 0xa87a6a), boneC = col(o.bone, 0xd0c49a), chitin = col(o.chitin, 0x2a2a1a);
+  const skin = col(o.skin, 0x9aa25a), flesh = col(o.flesh, 0xa86a72), boneC = col(o.bone, 0xd8c8a0), chitin = col(o.chitin, 0x4a4430), crown = col(o.crown, 0x8a4a7a);
   const rnd = rng(hashStr((def.id || 'rotspawn') + ':spawn'));
-  const skinD = tone(skin, 0.02, -0.05, -0.14), fleshD = tone(flesh, 0, 0.05, -0.15), mouth = 0x4a0e14, tooth = 0xe0d4a8;
-  const sk = (q, c = skin) => q.color(c).bump(0.012, 12, 'rock').tint(0.45, 6).pbr(0.55, 0);
-  const fl = (q, c = flesh) => q.color(c).bump(0.006, 22, 'noise').tint(0.4, 10).pbr(0.3, 0);
+  const skinD = tone(skin, 0.02, -0.05, -0.15), skinL = tone(skin, -0.02, 0.0, 0.1), fleshD = tone(flesh, 0, 0.05, -0.18), mouth = 0x4a1430, mouthD = 0x1e060e, tooth = 0xe8dcb0;
+  const spotC = mix(skinL, 0xf0e0a0, 0.5), pitC = mix(fleshD, 0x3a1a1a, 0.4);
+  const sk = (q, c = skin) => q.color(c).bump(0.005, 11, 'noise').tint(0.22, 4).pbr(0.42, 0);
+  const fl = (q, c = flesh) => q.color(c).bump(0.005, 22, 'noise').tint(0.3, 10).pbr(0.25, 0);
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  const TO = [0, 0.4, 0];
-  const torso = N('torso', 'root', TO, { rig: 'torso', detail: 0.75 });
-  const MC = [0, 0.6, -0.02], MR = [0.48, 0.42, 0.5];
+  // ---- the sack (torso): a pear of sagging flesh in rolls, a belly split by a great toothed mouth ----
+  const TO = [0, 0.45, 0];
+  const torso = N('torso', 'root', TO, { rig: 'torso', detail: 0.4 });
+  const MC = [0, 0.5, 0];
   {
     const p = torso.prims;
-    p.push(sk(S.ellipsoid(0.46, 0.38, 0.46).at(0, 0.58, -0.02)));
-    p.push(fl(S.ellipsoid(0.56, 0.2, 0.54).at(0, 0.24, -0.04), mix(flesh, skin, 0.5)).blend(0.14));                      // the sagging skirt it drags along
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + rnd() * 0.4; p.push(fl(S.ellipsoid(0.12, 0.1, 0.12).at(Math.sin(a) * 0.5, 0.12 + rnd() * 0.06, Math.cos(a) * 0.48 - 0.04), i % 2 ? flesh : skinD).blend(0.06)); }
-    // lopsided lumps: the mound is never symmetrical
-    for (const [c, r, f] of [[[0.3, 0.72, -0.2], [0.26, 0.24, 0.26], 0], [[-0.28, 0.5, 0.1], [0.24, 0.26, 0.24], 1], [[0.12, 0.88, 0.1], [0.22, 0.18, 0.22], 0], [[-0.18, 0.8, -0.3], [0.2, 0.2, 0.24], 1],
-      [[0.3, 0.42, 0.2], [0.18, 0.18, 0.2], 1], [[0, 0.44, -0.4], [0.3, 0.22, 0.2], 0]]) p.push((f ? fl : sk)(S.ellipsoid(...r).at(...c)).blend(0.1));
-    for (let i = 0; i < 10; i++) { const [q] = ellSurf(MC, MR, rdir(rnd)), r = 0.06 + rnd() * 0.08; p.push(S.sphere(r).at(...q).color([fleshD, skinD, mix(flesh, 0x6a4a6a, 0.5), mix(skin, 0xc8b860, 0.4)][i % 4]).tint(0.3, 30).paint(0.05)); }
-    for (let i = 0; i < 26; i++) { const [q, n] = ellSurf(MC, MR, rdir(rnd, [1, 1, 1], [0, 0.2, 0])); boil(torso, add3(q, mul3(n, -0.01)), n, 0.02 + rnd() * 0.03); }
-    for (let i = 0; i < 10; i++) { const [q] = ellSurf(MC, MR, rdir(rnd)); p.push(S.ellipsoid(0.07, 0.012, 0.07).at(...q).rot(0, 0, 0).color(mix(flesh, 0x4a1a1a, 0.5)).paint(0.01, -0.008)); }   // folds and creases
-    for (let i = 0; i < 9; i++) { const [q] = ellSurf(MC, MR, rdir(rnd, [1, 0.3, 1], [0, -0.6, 0])); torso.hard.push(...drip(q, 0.05 + rnd() * 0.1, 0.008 + rnd() * 0.004, i % 3 ? 0xb8c870 : PUS, 1)); }
-    for (let i = 0; i < 12; i++) { const [q, n] = ellSurf(MC, MR, rdir(rnd)), t = norm3(cross3(n, rdir(rnd))); p.push(vein(add3(q, mul3(n, -0.01)), add3(add3(q, mul3(t, 0.12)), mul3(n, -0.02)), 0.008, mix(flesh, 0x4a2a4a, 0.6))); }
-    // a rib-cage breaking out of one flank
-    for (let i = 0; i < 4; i++) {
-      const z = 0.1 - i * 0.1, a = [-0.38, 0.72 - i * 0.02, z], b = [-0.5, 0.56, z - 0.03], c2 = [-0.42, 0.38, z - 0.02];
-      torso.hard.push(H.tube([a, b, c2], [0.018, 0.016, 0.01], 10, 6).color(boneC).pbr(0.6));
+    p.push(sk(S.ellipsoid(0.5, 0.42, 0.46).at(0, 0.42, 0)));
+    p.push(sk(S.ellipsoid(0.36, 0.34, 0.33).at(0, 0.82, 0.02).blend(0.18)));
+    p.push(sk(S.ellipsoid(0.2, 0.18, 0.2).at(0.2, 0.3, -0.22).blend(0.1), skinD));                          // lopsided
+    p.push(sk(S.torus(0.44, 0.05).at(0, 0.24, 0).blend(0.06)));                                              // the sagging rolls
+    p.push(sk(S.torus(0.37, 0.04).at(0, 0.66, 0.01).blend(0.05)));
+    p.push(fl(S.ellipsoid(0.17, 0.27, 0.1).at(0, 0.44, 0.4).blend(0.06)));                                   // the lips' swelling
+    const surf = surfaceOf(p.slice());
+    p.push(S.ellipsoid(0.12, 0.23, 0.2).at(0, 0.45, 0.46).color(mouth).pbr(0.3).cut(0.025));                // the belly mouth
+    p.push(S.ellipsoid(0.08, 0.17, 0.1).at(0, 0.45, 0.34).color(mouthD).paint(0.05));
+    p.push(S.ellipsoid(0.46, 0.14, 0.42).at(0, 0.05, 0).color(mix(skin, 0xd8c890, 0.45)).paint(0.08));
+    p.push(S.ellipsoid(0.3, 0.2, 0.3).at(0, 1.05, -0.05).color(skinD).paint(0.12));
+    for (let i = 0; i < 10; i++) { const [q] = surf(MC, rdir(rnd)); p.push(S.sphere(0.06 + rnd() * 0.08).at(...q).color([fleshD, skinD, mix(flesh, 0x6a4a6a, 0.5), skinL][i % 4]).tint(0.3, 30).paint(0.05)); }
+    for (let i = 0; i < 9; i++) { const [q, n] = surf(MC, rdir(rnd)), t = norm3(cross3(n, rdir(rnd))); p.push(vein(add3(q, mul3(n, -0.008)), add3(add3(q, mul3(t, 0.13)), mul3(n, -0.016)), 0.008, mix(flesh, 0x4a2a4a, 0.6))); }
+    // inside the belly mouth: rows of fangs down both lips' roots, a fat tongue in the dark
+    for (let i = 0; i < 6; i++) for (const sx of [1, -1]) { const y = 0.3 + i * 0.055; torso.hard.push(spike([sx * 0.07, y, 0.4], [-sx, 0.1 * (i - 2.5), 0.6], 0.06 + (i % 2) * 0.02, 0.012, tooth, [0, 1, 0], 0.15).lod(1)); }
+    torso.hard.push(H.capsule(0.05, 0.22, 10).rot(-70, 0, 0).at(0, 0.33, 0.42).color(0x9a4a6a).pbr(0.2).lod(1));
+    // pale weeping pocks, boils, drips
+    for (let i = 0; i < 26; i++) {
+      const [q, n] = surf(MC, rdir(rnd, [1, 1, 1], [0, 0.15, 0])), r = 0.016 + rnd() * 0.034;
+      if (Math.abs(q[0]) < 0.2 && q[2] > 0.25 && q[1] > 0.15 && q[1] < 0.75) continue;
+      torso.hard.push(...pock(q, n, r, spotC, i % 3 ? pitC : 0x8a7a2a, r > 0.036 ? 1 : 0));
     }
-    p.push(S.ellipsoid(0.08, 0.2, 0.22).at(-0.42, 0.56, -0.04).color(GUT).cut(0.03));
-    // eyes, opened at random over the mass
-    for (let i = 0; i < 7; i++) {
-      const [q, n] = ellSurf(MC, MR, rdir(rnd, [0.9, 0.7, 0.5], [0, 0.3, 0.6])), r = 0.025 + rnd() * 0.025;
-      p.push(S.sphere(r * 1.25).at(...q).color(fleshD).paint(r * 0.3, r * 0.2));
-      torso.hard.push(eyeAt(add3(q, mul3(n, r * 0.2)), add3(n, [0, 0, 0.4]), r, { iris: i % 2 ? 0xd8c020 : 0xc85a1a, rim: 0x4a2a08, white: 0xd8d0b0, slit: i % 3 === 0 }));
+    for (let i = 0; i < 8; i++) { const [q, n] = surf(MC, rdir(rnd, [1, 1, 1], [0, 0.2, 0])); boil(torso, add3(q, mul3(n, -0.006)), n, 0.022 + rnd() * 0.022); }
+    for (let i = 0; i < 7; i++) { const [q] = surf(MC, rdir(rnd, [1, 0.3, 1], [0, -0.5, 0])); torso.hard.push(...drip(q, 0.05 + rnd() * 0.08, 0.009, i % 3 ? 0xb8c870 : PUS, 1)); }
+    // antler-bone bursting out of the shoulders and back, a rib-cage through one flank
+    torso.hard.push(...antler(surf(MC, [0.55, 0.9, -0.5])[0], [0.6, 1, -0.4], 0.5, 0.04, boneC, 1, 3));
+    torso.hard.push(...antler(surf(MC, [-0.6, 0.8, -0.35])[0], [-0.7, 0.9, -0.2], 0.4, 0.035, boneC, -1, 2));
+    for (let i = 0; i < 3; i++) {
+      const [q] = surf(MC, [-1, -0.05 + i * 0.08, -0.25 - i * 0.18]);
+      torso.hard.push(H.tube([add3(q, [0.02, 0.07, 0]), add3(q, [-0.04, 0, -0.02]), add3(q, [0.02, -0.08, -0.03])], [0.018, 0.016, 0.01], 8, 5).color(boneC).pbr(0.6));
     }
-    // antler-bone bursting from the top
-    torso.hard.push(...antler([0.16, 0.92, -0.08], [0.5, 1, -0.2], 0.55, 0.045, boneC, 1, 3));
-    torso.hard.push(...antler([-0.12, 0.95, 0.02], [-0.6, 1, 0.3], 0.45, 0.04, boneC, -1, 2));
-    torso.hard.push(...antler([0.05, 0.8, -0.42], [0.2, 0.7, -1], 0.35, 0.035, boneC, 1, 2));
-    for (let i = 0; i < 8; i++) { const [q, n] = ellSurf(MC, MR, rdir(rnd, [1, 0.6, 1], [0, 0.5, -0.3])); torso.hard.push(spike(q, n, 0.06 + rnd() * 0.08, 0.02, boneC, [0, 1, 0], 0.4).lod(2)); }
-    // moss and fungus in the folds
-    p.push(S.ellipsoid(0.2, 0.08, 0.2).at(0.1, 0.95, -0.24).color(MOSS).bump(0.012, 46, 'fur').pbr(0.95).paint(0.04, 0.01));
+    { const [q] = surf(MC, [-1, -0.05, -0.45]); p.push(S.ellipsoid(0.06, 0.14, 0.14).at(...q).color(GUT).cut(0.02)); }
+    for (let i = 0; i < 5; i++) { const [q, n] = surf(MC, rdir(rnd, [1, 0.5, 1], [0, 0.4, -0.6])); torso.hard.push(spike(q, n, 0.06 + rnd() * 0.06, 0.02, boneC, [0, 1, 0], 0.4).lod(2)); }
+    p.push(S.ellipsoid(0.16, 0.06, 0.16).at(0.12, 1.08, -0.2).color(MOSS).bump(0.012, 46, 'fur').pbr(0.95).paint(0.04, 0.01));
   }
-  // the main maw at the front (head + jaw): a ring of teeth around a dark gullet
-  const HO = [0, 0.62, 0.36];
-  const head = N('head', 'torso', HO, { rig: 'head', detail: 0.9 });
+  // ---- the belly mouth's lips (rig 'maws'): each half snaps shut on the vertical seam ----
+  for (const sx of [1, -1]) {
+    const m = N(`maw${sx > 0 ? 'L' : 'R'}`, 'torso', [sx * 0.16, 0.45, 0.4], { rig: 'maws', detail: 1 });
+    const arc = [0, 0.25, 0.5, 0.75, 1].map((u) => [sx * (0.035 + Math.sin(u * Math.PI) * 0.11), 0.2 + u * 0.5, 0.46 + Math.sin(u * Math.PI) * 0.035]);
+    m.hard.push(H.tube(arc, [0.02, 0.04, 0.046, 0.04, 0.02], 16, 7).color(mix(flesh, crown, 0.3)).pbr(0.22));
+    for (let i = 0; i < 7; i++) {
+      const u = 0.12 + i * 0.12, q = [sx * (0.03 + Math.sin(u * Math.PI) * 0.1), 0.2 + u * 0.5, 0.47 + Math.sin(u * Math.PI) * 0.02];
+      m.hard.push(spike(q, [-sx, (0.5 - u) * 0.6, 0.25], i % 2 ? 0.065 : 0.05, 0.014, tooth, [0, 1, 0], 0.18).lod(i % 3 === 1 ? 1 : 0));
+    }
+    m.hard.push(...drip([sx * 0.05, 0.2, 0.47], 0.1, 0.01, 0xb8c870, 1));
+  }
+  // ---- the head: a hooded lump grown from the top of the sack, a wide grin, beady eyes ----
+  const HO = [0, 0.98, 0.12];
+  const head = N('head', 'torso', HO, { rig: 'head', detail: 0.5 });
+  const HC = [0, 1.07, 0.15];
   {
     const p = head.prims;
-    p.push(fl(S.ellipsoid(0.24, 0.16, 0.18).at(0, 0.7, 0.44)));
-    p.push(S.ellipsoid(0.17, 0.08, 0.2).at(0, 0.6, 0.52).color(mouth).cut(0.02));
-    for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2.6, q = [Math.sin(a) * 0.15, 0.6, 0.48 + Math.cos(a) * 0.12]; head.hard.push(spike(q, [0, -1, 0.2], 0.05 + (i % 2) * 0.03, 0.014, tooth, [Math.sin(a), 0, Math.cos(a)], 0.2).lod(1)); }
-    for (const sx of [1, -1]) head.hard.push(eyeAt([sx * 0.1, 0.8, 0.56], [sx * 0.3, 0.3, 1], 0.03, { iris: 0xd8c020, rim: 0x4a2a08, white: 0xc8c0a0 }));
-  }
-  const jaw = N('jaw', 'head', [0, 0.58, 0.36], { rig: 'jaw', detail: 0.9 });
-  {
-    jaw.prims.push(fl(S.ellipsoid(0.2, 0.08, 0.17).at(0, 0.52, 0.47)));
-    jaw.prims.push(S.ellipsoid(0.14, 0.05, 0.13).at(0, 0.57, 0.5).color(mouth).cut(0.015));
-    for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.4, q = [Math.sin(a) * 0.13, 0.57, 0.48 + Math.cos(a) * 0.1]; jaw.hard.push(spike(q, [0, 1, 0.2], 0.045, 0.013, tooth, [Math.sin(a), 0, Math.cos(a)], 0.2).lod(1)); }
-    jaw.hard.push(...drip([0.05, 0.47, 0.6], 0.1, 0.008, 0xb8c870, 1));
-  }
-  // side maws (rig 'maws'): the upper lips and teeth on the body, a snapping lower mandible each
-  for (const [sx, y, z] of [[1, 0.56, 0.22], [-1, 0.74, 0.12]]) {
-    const c = [sx * 0.43, y, z], out = norm3([sx, 0.1, 0.4]);
-    torso.prims.push(fl(S.ellipsoid(0.1, 0.09, 0.12).at(...add3(c, [sx * -0.03, 0.04, 0]))).blend(0.04));
-    torso.prims.push(orient(S.ellipsoid(0.09, 0.03, 0.08), add3(c, [0, -0.01, 0]), [0, 1, 0], out).color(mouth).cut(0.01));
-    for (let i = 0; i < 5; i++) torso.hard.push(spike(add3(c, [sx * 0.02, 0, (i - 2) * 0.035]), [sx * 0.3, -1, 0], 0.04, 0.011, tooth, [sx, 0, 0], 0.2).lod(1));
-    const m = N(`maw${sx > 0 ? 'L' : 'R'}`, 'torso', add3(c, [sx * -0.06, 0, 0]), { rig: 'maws', detail: 1 });
-    m.prims.push(fl(S.ellipsoid(0.09, 0.04, 0.1).at(...add3(c, [sx * 0.01, -0.05, 0]))));
-    for (let i = 0; i < 4; i++) m.hard.push(spike(add3(c, [sx * 0.03, -0.035, (i - 1.5) * 0.04]), [sx * 0.3, 1, 0], 0.035, 0.01, tooth, [sx, 0, 0], 0.2).lod(1));
-  }
-  // insect legs, mismatched, from under the mass
-  const LEGS = [[0.3, 0.3, 0.6, 1.0], [0.36, -0.02, 0.0, 0.85], [0.3, -0.3, -0.6, 1.1]];
-  LEGS.forEach(([x0, z0, splay, ln], li) => {
+    p.push(sk(S.ellipsoid(0.27, 0.19, 0.22).at(...HC)));
+    p.push(sk(S.ellipsoid(0.24, 0.08, 0.13).at(0, 1.0, 0.25).blend(0.05)));                                    // the upper lip
+    p.push(sk(S.capsule([-0.12, 1.16, 0.3], [0.12, 1.16, 0.3], 0.04, 0.04).blend(0.04)));                     // the brow
+    for (const sx of [1, -1]) p.push(sk(S.ellipsoid(0.08, 0.07, 0.07).at(sx * 0.19, 1.02, 0.26).blend(0.04)));   // cheeks bunched up in the grin
+    const hs = surfaceOf(p.slice());
+    p.push(S.ellipsoid(0.2, 0.075, 0.16).at(0, 0.955, 0.3).color(mouth).pbr(0.3).cut(0.014));                  // the grin
+    p.push(S.ellipsoid(0.15, 0.04, 0.08).at(0, 0.965, 0.24).color(mouthD).paint(0.02));
     for (const sx of [1, -1]) {
-      const X = sideX(sx), nm = `${li}${sx > 0 ? 'L' : 'R'}`, l2 = ln * (sx > 0 ? 1 : 0.88 + rnd() * 0.2);
-      const J = X([x0, 0.42, z0]), K = X([x0 + 0.26 * l2, 0.62 * l2, z0 + splay * 0.2]), F = X([x0 + 0.44 * l2, 0.0, z0 + splay * 0.45]);
+      head.hard.push(eyeAt([sx * 0.085, 1.13, 0.335], [sx * 0.3, 0.1, 1], 0.03, { iris: 0xe8c020, rim: 0x6a4a08, white: 0xd8d0a0, slit: true }));
+      p.push(sk(S.torus(0.03, 0.011).rot(90, 0, 0).at(sx * 0.085, 1.13, 0.325)).blend(0.01));
+    }
+    head.hard.push(eyeAt([0.0, 1.21, 0.3], [0, 0.5, 1], 0.02, { iris: 0xc85a1a, rim: 0x4a2a08, white: 0xd8d0a0, slit: false }));      // a third, smaller
+    head.hard.push(H.tube(Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.3; return [Math.sin(a) * 0.19, 0.985, 0.25 + Math.cos(a) * 0.13]; }), 0.016, 20, 6).color(0x8a3a4a).pbr(0.25));
+    for (let i = 0; i < 13; i++) { const a = (i / 12 - 0.5) * 2.2; head.hard.push(spike([Math.sin(a) * 0.185, 0.98, 0.25 + Math.cos(a) * 0.125], [0, -1, 0.15], [0.05, 0.035, 0.06, 0.04][i % 4], 0.011, tooth, [Math.sin(a), 0, Math.cos(a)], 0.15).lod(i % 2 ? 1 : 2)); }
+    for (let i = 0; i < 7; i++) { const [q, n] = hs(HC, rdir(rnd, [1, 0.6, 0.6], [0, 0.25, -0.2])); head.hard.push(...pock(q, n, 0.012 + rnd() * 0.014, spotC, pitC, 0)); }
+  }
+  const jaw = N('jaw', 'head', [0, 0.97, 0.14], { rig: 'jaw', detail: 0.5 });
+  {
+    jaw.prims.push(sk(S.ellipsoid(0.21, 0.07, 0.14).at(0, 0.9, 0.26)));
+    jaw.prims.push(S.ellipsoid(0.17, 0.035, 0.11).at(0, 0.94, 0.28).color(mouth).cut(0.01));
+    jaw.hard.push(H.tube(Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.2; return [Math.sin(a) * 0.17, 0.93, 0.26 + Math.cos(a) * 0.12]; }), 0.015, 20, 6).color(0x8a3a4a).pbr(0.25));
+    for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 2.0; jaw.hard.push(spike([Math.sin(a) * 0.16, 0.935, 0.26 + Math.cos(a) * 0.115], [0, 1, 0.15], [0.035, 0.05, 0.04][i % 3], 0.01, tooth, [Math.sin(a), 0, Math.cos(a)], 0.15).lod(i % 2 ? 1 : 2)); }
+    jaw.hard.push(...drip([0.07, 0.86, 0.36], 0.14, 0.008, 0xb8c870, 1), ...drip([-0.1, 0.87, 0.34], 0.08, 0.007, 0xb8c870, 1));
+  }
+  // ---- the crown (rig 'tentacles'): purple tube-tentacles, ringed, each ending in an open sucking mouth ----
+  const cB = rgb(crown), cT = rgb(tone(crown, 0.02, -0.05, 0.16)), cR = rgb(tone(crown, 0, 0, -0.12));
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI * 2 + 0.3, tn = N(`tent${i}`, 'head', [Math.sin(a0) * 0.1, 1.18, 0.08 + Math.cos(a0) * 0.08], { rig: 'tentacles', detail: 1 });
+    for (let k = 0; k < 2; k++) {
+      const a = a0 + (k ? 0.38 : -0.1), L = 0.3 + rnd() * 0.22, b = [Math.sin(a) * (0.1 + k * 0.04), 1.17 - k * 0.02, 0.08 + Math.cos(a) * (0.08 + k * 0.03)];
+      const out = norm3([Math.sin(a), 1.3 - k * 0.35, Math.cos(a) * 0.8 - 0.25]), side = norm3(cross3(out, [0, 1, 0]));
+      const pts = [b, add3(b, mul3(out, L * 0.35)), add3(add3(b, mul3(out, L * 0.7)), mul3(side, 0.06 * (rnd() - 0.5))), add3(add3(b, mul3(out, L)), [Math.sin(a) * 0.08, -0.06 - k * 0.04, Math.cos(a) * 0.06])];
+      const tip = pts[3], tdir = norm3(sub3(pts[3], pts[2])), r = 0.03 - k * 0.006;
+      tn.hard.push(H.tube(pts, [r * 1.15, r, r * 0.95, r * 1.05], 12, 7).color(crown).pbr(0.3)
+        .shade((x, y, z) => { const t = clamp(len3(sub3([x, y, z], b)) / L); return Math.sin(t * 40) > 0.6 ? cR : mixRgb(cB, cT, t); }));
+      tn.hard.push(orient(H.torus(r * 1.05, r * 0.4, 9, 4).rot(90, 0, 0).color(tone(crown, 0.02, -0.05, 0.2)).pbr(0.3), tip, tdir).lod(1));
+      tn.hard.push(orient(H.geo(cached('pit', () => new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2))).scale(r * 0.95).color(mouthD).pbr(0.3), add3(tip, mul3(tdir, r * 0.1)), tdir).lod(1));
+    }
+  }
+  // ---- insect legs (legs / shins): a hooked mantis pair raised at the front, two walking pairs under the sack ----
+  const LEGS = [
+    { J: [0.3, 0.78, 0.16], K: [0.56, 0.64, 0.36], F: [0.5, 0.98, 0.52], hook: true, r: 0.055 },
+    { J: [0.4, 0.26, 0.12], K: [0.66, 0.38, 0.26], F: [0.76, 0.0, 0.38], r: 0.05 },
+    { J: [0.38, 0.24, -0.18], K: [0.62, 0.36, -0.36], F: [0.72, 0.0, -0.52], r: 0.05 },
+  ];
+  const chD = tone(chitin, 0, 0, 0.1), claw = 0x14120c;
+  LEGS.forEach((L, li) => {
+    for (const sx of [1, -1]) {
+      const X = sideX(sx), nm = `${li}${sx > 0 ? 'L' : 'R'}`, w = sx > 0 ? 1 : 0.9 + rnd() * 0.15;
+      const J = X(L.J), K = X(lerp3(L.J, L.K, w)), F = X(lerp3(L.J, L.F, w));
       const up = N(`leg${nm}`, 'torso', J, { rig: 'legs', detail: 1 });
       const lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 1 });
-      up.hard.push(H.tube([J, add3(lerp3(J, K, 0.5), [0, 0.03, 0]), K], [0.05, 0.045, 0.03], 8, 8).color(chitin).pbr(0.3, 0.2));
-      up.hard.push(H.sphere(0.032, 8).at(...K).color(tone(chitin, 0, 0, 0.08)).pbr(0.3, 0.2));
-      const M = add3(lerp3(K, F, 0.5), X([0.04, 0.03, 0]));
-      lo.hard.push(H.tube([K, M, add3(F, [0, 0.02, 0])], [0.03, 0.022, 0.01], 10, 7).color(chitin).pbr(0.3, 0.2));
-      lo.hard.push(spike(add3(F, [0, 0.02, 0]), [0, -1, 0.1], 0.05, 0.01, 0x14120c, [0, 0, 1], 0.2).lod(1));
-      for (let i = 0; i < 3; i++) lo.hard.push(spike(lerp3(K, M, 0.2 + i * 0.3), X([0.3, 0.4, -1]), 0.04, 0.006, 0x14120c, [0, 1, 0], 0.2).lod(0));
+      up.hard.push(H.tube([J, add3(lerp3(J, K, 0.5), [0, 0.04, 0]), K], [L.r * 1.25, L.r * 1.1, L.r * 0.8], 8, 7).color(chitin).pbr(0.28, 0.2));
+      up.hard.push(H.sphere(L.r * 0.85, 8).at(...K).color(chD).pbr(0.3, 0.2));
+      for (let i = 0; i < 2; i++) up.hard.push(spike(lerp3(J, K, 0.35 + i * 0.3), X([0.2, 1, -0.3]), 0.04, 0.008, claw, [0, 1, 0], 0.2).lod(1));
+      const M = add3(lerp3(K, F, 0.5), X([0.05, 0.04, 0]));
+      lo.hard.push(H.tube([K, M, F], [L.r * 0.85, L.r * 0.7, L.hook ? L.r * 0.7 : L.r * 0.35], 10, 6).color(chitin).pbr(0.28, 0.2));
+      for (let i = 0; i < 3; i++) lo.hard.push(spike(lerp3(K, M, 0.2 + i * 0.3), X([0.3, 0.5, -1]), 0.045, 0.007, claw, [0, 1, 0], 0.2).lod(i ? 1 : 0));
+      if (L.hook) {   // a mantis' hooked foreclaw folded back down, toothed on its inner edge
+        lo.hard.push(H.sphere(L.r * 0.9, 8).at(...F).color(chD).pbr(0.3, 0.2));
+        for (const [d, ln] of [[[-0.3, 0.5, 1], 0.17], [[0.4, 0.7, 0.8], 0.14], [[0, 1, 0.3], 0.12]]) lo.hard.push(spike(F, X(d), ln, 0.022, boneC, [0, -1, 0], 0.55));   // a three-hooked claw raised to grab
+        for (let i = 0; i < 3; i++) lo.hard.push(spike(lerp3(K, F, 0.25 + i * 0.22), X([-0.6, 0, 0.8]), 0.04, 0.008, boneC, [0, 1, 0], 0.1).lod(1));
+      } else lo.hard.push(spike(F, [0, -1, 0.1], 0.06, 0.012, claw, [0, 0, 1], 0.2).lod(1));
     }
   });
-  // weeping tentacles from the back and flank
-  [[[0.2, 0.7, -0.4], [0.5, 0.3, -1]], [[-0.3, 0.62, -0.3], [-0.8, 0.2, -0.6]], [[0.38, 0.8, 0.0], [1, 0.6, 0.2]]].forEach(([b, d], i) => {
-    const dn = norm3(d), L = 0.45 + rnd() * 0.15, pts = [b, add3(b, mul3(dn, L * 0.4)), add3(add3(b, mul3(dn, L * 0.75)), [0, -0.1, 0]), add3(add3(b, mul3(dn, L)), [0.05, -0.25, 0.05])];
-    const tn = N(`tent${i}`, 'torso', b, { rig: 'tentacles', detail: 1 });
-    tn.hard.push(H.tube(pts, [0.05, 0.035, 0.02, 0.004], 16, 8).color(i % 2 ? fleshD : skinD).pbr(0.3).shade((x, y, z) => (noise3(x * 40, y * 40, z * 40) > 0.6 ? rgb(PUS) : null)));
-    tn.hard.push(...drip(pts[2], 0.06, 0.007, 0xb8c870, 1));
-  });
+  // ---- the slug tail (rig 'tail'): it drags behind and curls up at the tip ----
+  const TP = [[0.12, 0.2, -0.34], [0.3, 0.15, -0.66], [0.52, 0.12, -0.84], [0.74, 0.14, -0.84], [0.86, 0.24, -0.7], [0.84, 0.34, -0.56]];
+  const TRd = [0.21, 0.17, 0.13, 0.1, 0.07, 0.03];
+  addChain(N, 'tail', 'torso', TP, TRd, sk, { rig: 'tail', detail: 0.3,
+    deco: (n, a, b, ra, rb, i, fr) => {
+      const m = lerp3(a, b, 0.5);
+      n.prims.push(S.ellipsoid(ra * 0.95, ra * 0.4, len3(sub3(b, a)) * 0.6).at(...add3(m, [0, -ra * 0.6, 0])).color(mix(skin, 0xd8c890, 0.5)).paint(0.03));
+      if (i < 3) n.hard.push(...pock(add3(m, mul3(fr.dor, ra * 0.98)), fr.dor, 0.02 + rnd() * 0.012, spotC, pitC, 0));
+      if (i === 1) n.hard.push(...drip(add3(m, [0, -ra * 0.4, ra * 0.5]), 0.03, 0.008, 0xb8c870, 1));
+    } });
   return { kind: 'plague.spawn', attack: 'bite', nodes: finish(N.nodes) };
 }
 
 function spawnAnim(rig, inner, c, base) {
   const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, a = c.atk, dead = c.dead > 0;
   const k = c.moving && !dead ? 1 : 0, g = t * 5.5 + ph;
-  // the shamble: a heavy lurch from side to side, the legs scrabbling out of step
-  const lurch = Math.sin(g * 0.5) * (0.06 + 0.06 * k), heave = Math.sin(t * 1.6 + ph);
-  let tx = heave * 0.02 + k * Math.abs(Math.sin(g * 0.5)) * 0.06, ty = Math.sin(t * 0.7 + ph) * 0.08, jaw = 0.1 + 0.08 * Math.max(0, heave), pz = 0, thrash = 0;
-  if (a >= 0 && !dead) {                                   // the thrash: a violent twist each way, every maw snapping, tentacles lashing
+  // the shamble: a heavy lurch from side to side, the legs scrabbling out of step, the sack sloshing
+  const lurch = Math.sin(g * 0.5) * (0.05 + 0.06 * k), heave = Math.sin(t * 1.6 + ph);
+  let tx = heave * 0.02 + k * Math.abs(Math.sin(g * 0.5)) * 0.06, ty = Math.sin(t * 0.7 + ph) * 0.08, jaw = 0.06 + 0.06 * Math.max(0, heave), pz = 0, thrash = 0, gape = 0;
+  if (a >= 0 && !dead) {                                   // the lunge: the belly mouth gapes, it throws itself forward and snaps, the crown lashing
     thrash = keys(a, [[0, 0], [0.15, 1], [0.85, 1], [1, 0]]);
-    ty = keys(a, [[0, 0], [0.2, 0.5], [0.45, -0.55], [0.7, 0.4], [0.9, -0.1], [1, 0]]);
-    tx = keys(a, [[0, 0], [0.2, -0.15], [0.45, 0.2], [0.7, -0.1], [1, 0]]);
-    jaw = keys(a, [[0, 0.1], [0.25, 0.7], [0.4, 0], [0.6, 0.7], [0.75, 0], [1, 0.1]]);
-    pz = keys(a, [[0, 0], [0.3, 0.12], [0.6, 0.05], [1, 0]]);
+    gape = keys(a, [[0, 0], [0.3, 1], [0.48, 1], [0.56, 0], [0.7, 0.6], [0.8, 0], [1, 0]]);
+    ty = keys(a, [[0, 0], [0.2, 0.3], [0.5, -0.35], [0.75, 0.2], [1, 0]]);
+    tx = keys(a, [[0, 0], [0.3, -0.18], [0.52, 0.25], [0.75, 0.05], [1, 0]]);
+    jaw = keys(a, [[0, 0.06], [0.3, 0.5], [0.52, 0], [0.7, 0.4], [0.8, 0], [1, 0.06]]);
+    pz = keys(a, [[0, 0], [0.3, -0.04], [0.52, 0.16], [0.8, 0.05], [1, 0]]);
   }
   R(rig.torso, tx, ty, lurch);
-  R(rig.head, Math.sin(t * 1.3 + ph) * 0.06); R(rig.jaw, jaw);
-  (rig.maws || []).forEach((m, i) => { const sg = sgn(m, i), sn = thrash ? Math.max(0, Math.sin(t * 14 + i * 2)) : Math.max(0, Math.sin(t * 1.7 + i * 2.4 + ph)) * 0.4; R(m, 0, 0, -sg * sn * 0.6); });
-  (rig.tentacles || []).forEach((tn, i) => R(tn, Math.sin(t * (2 + thrash * 9) + i * 2.1 + ph) * (0.15 + 0.5 * thrash), Math.sin(t * (1.6 + thrash * 7) + i + ph) * (0.2 + 0.6 * thrash), Math.sin(t * 1.9 + i * 1.3) * 0.15));
+  R(rig.head, Math.sin(t * 1.3 + ph) * 0.06 - tx * 0.4, Math.sin(t * 0.9 + ph) * 0.12); R(rig.jaw, jaw);
+  (rig.maws || []).forEach((m, i) => { const sg = sgn(m, i), sn = gape || Math.max(0, Math.sin(t * 1.7 + ph)) * 0.25; R(m, 0, sg * sn * 0.55, 0); });
+  (rig.tentacles || []).forEach((tn, i) => R(tn, Math.sin(t * (1.3 + thrash * 6) + i * 1.7 + ph) * (0.12 + 0.35 * thrash), Math.sin(t * 0.9 + i * 2.3 + ph) * 0.15, Math.sin(t * (1.1 + thrash * 5) + i * 1.3) * (0.14 + 0.3 * thrash)));
+  (rig.tail || []).forEach((seg, i) => R(seg, 0, Math.sin(t * (k ? 3.2 : 1.2) + ph - i * 0.7) * (0.08 + 0.05 * i) * (1 + thrash), Math.sin(t * 0.8 + ph - i) * 0.03));
   (rig.legs || []).forEach((l, i) => {
-    const sg = i % 2 ? -1 : 1;
+    const sg = i % 2 ? -1 : 1, front = i < 2;
     if (dead) { const f = Math.min(1, c.dead * 2); R(l, 0, 0, sg * 0.7 * f); R(rig.shins[i], 0, 0, sg * 1.3 * f); return; }
+    if (front) { R(l, -0.25 * gape + Math.sin(t * 1.4 + i + ph) * 0.06, 0, -sg * (0.1 * gape)); R(rig.shins[i], -0.9 * (gape > 0.5 ? 1 - gape : gape) + thrash * Math.sin(t * 14 + i) * 0.2); return; }
     const gg = g + i * 1.9 + (i * i) * 0.7, sw = Math.sin(gg), lift = Math.max(0, Math.cos(gg));
-    R(l, k * sw * 0.32 + thrash * Math.sin(t * 16 + i) * 0.15, 0, -sg * (lift * 0.28 * k + thrash * 0.1)); R(rig.shins[i], 0, 0, sg * lift * 0.25 * k);
+    R(l, k * sw * 0.3 + thrash * Math.sin(t * 16 + i) * 0.12, 0, -sg * (lift * 0.28 * k + thrash * 0.1)); R(rig.shins[i], 0, 0, sg * lift * 0.25 * k);
   });
   if (rig.torso) { const sq = 1 + heave * 0.025 + thrash * 0.04 * Math.sin(t * 20); rig.torso.scale.set(sq, 2 - sq, sq); }
-  if (dead) {                                              // collapses into a spreading heap of meat, legs curled
+  if (dead) {                                              // collapses into a spreading heap of meat, legs curled, the crown wilting
     const f = Math.min(1, c.dead * 1.4), e = f * f * (3 - 2 * f);
     if (rig.torso) rig.torso.scale.set(1 + 0.2 * e, 1 - 0.45 * e, 1 + 0.2 * e);
-    R(rig.jaw, 0.6 * e);
+    R(rig.jaw, 0.6 * e); R(rig.head, 0.5 * e);
+    (rig.tentacles || []).forEach((tn, i) => R(tn, 0.9 * e * (i % 2 ? 1 : 0.7), 0, (i % 2 ? 1 : -1) * 0.5 * e));
+    (rig.maws || []).forEach((m, i) => R(m, 0, sgn(m, i) * 0.5 * e, 0));
     inner.rotation.set(0, 0, 0); inner.position.z = 0;
     inner.position.y = (-0.08 * e - Math.max(0, c.dead - 0.9) * 0.4) * s;
     return;
