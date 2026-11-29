@@ -29,6 +29,16 @@ const MEND = 50;        // ticks in the tent before he is fit again
 // the open in front of its own walls. Now a defender that is outmatched in the field (its hit points under
 // SALLY_AT times the enemy's) keeps DEF_HOLD of its squads on its points, less DEF_QUIET for each round the
 // battle has gone quiet; one that is not outmatched behaves as before (DEF_SHARE, less its garrison).
+const ROUT_RATIO = 0.15, ROUT_TICKS = 200; // BALANCE: see frontsWinner (the rout)
+// BALANCE (battle length): late in the day (LATE_DAY of the time limit, at least LATE_MIN ticks; it was a
+// flat 2000) every garrison goes out and points turn at the plain rate; a quiet battle sends its garrison out
+// from the GARRISON_QUIET-th quiet round, half of it a round (was a third); a commander's tent makes a point
+// CMD_TAKE times slower to turn and each tier adds TIER_TAKE ticks (both kept as they were: making the
+// camps easier to take shortened nothing and handed the attackers five more wins in 32)
+const LATE_DAY = 0.22, LATE_MIN = 1200, GARRISON_QUIET = 2, CMD_TAKE = 1.4, TIER_TAKE = 4;
+const lateDay = (b) => Math.max(LATE_MIN, (b.maxTicks || 3000) * LATE_DAY);
+const STALL_MIN = 900, STALL_TICKS = 600, STALL_LOSS = 0.03; // BALANCE: see frontsWinner (the lull); STALL_MIN is at least a quarter of the time limit, STALL_TICKS scales with maps over 128 tiles
+const SCORE_POINTS = 0.5, SCORE_GENERAL = 0.1; // BALANCE: the score at the time limit or a lull: weight of ground held (the rest is strength left) and of a living general
 const SALLY_AT = 1.1, DEF_HOLD = 0.75, DEF_QUIET = 0.08, DEF_SHARE = 0.42;
 
 /** the default points for a map that names none: two a side, each in its own ground */
@@ -67,7 +77,6 @@ export function initFronts(b, scn) {
     if (sp.role === 'hq' || F.hq[sp.side] < 0) F.hq[sp.side] = p.id;
   }
   if (!F.points.length) { b.fronts = null; return; }
-  F.brought = [0, 1].map((s) => b.units.reduce((n, u) => n + (u.side === s ? u.def.hp : 0), 0) + (b.reserve?.[s] || []).reduce((n, w) => n + w.defs.reduce((m, d) => m + (d.hp || 0), 0), 0));
   for (const u of b.units) if (u.def.leader && F.leader[u.side] < 0) F.leader[u.side] = u.id;
   // the defenders' squads start as the guard of the post they were placed at
   const bySrc = new Map(F.points.map((id) => [b.cmd.points[id].src, id]));
@@ -82,7 +91,7 @@ const distTo = (u, p) => Math.max(Math.abs(u.x - p.x), Math.abs(u.y - p.y));
 // The garrison: a side's vanguards and marksmen are posted (u.post) to the points it holds, the
 // headquarters and the landings first, and stay there: they man the towers and hold the fallback lines.
 const POSTED = new Set(['vanguard', 'marksman']);
-function postGarrison(b, side, own, quiet) {
+function postGarrison(b, side, own, quiet, hold = false) {
   if (globalThis.__supplyOff) return 0;
   const F = b.fronts, load = new Map(own.map((p) => [p.id, 0])), free = [];
   const wt = (q) => (q.id === F.hq[side] ? 2 : q.hub ? 1.6 : q.main ? 1.3 : 1) * (1 + (q.tier || 0) * 0.25);
@@ -94,7 +103,9 @@ function postGarrison(b, side, own, quiet) {
   }
   // a quiet battle sends its garrison out, a third more each time nothing has fallen; and late in the day
   // everyone goes
-  const release = b.tick > 2000 ? n : quiet >= 2 ? Math.ceil(n * Math.min(1, (quiet - 1) * 0.34)) : 0;
+  // (BALANCE: not a defender outmatched in the field, whose garrison is all that holds its walls; the lull in
+  // frontsWinner ends that battle if nothing more happens)
+  const release = hold ? 0 : b.tick > lateDay(b) ? n : quiet >= GARRISON_QUIET ? Math.ceil(n * Math.min(1, (quiet - 1) * 0.5)) : 0;
   if (release) {
     let k = 0;
     for (const u of b.units) if (k < release && u.alive && u.side === side && u.post !== undefined) { if (load.has(u.post)) load.set(u.post, load.get(u.post) - 1); u.post = undefined; u.postOut = b.tick + 150; k++; }
@@ -123,19 +134,19 @@ function assignTeams(b) {
     const sqs = b.squads.filter((s) => s.side === side && s.alive > 0 && s.role !== 'air' && s.role !== 'siege');
     const fighting = sqs.filter((s) => s.role !== 'support');
     const quiet = Math.max(0, (F.stall || 0) - 2);
-    const posted = postGarrison(b, side, own, quiet);
+    const outmatched = hp[side] < hp[1 - side] * SALLY_AT, hold = b.sides[side].posture === 'defend' && outmatched;
+    const posted = postGarrison(b, side, own, quiet, hold);
     // squads made up mostly of the garrison hold its post; the rest of the army goes out to assault, and only
     // a small reserve (a larger one for an army that came to defend) stands by its points as well
     const gfrac = posted / Math.max(1, fighting.reduce((n, s) => n + s.alive, 0));
     for (const s of fighting) {
       const us = s.members.map((id) => b.units[id]).filter((u) => u.alive);
       const ps = us.filter((u) => u.post !== undefined && own.some((p) => p.id === u.post));
-      if (quiet >= 2) { if (s.garrison) s.front = null; s.garrison = false; continue; }
+      if (quiet >= 2 && !hold) { if (s.garrison) s.front = null; s.garrison = false; continue; }
       if (us.length && ps.length * 2 >= us.length) s.front = { kind: 'guard', point: ps[0].post };
       else if (s.front && s.front.kind === 'guard' && s.garrison) s.front = null;
       s.garrison = us.length > 0 && ps.length * 2 >= us.length;
     }
-    const outmatched = hp[side] < hp[1 - side] * SALLY_AT;
     const share = !foe.length ? 1 : !own.length ? 0 : b.sides[side].posture === 'defend'
       ? (outmatched ? Math.max(0.12, DEF_HOLD - quiet * DEF_QUIET) : Math.max(0.12, DEF_SHARE - gfrac - quiet * 0.04))
       : Math.max(0.04, 0.16 - gfrac - quiet * 0.05);
@@ -188,16 +199,17 @@ export function frontsTick(b) {
         p.open = true;
       }
       let mine = 0, theirs = 0;
+      const by = [0, 0]; // (only the two armies take points; side 2, the neutrals and the carnival, never does)
       for (const u of b.units) {
         if (!u.alive || u.x < 0 || u.aboard >= 0 || u.def.fly || distTo(u, p) > HOLD_R) continue;
-        if (u.side === p.side) mine++; else theirs++;
+        if (u.side === p.side) mine++; else if (u.side < 2) { theirs++; by[u.side]++; }
       }
-      if (!mine && theirs >= 2) {
+      if (!mine && theirs >= 2 && !p.lock && !(p.side > 1 && by[0] && by[1])) { // (a neutral banner both armies stand on is contested) // p.lock: a carnival banner whose boss still stands (carnival.js)
         p.cap += 4;
-        if (p.cap >= (b.tick > 2000 ? TAKE : TAKE * (infraAt(b, p, 'campCommand') ? 1.4 : 1) + (p.tier || 0) * 4)) {
+        if (p.cap >= (b.tick > lateDay(b) ? TAKE : TAKE * (infraAt(b, p, 'campCommand') ? CMD_TAKE : 1) + (p.tier || 0) * TIER_TAKE)) {
           const from = p.side;
-          p.side = 1 - from; p.cap = 0; p.stock = Math.floor(p.stock / 2); p.since = b.tick;
-          turned = true;
+          p.side = from > 1 ? (by[0] >= by[1] ? 0 : 1) : 1 - from; p.cap = 0; p.stock = Math.floor(p.stock / 2); p.since = b.tick;
+          turned = true; F.turnAt = b.tick;
           b.events.push({ type: 'pointTaken', point: p.id, side: p.side, from, x: p.x, y: p.y, hq: p.id === F.hq[from] });
         }
       } else if (p.cap > 0) p.cap = Math.max(0, p.cap - 4);
@@ -392,15 +404,35 @@ export function frontsWinner(b, alive0, alive1) {
     const lead = b.units[F.leader[1 - side]];
     if (held[side] === pts.length && !(lead && lead.alive)) { if (!F.sole[side]) F.sole[side] = b.tick; if (b.tick - F.sole[side] >= 60) return side; } else F.sole[side] = 0;
   }
-  if (b.tick >= b.maxTicks) {
-    // time: more points, then the general still standing
-    if (held[0] !== held[1]) return held[0] > held[1] ? 0 : 1;
-    const l0 = b.units[F.leader[0]], l1 = b.units[F.leader[1]], a0 = !!(l0 && l0.alive), a1 = !!(l1 && l1.alive);
-    if (a0 !== a1) return a0 ? 0 : 1;
-    // BALANCE: then the army left standing, as a share of what each side brought (hired swords not counted),
-    // so a level field at the end goes to whichever side has worn the other down further
-    const left = [0, 1].map((s) => { let n = 0; for (const u of b.units) if (u.alive && u.side === s && !u.hired) n += u.hp; return n / Math.max(1, F.brought[s]); });
-    return Math.abs(left[0] - left[1]) < 0.02 ? -1 : left[0] > left[1] ? 0 : 1;
+  // BALANCE: the rout. A side worn down to under ROUT_RATIO of the other's strength (soldiers in the field
+  // and waves still to come, by hit points; hired swords and airships not counted) for ROUT_TICKS has lost:
+  // the last few no longer hold out at their headquarters until the time runs out.
+  // And the lull: once STALL_MIN ticks are past, a field where no point has turned and the two armies
+  // together have lost less than STALL_LOSS of their strength in STALL_TICKS is decided on the score, as
+  // it would be at the time limit.
+  if (b.tick % 10 === 0 || b.tick >= b.maxTicks) {
+    const str = [0, 1].map((s) => { let n = 0; for (const w of b.reserve?.[s] || []) for (const d of w.defs) n += d.hp || 0; return n; });
+    for (const u of b.units) if (u.alive && u.side < 2 && !u.hired) str[u.side] += u.hp;
+    F.rout ||= [0, 0];
+    for (const side of [0, 1]) {
+      if (str[side] < str[1 - side] * ROUT_RATIO) { if (!F.rout[side]) F.rout[side] = b.tick; } else F.rout[side] = 0;
+      if (F.rout[side] && b.tick - F.rout[side] >= ROUT_TICKS && !F.rout[1 - side]) { b.events.push({ type: 'rout', side }); return 1 - side; }
+    }
+    const total = str[0] + str[1];
+    F.strLog ||= [];
+    if (b.tick % 100 === 0) { F.strLog.push([b.tick, total]); if (F.strLog.length > 40) F.strLog.shift(); }
+    const win = STALL_TICKS * Math.max(1, b.W / 128); // longer on the big maps, where the marches are long
+    const then = F.strLog.find(([t]) => t >= b.tick - win);
+    const lull = b.tick >= Math.max(STALL_MIN, b.maxTicks * 0.25) && then && b.tick - then[0] >= win - 100 && total >= then[1] * (1 - STALL_LOSS) && b.tick - (F.turnAt || 0) >= win;
+    if (b.tick >= b.maxTicks || lull) {
+      // time (or a lull): the score is half the ground held and half the strength left, with a little for a
+      // general still standing; a dead heat is a draw
+      const lead = [0, 1].map((s) => { const l = b.units[F.leader[s]]; return l && l.alive ? 1 : 0; });
+      const score = [0, 1].map((s) => SCORE_POINTS * (held[s] / Math.max(1, pts.length)) + (1 - SCORE_POINTS) * (str[s] / Math.max(1, total)) + SCORE_GENERAL * lead[s]);
+      const w = Math.abs(score[0] - score[1]) < 0.02 ? -1 : score[0] > score[1] ? 0 : 1;
+      b.events.push({ type: lull ? 'lull' : 'timeUp', score: score.map((x) => +x.toFixed(3)), winner: w });
+      return w;
+    }
   }
   return null;
 }

@@ -14,6 +14,7 @@ import { addGun } from './support.js';
 import { hitLine } from './transit.js';
 import { assignSpecs, combatDuty, roleDuty, posted } from './roles.js';
 import { initSupply, installStock, supplyTick, addSupply, drawSupply, onBuilt, replaceCommander, launchEngine, rebuildDuty, carpenterNear, infraAt, SUPPLY_COST, AMMO_RESERVE } from './supply.js';
+import { carnivalTrades, carnivalWork } from './carnival.js'; // the Carnival of Chaos: its trades and its field works
 
 export const RANKS = ['Recruit', 'Veteran', 'Sergeant', 'Captain'];
 export const SPECS = { line: 'line', medic: 'medic', engineer: 'engineer', vanguard: 'vanguard', marksman: 'marksman', commander: 'commander' };
@@ -33,7 +34,7 @@ function promote(b, u, rank) {
   const base = u.baseDef || u.def, k = BOOST[rank];
   u.baseDef = base;
   // a soldier takes one of his kind's trades when he becomes a veteran, and keeps it
-  const trades = base.trades || [];
+  const trades = (b.carnival ? carnivalTrades() : null) || base.trades || []; // the carnival teaches its own trades
   if (u.trade === undefined && trades.length) u.trade = (u.id * 7 + (u.id >> 3)) % trades.length;
   const t = trades[u.trade] || null, key = `${base.id}:${rank}:${t ? u.trade : ''}`;
   if (!b.cmd.defs[key]) {
@@ -43,6 +44,7 @@ function promote(b, u, rank) {
       if (t.speed) d.speed = Math.max(2, Math.round(base.speed * t.speed));
       if (t.range && base.range > 1) d.range = base.range + t.range;
       if (t.move) d.move = base.move + t.move;
+      if (t.reach && base.style === 'melee') d.range = (base.range || 1) + t.reach; // Tent-Pole Reach
       if (t.gain) d.abilities = [...base.abilities.filter((a) => a.type !== t.gain.type), t.gain];
     }
     b.cmd.defs[key] = d;
@@ -484,7 +486,7 @@ export function finishBuild(b, s, u) {
   if (def.blocksMove) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) if (b.occ[y * b.W + x]) { s.progress = s.work - 1; return; }
   s.done = true;
   const idx = b.structures.length;
-  b.structures.push({ type: s.type, x: s.x, y: s.y, rot: s.rot, side: s.side, w: s.w, h: s.h, hp: def.hp || 0, maxHp: def.hp || 0, destroyed: false, built: true });
+  b.structures.push({ type: (b.carnival && carnivalWork(s.type)) || s.type, x: s.x, y: s.y, rot: s.rot, side: s.side, w: s.w, h: s.h, hp: def.hp || 0, maxHp: def.hp || 0, destroyed: false, built: true });
   rebuildGrid(b); b.gridStale = b.tick;
   b.hasRamparts = b.level.some((l) => l > 0);
   if (def.weapon) addGun(b, idx);

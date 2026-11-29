@@ -7,6 +7,8 @@ import { bakePose } from './rigkit.js';
 import { sculptMaterial } from './sculpt.js';
 import { LIFTED } from '../engine/airship.js';
 import { RIDE, sideFaction } from '../engine/transit.js';
+import { BOSS_EVENTS, bossLine } from '../engine/bosses.js';
+import { CARNIVAL_EVENTS, carnivalLine } from '../engine/carnival.js';
 import { transitLook, buildConsist, buildGondola, buildBalloonFor, buildVessel, trackLook } from './props/transit.js';
 import { loadFracture, fractureModel } from './fracture.js';
 import { makeBar, setBar, disposeDeep } from './stage.js';
@@ -1025,6 +1027,15 @@ export class LandView {
         else if (e.type === 'lairRaid' && once(120)) msgs.push({ side: e.side, text: `Hunters close in on a beast lair` });
         else if (e.type === 'hoardTaken' && once(40)) msgs.push({ side: e.side, text: camp ? `Raiders make off with Supply from ${camp.name}'s hoard` : `Hunters carry off the hoard of a beast lair` });
         else if (e.type === 'beastHaul' && once(60)) { const v = b.units[e.id], p = b.cmd && b.cmd.points[e.point]; msgs.push({ side: p ? p.side : 0, text: `${v ? v.def.name : 'A beast'} carries off ${e.n} Supply from a ${e.from || 'store'}` }); }
+      } else if (CARNIVAL_EVENTS.has(e.type) && b.carnival) { // the Carnival of Chaos core (carnival.js): banners, tickets, the kidnapped
+        if (e.type === 'captured') for (const id of e.ids) this.noBody.add(id); // shut in a booth: off the field
+        if (e.type === 'rescued') for (const id of e.ids) this.reviveUnit(id);
+        if (e.type === 'zoneTaken' && e.x !== undefined) for (let k = 0; k < 3; k++) st.ring(v.set(e.x + 0.5, 0.07, e.y + 0.5), 2.5 + k * 1.4, k === 1 ? 0xffd24a : SIDE_COLORS[e.side], 0.9 + k * 0.3);
+        const line = carnivalLine(b, e); if (line) msgs.push(line);
+      } else if (BOSS_EVENTS.has(e.type)) { // carnival bosses (bosses.js): the vats and tent-poles they raise, and a ticker line
+        while (this.structModels.length < b.structures.length) this.makeStruct(b.structures[this.structModels.length]);
+        if (e.x !== undefined && (e.type === 'bossDown' || e.type === 'bossPhase' || e.type === 'bloatBurst' || e.type === 'bellToll')) { const at = new THREE.Vector3(e.x + 0.5, 0.08, e.y + 0.5); for (let k = 0; k < 3; k++) st.ring(at.clone(), 1.5 + k * (e.radius || 1.5), k === 1 ? 0x9ab04a : 0xffd24a, 0.8 + k * 0.3); }
+        const line = bossLine(b, e); if (line) msgs.push(line);
       } else if (e.type === 'hero') { // waves.js: a hero or champion comes with a wave
         const m = this.models[e.id], u = b.units[e.id];
         if (m && u) { this.heroMark(m, u); this.unitPos(u, 1, v); st.ring(v.setY(0.06), 1.6, 0xffd24a, 1.2); }
@@ -1152,12 +1163,12 @@ export class LandView {
       } else if (e.type === 'airSupplyRun') {
         msgs.push({ side: b.airships[e.air].side, text: `${b.airships[e.air].def.name} turns away on a supply run` });
       } else if (e.type === 'fallback') {
-        msgs.push({ side: e.side, text: `${e.name} squad breaks and falls back to ${e.to}` });
+        msgs.push({ side: e.side, text: e.panic ? `${e.name} squad breaks and flees to ${e.to} for ${Math.round(e.ticks * 0.6)} s` : `${e.name} squad breaks and falls back to ${e.to}` });
       } else if (e.type === 'rallied') {
         if (b.tick % 2 === 0) msgs.push({ side: e.side, text: `${e.name} squad rallies and re-forms` });
       } else if (e.type === 'commanderDown') {
         const u = b.units[e.id];
-        msgs.push({ side: 1 - e.side, text: `${(u.baseDef || u.def).name} commander has fallen: nearby squads waver` });
+        msgs.push({ side: 1 - e.side, text: b.carnival ? `${(u.baseDef || u.def).name} commander has fallen: every squad within 14 tiles breaks and flees to the Carnival Banner` : `${(u.baseDef || u.def).name} commander has fallen: nearby squads waver` });
       } else if (e.type === 'promoted') {
         this.unitPos(b.units[e.id], 1, v); st.ring(v.setY(0.05), 0.5, 0xf0d060, 0.6);
       } else if (e.type === 'repair') {

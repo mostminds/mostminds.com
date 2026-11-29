@@ -207,7 +207,7 @@ export function workBuild(b, u, s) {
 /** the towers standing at a point (watchtowers and ring towers), as structure indices */
 export function towersAt(b, p) {
   const out = [];
-  b.structures.forEach((s, i) => { if (!s.destroyed && (s.type === 'tower' || s.type === 'ringTower') && cheb(s.x, s.y, p.x, p.y) <= RING_R[3] + 2) out.push(i); });
+  b.structures.forEach((s, i) => { if (!s.destroyed && (s.type === 'tower' || s.type === 'ringTower' || STRUCTURES[s.type]?.as === 'tower') && cheb(s.x, s.y, p.x, p.y) <= RING_R[3] + 2) out.push(i); });
   return out;
 }
 

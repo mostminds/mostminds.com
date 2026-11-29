@@ -24,6 +24,7 @@ import { spawnUnit, addSquad, freeTileNear, field, walk, walkable, near, attack,
 import { addCrate } from './command.js';
 
 import { drawSupply, addSupply, takeSupply, AMMO_RESERVE } from './supply.js';
+import { bossUnit } from './bosses.js';
 
 const INF = 32767;
 const LOAD = 2;            // Supply one soldier or beast carries (a big beast carries twice as much)
@@ -583,6 +584,7 @@ function moveTo(b, u, x, y) {
 // ---------- the neutrals themselves ----------
 /** a side-2 unit's turn: guards keep the camp, beasts keep the lair or go thieving. Always uses the turn. */
 export function neutralUnit(b, u) {
+  if (u.bossOf !== undefined && u.bossOf !== null) return bossUnit(b, u); // the carnival's bosses, their kin and puppets (bosses.js)
   const N = b.neutrals;
   if (!N) return true;
   if (u.lairId !== undefined) return beastTurn(b, u, N.lairs[u.lairId]);

@@ -1,4 +1,5 @@
 import { readyLandmarks } from './realms.js';
+import { BOSS_STRUCTURES } from './carnivalUnits.js';
 // Placeable map objects. w/h in tiles. Flags drive the engine:
 //  blocksMove: impassable        blocksLos: stops arrows/spells (losHeight: how tall, in levels)
 //  cover: low obstacle, +35% defence vs shots crossing it
@@ -143,7 +144,101 @@ const NEUTRAL_STRUCTURES = {
   beastLair:       { name: 'Beast lair',          w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 1800, model: 'beastLair', kind: 'beastLair', color: 0x5a4a3a },
   lairBones:       { name: 'Gnawed bones',        w: 2, h: 2, cover: true, model: 'lairBones', kind: 'lairBones', color: 0xcfc4a8 },
 };
+// ---- The Carnival of Chaos map (src/data/carnival.js, src/engine/carnival.js) ----
+// Every piece has its own `kind` for the model wave to sculpt; until then `model` borrows an existing one.
+// Rides, booths and mini-game nodes carry no side; the runtime finds the ones that belong to an item by `s.item`.
+const CARNIVAL_STRUCTURES = {
+  // the zone boundaries: painted hoardings and the big top's canvas, with no hit points (the doors are the way through)
+  carnHoarding:      { name: 'Painted hoarding',     w: 4, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, model: 'palisade', kind: 'carnHoarding', color: 0x8a3a5a },
+  carnHoardingShort: { name: 'Painted hoarding',     w: 2, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, model: 'palisade', kind: 'carnHoardingShort', color: 0x8a3a5a },
+  carnPost:          { name: 'Hoarding post',        w: 1, h: 1, blocksMove: true, model: 'pillar', kind: 'carnPost', color: 0x6a2a4a },
+  bigTopCanvas:      { name: 'Big top canvas',       w: 4, h: 1, blocksMove: true, blocksLos: true, losHeight: 4, model: 'palisade', kind: 'bigTopCanvas', color: 0xb8742a },
+  bigTopCanvasShort: { name: 'Big top canvas',       w: 2, h: 1, blocksMove: true, blocksLos: true, losHeight: 4, model: 'palisade', kind: 'bigTopCanvasShort', color: 0xb8742a },
+  // levels: the amphitheatre rim and the bell tower's tiers reuse terrace/terraceHigh; the top tier is new
+  bellTier:          { name: 'Bell-tower top tier',  w: 4, h: 4, stretch: true, stretch2: true, level: 3, model: 'terraceHigh', kind: 'bellTier', color: 0x7a7a6a },
+  bellRail:          { name: 'Tier rail',            w: 4, h: 1, blocksMove: true, cover: true, model: 'barricade', kind: 'bellRail', color: 0x5a4a3a },
+  bellRailShort:     { name: 'Tier rail',            w: 2, h: 1, blocksMove: true, cover: true, model: 'barricade', kind: 'bellRailShort', color: 0x5a4a3a },
+  bellRailPost:      { name: 'Tier rail post',       w: 1, h: 1, blocksMove: true, cover: true, model: 'pillar', kind: 'bellRailPost', color: 0x5a4a3a },
+  bellTowerKeep:     { name: 'Bell-Tower of Blight', w: 6, h: 6, blocksMove: true, blocksLos: true, losHeight: 9, model: 'keep', kind: 'bellTowerKeep', color: 0x6a6a5a },
+  theatreStage:      { name: 'Marionette stage',     w: 4, h: 4, stretch: true, stretch2: true, level: 1, model: 'terrace', kind: 'marionetteStage', color: 0x6a3a2a },
+  // over the water: piers (single file), decks, the wreck
+  carnPier:          { name: 'Boardwalk pier',       w: 4, h: 1, stretch: true, level: 1, ladder: true, overWater: true, hp: 420, model: 'dock', kind: 'boardwalkPier', color: 0x6b5a3a },
+  boardwalkDeck:     { name: 'Boardwalk deck',       w: 4, h: 4, stretch: true, stretch2: true, level: 1, ladder: true, overWater: true, hp: 1400, model: 'dock', kind: 'boardwalkDeck', color: 0x6b5a3a },
+  shipwreck:         { name: 'Shipwreck',            w: 8, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, overWater: true, model: 'dockhouse', kind: 'shipwreck', color: 0x4a3a2a },
+  pendulumFrame:     { name: 'Pendulum frame',       w: 1, h: 1, blocksMove: true, overWater: true, model: 'pillar', kind: 'pendulumFrame', color: 0x5a4a3a },
+  // rides
+  teacupRide:        { name: 'Teacup Trough',        w: 4, h: 4, blocksMove: true, cover: true, model: 'fountain', kind: 'teacupRide', color: 0xc87ab0 },
+  turnstileGate:     { name: 'Turnstile Turnpike',   w: 6, h: 1, cover: true, model: 'ringGate', kind: 'turnstileGate', color: 0x8a6a2a },
+  bumperRail:        { name: 'Bumper-tub rail',      w: 3, h: 1, cover: true, model: 'barricade', kind: 'bumperRail', color: 0xd8b84a },
+  maggotCarousel:    { name: 'Merry-Go-Maggot',      w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, model: 'bigTop', kind: 'merryGoMaggot', color: 0xb8742a },
+  scramblerRide:     { name: 'Scrambler of Scabs',   w: 3, h: 3, blocksMove: true, cover: true, model: 'fountain', kind: 'scramblerRide', color: 0x9a5a7a },
+  tiltAWhirl:        { name: 'Stomach-Churner Tilt-a-Whirl', w: 3, h: 3, blocksMove: true, cover: true, model: 'fountain', kind: 'tiltAWhirl', color: 0xb85a3a },
+  gravyChute:        { name: 'Gravy-Boat Flume chute', w: 2, h: 2, blocksMove: true, cover: true, model: 'fountain', kind: 'gravyChute', color: 0x8a6a3a },
+  mirrorHall:        { name: 'Hall of Distorted Mirrors', w: 4, h: 4, stretch: true, stretch2: true, blocksLos: true, losHeight: 4, model: 'marketHall', kind: 'mirrorHall', color: 0x9ab0c0 },
+  rapidsWeir:        { name: 'Barrel-Roll Rapids weir', w: 3, h: 1, cover: true, model: 'barricade', kind: 'rapidsWeir', color: 0x6a4a2a },
+  yeastCentrifuge:   { name: 'Yeast-Vat Centrifuge', w: 2, h: 2, blocksMove: true, cover: true, model: 'brewery', kind: 'yeastCentrifuge', color: 0x8a8a3a },
+  coasterStation:    { name: 'Whip-Worm Rollercoaster station', w: 2, h: 1, cover: true, model: 'stall', kind: 'coasterStation', color: 0x8a3a3a },
+  boneGrinder:       { name: 'Bone-Grinder Rotor',   w: 2, h: 2, blocksMove: true, model: 'bonePit', kind: 'boneGrinder', color: 0xcfc4a8 },
+  tunnelMouth:       { name: 'Tunnel of Lumps',      w: 3, h: 2, cover: true, model: 'gate', kind: 'tunnelOfLumps', color: 0x5a3a4a },
+  gondolaPylon:      { name: 'Gallery Gondola pylon', w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 5, model: 'cableTower', kind: 'galleryGondolaPylon', color: 0x7a6248 },
+  flyGondolaPylon:   { name: 'Rot-Fly Gondola pylon', w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 5, model: 'cableTower', kind: 'flyGondolaPylon', color: 0x6a7a48 },
+  centipedeBurrow:   { name: 'Centipede Express burrow', w: 2, h: 2, cover: true, model: 'lairBones', kind: 'centipedeBurrow', color: 0x6a5a3a },
+  carnFerrisWheel:   { name: 'Ferris Wheel of Fortune', w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 7, model: 'ferrisWheel', kind: 'wheelOfFortune', color: 0x6a5a3a },
+  dropTower:         { name: 'Drop-Tower of Despair', w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 7, model: 'zeppelinTower', kind: 'dropTower', color: 0x7a6a5a },
+  humanCannon:       { name: 'Human Cannonball Mortar', w: 2, h: 2, blocksMove: true, cover: true, model: 'mortar', kind: 'humanCannonball', color: 0x6a2a6a },
+  trapezeRig:        { name: 'Trapeze-Wheel rig',    w: 1, h: 1, blocksMove: true, model: 'pillar', kind: 'trapezeRig', color: 0xb8742a },
+  ringKerb:          { name: 'Ring kerb',            w: 1, h: 1, cover: true, model: 'sandbags', kind: 'ringKerb', color: 0xd8c8a0 },
+  // mini-game nodes and booths
+  misfortuneWheel:   { name: 'Wheel of Misfortune',  w: 2, h: 2, blocksMove: true, blocksLos: true, losHeight: 5, model: 'ferrisWheel', kind: 'misfortuneWheel', color: 0xb02a26 },
+  bloatedToadPen:    { name: 'Bloated Toad pen',     w: 3, h: 2, blocksMove: true, cover: true, hp: 260, model: 'nest', kind: 'bloatedToadPen', color: 0x6a7a3a },
+  galleryBooth:      { name: 'Gallery of the Damned', w: 4, h: 2, blocksMove: true, blocksLos: true, losHeight: 3, hp: 900, model: 'sideshowBooth', kind: 'galleryBooth', color: 0x6a2a6a },
+  galleryConveyor:   { name: 'Gallery conveyor',     w: 4, h: 1, stretch: true, cover: true, model: 'rail', kind: 'galleryConveyor', color: 0x5a5148 },
+  galleryTurret:     { name: 'Gallery turret',       w: 1, h: 1, blocksMove: true, cover: true, hp: 160, model: 'ballista', kind: 'galleryTurret', color: 0x6a2a6a,
+                       weapon: { level: 62, bonus: 70, range: 16, maxHit: 26, speed: 6, splash: 0, antiShip: 0.5, shot: 'bolt' } },
+  dunkTank:          { name: 'Dunk the Witch-Finder', w: 2, h: 2, blocksMove: true, cover: true, hp: 320, model: 'fountain', kind: 'dunkTank', color: 0x4a6a8a },
+  mysteryMeatStall:  { name: 'Mystery-meat stall',   w: 2, h: 1, blocksMove: true, cover: true, hp: 140, model: 'stall', kind: 'mysteryMeatStall', color: 0xa04a3a },
+  carnFoodStall:     { name: 'Food stall',           w: 2, h: 1, blocksMove: true, cover: true, hp: 120, model: 'stall', kind: 'foodStall', color: 0xc87a3a },
+  boilingVat:        { name: 'Boiling vat',          w: 2, h: 2, blocksMove: true, cover: true, hp: 500, model: 'fountain', kind: 'boilingVat', color: 0x8a5a2a },
+  copperStill:       { name: 'Pox-Schnapps still',   w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 900, model: 'brewery', kind: 'copperStill', color: 0xb8743a },
+  aleTaps:           { name: 'Brewery taps',         w: 2, h: 1, blocksMove: true, cover: true, hp: 300, model: 'stall', kind: 'aleTaps', color: 0x7a5a2a },
+  bileKegStack:      { name: 'Bile-Keg stack',       w: 1, h: 1, blocksMove: true, cover: true, hp: 120, model: 'crates', kind: 'bileKegStack', color: 0x6a8a3a },
+  riggingAnchor:     { name: 'Rigging anchor',       w: 1, h: 1, blocksMove: true, hp: 150, model: 'pillar', kind: 'riggingAnchor', color: 0xd8c8a0 },
+  penFence:          { name: 'Pen fence',            w: 2, h: 1, cover: true, model: 'mercStockade', kind: 'penFence', color: 0x7a5a36 },
+  stageControls:     { name: 'Stage controls',       w: 2, h: 1, blocksMove: true, cover: true, hp: 300, model: 'stall', kind: 'stageControls', color: 0x6a3a2a },
+  dummyBox:          { name: "Ventriloquist's box",  w: 2, h: 1, blocksMove: true, cover: true, hp: 200, model: 'sideshowBooth', kind: 'dummyBox', color: 0x8a6a4a },
+  theatreBench:      { name: 'Theatre bench',        w: 4, h: 1, cover: true, model: 'barricade', kind: 'theatreBench', color: 0x6a4a2a },
+  feedTrough:        { name: 'Feeding trough',       w: 2, h: 1, blocksMove: true, cover: true, hp: 200, model: 'stall', kind: 'feedTrough', color: 0x7a5a36 },
+  plagueToadPen:     { name: 'Plague-Toad pen',      w: 3, h: 2, blocksMove: true, cover: true, hp: 260, model: 'nest', kind: 'plagueToadPen', color: 0x6a7a3a },
+  apothecaryWagon:   { name: "Apothecary's wagon",   w: 3, h: 1, blocksMove: true, cover: true, hp: 380, model: 'cageWagon', kind: 'apothecaryWagon', color: 0x5a6a5a },
+  candiedGrubStall:  { name: 'Candied grub stall',   w: 2, h: 1, blocksMove: true, cover: true, hp: 140, model: 'stall', kind: 'candiedGrubStall', color: 0xd8984a },
+  goldfishBowl:      { name: 'Goldfish bowl',        w: 2, h: 2, blocksMove: true, cover: true, hp: 420, model: 'fountain', kind: 'goldfishBowl', color: 0x7ab0c8 },
+  zoltanTent:        { name: "Zoltan's Moldering Tent", w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 600, model: 'circusTent', kind: 'zoltanTent', color: 0x5a2a6a },
+  freakPavilion:     { name: 'Freakshow pavilion',   w: 3, h: 3, blocksMove: true, blocksLos: true, losHeight: 3, hp: 500, model: 'mercPavilion', kind: 'freakPavilion', color: 0x7a4a6a },
+  poxStriker:        { name: 'Pox-Striker',          w: 1, h: 1, blocksMove: true, hp: 300, model: 'strengthBell', kind: 'poxStriker', color: 0xb07a2a },
+  silkRafter:        { name: 'Silk rafter',          w: 1, h: 1, blocksMove: true, model: 'pillar', kind: 'silkRafter', color: 0xd8d0c0 },
+  soupCauldron:      { name: 'Soup cauldron',        w: 2, h: 2, blocksMove: true, cover: true, model: 'bonePit', kind: 'soupCauldron', color: 0x5a6a3a },
+  popcornStand:      { name: 'Popcorn-Lung stand',   w: 2, h: 1, blocksMove: true, cover: true, hp: 160, model: 'stall', kind: 'popcornStand', color: 0xe8d070 },
+  catchNet:          { name: 'Cannon-catch net',     w: 3, h: 2, cover: true, model: 'sandbags', kind: 'catchNet', color: 0xc8b48a },
+  carnSupplyWagon:   { name: 'Carnival supply wagon', w: 3, h: 1, blocksMove: true, cover: true, hp: 400, cargo: 8, model: 'railCar', kind: 'carnSupplyWagon', color: 0x6b4a2e },
+  // the engineers' field works in this mode (command.js finishBuild swaps them in); `as` names the work they stand in
+  // for, so the engine's checks for towers, tents and guns still find them. Footprints match the originals.
+  boneHeap:          { name: 'Bone barricade',       w: 2, h: 1, cover: true, hp: 250, model: 'sandbags', kind: 'boneHeap', as: 'sandbags', color: 0xd8d0b8 },
+  boneBarricade:     { name: 'Bone barricade',       w: 3, h: 1, cover: true, hp: 200, model: 'barricade', kind: 'boneBarricade', as: 'barricade', color: 0xd8d0b8 },
+  bonePalisade:      { name: 'Bone palisade',        w: 4, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 350, model: 'palisade', kind: 'bonePalisade', as: 'palisade', color: 0xcfc4a8 },
+  ricketyTower:      { name: 'Rickety watchtower',   w: 2, h: 2, level: 2, ladder: true, hp: 300, model: 'tower', kind: 'ricketyWatchtower', as: 'tower', color: 0x8a6a3a },
+  greaseTent:        { name: 'Grease-tent',          w: 2, h: 2, blocksMove: true, hp: 80, heals: 1, model: 'tent', kind: 'greaseTent', as: 'tent', color: 0xc8b070 },
+  pusMortar:         { name: 'Pus-mortar',           w: 1, h: 1, blocksMove: true, model: 'mortar', kind: 'pusMortar', as: 'mortar', color: 0x6a8a3a, hp: 140,
+                       weapon: { level: 50, bonus: 40, range: 22, minRange: 5, maxHit: 24, speed: 12, splash: 2, antiShip: 0.8, indirect: true, siege: 3, shot: 'shell' } },
+  harpoonGun:        { name: 'Harpoon gun',          w: 1, h: 1, blocksMove: true, overWater: true, model: 'harpoon', kind: 'carnHarpoonGun', as: 'harpoon', color: 0x6b4a2e, hp: 120,
+                       weapon: { level: 65, bonus: 75, range: 15, maxHit: 30, speed: 7, splash: 0, antiShip: 1.4, antiAir: true, shot: 'bolt' } },
+  harpoonBolter:     { name: 'Harpoon bolter',       w: 1, h: 1, blocksMove: true, model: 'ballista', kind: 'harpoonBolter', as: 'ballista', color: 0x7a5a36, hp: 100,
+                       weapon: { level: 70, bonus: 85, range: 14, maxHit: 36, speed: 7, splash: 0, antiShip: 0.7, antiAir: true, shot: 'bolt' } },
+  barkerCannon:      { name: 'Carnival cannon',      w: 1, h: 1, blocksMove: true, cover: true, model: 'cannon', kind: 'barkerCannon', as: 'cannon', color: 0x6a2a6a, hp: 150,
+                       weapon: { level: 60, bonus: 60, range: 12, maxHit: 28, speed: 8, splash: 1, antiShip: 1.0, siege: 2, shot: 'cannon' } },
+};
 Object.assign(STRUCTURES, NEUTRAL_STRUCTURES);
+Object.assign(STRUCTURES, CARNIVAL_STRUCTURES);
+Object.assign(STRUCTURES, BOSS_STRUCTURES); // Carnival of Chaos: Festerglut's vats, tent-pole walls (carnivalUnits.js)
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)
 for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
 export const isWeapon = (type) => !!STRUCTURES[type]?.weapon;

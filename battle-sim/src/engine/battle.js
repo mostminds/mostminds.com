@@ -19,6 +19,8 @@ import { planTransit, initTransit, transitTick, transitDuty } from './transit.js
 import { decodeMask, islands, planWaves, spreadDefenders, craftWave, wavesTick, reserveCount } from './waves.js';
 import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.js';
 import { burnSupply } from './supply.js';
+import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks } from './carnival.js'; // the Carnival of Chaos mode
+import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
 
 const INF = 32767;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -142,7 +144,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
       // the defenders start spread over the places they hold
     } else {
       const open = (x, y) => { const i = y * W + x; return !isWater(b.terrain[i]) && !b.blockMove[i] && b.door[i] < 0; };
-      let tiles = scn.ctf ? ctfSpawnTiles(b, scn, si, open, true) : spawnTiles(b, scn.mode, si);
+      let tiles = scn.ctf ? ctfSpawnTiles(b, scn, si, open, true) : scn.carnival ? carnivalSpawnTiles(b, scn, si, open) : spawnTiles(b, scn.mode, si);
       // capture the flag: the shooters and healers start in the yard, everyone else before the gate
       const yard = scn.ctf ? ctfSpawnTiles(b, scn, si, open, false) : null;
       let ti = 0, yi = 0;
@@ -177,6 +179,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
     if (spot) addUnit(def, si, spot[0], spot[1]);
   });
   buildSquads(b);
+  if (scn.carnival) initCarnival(b, scn); // the carnival's zones, bosses and games (before command: its trades)
   initSupport(b, scn, shipDefs);
   initAirships(b, scn);
   initCommand(b, scn);
@@ -463,7 +466,7 @@ export function damageStructure(b, idx, dmg, from) {
     if (!u.alive || u.aboard >= 0 || u.def.fly || u.under) continue;
     const i = u.y * b.W + u.x;
     const drop = before[i] - b.level[i];
-    if (drop > 0 && span && u.x >= s.x && u.y >= s.y && u.x < s.x + s.w && u.y < s.y + s.h) { damage(b, u, u.hp, null, 'fall'); b.events.push({ type: 'fell', id: u.id, s: idx }); continue; }
+    if (drop > 0 && span && u.x >= s.x && u.y >= s.y && u.x < s.x + s.w && u.y < s.y + s.h) { damage(b, u, u.def.boss ? Math.min(u.hp, 80) : u.hp, null, 'fall'); b.events.push({ type: 'fell', id: u.id, s: idx }); continue; }
     if (drop > 0) damage(b, u, drop * 6 + b.rng.int(0, drop * 4), null, 'fall');
     if (u.alive && isWater(b.terrain[i]) && !b.level[i]) { u.alive = false; u.hp = 0; occupy(b, u, 0); b.events.push({ type: 'death', id: u.id, drowned: true }); } // the dock went from under them
   }
@@ -625,6 +628,7 @@ export function stepBattle(b) {
   airTick(b);
   commandTick(b);
   frontsTick(b);
+  if (b.carnival) carnivalTick(b); // the Carnival of Chaos: zones, bosses, tickets, captives, perks
   transitTick(b);
   wavesTick(b);
   neutralTick(b); // mercenary camps and beast lairs (neutrals.js)
@@ -640,6 +644,7 @@ export function stepBattle(b) {
   for (const u of order) if (u.alive) unitTick(b, u);
 
   resolvePending(b);
+  if (b.carnival) carnivalLate(b); // the carnival: fallen bosses, banners taken, the score
   checkWinner(b);
 }
 
@@ -658,6 +663,7 @@ function sideHp(b, side) {
 function checkWinner(b) {
   const a0 = sideAlive(b, 0), a1 = sideAlive(b, 1);
   if (b.ctf) b.winner = ctfWinner(b, a0, a1);
+  else if (b.carnival) b.winner = carnivalWinner(b, a0, a1);
   else if (b.fronts) b.winner = frontsWinner(b, a0, a1);
   else if (a0 === 0 && a1 === 0) b.winner = -1;
   else if (a0 === 0) b.winner = 1;
@@ -780,16 +786,17 @@ function updateSquad(b, sq) {
   const ratio = sq.alive / sq.initial;
   const myHp = sideHp(b, sq.side), theirHp = sideHp(b, 1 - sq.side);
   const shaken = b.cmd.shock[sq.side] > b.tick && sq.leaderless; // their commander has just fallen
-  if (sq.state !== 'regroup' && sq.state !== 'fallback' && (sq.breaks || 0) < 3 && !(sq.steadyUntil > b.tick) && sq.initial >= 3 && ((ratio <= 0.4 && myHp < theirHp * 0.9) || (shaken && ratio <= 0.75))) {
+  if (sq.state !== 'regroup' && sq.state !== 'fallback' && (sq.breaks || 0) < 3 && !(sq.steadyUntil > b.tick) && sq.initial >= 3 && ((ratio <= 0.4 && myHp < theirHp * 0.9) || (shaken && (ratio <= 0.75 || !!b.carnival)))) {
     const pt = fallbackFor(b, sq);
     if (pt) {
-      sq.prev = sq.state; sq.state = 'fallback'; sq.rallyPt = pt; sq.rallyUntil = b.tick + 150; sq.breaks = (sq.breaks || 0) + 1;
-      b.events.push({ type: 'fallback', squad: sq.id, side: sq.side, name: (us[0].baseDef || us[0].def).name, to: pt.kind });
+      const panic = !!b.carnival && shaken; // the carnival: a fallen commander's squads flee to the banner for a fixed 24 s
+      sq.prev = sq.state; sq.state = 'fallback'; sq.rallyPt = pt; sq.rallyUntil = b.tick + (panic ? breakTicks(b) : 150); sq.panicUntil = panic ? sq.rallyUntil : 0; sq.breaks = (sq.breaks || 0) + 1;
+      b.events.push({ type: 'fallback', squad: sq.id, side: sq.side, name: (us[0].baseDef || us[0].def).name, to: panic && pt.kind !== 'their commander' ? 'the Carnival Banner' : pt.kind, panic, ticks: panic ? breakTicks(b) : 0 });
     }
   }
   if (sq.state === 'fallback') {
     const pt = sq.rallyPt || { x: sq.cx, y: sq.cy };
-    if (Math.hypot(pt.x - sq.cx, pt.y - sq.cy) < 4 || b.tick > sq.rallyUntil) {
+    if ((Math.hypot(pt.x - sq.cx, pt.y - sq.cy) < 4 && !(sq.panicUntil > b.tick)) || b.tick > sq.rallyUntil) {
       // steadied at the rally point: reorganise and go back in
       sq.state = sq.prev === 'hold' ? 'hold' : 'advance'; sq.initial = Math.max(1, sq.alive); sq.leaderless = false; sq.steadyUntil = b.tick + 90; // steadied for a while, but it can break again
       b.events.push({ type: 'rallied', squad: sq.id, side: sq.side, name: (us[0].baseDef || us[0].def).name });
@@ -1019,7 +1026,7 @@ function unitTick(b, u) {
     });
     if (best) {
       const amt = b.rng.int(Math.ceil(heal.amount / 2), heal.amount);
-      best.hp = Math.min(best.def.hp, best.hp + amt);
+      if (!hexedHeal(b, u, best, amt)) best.hp = Math.min(best.def.hp, best.hp + amt); // (the Conjoined Choir's hex turns it to harm: bosses.js)
       u.heals = (u.heals || 0) + 1; // runes and prayer run out
       u.cd = u.def.speed;
       b.events.push({ type: 'heal', from: u.id, to: best.id, amount: amt });
@@ -1029,7 +1036,8 @@ function unitTick(b, u) {
 
   if (b.ctf && u.flag && ctfDuty(b, u)) return; // the flag carrier has one job
   if (u.def.airRole && airwingDuty(b, u)) return; // an aircraft's role: bomb, strafe, intercept, drop troops (airwing.js)
-  if (u.side === 2 ? neutralUnit(b, u) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
+  if (u.side === 2 ? (u.carn ? carnivalUnit(b, u) : neutralUnit(b, u)) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
+  if (u.bossDuty && bossDuty(b, u)) return; // carnival bosses: lured by Giggles, sent to break Festerglut's vats (bosses.js)
   if ((u.spec !== 'line' || u.ammo !== undefined) && specDuty(b, u)) return;
   const mend = ability(u, 'repair') || (u.spec === 'engineer' ? { amount: 22 } : null);
   if (mend && repairDuty(b, u, mend)) return;
@@ -1157,7 +1165,7 @@ function face(u, tx, ty) {
 
 export function walk(b, u, f, range, stop = null) {
   if (u.pinUntil > b.tick && (b.tick & 1)) return; // pinned by strafing or a harpoon: half pace
-  const steps = u.def.move;
+  const steps = b.carnival ? carnivalSteps(b, u) : u.def.move; // grease, buffs and curses (carnival.js)
   for (let s = 0; s < steps; s++) {
     const hi = u.y * b.W + u.x;
     const here = f[hi];
@@ -1218,6 +1226,7 @@ export function attack(b, u, t) {
   if (charge && u.moved >= 3) { mult *= charge.mult; b.events.push({ type: 'ability', id: u.id, name: 'charge' }); }
   if (u.inspiredUntil > b.tick) mult *= 1.2; // a herald's tally drives them on
   mult *= roleMult(b, u, t); // marksmen, hunters against the big, pikes against horse, charges broken on braced pikes (roles.js)
+  if (b.carnival) mult *= buffMult(b, u, 'dmg'); // the carnival's perks and buffs
   u.moved = 0;
 
   // Special breath / volley replaces the normal attack every N swings
@@ -1234,7 +1243,7 @@ export function attack(b, u, t) {
     return;
   }
 
-  const hit = b.rng.next() < hitChance(u.def.aRoll, dRoll) * (u.blindUntil > b.tick ? 0.6 : 1); // a swarm in the eyes
+  const hit = b.rng.next() < hitChance(u.def.aRoll, dRoll) * (u.blindUntil > b.tick ? 0.6 : 1) * (b.carnival ? buffMult(b, u, 'acc') : 1); // a swarm in the eyes
   let dmg = hit ? b.rng.int(0, Math.floor(u.def.max * mult)) : 0;
   // out of ammunition: scavenged shafts and thrown stones, slower and weaker
   const spent = u.ammo !== undefined && u.ammo <= 0;
@@ -1264,6 +1273,7 @@ export function attack(b, u, t) {
     });
   }
   u.cd = spent ? u.def.speed * 2 : u.def.speed; u.lastAttack = b.tick;
+  if (b.carnival) { const q = buffMult(b, u, 'rate'); if (q !== 1) u.cd = Math.max(1, Math.round(u.cd / q)); }
   if (u.frenzyUntil > b.tick) u.cd = Math.max(1, Math.round(u.cd * 0.7)); // whipped into a laughing frenzy by the pipes
 }
 
@@ -1272,6 +1282,7 @@ export function queueHit(b, u, t, dmg, delay, style, hit = dmg > 0, src = null) 
   const prot = t.def.abilities.find((a) => a.type === 'protect' && a.style === style);
   if (prot) dmg = Math.floor(dmg * (1 - prot.reduction));
   if (b.skyFx && dmg > 0 && b.skyFx.ward.length) dmg = Math.floor(dmg * wardMul(b, t)); // a behemoth's ward overhead
+  if (b.carnival && dmg > 0) dmg = Math.floor(dmg * buffMult(b, t, 'def')); // the carnival: damage taken
   t.pending += dmg;
   b.pending.push({ tick: b.tick + delay, from: u.id, to: t.id, dmg, style, hit, src });
 }
@@ -1341,6 +1352,7 @@ export function damage(b, t, dmg, from, style, hit = true, src = null) {
     const o = from || src;
     const wounded = maybeDown(b, t, style); // he may be carried off and mended
     b.events.push({ type: 'death', id: t.id, by: from ? from.id : -1, style, ax: o ? o.x : undefined, ay: o ? o.y : undefined, blast: !!(src && src.blast), wounded });
+    if ((t.bossOf !== undefined && t.bossOf !== null) || t.def.burst) bossDeath(b, t, from); // carnival bosses and their kin (bosses.js)
     onUnitDeath(b, t, from);
     ctfDeath(b, t);
     // a shifting horror struck down breaks into lesser copies of itself

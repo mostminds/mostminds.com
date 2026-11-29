@@ -16,6 +16,7 @@ import { attackRoll, maxHit, combatLevel } from './combat.js';
 import { startBuild, finishBuild } from './command.js';
 import * as SUP from './supply.js';
 import * as NEU from './neutrals.js';
+import { hexedHeal } from './bosses.js';
 
 const INF = 32767;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -43,6 +44,7 @@ export function classify(d) {
   else if (has(d, 'repair')) kind = 'engineer';
   else if (!ground || d.role === 'siege') kind = 'line';
   else if (mounted(d) && (d.style !== 'melee' || (MISSILE.has(w) && size === 1))) kind = 'horseArcher'; // (riders sculpted with a bow or a gun shoot from the saddle)
+  else if (d.carnTrade) kind = d.carnTrade; // carnival troops say their trade outright (src/data/carnivalUnits.js)
   else if (/scout|outrider|shinobi|ranger|pathfinder|saboteur|infiltrat/i.test(name) && size === 1) kind = 'scout!';
   else if (/sniper|marksm|sharpshoot|rifle|deadeye/i.test(name) && d.style === 'ranged' && size === 1) kind = 'marksman!';
   else if (foot && size === 1 && d.style === 'melee' && (POLE.has(w) || ((w === 'spear' || w === 'trident') && has(d, 'protect')) || /pike|halberd/i.test(name))) kind = 'antiCav';
@@ -413,7 +415,7 @@ function squadMedic(b, u) {
       if (!paid && (u.heals || 0) >= charges) return false;
       if (!paid) u.heals = (u.heals || 0) + 1;
       const amt = b.rng.int(Math.ceil(heal.amount * 0.75), heal.amount);
-      best.hp = Math.min(best.def.hp, best.hp + amt);
+      if (!hexedHeal(b, u, best, amt)) best.hp = Math.min(best.def.hp, best.hp + amt); // hexed by the Conjoined Choir: it wounds (bosses.js)
       u.cd = u.def.speed;
       face(u, best.x, best.y);
       b.events.push({ type: 'heal', from: u.id, to: best.id, amount: amt, active: true, paid });
@@ -442,7 +444,7 @@ export function posted(b, u) {
 }
 
 // ---- marksmen: with the engineers they raise a watchtower at their post, then shoot from it ----
-const isTower = (s) => !s.destroyed && (s.type === 'tower' || s.type === 'ringTower');
+const isTower = (s) => !s.destroyed && (s.type === 'tower' || s.type === 'ringTower' || STRUCTURES[s.type]?.as === 'tower'); // (the carnival's rickety watchtower)
 function towerNear(b, side, p) {
   if (typeof SUP.towersAt === 'function') return SUP.towersAt(b, p).some((i) => b.structures[i].side === side);
   return b.structures.some((s) => isTower(s) && s.side === side && Math.hypot(s.x - p.x, s.y - p.y) < 12);

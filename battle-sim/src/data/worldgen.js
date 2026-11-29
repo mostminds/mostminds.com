@@ -10,6 +10,7 @@ import { AIRSHIPS } from './airships.js';
 import { SHIPS, CREATURES, FORTS, ROLE_SHIPS } from './naval.js';
 import { realmFactions, LANDMARKS } from './realms.js';
 import { placeNeutrals } from './mercs.js';
+import { generateCarnival } from './carnival.js'; // the Carnival of Chaos mode's map
 
 const clampRow = (y, S) => Math.max(3, Math.min(S - 4, y));
 
@@ -85,19 +86,26 @@ const REALM_FACTIONS = realmFactions();
 Object.assign(FACTIONS, REALM_FACTIONS);
 
 // size: map tiles. points: garrison strength. edge: how much stronger the attackers come.
+// BALANCE: edge is the attackers' points over the garrison's, measured against what wins rather than set by
+// feel. The garrison fights from posts, towers, walls and a camp that grows, and a headless bench of 32
+// battles a round showed attackers winning 30 of 32 at the old edges (1.15-1.9) and still 30 of 32 at 1.0.
+// These are set so attackers take roughly half (see scratchpad coc/BALANCE_report.md); below 1 means the
+// works are worth more than the extra men. harbor is not benched: scaled with coast.
 export const SITES = {
-  village: { name: 'Village raid', mode: 'field', shape: ['plains', 'plains', 'lake', 'marsh', 'twinRivers', 'bay'], size: 96, points: 11000, edge: 1.15 },
-  fort: { name: 'Fort assault', mode: 'field', shape: ['plains', 'plains', 'river', 'isthmus', 'twinRivers', 'marsh'], size: 96, points: 15000, edge: 1.5 },
-  castle: { name: 'Castle siege', mode: 'field', shape: ['plains', 'plains', 'isthmus', 'bay'], size: 112, points: 21000, edge: 1.9 },
-  city: { name: 'City siege', mode: 'field', shape: ['plains', 'river', 'bay'], size: 144, points: 36000, edge: 1.6 },
-  coast: { name: 'Coastal settlement landing', mode: 'amphibious', shape: ['coast', 'coast', 'fjord'], size: 112, points: 14000, edge: 1.2 },
-  harbor: { name: 'Harbour city assault', mode: 'amphibious', shape: ['harbor'], size: 128, points: 24000, edge: 1.4 },
+  village: { name: 'Village raid', mode: 'field', shape: ['plains', 'plains', 'lake', 'marsh', 'twinRivers', 'bay'], size: 96, points: 11000, edge: 0.6 },
+  fort: { name: 'Fort assault', mode: 'field', shape: ['plains', 'plains', 'river', 'isthmus', 'twinRivers', 'marsh'], size: 96, points: 15000, edge: 0.5 },
+  castle: { name: 'Castle siege', mode: 'field', shape: ['plains', 'plains', 'isthmus', 'bay'], size: 112, points: 21000, edge: 0.55 },
+  city: { name: 'City siege', mode: 'field', shape: ['plains', 'river', 'bay'], size: 144, points: 36000, edge: 1.2 },
+  coast: { name: 'Coastal settlement landing', mode: 'amphibious', shape: ['coast', 'coast', 'fjord'], size: 112, points: 14000, edge: 0.7 },
+  harbor: { name: 'Harbour city assault', mode: 'amphibious', shape: ['harbor'], size: 128, points: 24000, edge: 0.85 },
   sea: { name: 'Sea battle', mode: 'naval', shape: ['sea'], size: 210, points: 0, edge: 1 },
   ctf: { name: 'Capture the flag', mode: 'field', shape: ['plains'], size: 112, points: 12000, edge: 1 },
-  island: { name: 'Island stronghold', mode: 'amphibious', shape: ['island', 'island', 'peninsula'], size: 112, points: 16000, edge: 1.3 },
+  island: { name: 'Island stronghold', mode: 'amphibious', shape: ['island', 'island', 'peninsula'], size: 112, points: 16000, edge: 0.75 },
   // the big maps: three villages, two forts and a city with its castle
   region: { name: 'Borderland war', mode: 'field', shape: ['region'], size: 256, points: 150000, edge: 1.15, big: true },
   isles: { name: 'Island campaign', mode: 'amphibious', shape: ['isles'], size: 256, points: 150000, edge: 1.2, big: true },
+  // a mode of its own: two armies fight through a plague carnival of twelve zones (src/data/carnival.js)
+  carnival: { name: 'Carnival of Chaos', mode: 'field', shape: ['carnival'], size: 192, points: 30000, edge: 1, carnival: true, maxTicks: 5000 },
 };
 
 // ---------- helpers ----------
@@ -688,6 +696,7 @@ export function generateScenario(opts = {}) {
   if (!opts.attacker && attId === defId) attId = ids[(ids.indexOf(defId) + 1) % ids.length];
   const D = FACTIONS[defId], A = FACTIONS[attId];
   if (siteId === 'ctf') return generateCtf({ r, seed, site, defId, attId, D, A, size: +opts.size });
+  if (site.carnival) return generateCarnival({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, muster, leaderOf, encodeMask, names: [NAME_A, NAME_B] });
   if (siteId === 'sea') return generateNaval({ r, seed, defId, attId, D, A, theme: opts.theme });
   if (site.big) return generateRegion({ r, seed, siteId, site, defId, attId, D, A });
   const S = [64, 80, 96, 112, 128, 144, 160].includes(+opts.size) ? +opts.size : site.size;

@@ -3,6 +3,7 @@ import { resetModelCache, beginModelGen, pruneModelCache, cacheReport } from './
 import { LandView } from './render/landView.js';
 import { NavalView } from './render/navalView.js';
 import { createBattle, stepBattle, prepareDef, canStand, structureFootprint } from './engine/battle.js';
+import { carnivalReady } from './engine/carnival.js';
 import { createNaval, stepNaval } from './engine/naval.js';
 import { runBatch } from './engine/batch.js';
 import { TICK_MS } from './engine/combat.js';
@@ -184,6 +185,8 @@ function updateHud() {
   }
   // capture the flag: the score is the story
   if (b && b.ctf && sim.started) st = `${st === 'Battle in progress' ? 'Flags' : st + ' · flags'} ${b.ctf.score[0]} – ${b.ctf.score[1]} (first to ${b.ctf.toWin})`;
+  // the carnival: banners, bosses and tickets
+  if (b && b.carnival && sim.started) { const C = b.carnival; st += ` · carnival score ${C.score[0]} – ${C.score[1]} · bosses ${C.kills[0]} – ${C.kills[1]} · tickets ${C.tickets[0]} – ${C.tickets[1]}`; }
   $('hudState').textContent = st;
   $('play').textContent = sim.playing ? 'Pause' : sim.started && b?.winner === null ? 'Resume' : 'Start battle';
 }
@@ -265,6 +268,7 @@ function lockEditing(on) {
   document.querySelectorAll('#panel .add-note').forEach((n) => { n.textContent = on ? 'Battle running: press Reset to add or change units.' : ''; n.classList.toggle('locked', on); });
 }
 function modeHint() {
+  if (scn().carnival) return 'Carnival of Chaos. Each army forms up in its gate; the carnival between them is hostile to both. Twelve zones, each with a Carnival Banner guarded by a boss: kill the boss, then stand on the banner to take the zone and its perk. Rides shove and carry, mini-games pay out Rancid Tickets (spent on engineers and supply wagons). Win as in a field battle, or on points at the time limit: banners held, +2 a boss, +6 the Leechlord.';
   if (scn().ctf) return 'Capture the flag. Each fort keeps a flag at its heart: take the enemy flag and carry it to your own stand to score. Kill the carrier and the flag falls. The fallen return at their fort. First to three, or the higher score when time runs out.';
   return {
     field: 'Two armies deploy on opposite edges. Each holds rally points (the tall banners): take a point by standing on it unopposed. To win, hold them all and kill the enemy general, or destroy his army. Medics carry the wounded to aid tents.',
@@ -278,8 +282,8 @@ document.querySelectorAll('.modes button').forEach((btn) => {
 });
 function setMode(mode) {
   state.mode = mode;
-  const flags = !!state.scn[mode]?.ctf; // a flag match is a field battle with its own button lit
-  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.id === 'ctfBtn' ? flags : b.dataset.mode === mode && !flags));
+  const flags = !!state.scn[mode]?.ctf, carn = !!state.scn[mode]?.carnival; // a flag match or the carnival is a field battle with its own button lit
+  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.id === 'ctfBtn' ? flags : b.id === 'carnivalBtn' ? carn : b.dataset.mode === mode && !flags && !carn));
   sim.playing = false; sim.started = false;
   lockEditing(false);
   ticker.replaceChildren();
@@ -348,6 +352,13 @@ $('ctfBtn').onclick = () => {
   if (sim.started) $('reset').click();
   const was = $('genSite').value;
   $('genSite').value = 'ctf'; $('generate').click(); $('genSite').value = was;
+  closePanelOnPhone();
+};
+// the Carnival of Chaos: the chosen armies (or any two) fight through the plague carnival
+$('carnivalBtn').onclick = () => {
+  if (sim.started) $('reset').click();
+  const was = $('genSite').value;
+  $('genSite').value = 'carnival'; $('generate').click(); $('genSite').value = was;
   closePanelOnPhone();
 };
 // the button in the run bar: one press, a new map
@@ -1048,4 +1059,6 @@ new MutationObserver(syncSize).observe($('sides'), { childList: true });
 setMode(state.mode);
 requestAnimationFrame(frame);
 window.__tb = { state, sim, stage, get view() { return view; } };
+// a carnival restored on load was built before its rides, games and bosses had loaded: build it again once they have
+carnivalReady.then(() => { if (sim.b && sim.b.carnival && !sim.b.carnival.inited && !sim.started) buildSim(sim.seed); });
 window.__tbCaches = cacheReport; // model cache sizes, for memory checks
