@@ -1,8 +1,11 @@
 // Plague beasts of Morbus: its fliers, cavalry and monsters.
 //
-//   bodies.rotFly(def, o)         corpse-bloated horsefly, ridden                                  'plague.fly'   (flies)
-//        o: { body2 (chitin), flesh (bloated belly), wing, armor (heavy plate), eye, heavy, rider, riderHorn, riderAntlers }
-//        o.heavy = the armoured bloat-wing: larger, plated in rusted bronze, a horned chanfron; the rider gets antlers.
+//   bodies.rotFly(def, o)         giant plague fly hovering nose-up on four huge rotted wings, ridden  'plague.fly'  (flies)
+//        o: { body2 (khaki-olive chitin), flesh (bloated abdomen), wing (umber membranes), armor (heavy plate), eye,
+//             heavy, rider, riderHorn, riderAntlers }
+//        Always hovers (authored in its hover pose; no leg reaches the ground). A belly maw ringed with teeth spits bile.
+//        o.heavy = the armoured bloat-wing lord: 25% larger, rusted bronze plate on thorax and head (a horned chanfron),
+//        a three-bladed bone-and-skin rotor spinning on the end of its abdomen; the rider gets antlers.
 //   bodies.rotSteedRider(def, o)  swollen mutated warhorse in rusted barding, bog-mud on its hooves  'plague.steed'
 //        o: { hide (or mount), flesh, armor (rusted barding), cloth (rotten caparison), mud, rider }
 //   bodies.bogHound(def, o)       huge affectionate slug-amphibian: frilled collar, grinning maw     'plague.hound'
@@ -21,7 +24,9 @@
 // pieces into the node's own space. Ridden beasts keep their trunk, neck, head and jaw on the mount keys
 // (body, mneck, mhead, mjaw); the rider keeps the stock keys.
 // Rig keys:
-//   rotFly         body, mhead, mjaw (proboscis), abdomen, wings[2], legs[6], shins[6], vomit (bile stream), halteres
+//   rotFly         body (pivots at the thorax), mhead, mjaw (snout), abdomen, maw (belly maw: gapes), vomit (bile stream,
+//                  child of maw), wings[4] (FL FR HL HR), blur[4] (wing-blur fans, one per wing), legs[6], shins[6]
+//                  (front, middle, hind; L before R), halteres[2], rotor[1] (heavy only: spins about the abdomen axis)
 //   rotSteedRider  body, mneck[2], mhead, mjaw, legs[4] (FL FR BL BR), shins[4], tail[]
 //   bogHound       torso, head, jaw, legs[2], shins[2], tail[] (the slug body), tentacles[], frill, tongue, stalks[]
 //   poxToad        body, mhead, mjaw, throat, tongue, legs[4], shins[4]
@@ -546,283 +551,451 @@ function riderMarks(nodes, R, o, defHorn, defAntler) {
 }
 
 // =====================================================================================
-//  ROT-FLY: a gigantic corpse-bloated horsefly, ridden
+//  ROT-FLY: a gigantic plague fly hovering nose-up on two pairs of huge rotted wings, ridden
 // =====================================================================================
-/** a horsefly wing (left, +X): milky membrane, smoky patches, dense brown veins, a ragged rotting hem */
-function flyWing(len, wid, colA, sx, rnd, heavy) {
-  const A = (u) => [sx * len * u, 0.035 * Math.sin(u * Math.PI) - 0.015 * u, -0.03 * u * u];
-  const B = (u) => [sx * len * (0.05 + 0.93 * u), -0.012 * u, -wid * Math.pow(Math.sin(Math.min(1, 0.12 + u * 0.95) * Math.PI * 0.92), 0.8) - 0.025];
-  const cA = rgb(colA), cV = rgb(tone(colA, 0.03, 0.15, -0.42)), cS = rgb(mix(colA, 0x4a3a22, 0.55)), cR = rgb(mix(colA, 0x8aa040, 0.35));
-  const holes = [[0.62 + rnd() * 0.2, 0.7 + rnd() * 0.2], [0.35 + rnd() * 0.2, 0.85]];
-  const out = [membrane(A, B, { nu: 18, nv: 8, scallop: 0.05, billow: 0.01,
-    edge: (v) => 0.06 * Math.exp(-Math.pow((v - 0.7) / 0.08, 2)) + 0.04 * Math.exp(-Math.pow((v - 0.35) / 0.06, 2)),
-    hole: (u, v) => holes.some(([hu, hv]) => Math.abs(u - hu) < 0.05 && Math.abs(v - hv) < 0.07),
-    col: (u, v) => {
-      const cell = Math.min(Math.abs(Math.sin(v * Math.PI * 3.5 + u * 1.5)), Math.abs(Math.sin(u * Math.PI * 4.6 - v * 0.8)));
-      let c3 = mixRgb(cA, cR, 0.35 * noise3(u * 5, v * 4, 1.7));
-      const smoke = clamp((noise3(u * 3.3 + 4, v * 2.6, 0.4) - 0.45) * 3) * (0.5 + 0.5 * (1 - v));
-      c3 = mixRgb(c3, cS, smoke * 0.7);
-      if (cell < 0.16) c3 = mixRgb(c3, cV, 0.85 * (1 - cell / 0.16));
-      if (u < 0.08 || v < 0.05) c3 = mixRgb(c3, cV, 0.6);
-      if (u > 0.94) c3 = mixRgb(c3, cS, 0.6);
-      return c3;
-    } }).pbr(0.18, 0.15).glow(0.12)];
-  const lead = []; for (let i = 0; i <= 8; i++) lead.push(A(i / 8));
-  out.push(H.tube(lead, [0.016, 0.012, 0.008, 0.004], 20, 6).color(0x2a2016).pbr(0.4));
-  for (const vv of [0.22, 0.45, 0.68]) { const pts = []; for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(lerp3(A(u * 0.96), B(u * 0.96), vv * (0.6 + 0.4 * u))); } out.push(H.tube(pts, [0.006, 0.004, 0.002], 14, 4).color(0x3a2c1a).pbr(0.4).lod(1)); }
-  if (heavy) out.push(H.tube([A(0), A(0.12), A(0.25)], [0.03, 0.026, 0.018], 8, 7).color(RUST).pbr(0.5, 0.7));
+// Authored in its hover pose, because the far level of detail is the rest pose merged: the thorax pitched FLY_PITCH
+// nose-up about FLY_TC, the head thrust forward, the abdomen hanging down and back beneath it like a sack, the legs
+// dangling and reaching forward, the wings spread mid-beat. The lowest claw clears the ground, so even a fly that has
+// "landed" (flying false) still hovers; the game lifts airborne units on top of that (landView.unitPos).
+const FLY_PITCH = -30;                       // degrees about X (negative = nose up)
+const FLY_TC = [0, 0.98, 0.02];              // thorax centre: the body pivot, so a death roll turns about it
+const AB_DEG = 128.5;                        // the abdomen frame: local +Z hangs down and back, local +Y is the belly
+const ROTOR_DEG = -141.5;                    // a frame whose local +Y runs out along the abdomen (the rotor's spin axis)
+const WING_UMBER = 0x7a5a36;
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** an offset a, b in the plane square to the unit normal n */
+function orientVec(n, a, b) { const e1 = norm3(cross3(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), e2 = cross3(n, e1); return add3(mul3(e1, a), mul3(e2, b)); }
+/** rotate v about X by deg */
+const rxv = (deg, v) => { const a = deg * DEG, c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; };
+/** a frame turned deg about X at origin o: (x, y, z) -> world */
+const frameX = (o, deg) => (x, y, z) => add3(o, rxv(deg, [x, y, z]));
+/** a point on an ellipsoid of radii r centred in frame F (turned deg) toward local direction d, and its world normal */
+function surfAt(F, deg, r, d) { const [q, n] = ellSurf([0, 0, 0], r, norm3(d)); return [F(...q), rxv(deg, n)]; }
+
+/**
+ * One rotted fly wing in its own frame: root at the origin, span along +X (sx mirrors), chord back along -Z, faint camber
+ * up +Y. A dense membrane with ragged holes rotted through it and a notched trailing edge, umber with smoky patches and a
+ * rot-red rim round every hole; a thick leading-edge vein and branching dark veins laid over it. Returns hard pieces.
+ */
+function rotWing(L, C, sx, rnd, colA, opt = {}) {
+  const nu = opt.nu ?? 30, nv = opt.nv ?? 12;
+  const notch = Array.from({ length: opt.notches ?? 6 }, () => [0.22 + rnd() * 0.74, 0.06 + rnd() * 0.16, 0.02 + rnd() * 0.035]);
+  const holes = Array.from({ length: opt.holes ?? 4 }, (_, i) => [0.3 + rnd() * 0.6, 0.25 + rnd() * 0.5, L * (i === 0 ? 0.055 : 0.02 + rnd() * 0.03), rnd() * 6]);
+  const cfull = (u) => C * (0.28 + 0.72 * Math.pow(Math.sin(Math.min(1, u * 1.12) * Math.PI * 0.5), 0.75));
+  const tipR = (u) => (u > 0.7 ? Math.sqrt(Math.max(0.03, 1 - P2((u - 0.7) / 0.3))) : 1);
+  const nch = (u) => notch.reduce((m, [p, d, w]) => Math.max(m, d * Math.max(0, 1 - Math.abs(u - p) / w)), 0);
+  const lead = (u) => -(cfull(u) * (1 - tipR(u))) * 0.4 - 0.05 * C * u;
+  const chord = (u) => cfull(u) * tipR(u) * (1 - nch(u));
+  const P = (u, v) => [sx * u * L, 0.05 * C * Math.sin(Math.PI * v) * (1 - 0.5 * u) + 0.035 * L * u * u, lead(u) - v * chord(u)];
+  // physical distance (in units of hole radius) from a hole's centre, with a ragged rim
+  const holeD = (u, v, h) => { const [hu, hv, r, s] = h, dx = (u - hu) * L, dz = (v - hv) * chord(hu), a = Math.atan2(dz, dx); return Math.hypot(dx, dz) / (r * (1 + 0.28 * Math.sin(a * 3 + s) + 0.15 * Math.sin(a * 7 + s * 2))); };
+  const inHole = (u, v) => holes.some((h) => holeD(u, v, h) < 1);
+  const cA = rgb(colA), cD = rgb(tone(colA, -0.01, 0.05, -0.2)), cS = rgb(mix(colA, 0x3a2a18, 0.5)), cL = rgb(tone(colA, 0.02, -0.05, 0.1)), cRot = rgb(0x5a2414);
+  const sheet = (nu, nv) => {
+    const pos = [], cols = [], idx = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, p = P(u, v);
+      pos.push(p[0], p[1], p[2]);
+      let c = mixRgb(cA, cL, 0.5 * noise3(u * 6 + sx, v * 4, 2.3));
+      c = mixRgb(c, cS, clamp((noise3(u * 3.1 + 7, v * 2.4, 0.6) - 0.46) * 3) * 0.75);
+      if (u < 0.16) c = mixRgb(c, cD, (0.16 - u) / 0.16 * 0.85);
+      if (v > 0.86) c = mixRgb(c, cD, (v - 0.86) / 0.14 * 0.5);
+      const hd = Math.min(...holes.map((h) => holeD(u, v, h)));
+      if (hd < 1.6) c = mixRgb(c, cRot, clamp((1.6 - hd) / 0.6) * 0.8);
+      if (nch(u) > 0.02 && v > 0.7) c = mixRgb(c, cRot, 0.5);
+      cols.push(c);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+      if (!inHole((i + 0.33) / nu, (j + 0.67) / nv)) idx.push(a, d, c);
+      if (!inHole((i + 0.67) / nu, (j + 0.33) / nv)) idx.push(a, b, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return H.geo(g).pbr(0.52, 0).glow(0.1).shade((x, y, z, nx, ny, nz, i) => cols[i] ?? null);
+  };
+  // the full membrane up close, a coarser one (blockier holes) from the next level on
+  const out = [sheet(nu, nv).lod(0), sheet(Math.round(nu * 0.55), Math.round(nv * 0.6)).from(1)];
+  // the leading-edge vein, thick at the root
+  const costa = []; for (let i = 0; i <= 8; i++) costa.push(add3(P(i / 8 * 0.995, 0), [0, 0.003, 0]));
+  out.push(H.tube(costa, [0.018, 0.013, 0.009, 0.005].map((r) => r * L / 1.3), 16, 6).color(0x2a1a0e).pbr(0.4));
+  // radiating veins that fork toward the hem
+  const vr = [0.008, 0.006, 0.0035].map((r) => r * L / 1.3), vc = 0x2e1c0e;
+  const veinPath = (v0, v1, u0, u1) => { const pts = []; for (let i = 0; i <= 5; i++) { const u = lerp(u0, u1, i / 5); pts.push(add3(P(u, lerp(v0, v1, (u - u0) / (u1 - u0 || 1))), [0, 0.003, 0])); } return pts; };
+  [[0.12, 0.08, 0.96], [0.25, 0.3, 0.92], [0.4, 0.55, 0.88], [0.6, 0.82, 0.84]].forEach(([v0, v1, u1], k) => {
+    out.push(H.tube(veinPath(v0, v1, 0.02, u1), vr, 10, 4).color(vc).pbr(0.45).lod(1));
+    if (k > 0) { const u0 = 0.4 + rnd() * 0.2, vm = lerp(v0, v1, u0); out.push(H.tube(veinPath(vm, Math.min(0.97, vm + 0.14 + rnd() * 0.08), u0, Math.min(0.92, u1 - 0.02)), vr.slice(1), 8, 4).color(vc).pbr(0.45).lod(1)); }
+  });
+  // two cross-veins closing the discal cell
+  for (const u of [0.38, 0.58]) out.push(H.tube([P(u, 0.25), P(u + 0.03, 0.42), P(u + 0.02, 0.58)].map((p) => add3(p, [0, 0.003, 0])), vr[2], 6, 4).color(vc).pbr(0.45).lod(1));
   return out;
+}
+/** the blur of a beating wing: a translucent fan in the stroke plane (XY) about the root, sweeping a0..a1 from +X up */
+function wingFan(L, a0, a1, sx, colA) {
+  const ns = 12, pos = [], idx = [];
+  for (let i = 0; i <= ns; i++) {
+    const a = lerp(a0, a1, i / ns);
+    for (const r of [L * 0.3, L * 0.66, L * 0.98]) pos.push(sx * Math.cos(a) * r, Math.sin(a) * r, -0.04 * r);
+  }
+  for (let i = 0; i < ns; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 3; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const cIn = rgb(tone(colA, 0, 0, -0.12)), cOut = rgb(tone(colA, 0.02, -0.05, 0.12));
+  return H.geo(g).pbr(0.5).glow(0.15).shade((x, y, z, nx, ny, nz, i) => (i % 3 === 0 ? cIn : cOut));
+}
+/** a serrated blade along a shin: spine on local Y (0..len), saw teeth along local +X (sx mirrors), thin along Z */
+function sawBlade(len, w, teeth, sx) {
+  const o = [[0, 0]];
+  for (let i = 0; i <= teeth * 2; i++) {
+    const y = len * (0.08 + 0.88 * i / (teeth * 2)), wd = w * (1 - 0.55 * (y / len));
+    o.push([sx * (i % 2 ? wd * 1.45 : wd * 0.75), y]);
+  }
+  o.push([0, len]);
+  return H.extrude(o, 0.008, 0);
+}
+/** hand a part's mesh to a material (the wing membranes see-through, the blur fans their own fading copy) */
+const _flyMats = new WeakMap();
+const partMesh = (g) => g && g.children.find((q) => q.isMesh && q.name === 'part');
+function flyMaterials(rig) {
+  if (rig._flyMats) return;
+  rig._flyMats = true;
+  for (const w of rig.wings || []) {
+    const m = partMesh(w);
+    if (!m) continue;
+    let tm = _flyMats.get(m.material);
+    if (!tm) { tm = m.material.clone(); tm.transparent = true; tm.opacity = 0.86; tm.depthWrite = false; _flyMats.set(m.material, tm); }
+    m.material = tm;
+  }
+  const fans = (rig.blur || []).map(partMesh).filter(Boolean);
+  if (fans.length) {
+    const bm = fans[0].material.clone();
+    bm.transparent = true; bm.depthWrite = false; bm.opacity = 0.2;
+    rig._blurMat = bm;
+    for (const m of fans) { m.material = bm; m.castShadow = false; }
+  }
 }
 
 function rotFly(def, o = {}) {
-  const heavy = !!o.heavy, U = heavy ? 1.22 : 1;
-  const shell = col(o.body2, heavy ? 0x2e3a22 : 0x3a4a2a), flesh = col(o.flesh, 0xa8a878), wingC = col(o.wing, 0xc8ccb0), armor = col(o.armor, RUST), eyeC = col(o.eye, 0x5a2a14);
+  const heavy = !!o.heavy, U = heavy ? 1.25 : 1;
+  const shell = col(o.body2, heavy ? 0x4a4a2a : 0x5e6034), flesh = col(o.flesh, 0xb4aa6c), wingC = col(o.wing, WING_UMBER), armor = col(o.armor, BRONZE), eyeC = col(o.eye, 0x7a1a12);
   const rnd = rng(hashStr((def.id || 'rotfly') + ':rotfly'));
-  const shellD = tone(shell, 0, 0, -0.1), shellL = tone(shell, 0.04, 0.05, 0.08), stripe = mix(shell, 0xa8a08a, 0.5), fleshD = tone(flesh, 0.02, 0.05, -0.18), veinC = mix(flesh, 0x5a3a5a, 0.55);
-  const armD = tone(armor, 0, 0, -0.12), armL = mix(armor, VERDI, 0.45);
-  const ch = (q, c = shell) => q.color(c).tint(0.2, 22).pbr(0.3, 0.25);
+  const shellD = tone(shell, 0, 0, -0.12), shellL = tone(shell, 0.03, 0.05, 0.1), khaki = mix(shell, 0xb0a070, 0.45), fleshD = tone(flesh, 0.02, 0.05, -0.2), veinC = mix(flesh, 0x6a2a3a, 0.5);
+  const armD = tone(armor, 0, 0, -0.14), armL = mix(armor, VERDI, 0.5), rust = mix(armor, RUST, 0.55);
+  const ch = (q, c = shell) => q.color(c).tint(0.22, 22).pbr(0.34, 0.2);
   const hairy = (q, c = shellD) => q.color(c).bump(0.006, 60, 'fur').tint(0.2, 30).pbr(0.85);
-  const fl = (q, c = flesh) => q.color(c).bump(0.005, 22, 'noise').tint(0.32, 7).pbr(0.62, 0);
-  const plate = (q, c = armor) => q.color(c).tint(0.4, 26).bump(0.003, 40, 'rock').pbr(0.66, 0.5);
-  const ir = (q, c = armor) => q.color(c).tint(0.35, 30).bump(0.003, 50, 'rock').pbr(0.62, 0.55);
+  const fl = (q, c = flesh) => q.color(c).bump(0.004, 20, 'noise').tint(0.3, 7).pbr(0.55, 0);
+  const plate = (q, c = armor) => q.color(c).tint(0.4, 26).bump(0.003, 40, 'rock').pbr(0.5, 0.65);
   const ridden = !!(o.rider && typeof o.rider === 'object');
+  const T = frameX(FLY_TC, FLY_PITCH);
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  const BO = [0, 0.62, 0.05];
-  const body = N('body', 'root', BO, { rig: 'body', detail: 0.85 });
-  const TC = [0, 0.62, 0.06], TR = [0.22, 0.2, 0.27];
+  const body = N('body', 'root', FLY_TC, { rig: 'body', detail: 0.46 });
+  const thx = [0.21, 0.19, 0.26];
   {
-    const p = body.prims;
-    p.push(ch(S.ellipsoid(...TR).at(...TC)));
-    p.push(ch(S.ellipsoid(0.2, 0.15, 0.14).at(0, 0.7, 0.2).blend(0.05)));                                        // the humped scutum
-    p.push(hairy(S.ellipsoid(0.18, 0.13, 0.22).at(0, 0.5, 0.06).blend(0.05)));
-    p.push(ch(S.capsule([0, 0.6, 0.28], [0, 0.6, 0.33], 0.085, 0.075).blend(0.03)));                              // neck collar
-    for (const sx of [-1, 0, 1]) p.push(S.ellipsoid(0.028, 0.22, 0.27).at(sx * 0.085, 0.64, 0.06).color(sx ? stripe : shellD).paint(0.02));
-    p.push(S.ellipsoid(0.16, 0.06, 0.12).at(0, 0.8, 0.12).color(shellL).paint(0.03));                            // sheen on the hump
-    for (let i = 0; i < 34; i++) {
-      const d = rdir(rnd, [1, 0.8, 1], [0, 0.35, 0]), [q, n] = ellSurf(TC, TR, d);
-      if (ridden && Math.abs(q[0]) < 0.15 && q[1] > 0.72 && q[2] > -0.14 && q[2] < 0.22) continue;
-      body.hard.push(spike(q, add3(n, [0, 0, -0.6]), (0.05 + rnd() * 0.04) * (heavy ? 0.8 : 1), 0.005, 0x161210, [0, 1, 0], 0.4).lod(1));
+    const p = body.prims, rP = (q) => q.rot(FLY_PITCH, 0, 0);
+    p.push(ch(rP(S.ellipsoid(...thx)).at(...FLY_TC)));
+    p.push(ch(rP(S.ellipsoid(0.18, 0.12, 0.19)).at(...T(0, 0.08, 0.02)).blend(0.05), khaki));                       // the humped scutum
+    p.push(hairy(rP(S.ellipsoid(0.17, 0.12, 0.2)).at(...T(0, -0.08, 0)).blend(0.05)));                                // bristled underside
+    p.push(ch(S.capsule(T(0, -0.01, 0.2), T(0, -0.02, 0.27), 0.09, 0.075).blend(0.03), shellD));                   // neck
+    for (const sx of [-1, 1]) p.push(rP(S.ellipsoid(0.03, 0.2, 0.26)).at(...T(sx * 0.085, 0.03, 0)).color(shellD).paint(0.02));
+    p.push(rP(S.ellipsoid(0.13, 0.05, 0.13)).at(...T(0, 0.17, 0.05)).color(shellL).paint(0.03));                      // sheen on the hump
+    for (let i = 0; i < 26; i++) {
+      const [q, n] = surfAt(T, FLY_PITCH, thx, rdir(rnd, [1, 0.9, 1], [0, 0.1, 0]));
+      if (ridden && Math.abs(q[0]) < 0.16 && n[1] > 0.6) continue;
+      body.hard.push(spike(q, add3(n, [0, 0.1, -0.5]), 0.045 + rnd() * 0.035, 0.005, 0x1a160e, [0, 1, 0], 0.4).lod(0));
     }
-    // rotting patches: grey-green flesh showing through cracks in the chitin, weeping boils
-    for (let i = 0; i < 5; i++) {
-      const d = rdir(rnd, [1, 0.5, 1], [0, -0.1, 0]), [q, n] = ellSurf(TC, TR, d);
-      p.push(S.sphere(0.035 + rnd() * 0.02).at(...q).color(fleshD).tint(0.3, 60).paint(0.01, 0.004));
-      if (i % 2) boil(body, add3(q, mul3(n, -0.004)), n, 0.016 + rnd() * 0.01);
+    for (let i = 0; i < 6; i++) {                                                                                     // pustules and weeping boils
+      const [q, n] = surfAt(T, FLY_PITCH, thx, rdir(rnd, [1, 0.5, 0.7], [i % 2 ? 0.8 : -0.8, -0.1, 0]));
+      p.push(S.sphere(0.03 + rnd() * 0.015).at(...q).color(fleshD).tint(0.3, 60).paint(0.01, 0.004));
+      boil(body, add3(q, mul3(n, -0.004)), n, 0.016 + rnd() * 0.01);
     }
-    // halteres: the little drumstick balancers behind the wings
+    // halteres: the drumstick balancers behind the wings
     for (const sx of [1, -1]) {
-      const hp = [sx * 0.14, 0.7, -0.12], h = N(`haltere${sx > 0 ? 'L' : 'R'}`, 'body', hp, { rig: 'halteres', detail: 1 });
-      h.hard.push(H.tube([hp, add3(hp, [sx * 0.04, 0.02, -0.04]), add3(hp, [sx * 0.07, 0.01, -0.07])], [0.008, 0.006, 0.005], 6, 5).color(shellD).pbr(0.4).lod(1));
-      h.hard.push(H.sphere(0.02, 8).at(sx * 0.075, 0.71, -0.19).color(PUS).pbr(0.3).lod(1));
+      const hp = T(sx * 0.13, 0.0, -0.17), h = N(`haltere${sx > 0 ? 'L' : 'R'}`, 'body', hp, { rig: 'halteres', detail: 1 });
+      const tip = add3(hp, [sx * 0.08, 0.0, -0.06]);
+      h.hard.push(H.tube([hp, add3(hp, [sx * 0.04, 0.012, -0.03]), tip], [0.008, 0.006, 0.005], 6, 4).color(shellD).pbr(0.4));
+      h.hard.push(H.sphere(0.022, 8).at(...tip).color(PUS).pbr(0.3));
     }
     if (ridden) {
-      // a rotten saddle strapped round the thorax: a cracked leather seat on a bone frame, a rusted bell behind it
-      p.push(S.ellipsoid(0.16, 0.05, 0.19).at(0, 0.81, 0.04).color(0x4a3a22).pbr(0.8).tint(0.25, 20).blend(0.012));
-      p.push(S.ellipsoid(0.2, 0.03, 0.22).at(0, 0.79, 0.04).color(0x5a4a34).pbr(0.8).blend(0.006));
-      p.push(S.torus(0.215, 0.016).rot(90, 0, 90).at(0, 0.6, 0.05).color(LEATHER).pbr(0.8).paint(0.004, 0.012));
-      p.push(S.torus(0.2, 0.014).rot(90, 0, 90).at(0, 0.6, -0.06).color(LEATHER).pbr(0.8).paint(0.004, 0.01));
-      body.hard.push(H.lathe([[0.001, 0], [0.1, 0], [0.12, 0.04], [0.11, 0.11], [0.001, 0.11]], 10).scale(1.1, 1, 0.3).at(0, 0.82, -0.12).color(0x5a4a2a).pbr(0.7, 0.3));
-      body.hard.push(H.lathe([[0.001, 0], [0.05, 0], [0.06, 0.04], [0.035, 0.08], [0.001, 0.09]], 10).scale(1, 1, 0.6).at(0, 0.84, 0.2).color(0x5a4a2a).pbr(0.7, 0.3));
-      body.prims.push(...skull([0, 0.95, 0.21], 0.032, [0, 0.2, 1], [0, 1, 0], 0xc8b890));
+      // a crude saddle: a cracked leather pad on a frame of rusted iron hoops and bone, a bone horn to grip in front
+      p.push(rP(S.ellipsoid(0.14, 0.035, 0.16)).at(...T(0, 0.19, -0.03)).color(0x4a3420).pbr(0.8).tint(0.25, 20).blend(0.012));
+      for (const f of [0.08, -0.11]) p.push(S.torus(0.212, 0.013).rot(90, 0, 0).rot(FLY_PITCH, 0, 0).at(...T(0, 0, f)).color(RUST_D).pbr(0.6, 0.6).paint(0.004, 0.012));
+      for (const sx of [1, -1]) body.hard.push(H.tube([T(sx * 0.14, 0.15, 0.1), T(sx * 0.16, 0.18, -0.04), T(sx * 0.14, 0.16, -0.16)], 0.011, 8, 5).color(RUST).pbr(0.6, 0.55).lod(1));
+      body.hard.push(H.tube([T(-0.14, 0.16, -0.14), T(-0.08, 0.28, -0.17), T(0, 0.31, -0.18), T(0.08, 0.28, -0.17), T(0.14, 0.16, -0.14)], [0.02, 0.016, 0.015, 0.016, 0.02], 14, 6).color(BONE).pbr(0.6));   // the bone cantle
+      body.hard.push(...horn([T(0, 0.19, 0.1), T(0, 0.27, 0.13), T(0, 0.33, 0.17), T(0, 0.34, 0.22)], 0.022, [RUST_D, BONE_D, BONE], { rings: 8, ripple: 0.1 }));   // the saddle horn
+      body.prims.push(...skull(T(0, 0.31, -0.2), 0.03, rxv(FLY_PITCH, [0, 0, -1]), [0, 1, 0], 0xc8b890));
+      for (const sx of [1, -1]) body.hard.push(H.tube([T(0, 0.32, 0.19), T(sx * 0.05, 0.28, 0.3), T(sx * 0.055, 0.24, 0.4)], 0.006, 8, 4).color(LEATHER).pbr(0.8).lod(1));   // reins to the head
       if (!heavy) {
-        body.hard.push(H.tube([[0, 0.84, -0.14], [0, 1.04, -0.19], [0.03, 1.14, -0.16]], 0.011, 8, 5).color(0x5a3a22).pbr(0.8));
-        body.hard.push(...bell([0.03, 1.13, -0.13], 0.032, RUST));
-        // tally-tokens: knotted cords of bone counters swinging from the cantle
-        for (const sx of [1, -1]) {
-          const a = [sx * 0.1, 0.84, -0.14], b = [sx * 0.16, 0.66, -0.12];
-          body.hard.push(H.tube([a, lerp3(a, b, 0.5), b], 0.004, 8, 4).color(0x6a5a3a).pbr(0.8).lod(1));
-          for (let i = 0; i < 4; i++) body.hard.push(H.cyl(0.012, 0.012, 0.008, 7).rot(90, 0, 0).at(...lerp3(a, b, 0.3 + i * 0.2)).color(0xd8cca8).pbr(0.6).lod(1));
-        }
+        body.hard.push(H.tube([T(0.08, 0.28, -0.17), T(0.12, 0.3, -0.24)], 0.006, 4, 4).color(0x5a3a22).pbr(0.8).lod(1));
+        body.hard.push(...bell(T(0.12, 0.3, -0.24), 0.03, RUST));
       }
     }
     if (heavy) {
-      // barnacled rusted bronze plates over the thorax, a toothed collar, spikes along the ridge
-      for (let i = 0; i < 4; i++) {
-        const z = 0.27 - i * 0.12;
-        p.push(plate(S.ellipsoid(0.24, 0.16, 0.058).at(0, 0.8, z), i % 2 ? armD : armor).paint(0.006, 0.014));
-        p.push(S.ellipsoid(0.245, 0.165, 0.012).at(0, 0.8, z + 0.05).color(armL).paint(0.004, 0.016));
-        if (ridden && i > 0 && i < 3) continue;
-        body.hard.push(spike([0, 0.83, z - 0.01], [0, 1, -0.6], 0.09, 0.026, BONE_D, [0, 0, -1], 0.25, 0.6).lod(2));
-      }
+      // rusted bronze plate: pauldrons over the wing roots, a collar round the neck, a spined ridge behind the saddle
       for (const sx of [1, -1]) {
-        const X = sideX(sx);
-        p.push(ir(S.ellipsoid(0.1, 0.13, 0.17).at(...X([0.17, 0.62, 0.06])).blend(0.004)));
-        p.push(S.ellipsoid(0.104, 0.135, 0.174).at(...X([0.17, 0.62, 0.06])).color(armL).tint(0.4, 30).paint(0.02, 0.002));
-        for (let k = 0; k < 4; k++) body.hard.push(H.sphere(0.01, 6).at(...X([0.255, 0.56 + k * 0.04, 0.0 + k * 0.035])).color(BRONZE).pbr(0.4, 0.8).lod(0));
-        for (let k = 0; k < 3; k++) { const q = X([0.24 + rnd() * 0.02, 0.6 + rnd() * 0.1, rnd() * 0.15]); body.hard.push(H.cone(0.012, 0.02, 7).rot(0, 0, sx * -70).at(...q).color(0xb8b0a0).pbr(0.8).lod(0)); }   // barnacles
-        body.hard.push(...chain(X([0.2, 0.54, 0.2]), X([0.26, 0.48, -0.04]), 0.014, RUST_D, 2));
-        body.prims.push(...skull(X([0.27, 0.45, -0.05]), 0.035, [sx, -0.2, 0.2], [0, 1, 0], 0xc8b890));
+        const c0 = T(sx * 0.16, 0.04, 0.03);
+        p.push(plate(rP(S.ellipsoid(0.08, 0.15, 0.2)).at(...c0).blend(0.006)));
+        p.push(rP(S.ellipsoid(0.084, 0.154, 0.035)).at(...T(sx * 0.16, 0.04, 0.12)).color(armL).tint(0.4, 30).paint(0.01, 0.003));
+        for (let k = 0; k < 3; k++) body.hard.push(H.sphere(0.011, 6).at(...T(sx * 0.235, -0.04 + k * 0.06, 0.06)).color(armL).pbr(0.4, 0.8).lod(0));
       }
-      if (ridden) body.hard.push(...bell([0.12, 0.86, -0.17], 0.03, RUST), ...bell([-0.12, 0.86, -0.17], 0.026, RUST));
+      p.push(plate(S.torus(0.105, 0.03).rot(90, 0, 0).rot(FLY_PITCH, 0, 0).at(...T(0, -0.01, 0.22)), armD).blend(0.01));
+      for (let i = 0; i < 3; i++) body.hard.push(spike(T(0, 0.17, -0.2 - i * 0.05), rxv(FLY_PITCH, [0, 1, -0.7]), 0.08 - i * 0.012, 0.022, BONE_D, [0, 0, -1], 0.25, 0.6).lod(2));
     }
   }
-  // head: enormous banded compound eyes, short antennae, the face plate
-  const HO = [0, 0.6, 0.33];
-  const head = N('mhead', 'body', HO, { rig: 'mhead', detail: 1.1 });
+  // head: huge faceted compound eyes, a short fleshy snout, small horns and antennae
+  const HC = T(0, -0.03, 0.36), HD = 12, Hd = frameX(HC, HD);
+  const head = N('mhead', 'body', T(0, -0.01, 0.24), { rig: 'mhead', detail: 0.72 });
   {
-    const p = head.prims;
-    p.push(ch(S.ellipsoid(0.15, 0.13, 0.1).at(0, 0.6, 0.39)));
-    const band = mix(eyeC, 0x6a3a6a, 0.6);
+    const p = head.prims, rH = (q) => q.rot(HD, 0, 0);
+    p.push(ch(rH(S.ellipsoid(0.115, 0.105, 0.1)).at(...HC)));
     for (const sx of [1, -1]) {
-      const ec = [sx * 0.092, 0.63, 0.41];
-      p.push(S.ellipsoid(0.105, 0.135, 0.115).rot(0, sx * 22, sx * -8).at(...ec).color(eyeC).bump(0.003, 110, 'scales').tint(0.15, 60).pbr(0.16, 0.25).blend(0.01));
-      for (let b = -1; b <= 1; b++) p.push(S.ellipsoid(0.13, 0.009, 0.14).rot(b * 5, sx * 22, sx * -8).at(ec[0], ec[1] + b * 0.05 + 0.01, ec[2]).color(band).paint(0.012));
-      p.push(S.ellipsoid(0.06, 0.08, 0.07).rot(0, sx * 22, 0).at(ec[0] + sx * 0.03, ec[1] + 0.03, ec[2] + 0.04).color(mix(eyeC, 0x7aa050, 0.35)).paint(0.04));
-      p.push(S.ellipsoid(0.05, 0.05, 0.03).at(sx * 0.13, 0.7, 0.47).color(tone(eyeC, 0, 0.2, 0.18)).paint(0.03));                      // wet sheen
-      head.hard.push(H.tube([[sx * 0.022, 0.66, 0.49], [sx * 0.034, 0.7, 0.53], [sx * 0.05, 0.705, 0.56]], [0.01, 0.007, 0.003], 6, 5).color(0x1a1610).pbr(0.5).lod(1));
+      const ec = Hd(sx * 0.088, 0.025, 0.025);
+      p.push(rH(S.ellipsoid(0.098, 0.122, 0.104).rot(0, sx * 24, sx * -6)).at(...ec).color(eyeC).bump(0.004, 150, 'scales').tint(0.32, 70).pbr(0.14, 0.2).blend(0.01));
+      p.push(rH(S.ellipsoid(0.05, 0.06, 0.05)).at(...Hd(sx * 0.13, 0.06, 0.07)).color(tone(eyeC, 0.06, 0.1, 0.2)).paint(0.03));        // wet amber sheen
+      for (let k = 0; k < 5; k++) p.push(S.sphere(0.012).at(...Hd(sx * (0.11 + rnd() * 0.07), -0.04 + rnd() * 0.12, 0.04 + rnd() * 0.07)).color(0x2a0806).paint(0.006));   // speckles
+      head.hard.push(...horn([Hd(sx * 0.04, 0.085, -0.01), Hd(sx * 0.06, 0.13, 0.0), Hd(sx * 0.08, 0.16, 0.04), Hd(sx * 0.075, 0.17, 0.09)], 0.016, [shellD, BONE_D, BONE], { rings: 8, ripple: 0.12 }));
+      head.hard.push(H.tube([Hd(sx * 0.018, 0.02, 0.095), Hd(sx * 0.03, 0.06, 0.14), Hd(sx * 0.05, 0.07, 0.18)], [0.008, 0.006, 0.004], 6, 4).color(0x1a1610).pbr(0.5).lod(1));
+      head.hard.push(H.sphere(0.011, 6).at(...Hd(sx * 0.05, 0.07, 0.18)).color(0x2a2016).pbr(0.5).lod(1));
     }
-    p.push(S.ellipsoid(0.05, 0.09, 0.045).at(0, 0.56, 0.47).color(stripe).pbr(0.45).blend(0.02));                                   // the face
-    p.push(S.ellipsoid(0.03, 0.05, 0.02).at(0, 0.6, 0.5).color(shellD).paint(0.01));
-    for (let i = 0; i < 10; i++) head.hard.push(spike([(rnd() - 0.5) * 0.18, 0.72 + rnd() * 0.03, 0.35 + rnd() * 0.06], [rnd() - 0.5, 1, -0.4], 0.04, 0.004, 0x161210, [0, 1, 0], 0.3).lod(0));
+    p.push(rH(S.ellipsoid(0.045, 0.075, 0.05)).at(...Hd(0, -0.03, 0.085)).color(khaki).pbr(0.45).blend(0.02));               // the face between the eyes
+    p.push(fl(S.capsule(Hd(0, -0.06, 0.085), Hd(0, -0.11, 0.12), 0.048, 0.044).blend(0.025), mix(flesh, 0x9a6a5a, 0.4)));          // root of the snout
+    for (let i = 0; i < 8; i++) head.hard.push(spike(Hd((rnd() - 0.5) * 0.16, 0.08 + rnd() * 0.02, -0.04 + rnd() * 0.06), [rnd() - 0.5, 1, -0.4], 0.035, 0.004, 0x161210, [0, 1, 0], 0.3).lod(0));
     if (heavy) {
-      // a rusted chanfron over the brow with a forward hook-horn, and plates over the cheeks
-      head.hard.push(orient(H.extrude([[-0.07, 0.07], [0.07, 0.07], [0.08, -0.01], [0.03, -0.09], [0, -0.12], [-0.03, -0.09], [-0.08, -0.01]], 0.014, 0.004).color(armor).pbr(0.6, 0.55)
-        .shade((x, y, z) => (noise3(x * 60, y * 60, 3) > 0.62 ? rgb(armL) : Math.abs(x) < 0.01 ? rgb(armD) : null)), [0, 0.72, 0.43], [0, 0.35, -1], [0, 1, 0.3]));
-      head.hard.push(...horn([[0, 0.76, 0.44], [0, 0.84, 0.5], [0, 0.88, 0.6], [0, 0.85, 0.68]], 0.03, [RUST_D, BONE_D, BONE], { rings: 10, ripple: 0.1 }));
+      // a rusted bronze chanfron down the face with a hooked horn, and cheek plates
+      head.hard.push(orient(H.extrude([[-0.06, 0.07], [0.06, 0.07], [0.07, -0.01], [0.03, -0.08], [0, -0.1], [-0.03, -0.08], [-0.07, -0.01]], 0.014, 0.004).color(armor).pbr(0.5, 0.65)
+        .shade((x, y, z) => (noise3(x * 60, y * 60, 3) > 0.6 ? rgb(armL) : Math.abs(x) < 0.01 ? rgb(armD) : null)), Hd(0, 0.06, 0.07), rxv(HD, [0, 0.3, -1]), rxv(HD, [0, 1, 0.3])));
+      head.hard.push(...horn([Hd(0, 0.1, 0.06), Hd(0, 0.17, 0.1), Hd(0, 0.21, 0.17), Hd(0, 0.19, 0.24)], 0.026, [RUST_D, BONE_D, BONE], { rings: 10, ripple: 0.1 }));
+      for (const sx of [1, -1]) head.prims.push(plate(rH(S.ellipsoid(0.03, 0.06, 0.07)).at(...Hd(sx * 0.1, -0.07, 0.0)).blend(0.004), armD));
     }
   }
-  // the proboscis (mjaw): a thick segmented sucking tube, blade-like mandibles either side, a spongy dripping pad
-  const JO = [0, 0.53, 0.46];
-  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 1.1 });
-  const TIP = [0, 0.3, 0.55];
+  // the snout (mjaw): a fleshy trunk ending in a round lipped maw ringed with little teeth, drooling
+  const JO = Hd(0, -0.1, 0.115), JT = Hd(0, -0.21, 0.15), jd = norm3(sub3(JT, JO));
+  const jaw = N('mjaw', 'mhead', JO, { rig: 'mjaw', detail: 0.7 });
   {
-    const pts = [[0, 0.53, 0.46], [0, 0.46, 0.51], [0, 0.38, 0.54], TIP];
-    jaw.hard.push(H.tube(pts, [0.035, 0.03, 0.024, 0.022], 14, 8).color(shellD).pbr(0.45, 0.1).shade((x, y) => (Math.sin(y * 160) > 0.6 ? rgb(stripe) : null)));
-    jaw.hard.push(H.sphere(0.045, 12).scale(1.35, 0.5, 1.1).at(0, 0.29, 0.56).color(0x6a5040).pbr(0.3));
-    for (const sx of [1, -1]) jaw.hard.push(H.sphere(0.03, 10).scale(1, 0.6, 1.2).at(sx * 0.03, 0.285, 0.57).color(0x7a5a48).pbr(0.25));
-    for (const sx of [1, -1]) jaw.hard.push(spike([sx * 0.03, 0.5, 0.48], [sx * 0.15, -1, 0.35], 0.16, 0.014, 0x2a2016, [0, 0, 1], 0.25, 0.5).lod(2));
-    jaw.hard.push(...drip([0.01, 0.27, 0.57], 0.09, 0.007, 0xb8c870, 1), ...drip([-0.025, 0.275, 0.55], 0.05, 0.005, 0xc8c878, 1));
+    const fleshP = mix(flesh, 0xa06a5a, 0.45);
+    jaw.prims.push(fl(S.capsule(JO, JT, 0.04, 0.046), fleshP));
+    jaw.prims.push(fl(orient(S.torus(0.04, 0.017), JT, jd), mix(fleshP, BOIL_R, 0.4)).blend(0.015));
+    jaw.prims.push(orient(S.sphere(0.034), add3(JT, mul3(jd, 0.012)), jd).color(0x2a0806).cut(0.008));
+    for (let i = 0; i < 3; i++) jaw.prims.push(orient(S.torus(0.043, 0.006), lerp3(JO, JT, 0.25 + i * 0.22), jd).color(tone(fleshP, 0, 0, -0.12)).paint(0.004, -0.002));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, rim = add3(JT, orientVec(jd, Math.cos(a) * 0.036, Math.sin(a) * 0.036));
+      jaw.hard.push(spike(rim, add3(mul3(sub3(JT, rim), 8), jd), 0.018, 0.005, 0xe0d4b0, jd, 0.2).lod(0));
+    }
+    jaw.hard.push(...drip(add3(JT, [0.01, -0.03, 0.01]), 0.1, 0.007, 0xb8c870, 1), ...drip(add3(JT, [-0.02, -0.028, -0.005]), 0.06, 0.005, PUS, 1));
   }
-  // the bile it vomits (rig 'vomit'): a gushing stream from the pad, hidden until it strikes
-  {
-    const v = N('vomit', 'mjaw', TIP, { rig: 'vomit', detail: 1 });
-    const s0 = add3(TIP, [0, -0.03, 0.01]);
-    v.hard.push(H.tube([s0, add3(s0, [0, -0.08, 0.14]), add3(s0, [0, -0.22, 0.34]), add3(s0, [0, -0.4, 0.5]), add3(s0, [0, -0.56, 0.58])], [0.025, 0.05, 0.08, 0.11, 0.14], 16, 9).color(BILE).pbr(0.1, 0.1).glow(0.3)
-      .shade((x, y, z) => (noise3(x * 50, y * 50, z * 50) > 0.55 ? rgb(0xd8e05a) : null)).lod(1));
-    for (let i = 0; i < 10; i++) v.hard.push(H.sphere(0.025 + rnd() * 0.03, 7).at(...add3(s0, [(rnd() - 0.5) * 0.24, -0.1 - rnd() * 0.45, 0.12 + rnd() * 0.45])).color(i % 2 ? 0xc8d04a : BILE).glow(0.3).pbr(0.1).lod(1));
-  }
-  // abdomen: corpse-bloated, banded, split open on one flank where maggots crawl, boils and veins over a drum-tight hide
-  const ab = N('abdomen', 'body', [0, 0.6, -0.17], { rig: 'abdomen', detail: 0.8 });
-  const AC = [0, 0.54, -0.52], AR = [0.3, 0.28, 0.42];
+  // abdomen: a bloated pale sack hanging down and back beneath the thorax, segmented, boiled, torn
+  const WA = T(0, -0.05, -0.2), A = frameX(WA, AB_DEG), abR = [0.27, 0.25, 0.37], AC = A(0, 0, 0.42);
+  const AF = frameX(AC, AB_DEG), rA = (q) => q.rot(AB_DEG, 0, 0);
+  const ab = N('abdomen', 'body', WA, { rig: 'abdomen', detail: 0.42 });
+  const MAW = A(0, 0.235, 0.44), mawN = rxv(AB_DEG, [0, 1, 0]);
   {
     const p = ab.prims;
-    p.push(ch(S.capsule([0, 0.6, -0.17], [0, 0.57, -0.3], 0.12, 0.2).blend(0.05)));
-    p.push(fl(S.ellipsoid(...AR).rot(10, 0, 0).at(...AC)).blend(0.06));
-    p.push(ch(S.ellipsoid(0.27, 0.16, 0.38).rot(10, 0, 0).at(AC[0], AC[1] + 0.12, AC[2] + 0.01)).pbr(0.5, 0.08).blend(0.05));            // the chitin saddle over the back
-    for (let i = 0; i < 5; i++) p.push(S.ellipsoid(0.33, 0.31, 0.018).rot(10, 0, 0).at(0, 0.55 - i * 0.012, -0.3 - i * 0.12).color(shellD).paint(0.012, 0.006));
-    for (let i = 0; i < 4; i++) for (const sx of [1, -1]) p.push(S.ellipsoid(0.07, 0.05, 0.05).at(sx * 0.11, 0.73 - i * 0.015, -0.34 - i * 0.12).color(i % 2 ? stripe : shellL).paint(0.03));
-    p.push(S.ellipsoid(0.24, 0.14, 0.34).at(0, 0.33, -0.5).color(mix(flesh, 0xd8d0a0, 0.3)).tint(0.3, 14).paint(0.05));          // pale drum-tight belly
-    for (let i = 0; i < 8; i++) { const [q] = ellSurf(AC, AR, rdir(rnd, [1, 0.8, 1], [0, -0.2, 0])); p.push(S.sphere(0.05 + rnd() * 0.05).at(...q).color([0x6a5a6a, 0xb8a860, 0x7a8a5a, 0x5a4a3a][i % 4]).tint(0.3, 40).paint(0.04)); }   // bruises and rot
-    // the split: a gash along the left flank, red-raw inside, maggots in it
-    p.push(orient(S.ellipsoid(0.05, 0.16, 0.035), [0.285, 0.5, -0.55], [0.05, 0.3, -1], [1, 0, 0]).color(GUT).cut(0.02));
-    p.push(orient(S.ellipsoid(0.075, 0.2, 0.05), [0.29, 0.5, -0.55], [0.05, 0.3, -1], [1, 0, 0]).color(fleshD).paint(0.02));
-    for (let i = 0; i < 7; i++) { const z = -0.43 - i * 0.035, q = [0.26 + rnd() * 0.02, 0.48 + (rnd() - 0.5) * 0.06 + i * 0.01, z]; ab.hard.push(H.capsule(0.009, 0.034, 6).rot(rnd() * 90, 0, 60 + rnd() * 50).at(...q).color(0xe8e0c0).pbr(0.3).lod(0)); }
+    p.push(ch(S.capsule(WA, A(0, 0, 0.14), 0.1, 0.17).blend(0.05), shellD));
+    p.push(fl(rA(S.ellipsoid(...abR)).at(...AC)).blend(0.06));
+    p.push(ch(rA(S.ellipsoid(0.24, 0.14, 0.33)).at(...A(0, -0.1, 0.41)), khaki).pbr(0.45, 0.08).blend(0.05));        // chitin tergites over the back
+    for (let i = 0; i < 5; i++) p.push(rA(S.ellipsoid(0.3, 0.28, 0.016)).at(...A(0, 0, 0.17 + i * 0.105)).color(mix(shellD, flesh, 0.3)).paint(0.012, -0.004));
+    p.push(rA(S.ellipsoid(0.2, 0.08, 0.28)).at(...A(0, 0.18, 0.42)).color(mix(flesh, 0xe0d8a8, 0.5)).tint(0.3, 14).paint(0.05));   // drum-tight pale belly
+    for (let i = 0; i < 7; i++) { const [q] = surfAt(AF, AB_DEG, abR, rdir(rnd)); p.push(S.sphere(0.04 + rnd() * 0.04).at(...q).color([0x6a5a6a, 0xb8a860, 0x8a7a4a, 0x7a3a2a][i % 4]).tint(0.3, 40).paint(0.03)); }   // bruises and lesions
+    // the tear on the left flank: skin stretched thin and translucent around a raw red split, maggots in it
+    const [tq, tn] = surfAt(AF, AB_DEG, abR, [1, -0.15, 0.1]);
+    const along = rxv(AB_DEG, [0, 0, 1]);
+    p.push(orient(S.ellipsoid(0.1, 0.19, 0.06), tq, along, tn).color(0xe8e0a0).pbr(0.15).glow(0.22).paint(0.02));
+    p.push(orient(S.ellipsoid(0.035, 0.13, 0.03), tq, along, tn).color(GUT).cut(0.015));
+    for (let i = 0; i < 5; i++) ab.hard.push(H.capsule(0.009, 0.032, 6).rot(rnd() * 90, 0, 60 + rnd() * 50).at(...add3(tq, add3(mul3(along, (i - 2) * 0.035), mul3(tn, -0.012)))).color(0xe8e0c0).pbr(0.3).lod(0));
     for (let i = 0; i < 9; i++) {
-      const d = rdir(rnd, [1, 0.8, 0.8], [0, -0.1, -0.1]), [q, n] = ellSurf(AC, AR, d);
-      if (q[0] > 0.18 && Math.abs(q[2] + 0.55) < 0.2) continue;
-      boil(ab, add3(q, mul3(n, -0.006)), n, 0.018 + rnd() * 0.016);
+      const [q, n] = surfAt(AF, AB_DEG, abR, rdir(rnd, [1, 1, 0.8]));
+      if (len3(sub3(q, tq)) < 0.14 || len3(sub3(q, MAW)) < 0.13) continue;
+      boil(ab, add3(q, mul3(n, -0.006)), n, 0.018 + rnd() * 0.018);
     }
-    for (let i = 0; i < 14; i++) {
-      const d = rdir(rnd, [1, 0.6, 1], [0, -0.35, 0]), [q, n] = ellSurf(AC, AR, d), t = norm3(cross3(n, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]));
+    for (let i = 0; i < 10; i++) {
+      const [q, n] = surfAt(AF, AB_DEG, abR, rdir(rnd)), t = norm3(cross3(n, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]));
       p.push(vein(add3(q, mul3(n, -0.004)), add3(add3(q, mul3(t, 0.09)), mul3(n, -0.012)), 0.006, veinC));
     }
-    for (let i = 0; i < 18; i++) {
-      const d = rdir(rnd, [1, 0.7, 1], [0, 0.5, 0]), [q, n] = ellSurf(AC, AR, d);
-      ab.hard.push(spike(q, add3(n, [0, 0, -0.8]), 0.035 + rnd() * 0.03, 0.004, 0x161210, [0, 1, 0], 0.3).lod(1));
+    for (let i = 0; i < 12; i++) {
+      const [q, n] = surfAt(AF, AB_DEG, abR, rdir(rnd, [1, 0.6, 1], [0, -0.6, 0]));
+      ab.hard.push(spike(q, add3(n, mul3(along, 0.6)), 0.03 + rnd() * 0.025, 0.004, 0x1a160e, [0, 1, 0], 0.3).lod(0));
     }
-    for (let i = 0; i < 4; i++) { const [q] = ellSurf(AC, AR, rdir(rnd, [0.6, 0.1, 0.7], [0, -1, 0])); ab.hard.push(...drip(q, 0.05 + rnd() * 0.08, 0.006 + rnd() * 0.004, i % 2 ? 0xb8c870 : PUS, 1)); }
-    ab.hard.push(H.cone(0.045, 0.1, 8).rot(-100, 0, 0).at(0, 0.48, -0.95).color(shellD).pbr(0.4));
-    if (heavy) {
-      for (let i = 0; i < 3; i++) {
-        const z = -0.36 - i * 0.16;
-        const top = 0.83 - i * 0.025;
-        p.push(plate(S.ellipsoid(0.3, 0.2, 0.07).at(0, top - 0.06, z), i % 2 ? armD : armor).paint(0.008, 0.016));
-        p.push(S.ellipsoid(0.305, 0.205, 0.014).at(0, top - 0.06, z + 0.06).color(armL).paint(0.004, 0.018));
-        for (const sx of [1, -1]) ab.hard.push(H.sphere(0.011, 6).at(sx * 0.18, top - 0.06, z + 0.03).color(BRONZE).pbr(0.4, 0.8).lod(0));
-        ab.hard.push(spike([0, top, z], [0, 1, -0.5], 0.08, 0.024, BONE_D, [0, 0, -1], 0.25, 0.6).lod(2));
-      }
+    // the belly maw: a puckered ring of lip round a dark throat
+    p.push(fl(orient(S.torus(0.075, 0.026), MAW, mawN), mix(flesh, BOIL_R, 0.45)).blend(0.03));
+    p.push(orient(S.ellipsoid(0.065, 0.06, 0.065), add3(MAW, mul3(mawN, 0.02)), mawN).color(0x2a0806).cut(0.012));
+    p.push(orient(S.ellipsoid(0.13, 0.03, 0.13), add3(MAW, mul3(mawN, -0.01)), mawN).color(mix(flesh, BOIL_R, 0.3)).paint(0.03));
+    // the tip: a fleshy collar, and on the light fly a small barbed stinger
+    const TIPP = A(0, 0, 0.77);
+    p.push(fl(S.capsule(A(0, 0, 0.66), TIPP, 0.1, 0.055), fleshD).blend(0.04));
+    if (!heavy) {
+      const sd = norm3(add3(along, rxv(AB_DEG, [0, -0.35, 0])));
+      ab.hard.push(spike(A(0, -0.01, 0.76), sd, 0.13, 0.024, 0x2a1e12, rxv(AB_DEG, [0, 1, 0]), 0.25));
+      for (const k of [0.35, 0.6]) ab.hard.push(spike(add3(A(0, -0.01, 0.76), mul3(sd, 0.13 * k)), add3(mul3(sd, -0.6), rxv(AB_DEG, [0, 1, 0])), 0.035, 0.007, 0x2a1e12, sd, 0.3).lod(1));
+    }
+    for (let i = 0; i < 3; i++) { const [q] = surfAt(AF, AB_DEG, abR, rdir(rnd, [0.6, 0.2, 0.6], [0, 0.6, 0.4])); ab.hard.push(...drip(q, 0.05 + rnd() * 0.07, 0.006 + rnd() * 0.004, i % 2 ? 0xb8c870 : PUS, 1)); }
+    if (heavy) for (const z of [0.16, 0.27]) p.push(plate(rA(S.ellipsoid(0.24, 0.235, 0.04)).at(...A(0, -0.02, z)).blend(0.006), z > 0.2 ? armD : armor));
+  }
+  // the maw's teeth (rig 'maw': it gapes) and the bile it spits (rig 'vomit')
+  const maw = N('maw', 'abdomen', MAW, { rig: 'maw', detail: 1 });
+  {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, rim = add3(MAW, orientVec(mawN, Math.cos(a) * 0.07, Math.sin(a) * 0.07));
+      maw.hard.push(spike(rim, add3(mul3(sub3(MAW, rim), 9), mul3(mawN, 0.5)), 0.045, 0.011, 0xe0d4b0, mawN, 0.25).lod(i % 2 ? 0 : 1));
+    }
+    maw.hard.push(...drip(add3(MAW, [0, -0.05, 0.03]), 0.09, 0.008, 0xb8c870, 1));
+    const v = N('vomit', 'maw', MAW, { rig: 'vomit', detail: 1 });
+    const s0 = add3(MAW, mul3(mawN, 0.03)), dn = [0, -1, 0];
+    const pt = (f, g) => add3(s0, add3(mul3(mawN, f), mul3(dn, g)));
+    v.hard.push(H.tube([s0, pt(0.14, 0.02), pt(0.34, 0.1), pt(0.52, 0.26), pt(0.64, 0.46)], [0.03, 0.05, 0.08, 0.1, 0.13], 12, 7).color(BILE).pbr(0.1, 0.1).glow(0.3)
+      .shade((x, y, z) => (noise3(x * 50, y * 50, z * 50) > 0.55 ? rgb(0xd8e05a) : null)).lod(1));
+    for (let i = 0; i < 6; i++) v.hard.push(H.sphere(0.025 + rnd() * 0.03, 6).at(...add3(pt(0.15 + rnd() * 0.45, 0.05 + rnd() * 0.3), [(rnd() - 0.5) * 0.2, 0, 0])).color(i % 2 ? 0xc8d04a : BILE).glow(0.3).pbr(0.1).lod(1));
+  }
+  // the heavy fly's rotor: three blades of bone spar and stretched skin turning on the end of the abdomen (rig 'rotor')
+  if (heavy) {
+    const tip = A(0, 0, 0.79), r = N('rotor', 'abdomen', [0, 0, 0], { rig: 'rotor', detail: 1, pos: sub3(tip, WA), rot: [ROTOR_DEG, 0, 0] });
+    r.hard.push(H.sphere(0.05, 12).scale(1, 0.8, 1).color(BONE_D).pbr(0.5));
+    r.hard.push(H.cone(0.035, 0.09, 10).at(0, 0.07, 0).color(BONE).pbr(0.5));
+    r.hard.push(H.torus(0.05, 0.012, 14, 6).rot(90, 0, 0).at(0, -0.01, 0).color(RUST).pbr(0.5, 0.6).lod(1));
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2, d = [Math.cos(a), 0, Math.sin(a)], tg = [-Math.sin(a), 0, Math.cos(a)];
+      const sp = (t) => add3(mul3(d, 0.04 + 0.3 * t), [0, 0.03 * t, 0]);
+      r.hard.push(H.tube([sp(0), sp(0.5), sp(1)], [0.02, 0.014, 0.006], 8, 5).color(BONE).pbr(0.55));
+      // a pitched paddle of skin behind each spar, its hem ragged
+      const wd = (u) => Math.sin(Math.PI * (0.12 + u * 0.8)) * (0.16 - 0.03 * Math.sin(u * 23 + k));
+      r.hard.push(membrane(lineFn(sp(0.04), sp(0.98)), (u) => add3(sp(u * 0.94), add3(mul3(tg, -wd(u) * 0.8), [0, -wd(u) * 0.6, 0])),
+        { nu: 8, nv: 3, scallop: 0.1, billow: 0.012, col: (u, v) => mixRgb(rgb(mix(flesh, 0xb07a5a, 0.5)), rgb(GUT), v * 0.6 + 0.2 * noise3(u * 9, v * 5, k)) }).pbr(0.4).glow(0.08));
+      r.hard.push(H.tube([sp(0.3), add3(sp(0.4), add3(mul3(tg, -0.09), [0, -0.07, 0]))], [0.008, 0.004], 4, 4).color(BONE_D).pbr(0.55).lod(1));
     }
   }
-  // six legs: coxa, a thick femur raised high, a bristled tibia to the ground, tarsal segments and hooks
-  const LEGS = [[0.12, 0.2, 0.55], [0.15, 0.06, 0], [0.13, -0.08, -0.5]];
-  LEGS.forEach(([x0, z0, splay], li) => {
+  // six dangling legs: femur, a shin carrying a serrated blade, a hooked claw; the middle and hind pairs bristled
+  const LEGS = [[0.12, [0.12, -0.08, 0.2], [0.05, -0.28, 0.15], [0.02, -0.09, 0.06]],
+    [0.01, [0.2, -0.06, 0.04], [0.06, -0.33, 0.02], [0.02, -0.1, 0.03]],
+    [-0.1, [0.19, -0.06, -0.08], [0.08, -0.3, -0.12], [0.02, -0.1, -0.05]]];
+  LEGS.forEach(([f, dk, da, dt], li) => {
     for (const sx of [1, -1]) {
       const X = sideX(sx), nm = `${li}${sx > 0 ? 'L' : 'R'}`;
-      const J = X([x0, 0.47, z0]), K = X([x0 + 0.24, 0.58, z0 + splay * 0.24]), F = X([x0 + 0.42, 0.03, z0 + splay * 0.55]);
+      const J = T(sx * 0.1, -0.16, f), K = add3(J, X(dk)), Ak = add3(K, X(da)), Tt = add3(Ak, X(dt));
       const up = N(`leg${nm}`, 'body', J, { rig: 'legs', detail: 1 });
       const lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 1 });
-      up.hard.push(H.tube([J, add3(lerp3(J, K, 0.5), [0, 0.02, 0]), K], [0.042, 0.04, 0.026], 8, 8).color(shellD).pbr(0.4, 0.15));
-      up.hard.push(H.sphere(0.026, 8).at(...K).color(shellD).pbr(0.4));
-      for (let i = 0; i < 3; i++) up.hard.push(spike(lerp3(J, K, 0.3 + i * 0.22), X([0.2, 1, -0.5]), 0.035, 0.004, 0x0e0c0a, [0, 1, 0], 0.2).lod(0));
-      const M = add3(lerp3(K, F, 0.55), X([0.03, 0.02, 0]));
-      lo.hard.push(H.tube([K, M, F], [0.027, 0.02, 0.012], 12, 7).color(0x1e1a14).pbr(0.5, 0.15));
-      lo.hard.push(H.sphere(0.017, 7).at(...M).color(0x1e1a14).pbr(0.5).lod(1));
-      for (let i = 0; i < 5; i++) lo.hard.push(spike(lerp3(K, M, 0.15 + i * 0.18), X([0.4, 0.2, -1]), 0.032, 0.004, 0x0e0c0a, [0, 1, 0], 0.2).lod(0));
-      const T = add3(F, X([0.06, -0.025, splay * 0.04]));
-      lo.hard.push(H.tube([F, lerp3(F, T, 0.5), T], [0.01, 0.009, 0.007], 6, 5).color(0x1a1610).pbr(0.5).lod(1));
-      lo.hard.push(spike(T, X([0.6, -0.1, 0.5]), 0.03, 0.006, 0x0e0c0a, [0, 1, 0], 0.4).lod(1), spike(T, X([0.3, -0.1, -0.6]), 0.03, 0.006, 0x0e0c0a, [0, 1, 0], 0.4).lod(1));
-      if (heavy) up.hard.push(H.tube([lerp3(J, K, 0.2), lerp3(J, K, 0.8)], [0.042, 0.036], 6, 8).color(armor).pbr(0.6, 0.55).lod(2));
+      up.hard.push(H.tube([J, add3(lerp3(J, K, 0.5), [0, 0.02, 0]), K], [0.034, 0.036, 0.024], 8, 7).color(shellD).pbr(0.4, 0.15));
+      up.hard.push(H.sphere(0.024, 8).at(...K).color(shellD).pbr(0.4));
+      if (li) for (let i = 0; i < 3; i++) up.hard.push(spike(lerp3(J, K, 0.25 + i * 0.25), X([0.1, 1, -0.4]), 0.035, 0.004, 0x0e0c0a, [0, 1, 0], 0.2).lod(0));
+      lo.hard.push(H.tube([K, lerp3(K, Ak, 0.5), Ak], [0.021, 0.018, 0.013], 8, 6).color(0x26221a).pbr(0.45, 0.15));
+      // the saw-blade along the front of the shin
+      const bl = len3(sub3(Ak, K)) * 0.9, fwd = norm3(sub3(X([0, 0, 1]), mul3(norm3(sub3(Ak, K)), dot3(norm3(sub3(Ak, K)), [0, 0, 1]))));
+      lo.hard.push(orient(sawBlade(bl, 0.045, 6, 1), lerp3(K, Ak, 0.05), sub3(Ak, K), cross3(fwd, norm3(sub3(Ak, K)))).color(BONE_D).pbr(0.35, 0.2)
+        .shade((x, y, z) => (Math.abs(x) > 0.04 ? rgb(BONE) : null)));
+      lo.hard.push(H.tube([Ak, lerp3(Ak, Tt, 0.5), Tt], [0.011, 0.009, 0.007], 6, 5).color(0x1a1610).pbr(0.5));
+      lo.hard.push(H.sphere(0.013, 6).at(...Ak).color(0x1a1610).pbr(0.5).lod(1));
+      if (li) for (let i = 0; i < 3; i++) lo.hard.push(spike(lerp3(K, Ak, 0.2 + i * 0.25), X([0.5, 0.2, -1]), 0.03, 0.004, 0x0e0c0a, [0, 1, 0], 0.2).lod(0));
+      const cd = norm3(sub3(Tt, Ak));
+      lo.hard.push(spike(Tt, add3(cd, [0, 0, 0.4]), 0.05, 0.009, 0x0e0c0a, [0, 0, -1], 0.6), spike(Tt, add3(cd, X([0.5, 0, -0.2])), 0.04, 0.008, 0x0e0c0a, [0, 0, -1], 0.6).lod(1));
+      if (heavy && li === 0) up.hard.push(H.tube([lerp3(J, K, 0.2), lerp3(J, K, 0.75)], [0.04, 0.034], 6, 8).color(armor).pbr(0.5, 0.65).lod(2));
     }
   });
-  // wings, authored spread to the sides; the animator folds them back over the abdomen on the ground
-  for (const sx of [1, -1]) {
-    const W0 = [sx * 0.1, 0.76, 0.1];
-    const w = N(`wing${sx > 0 ? 'L' : 'R'}`, 'body', W0, { rig: 'wings', detail: 1 });
-    w.hard.push(...flyWing(0.82, 0.3, wingC, sx, rnd, heavy).map((q) => q.at(W0[0], W0[1], W0[2])));
-    w.hard.push(H.sphere(0.028, 8).scale(1, 0.7, 1.2).at(...W0).color(heavy ? armor : shellD).pbr(0.4, heavy ? 0.5 : 0));
+  // two pairs of huge rotted wings, spread mid-beat; each with a blur fan for the fastest part of the stroke
+  const WINGS = [
+    { nm: 'F', root: [0.17, 0.07, 0.05], L: 1.32, C: 0.46, dih: 24, sweep: -6, inc: -32, holes: 5 },
+    { nm: 'H', root: [0.16, 0.03, -0.1], L: 1.02, C: 0.36, dih: 6, sweep: 24, inc: -26, holes: 3 },
+  ];
+  for (const W of WINGS) {
+    for (const sx of [1, -1]) {
+      const root = T(sx * W.root[0], W.root[1], W.root[2]), side = sx > 0 ? 'L' : 'R';
+      const place = (q) => q.rot(W.inc, sx * W.sweep, sx * W.dih).at(...root);
+      const w = N(`wing${W.nm}${side}`, 'body', root, { rig: 'wings', detail: 1 });
+      w.hard.push(...rotWing(W.L, W.C, sx, rnd, wingC, { holes: W.holes, notches: W.nm === 'F' ? 7 : 5 }).map(place));
+      if (heavy) w.hard.push(place(H.tube([[0, 0, 0], [sx * 0.08, 0.004, -0.01], [sx * 0.16, 0.01, -0.02]], [0.026, 0.022, 0.014], 6, 6).color(rust).pbr(0.5, 0.6)));
+      body.prims.push(S.sphere(0.035).at(...root).color(heavy ? armD : shellD).pbr(0.4).blend(0.02));
+      const fan = N(`blur${W.nm}${side}`, 'body', root, { rig: 'blur', detail: 1 });
+      fan.hard.push(wingFan(W.L, (W.dih - 40) * DEG, (W.dih + 40) * DEG, sx, wingC).rot(0, sx * W.sweep, 0).at(...root).lod(2));
+    }
   }
   if (U !== 1) scaleNodes(N.nodes, U);
   const nodes = finish(N.nodes);
   let extra = { attack: 'bite' };
   if (ridden) {
-    const R = makeRider(def, o.rider, 0.85 * (heavy ? 1.08 : 1));
-    extra = seatRider(nodes, R, 'body', mul3(BO, U), mul3([0, 0.84, 0.04], U), { legL: [-55, 0, 40], legR: [-55, 0, -40], shinL: [70, 0, -10], shinR: [70, 0, 10] });
+    const R = makeRider(def, o.rider, 0.9 * (heavy ? 1.04 : 1));
+    extra = seatRider(nodes, R, 'body', mul3(FLY_TC, U), mul3(T(0, 0.21, -0.04), U), { legL: [-50, 0, 42], legR: [-50, 0, -42], shinL: [64, 0, -10], shinR: [64, 0, 10] });
     riderMarks(nodes, R, o, !heavy, heavy);
+    // the rider is a fraction of the model on screen: sculpt it coarser than a man on foot (phones carry whole armies)
+    // (its legs and seat are mostly hidden by the wings and the thorax; its head stays the finest)
+    const RDET = { rider: 0.4, r_legL: 0.4, r_legR: 0.4, r_shinL: 0.4, r_shinR: 0.4, r_head: 0.56 };
+    for (const n of nodes) if (n.name === 'rider' || n.name.startsWith('r_')) n.detail = (n.detail ?? 1) * (RDET[n.name] ?? 0.5);
+    // a rusted, pitted blade
+    const wn = nodes.find((n) => n.name === 'r_weaponR');
+    if (wn && !heavy) wn.hard = wn.hard.map((q) => {
+      const c0 = q.col, bright = c0[0] + c0[1] + c0[2] > 0.6;
+      return bright ? q.clone().shade((x, y, z) => { const n = noise3(x * 70, y * 70, z * 70); return n > 0.62 ? rgb(RUST_D) : n > 0.4 ? rgb(RUST) : rgb(0x6a6458); }).pbr(0.7, 0.4) : q;
+    });
   }
   return { ...extra, kind: 'plague.fly', mounted: ridden, heavy, nodes };
 }
 
+/**
+ * The plague fly. It always hovers: wings beat in a figure-eight (front and hind pairs alternating, blurred at speed),
+ * halteres buzz, legs twitch, the abdomen pulses and sways. Moving: pitched forward, beating faster. Attack: it lunges,
+ * the bladed legs scythe forward, the abdomen swings under to point its belly maw ahead, gapes and spits bile while the
+ * rider slashes. Death: the wings crumple, it spirals down and rolls onto its side with its legs curled.
+ */
 function rotFlyAnim(rig, inner, c, base) {
-  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, a = c.atk, dead = c.dead > 0;
-  const fl = !!c.flying && !dead, k = c.moving ? 1 : 0, hv = rig.heavy ? 0.8 : 1;
-  // the vomit-dive: nose down, a lunge, the proboscis thrown forward, the abdomen clenching, a gout of bile
-  const atk = a >= 0 && !dead ? a : -1;
-  const dive = atk >= 0 ? keys(atk, [[0, 0], [0.3, -0.25], [0.55, 1], [0.8, 0.6], [1, 0]]) : 0;
-  const spew = atk >= 0 ? keys(atk, [[0, 0], [0.4, 0], [0.52, 1], [0.78, 1], [0.92, 0], [1, 0]]) : 0;
-  (rig.wings || []).forEach((w, i) => {
-    const sg = sgn(w, i);
-    if (fl || atk >= 0) R(w, 0, sg * (0.12 + 0.08 * dive), sg * (Math.sin(t * 42 * hv + ph + i * 0.3) * 0.6 + 0.08));
-    else if (dead) R(w, 0.2, sg * (0.6 + 0.4 * Math.min(1, c.dead)), sg * -0.4 * Math.min(1, c.dead * 2));
-    else R(w, 0.3, sg * 1.18, sg * (0.06 + Math.sin(t * 1.3 + ph) * 0.02 + (Math.sin(t * 7.3 + ph) > 0.97 ? 0.25 : 0)));   // laid back, a twitch now and then
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, dead = c.dead > 0;
+  const U = rig.heavy ? 1.25 : 1, mv = c.moving && !dead ? 1 : 0;
+  flyMaterials(rig);
+  const atk = c.atk >= 0 && !dead ? c.atk : -1;
+  const lunge = atk >= 0 ? keys(atk, [[0, 0], [0.3, -0.35], [0.5, 1], [0.75, 0.75], [1, 0]]) : 0;
+  const spew = atk >= 0 ? keys(atk, [[0, 0], [0.4, 0], [0.5, 1], [0.8, 1], [0.93, 0], [1, 0]]) : 0;
+  const curl = atk >= 0 ? keys(atk, [[0, 0], [0.3, 0.15], [0.48, 1], [0.82, 1], [1, 0]]) : 0;
+  const df = dead ? Math.min(1, c.dead * 1.6) : 0, de = smooth(df);
+  // wings: a fast figure-eight, front and hind pairs out of step
+  const rate = (rig.heavy ? 34 : 40) * (1 + 0.25 * mv + 0.2 * clamp(lunge)), W = rig.wings || [], B = rig.blur || [];
+  W.forEach((w, i) => {
+    const sg = sgn(w, i), hind = i >= 2, beat = t * rate + ph + (hind ? 2.6 : 0);
+    if (dead) {
+      R(w, 0.35 * de, sg * 1.1 * de, sg * (-0.7 * de + (1 - de) * Math.sin(t * 50) * 0.4));
+      w.scale.set(1 - 0.35 * de, 1, 1 - 0.25 * de);
+      return;
+    }
+    w.scale.set(1, 1, 1);
+    const amp = hind ? 0.5 : 0.6;
+    R(w, 0.3 * Math.cos(beat), sg * (0.22 * Math.sin(2 * beat) - 0.1 * lunge), sg * (amp * Math.sin(beat) + 0.05));
   });
-  (rig.halteres || []).forEach((h, i) => R(h, Math.sin(t * 40 + ph + i) * (fl ? 0.6 : 0.05)));
+  const blurK = dead ? 0 : 0.6 + 0.25 * mv;
+  if (rig._blurMat) rig._blurMat.opacity = blurK * (0.08 + 0.12 * Math.abs(Math.cos(t * rate + ph)));
+  B.forEach((f, i) => { f.visible = !dead; R(f, 0, sgn(f, i) * 0.22 * Math.sin(2 * (t * rate + ph + (i >= 2 ? 2.6 : 0))), 0); });
+  (rig.halteres || []).forEach((h, i) => R(h, Math.sin(t * 70 + ph + i * Math.PI) * (dead ? 0 : 0.7)));
+  // legs: dangling, twitching; trailing back in flight; scything forward in the attack; curled in death
   (rig.legs || []).forEach((l, i) => {
-    const sg = i % 2 ? -1 : 1, row = Math.floor(i / 2);
-    if (dead) { const f = Math.min(1, c.dead * 2); R(l, 0, 0, sg * 0.5 * f); R(rig.shins[i], 0, 0, sg * 1.1 * f); return; }
-    if (fl || atk >= 0) { const tuck = fl ? 1 : clamp(dive); R(l, (0.35 + (row - 1) * 0.25) * tuck, 0, sg * (0.3 * tuck + Math.sin(t * 2 + i) * 0.05)); R(rig.shins[i], 0.3 * tuck, 0, -sg * (1.0 + 0.1 * Math.sin(t * 2.5 + i)) * tuck); return; }
-    const g = t * 10 + ph + (i % 2) * Math.PI + row * 2.1;
-    R(l, k * Math.sin(g) * 0.28, 0, -sg * Math.max(0, Math.cos(g)) * 0.22 * k); R(rig.shins[i], 0, 0, sg * Math.max(0, Math.cos(g)) * 0.15 * k);
+    const sg = i % 2 ? -1 : 1, row = Math.floor(i / 2), sh = rig.shins[i];
+    if (dead) { R(l, -0.5 * de, 0, -sg * 0.35 * de); R(sh, 1.3 * de, 0, -sg * 0.5 * de); return; }
+    const tw = Math.sin(t * (2.3 + i * 0.37) + ph + i * 1.7), jerk = Math.sin(t * 9 + i * 2.1 + ph) > 0.93 ? 0.12 : 0;
+    const scythe = row < 2 ? clamp(lunge) : 0, wind = atk >= 0 && row < 2 ? Math.max(0, -lunge) : 0;
+    R(l, 0.06 * tw + jerk + mv * (0.18 + row * 0.08) - scythe * (row ? 0.7 : 1.1) + wind * 0.8, 0.04 * tw, sg * (0.04 * tw - 0.15 * scythe));
+    R(sh, 0.08 * Math.sin(t * 3.1 + i) + jerk * 0.8 + mv * 0.15 + scythe * (row ? 0.4 : 0.9) - wind * 0.5 - 0.6 * scythe * (atk > 0.6 ? 1 : 0), 0, 0);
   });
-  const breathe = Math.sin(t * 2.4 + ph);
-  R(rig.body, (fl && k ? 0.14 : 0) + dive * 0.45 + (fl ? Math.sin(t * 2.2 + ph) * 0.03 : 0), 0, fl ? Math.sin(t * 1.4 + ph) * 0.06 : 0);
-  R(one(rig.mhead), Math.sin(t * 1.7 + ph) * 0.05 + dive * 0.25, Math.sin(t * 0.9 + ph) * 0.15 * (1 - dive));
-  R(one(rig.mjaw), -dive * 0.9 + Math.sin(t * 3.1 + ph) * 0.05);
-  const pump = 1 + breathe * 0.035 - spew * 0.1;
-  R(one(rig.abdomen), (fl ? 0.15 : 0) + breathe * 0.04 - dive * 0.35, 0, 0);
-  if (one(rig.abdomen)) one(rig.abdomen).scale.set(pump, pump, 1 + breathe * 0.02 - spew * 0.06);
+  // the body: nose-up hover, forward when moving, lunging into the attack
+  R(rig.body, (dead ? 0.3 * de : 0.14 * mv + 0.35 * lunge + Math.sin(t * 1.9 + ph) * 0.03), dead ? 0 : Math.sin(t * 0.7 + ph) * 0.06, dead ? de * Math.PI / 2 : Math.sin(t * 1.1 + ph) * 0.05);
+  R(one(rig.mhead), Math.sin(t * 1.7 + ph) * 0.05 - 0.2 * lunge + 0.3 * de, Math.sin(t * 0.9 + ph) * 0.15 * (1 - clamp(lunge)) * (1 - de));
+  R(one(rig.mjaw), Math.sin(t * 2.3 + ph) * 0.08 - 0.2 * spew);
+  const breathe = Math.sin(t * 2.4 + ph), ab = one(rig.abdomen);
+  R(ab, Math.sin(t * 1.6 + ph) * 0.06 - 0.75 * curl + 0.25 * mv * (1 - curl) + 0.3 * de, Math.sin(t * 1.1 + ph) * 0.06 * (1 - de), 0);
+  if (ab) { const pump = 1 + breathe * 0.035 * (1 - de) + 0.05 * curl; ab.scale.set(pump, pump, pump); }
+  const mw = one(rig.maw);
+  if (mw) mw.scale.setScalar(1 + 0.55 * spew + 0.06 * Math.max(0, Math.sin(t * 3.3 + ph)) * (1 - de));
   const v = one(rig.vomit);
   if (v) { const f = spew > 0.01 ? spew : 0.001; v.scale.set(f * (1 + 0.15 * Math.sin(t * 30)), f, f); v.visible = spew > 0.01; }
-  poseRider(rig, c, base, dead, 0.1);
-  if (dead) {                                          // drops out of the air and rolls onto its back, legs curled
-    const f = Math.min(1, c.dead * 1.6), e = f * f * (3 - 2 * f);
-    inner.rotation.z = e * Math.PI; inner.rotation.x = 0; inner.position.z = 0;
-    inner.position.y = (e * 0.95 - Math.max(0, c.dead - 0.8) * 0.5) * s * (rig.heavy ? 1.22 : 1);
+  const rot = one(rig.rotor);
+  if (rot) R(rot, 0, dead ? (1 - de) * t * 6 : t * (14 + 6 * mv), 0);
+  poseRider(rig, c, base, dead, 0.08);
+  if (dead) {
+    // crumples, spirals and drops, and comes to rest on its side
+    inner.rotation.set(0, de * Math.PI * 1.3, 0);
+    inner.position.x = 0; inner.position.z = 0;
+    inner.position.y = -(FLY_TC[1] - 0.3) * U * s * df * df;
     return;
   }
-  inner.rotation.z = 0; inner.rotation.x = 0;
-  inner.position.z = (atk >= 0 ? dive * 0.25 : 0) * s;
-  inner.position.y = ((fl ? Math.sin(t * 3 + ph) * 0.035 : 0) - (fl ? dive * 0.15 : 0)) * s;
+  inner.rotation.set(0, 0, 0);
+  inner.position.x = Math.sin(t * 0.8 + ph) * 0.03 * s;
+  inner.position.z = (lunge * 0.32 * U + Math.sin(t * 0.6 + ph * 1.3) * 0.02) * s;
+  inner.position.y = (Math.sin(t * 3 + ph) * 0.035 + 0.015 * Math.sin(t * 7.1 + ph)) * s;
 }
 
 // =====================================================================================

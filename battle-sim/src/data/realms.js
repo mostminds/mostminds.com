@@ -614,11 +614,11 @@ export const REALMS = [
       ['forsaken', 'Warped Forsaken', 'ghoul', m.b('warpedForsaken', { skin: 0x8a9a5a, scale: 1.1 }, m.h('bloat', 'claws')),
         { k: 1.3, w: 0.06, abilities: [{ type: 'poison', damage: 4, chance: 0.5 }, { type: 'cleave', radius: 1, mult: 0.4 }] }],
       // riders, fliers and the great beasts of the mire
-      ['flyRider', 'Rot-Fly Rider', 'harpy', m.b('rotFly', { body2: 0x3a4a2a, wing: 0xb8c0a0, rider: m.h('bloat', 'spear', { species: 'cyclops', skin: 0x7a8a4a }), scale: 1.7 }, { body: 'bat', fur: 0x3a4a2a, scale: 1.7 }),
+      ['flyRider', 'Rot-Fly Rider', 'harpy', m.b('rotFly', { body2: 0x5e6034, wing: 0x7a5a36, rider: m.h('bloat', 'scimitar', { species: 'cyclops', skin: 0x7a8a4a }), scale: 1.7 }, { body: 'bat', fur: 0x3a4a2a, scale: 1.7 }),
         { k: 1.6, w: 0.05, size: 2, abilities: [{ type: 'breath', every: 3, maxHit: 18, radius: 1 }, { type: 'poison', damage: 3, chance: 0.5 }] }],
       ['mireKnight', 'Mire-Knight', 'knight', m.b('rotSteedRider', { armor: 0x5a5a3a, mount: 0x7a6a4a, rider: m.h('bloat', 'lance', { build: 'heavy', cuirass: true, helm: true }), scale: 1 }, m.r('knight', 'horse', 'lance', 0x6a5a3a)),
         { k: 1.2, w: 0.07 }],
-      ['bloatWing', 'Bloat-Wing Lord', 'harpy', m.b('rotFly', { heavy: true, body2: 0x3a4a2a, wing: 0xb8c0a0, rider: m.h('bloat', 'lance', { build: 'heavy', cuirass: true, horns: 'great' }), scale: 2 }, { body: 'bat', fur: 0x3a4a2a, scale: 2 }),
+      ['bloatWing', 'Bloat-Wing Lord', 'harpy', m.b('rotFly', { heavy: true, body2: 0x4a4a2a, wing: 0x6e5030, rider: m.h('bloat', 'lance', { build: 'heavy', cuirass: true, horns: 'great' }), scale: 2 }, { body: 'bat', fur: 0x3a4a2a, scale: 2 }),
         { k: 2.6, w: 0.03, size: 2, abilities: [{ type: 'charge', mult: 1.8 }, { type: 'breath', every: 4, maxHit: 22, radius: 1 }] }],
       ['bogHound', 'Bog-Hound', 'troll', m.b('bogHound', { skin: 0xa8b86a, spots: 0x6a3a5a, scale: 1.6 }, { body: 'serpent', scales: 0xa8b86a, scale: 1.4 }),
         { k: 1.1, w: 0.05, size: 2, abilities: [{ type: 'poison', damage: 5, chance: 0.5 }, { type: 'charge', mult: 1.5 }] }],
