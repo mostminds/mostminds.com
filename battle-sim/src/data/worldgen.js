@@ -9,6 +9,7 @@ import { UNITS, leaderOf } from './units.js';
 import { AIRSHIPS } from './airships.js';
 import { SHIPS, CREATURES, FORTS, ROLE_SHIPS } from './naval.js';
 import { realmFactions, LANDMARKS } from './realms.js';
+import { placeNeutrals } from './mercs.js';
 
 const clampRow = (y, S) => Math.max(3, Math.min(S - 4, y));
 
@@ -911,10 +912,11 @@ export function generateScenario(opts = {}) {
     if (A.ships[1]) sides[0].ships.push({ unit: A.ships[1], count: 2 });
     if (siteId === 'harbor' && D.ships.length) sides[1].ships = [{ unit: D.ships[0], count: 1 }];
   }
+  const neutrals = placeNeutrals(p, { S, biome, seed, points, fp: footprint, units: UNITS }); // mercenary camps and beast lairs (mercs.js)
   return {
     name: `${place}: ${A.adj} ${sea ? 'landing' : 'assault'} on a ${D.adj.toLowerCase()} ${D.places[siteId]}`,
     mode: site.mode, seed, site: siteId, defender: defId, attacker: attId,
-    scn: { size: S, shape, biome, terrainSeed, roads: encodeMask(p.paths), relief: { hills: 1, cliffs: sea ? 0.5 : 1 }, structures: p.out.map((st) => (st.side === 0 ? st : { ...st, style: defId, look })), sides, points, style: defId, look, maxTicks: 4000 },
+    scn: { size: S, shape, biome, terrainSeed, roads: encodeMask(p.paths), relief: { hills: 1, cliffs: sea ? 0.5 : 1 }, structures: p.out.map((st) => (st.side === 0 ? st : { ...st, style: defId, look })), sides, points, neutrals, style: defId, look, maxTicks: 4000 },
   };
 }
 
@@ -1196,11 +1198,12 @@ function generateRegion({ r, seed, siteId, site, defId, attId, D, A }) {
     if (host.ships[1]) sides[0].ships.push({ unit: host.ships[1], count: 2 });
     if (D.ships.length) sides[1].ships = [{ unit: D.ships[0], count: 2 }];
   }
+  const neutrals = placeNeutrals(p, { S, biome, seed, points, fp: footprint, units: UNITS }); // mercenary camps and beast lairs (mercs.js)
   return {
     name: `${place}: ${host.adj} ${isles ? 'island campaign against' : 'war on'} the ${D.adj.toLowerCase()} march`,
     mode: site.mode, seed, site: siteId, defender: defId, attacker: attId,
     scn: { size: S, shape, biome, terrainSeed, roads: encodeMask(p.paths), relief: { hills: 1, cliffs: isles ? 0.4 : 0.8 }, region: true,
-      structures: p.out.map((st) => (st.side === 0 ? st : { ...st, style: defId, look })), sides, points, waterways, waveEvery: 240,
-      style: defId, look, maxTicks: 9000 },
+      structures: p.out.map((st) => (st.side === 0 ? st : { ...st, style: defId, look })), sides, points, waterways, waveEvery: 90, // waves: ticks between them (src/engine/waves.js WAVE)
+      neutrals, style: defId, look, maxTicks: 9000 },
   };
 }

@@ -12,10 +12,11 @@
 // Status hooks this sets on units (read in battle.js): pinUntil (slowed: moves every other tick),
 // landedUntil (grounded), blindUntil (shoots worse), poison.
 import { near, queueHit, stepAir, spawnUnit, addSquad, freeTileNear, occupy, canStand, unitHeight, unitDist } from './battle.js';
-import { unitVsAirship } from './airship.js';
+import { unitVsAirship, crewLoss } from './airship.js';
 import { addCrate } from './command.js';
 import { hitChance, defenceRoll, hitDelay } from './combat.js';
 import { isWater } from './terrain.js';
+import { fieldRoom } from './waves.js';
 
 const NOBODY = { id: -1 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -81,6 +82,7 @@ export function dropTroops(b, side, unitId, n, x, y) {
   const def = unitId && b.getDef(unitId);
   if (!def || def.fly) return [];
   const fresh = [];
+  n = Math.min(n, fieldRoom(b, side)); // within the side's cap (waves.js)
   for (let k = 0; k < n; k++) {
     const spot = freeTileNear(b, clamp(Math.round(x), 1, b.W - 2), clamp(Math.round(y), 1, b.H - 2), def.size, side);
     if (spot) fresh.push(spawnUnit(b, def, side, spot[0], spot[1]));
@@ -257,8 +259,9 @@ function fighter(b, u, s, A, around = null) {
   }
   if (around) return false;
   // no fliers about: go for the crews of enemy airships
+  // (citadels draw the fighters from twice as far: the air AI sends squadrons after them)
   let ship = null, sd = 22;
-  if (b.airships) for (const a of b.airships) { if (!a.alive || a.side === u.side) continue; const dd = Math.hypot(a.x - u.x, a.y - u.y); if (dd < sd) { sd = dd; ship = a; } }
+  if (b.airships) for (const a of b.airships) { if (!a.alive || a.side === u.side) continue; const dd = Math.hypot(a.x - u.x, a.y - u.y) - (a.def.behemoth ? 22 : 0); if (dd < sd) { sd = dd; ship = a; } }
   if (!ship) return false;
   if (u.cd <= 0 && unitVsAirship(b, u, u.def.range)) return true;
   goTo(b, u, ship.x, ship.y);
@@ -310,6 +313,7 @@ function hunter(b, u, s, A) {
     s.t = best;
   }
   const t = s.t;
+  if (!t || (b.airships && b.airships.length && Math.hypot(t.x - u.x, t.y - u.y) > 12)) { const c = citadelNear(b, u, 40); if (c) return huntCitadel(b, u, s, A, c); }
   if (!t) return false;
   const d = unitDist(u, t);
   if (A.harpoon && d <= 4 && s.cd <= 0 && !(t.pinUntil > b.tick)) {
@@ -330,6 +334,28 @@ function hunter(b, u, s, A) {
   s.lanced = true;
   const hit = shoot(b, u, t, mult, 'melee');
   if (hit && A.venom && !t.poison) t.poison = { dmg: Math.round(A.venom), left: 5, next: b.tick + 5 };
+  return true;
+}
+
+// a floating citadel near the hunter (or null)
+function citadelNear(b, u, r) {
+  let best = null, bd = r;
+  for (const a of b.airships) { if (!a.alive || a.side === u.side || !a.def.behemoth) continue; const d = Math.hypot(a.x - u.x, a.y - u.y); if (d < bd) { bd = d; best = a; } }
+  return best;
+}
+// hunters against a citadel: harpoons into the hull and lances at the deck crew
+function huntCitadel(b, u, s, A, a) {
+  const d = Math.hypot(a.x - ucx(u), a.y - ucy(u)) - a.radius * 0.5;
+  if (d > 2) { goTo(b, u, a.x, a.y); return true; }
+  if (u.cd > 0) return true;
+  const mult = clamp(A.vsMonster || 1.8, 1, 3);
+  const hit = b.rng.next() < hitChance(u.def.aRoll, (30 + 9) * (a.def.armour * 2 + 64)) + 0.25;
+  const dmg = hit ? Math.round(b.rng.int(Math.ceil(u.def.max / 2), Math.max(1, Math.round(u.def.max * mult))) * (100 / (100 + a.def.armour)) * 1.8) : 0;
+  b.pending.push({ tick: b.tick + 1, air: a.id, dmg, hit, from: u.id, by: u.side });
+  if (hit && a.crew > 0 && b.rng.chance(0.25)) crewLoss(b, a, 1, u.side, 3);
+  b.events.push({ type: 'attack', from: u.id, air: a.id, style: 'melee', delay: 1 });
+  if (A.harpoon && s.cd <= 0) { ev(b, u, 'harpoon', ucx(u), ucy(u), { air: a.id, hit }); s.cd = 24; }
+  u.cd = u.def.speed; u.lastAttack = b.tick; u.face = Math.atan2(a.y - ucy(u), a.x - ucx(u));
   return true;
 }
 

@@ -8,14 +8,17 @@ import { generateTerrain, generateRelief, DEEP, isWater } from './terrain.js';
 const SCENERY = new Set(['tree', 'pine', 'rock']);
 import { STRUCTURES } from '../data/structures.js';
 import { initSupport, supportTick, unitVsShip, resolveSupportHit, gunDuty, onGunRing } from './support.js';
-import { initAirships, airTick, airAlive, resolveAirHit, unitVsAirship, flierVsAirship } from './airship.js';
+import { initAirships, airTick, airAlive, resolveAirHit, unitVsAirship, flierVsAirship, groundAA } from './airship.js';
 import { airwingDuty } from './airwing.js';
 import { wardMul, camouflaged } from './behemoth.js';
 import { initCommand, commandTick, specDuty, fallbackFor, onUnitDeath } from './command.js';
+import { roleMult, targetBias, shove } from './roles.js';
 import { initCtf, ctfTick, ctfDuty, ctfDeath, ctfWinner, ctfSpawnTiles } from './ctf.js';
 import { initFronts, frontsTick, frontDuty, frontsWinner, maybeDown } from './fronts.js';
 import { planTransit, initTransit, transitTick, transitDuty } from './transit.js';
-import { decodeMask, islands, splitWaves, spreadDefenders, craftWave, wavesTick, reserveCount } from './waves.js';
+import { decodeMask, islands, planWaves, spreadDefenders, craftWave, wavesTick, reserveCount } from './waves.js';
+import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.js';
+import { burnSupply } from './supply.js';
 
 const INF = 32767;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -116,12 +119,8 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
     }
     const order = { siege: 0, frontline: 1, skirmisher: 2, air: 3, support: 4, artillery: 5 };
     pool.sort((a, c) => (order[a.role] ?? 3) - (order[c.role] ?? 3) || (a.id < c.id ? -1 : 1));
-    // the army comes in waves: the first now, the rest later from its own edge (or by boat)
-    if ((side.waves || 1) > 1 && !scn.ctf) {
-      const waves = splitWaves(pool, side.waves), every = scn.waveEvery || 240;
-      pool.length = 0; pool.push(...waves[0]);
-      for (let w = 1; w < waves.length; w++) if (waves[w].length) { b.reserve[si].push({ at: every * w, defs: waves[w] }); b.sides[si].initial += waves[w].length; }
-    }
+    // the army comes in waves under a cap on its units in the field: the first deployment now, the rest as room opens (waves.js)
+    if ((side.waves || 1) > 1 && !scn.ctf) planWaves(b, scn, si, pool);
 
     if ((side.crafts || []).length) deployPlacedCrafts(b, side.crafts, pool, addUnit, si);
     if (scn.mode === 'amphibious' && si === 0 && scn.region) {
@@ -193,6 +192,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
     b.firstLanding = null;
   }
   if (scn.mode !== 'naval') initTransit(b, scn, plan);
+  if (scn.mode !== 'naval') initNeutrals(b, scn); // mercenary camps and beast lairs
   initCtf(b, scn);
   return b;
 }
@@ -205,7 +205,7 @@ export function spawnUnit(b, def, side, x, y) {
     moved: 0, attacks: 0, face: side === 0 ? 0 : Math.PI, lastAttack: -99,
   };
   b.units.push(u);
-  b.sides[side].initial++;
+  if (b.sides[side]) b.sides[side].initial++; // side 2 (the neutrals) keeps no tally
   if (x >= 0) occupy(b, u, 1);
   return u;
 }
@@ -470,6 +470,7 @@ export function damageStructure(b, idx, dmg, from) {
 }
 // blast damage to anything built within r tiles of (x, y)
 export function hitStructuresAt(b, x, y, r, dmg) {
+  burnSupply(b, x, y, r, dmg); // blasts burn stockpiles and crates (supply.js)
   const seen = new Set();
   for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
     if (xx < 0 || yy < 0 || xx >= b.W || yy >= b.H) continue;
@@ -483,6 +484,13 @@ function gap(ax, ay, as, bx, by, bs) {
   return Math.max(dx, dy);
 }
 export function unitDist(a, c) { return gap(a.x, a.y, a.def.size, c.x, c.y, c.def.size); }
+/** whether u and v fight: the two armies always; a neutral (side 2) only a side it holds a grudge against (its u.foes), never another neutral */
+export function hostile(u, v) {
+  if (u.side === v.side) return false;
+  if (u.side < 2 && v.side < 2) return true;
+  if (u.side > 1 && v.side > 1) return false;
+  return u.side > 1 ? !!(u.foes && u.foes[v.side]) : !!(v.foes && v.foes[u.side]);
+}
 
 export function losCheck(b, x0, y0, x1, y1, h0, h1) {
   // returns 0 blocked, 1 clear, 2 clear-through-cover. Heights are in levels;
@@ -619,6 +627,7 @@ export function stepBattle(b) {
   frontsTick(b);
   transitTick(b);
   wavesTick(b);
+  neutralTick(b); // mercenary camps and beast lairs (neutrals.js)
   ctfTick(b);
   for (const sq of b.squads) if ((b.tick + sq.id) % 3 === 0) updateSquad(b, sq);
 
@@ -636,7 +645,7 @@ export function stepBattle(b) {
 
 function sideAlive(b, side) {
   let n = 0;
-  for (const u of b.units) if (u.alive && u.side === side) n++;
+  for (const u of b.units) if (u.alive && u.side === side && !u.hired) n++; // hired swords do not keep a side in the fight
   // a side made only of ships stays in the fight while it has hulls afloat
   if (!b.sides[side].initial) for (const s of b.ships) if (s.alive && s.side === side) n++;
   return n + airAlive(b, side) + reserveCount(b, side); // a crewed airship, or a wave still to come, keeps its side in the fight
@@ -894,7 +903,8 @@ function auraPulse(b, u, au) {
   let n = 0;
   near(b, cx, cy, r + 2, (v) => {
     if (!v.alive || v === u || v.aboard >= 0 || Math.hypot(v.x + v.def.size / 2 - cx, v.y + v.def.size / 2 - cy) > r) return;
-    const foe = v.side !== u.side;
+    const foe = hostile(u, v);
+    if (!foe && v.side !== u.side) return; // under truce: neither harmed nor helped
     if (au.effect === 'miasma' && foe) { queueHit(b, u, v, b.rng.int(0, au.dmg || 3), 1, 'magic', true); n++; }
     else if (au.effect === 'spores' && foe) { v.blindUntil = Math.max(v.blindUntil || 0, b.tick + au.every + 2); n++; }
     else if (au.effect === 'frenzy' && !foe) { v.frenzyUntil = b.tick + au.every + 1; n++; }
@@ -905,7 +915,7 @@ function auraPulse(b, u, au) {
 }
 
 function unitRange(b, u) {
-  let r = u.def.range;
+  let r = u.def.range + (u.rangeBonus || 0); // marksmen and snipers reach further (roles.js)
   if (u.def.style !== 'melee' && u.aboard < 0) r += u.def.fly ? 1 : Math.min(3, b.level[u.y * b.W + u.x]);
   return r;
 }
@@ -922,7 +932,7 @@ const sees = (b, u, t) => losCheck(b, u.x, u.y, t.x, t.y, unitHeight(b, u), unit
 function pickTarget(b, u, range) {
   const sq = b.squads[u.squad];
   const focus = sq && sq.focus >= 0 ? b.units[sq.focus] : null;
-  const inReach = (t) => t.alive && t.side !== u.side && (t.aboard < 0 || u.def.style !== 'melee') && t.hp - t.pending > 0 && canReach(b, u, t);
+  const inReach = (t) => t.alive && hostile(u, t) && (t.aboard < 0 || u.def.style !== 'melee') && t.hp - t.pending > 0 && canReach(b, u, t);
   if (focus && inReach(focus) && focus.aboard < 0 && unitDist(u, focus) <= range && (range <= 1 || sees(b, u, focus))) return focus;
   let best = null, bs = Infinity;
   near(b, u.x, u.y, range + 3, (t) => {
@@ -931,7 +941,7 @@ function pickTarget(b, u, range) {
     if (d > range) return;
     if (range > 1 && d > 1 && !sees(b, u, t)) return;
     // prefer low effective hp, close, and squishy roles
-    const s = (t.hp - t.pending) + d * 2 + (t.def.role === 'artillery' || t.def.role === 'support' ? -4 : 0);
+    const s = (t.hp - t.pending) + d * 2 + (t.def.role === 'artillery' || t.def.role === 'support' ? -4 : 0) + (u.spec && u.spec !== 'line' ? targetBias(u, t) : 0);
     if (s < bs) { bs = s; best = t; }
   });
   return best;
@@ -940,7 +950,7 @@ function pickTarget(b, u, range) {
 export function nearestEnemyDist(b, u, r) {
   let best = Infinity, who = null;
   near(b, u.x, u.y, r, (t) => {
-    if (!t.alive || t.side === u.side || t.aboard >= 0) return;
+    if (!t.alive || !hostile(u, t) || t.aboard >= 0) return;
     const d = unitDist(u, t);
     if (d < best) { best = d; who = t; }
   });
@@ -991,7 +1001,7 @@ function unitTick(b, u) {
   if (stomp && u.cd <= 0 && b.tick % stomp.every === 0) {
     let hits = 0;
     near(b, u.x, u.y, stomp.radius + u.def.size, (t) => {
-      if (!t.alive || t.side === u.side || t.aboard >= 0 || unitDist(u, t) > stomp.radius) return;
+      if (!t.alive || !hostile(u, t) || t.aboard >= 0 || unitDist(u, t) > stomp.radius) return;
       const dmg = b.rng.int(0, stomp.maxHit);
       damage(b, t, dmg, u, 'stomp'); hits++;
     });
@@ -1019,6 +1029,7 @@ function unitTick(b, u) {
 
   if (b.ctf && u.flag && ctfDuty(b, u)) return; // the flag carrier has one job
   if (u.def.airRole && airwingDuty(b, u)) return; // an aircraft's role: bomb, strafe, intercept, drop troops (airwing.js)
+  if (u.side === 2 ? neutralUnit(b, u) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
   if ((u.spec !== 'line' || u.ammo !== undefined) && specDuty(b, u)) return;
   const mend = ability(u, 'repair') || (u.spec === 'engineer' ? { amount: 22 } : null);
   if (mend && repairDuty(b, u, mend)) return;
@@ -1028,6 +1039,7 @@ function unitTick(b, u) {
 
   const sq = b.squads[u.squad];
   const range = unitRange(b, u);
+  if (u.def.style !== 'melee' && u.cd <= 0 && b.airships.length && groundAA(b, u, range)) return; // ground anti-air turns on a floating citadel overhead (airship.js)
   const target = pickTarget(b, u, range);
 
   if (target) {
@@ -1099,7 +1111,7 @@ function unitTick(b, u) {
 
   if (!sq || sq.target < 0 && sq.state !== 'regroup') {
     // No squad objective: chase anything
-    const f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side)));
+    const f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side && t.side < 2)));
     if (f) walk(b, u, f, range);
     return;
   }
@@ -1130,12 +1142,12 @@ function unitTick(b, u) {
       if (f && f[u.y * b.W + u.x] <= 2) return;
     }
   } else if (local.d <= 6) {
-    f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side)));
+    f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side && t.side < 2)));
   } else {
     const ts = b.squads[sq.target];
     f = ts && field(b, `s${ts.id}`, 4, () => unitTiles(b, squadUnits(b, ts)));
   }
-  if (!f) f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side)));
+  if (!f) f = field(b, `e${u.side}`, 2, () => unitTiles(b, b.units.filter((t) => t.side !== u.side && t.side < 2)));
   if (f) walk(b, u, f, range);
 }
 
@@ -1163,6 +1175,7 @@ export function walk(b, u, f, range, stop = null) {
     }
     // blocked by a crowd: sometimes step sideways to flow around it
     if (best < 0 && side && b.rng.next() < 0.4) { best = 1; bx = side[0]; by = side[1]; }
+    if (best < 0 && u.heavy && (side = shove(b, u, f, here))) { best = 1; bx = side[0]; by = side[1]; } // heavy troops push lesser ones aside (roles.js)
     if (best < 0) {
       if (s === 0) { const br = breachTarget(b, u, f, here); if (br !== null) attackStructure(b, u, br); }
       return;
@@ -1204,6 +1217,7 @@ export function attack(b, u, t) {
   const charge = ability(u, 'charge');
   if (charge && u.moved >= 3) { mult *= charge.mult; b.events.push({ type: 'ability', id: u.id, name: 'charge' }); }
   if (u.inspiredUntil > b.tick) mult *= 1.2; // a herald's tally drives them on
+  mult *= roleMult(b, u, t); // marksmen, hunters against the big, pikes against horse, charges broken on braced pikes (roles.js)
   u.moved = 0;
 
   // Special breath / volley replaces the normal attack every N swings
@@ -1211,8 +1225,9 @@ export function attack(b, u, t) {
   u.attacks++;
   if (special && u.attacks % special.every === 0) {
     b.events.push({ type: 'ability', id: u.id, name: 'breath', to: t.id, radius: special.radius });
+    burnSupply(b, t.x, t.y, special.radius, special.maxHit); // fire sweeps the stores too
     near(b, t.x, t.y, special.radius + 2, (v) => {
-      if (!v.alive || v.side === u.side || v.aboard >= 0 || unitDist(t, v) > special.radius) return;
+      if (!v.alive || !hostile(u, v) || v.aboard >= 0 || unitDist(t, v) > special.radius) return;
       queueHit(b, u, v, b.rng.int(0, special.maxHit), 2, 'magic');
     });
     u.cd = u.def.speed; u.lastAttack = b.tick;
@@ -1240,9 +1255,10 @@ export function attack(b, u, t) {
   }
 
   const splash = ability(u, 'cleave') || ability(u, 'splash');
+  if (splash && splash.type === 'splash' && dmg > 0) burnSupply(b, t.x, t.y, splash.radius, dmg);
   if (splash) {
     near(b, t.x, t.y, splash.radius + 2, (v) => {
-      if (v === t || !v.alive || v.side === u.side || v.aboard >= 0 || unitDist(t, v) > splash.radius) return;
+      if (v === t || !v.alive || !hostile(u, v) || v.aboard >= 0 || unitDist(t, v) > splash.radius) return;
       const h2 = b.rng.next() < hitChance(u.def.aRoll, defenceRoll(v.def, style));
       queueHit(b, u, v, h2 ? Math.floor(b.rng.int(0, u.def.max) * (splash.mult || 0.5)) : 0, delay, style, h2);
     });
@@ -1387,7 +1403,7 @@ function flyToward(b, u, sq, range) {
   if (!goal || !goal.alive || goal.aboard >= 0) {
     let bd = Infinity; goal = null;
     for (const t of b.units) {
-      if (!t.alive || t.side === u.side || t.aboard >= 0) continue;
+      if (!t.alive || !hostile(u, t) || t.side > 1 || t.aboard >= 0) continue;
       const d = Math.hypot(t.x - u.x, t.y - u.y);
       if (d < bd) { bd = d; goal = t; }
     }

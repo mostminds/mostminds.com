@@ -18,6 +18,7 @@ import { field, walk, nearestEnemyDist, squadUnits, addSquad, freeTileNear, revi
 import { addPoint, startBuild, finishBuild } from './command.js';
 import { STRUCTURES } from '../data/structures.js';
 import { isWater } from './terrain.js';
+import { infraAt, postSpot, rebuildDuty } from './supply.js';
 
 const HOLD_R = 4;       // tiles round a point that count as standing on it
 const TAKE = 24;        // ticks of sole possession that turn a point
@@ -71,7 +72,36 @@ const pt = (b, id) => b.cmd.points[id];
 const fixedPoints = (b) => b.fronts.points.map((id) => pt(b, id));
 const distTo = (u, p) => Math.max(Math.abs(u.x - p.x), Math.abs(u.y - p.y));
 
-/** who holds and who goes: each fighting squad gets a named point */
+// The garrison: a side's vanguards and marksmen are posted (u.post) to the points it holds, the
+// headquarters and the landings first, and stay there: they man the towers and hold the fallback lines.
+const POSTED = new Set(['vanguard', 'marksman']);
+function postGarrison(b, side, own, quiet) {
+  if (globalThis.__supplyOff) return 0;
+  const F = b.fronts, load = new Map(own.map((p) => [p.id, 0])), free = [];
+  const wt = (q) => (q.id === F.hq[side] ? 2 : q.hub ? 1.6 : q.main ? 1.3 : 1) * (1 + (q.tier || 0) * 0.25);
+  let n = 0;
+  for (const u of b.units) {
+    if (!u.alive || u.side !== side || !POSTED.has(u.spec) || u.def.fly || u.def.leader || u.x < 0) continue;
+    n++;
+    if (u.post !== undefined && load.has(u.post)) load.set(u.post, load.get(u.post) + 1); else free.push(u);
+  }
+  // a quiet battle sends its garrison out, a third more each time nothing has fallen; and late in the day
+  // everyone goes
+  const release = b.tick > 2000 ? n : quiet >= 2 ? Math.ceil(n * Math.min(1, (quiet - 1) * 0.34)) : 0;
+  if (release) {
+    let k = 0;
+    for (const u of b.units) if (k < release && u.alive && u.side === side && u.post !== undefined) { if (load.has(u.post)) load.set(u.post, load.get(u.post) - 1); u.post = undefined; u.postOut = b.tick + 150; k++; }
+    for (const u of free) u.postOut = b.tick + 150;
+  }
+  for (const u of free) {
+    if (!own.length || u.postOut > b.tick) { u.post = undefined; continue; }
+    const p = own.slice().sort((a, c) => load.get(a.id) / wt(a) + Math.hypot(a.x - u.x, a.y - u.y) / 200 - load.get(c.id) / wt(c) - Math.hypot(c.x - u.x, c.y - u.y) / 200)[0];
+    u.post = p.id; load.set(p.id, load.get(p.id) + 1);
+  }
+  return n;
+}
+
+/** who holds and who goes: the garrisons hold, each other fighting squad gets an enemy point to take */
 function assignTeams(b) {
   const F = b.fronts, pts = fixedPoints(b);
   F.teamsAt = b.tick;
@@ -84,7 +114,19 @@ function assignTeams(b) {
     const sqs = b.squads.filter((s) => s.side === side && s.alive > 0 && s.role !== 'air' && s.role !== 'siege');
     const fighting = sqs.filter((s) => s.role !== 'support');
     const quiet = Math.max(0, (F.stall || 0) - 2);
-    const share = !foe.length ? 1 : !own.length ? 0 : b.sides[side].posture === 'defend' ? Math.max(0.3, 0.5 - quiet * 0.04) : Math.max(0.06, 0.22 - quiet * 0.05);
+    const posted = postGarrison(b, side, own, quiet);
+    // squads made up mostly of the garrison hold its post; the rest of the army goes out to assault, and only
+    // a small reserve (a larger one for an army that came to defend) stands by its points as well
+    const gfrac = posted / Math.max(1, fighting.reduce((n, s) => n + s.alive, 0));
+    for (const s of fighting) {
+      const us = s.members.map((id) => b.units[id]).filter((u) => u.alive);
+      const ps = us.filter((u) => u.post !== undefined && own.some((p) => p.id === u.post));
+      if (quiet >= 2) { if (s.garrison) s.front = null; s.garrison = false; continue; }
+      if (us.length && ps.length * 2 >= us.length) s.front = { kind: 'guard', point: ps[0].post };
+      else if (s.front && s.front.kind === 'guard' && s.garrison) s.front = null;
+      s.garrison = us.length > 0 && ps.length * 2 >= us.length;
+    }
+    const share = !foe.length ? 1 : !own.length ? 0 : b.sides[side].posture === 'defend' ? Math.max(0.12, 0.42 - gfrac - quiet * 0.04) : Math.max(0.04, 0.16 - gfrac - quiet * 0.05);
     // keep the guard up to strength first, on the headquarters before the outposts
     const total = fighting.reduce((n, s) => n + s.alive, 0);
     let held = fighting.filter((s) => s.front && s.front.kind === 'guard' && own.some((p) => p.id === s.front.point)).reduce((n, s) => n + s.alive, 0);
@@ -99,6 +141,7 @@ function assignTeams(b) {
     // shooters are the first choice to hold a post
     for (const s of fighting.slice().sort((a, c) => (c.role === 'artillery') - (a.role === 'artillery') || a.id - c.id)) {
       const f = s.front;
+      if (s.garrison && own.length) continue;                                               // the garrison keeps its post
       if (f && f.kind === 'guard' && own.some((p) => p.id === f.point)) continue;          // still holding its post
       if (f && f.kind === 'assault' && foe.some((p) => p.id === f.point)) continue;          // still going for its mark
       if (f && f.point >= 0) load.set(f.point, (load.get(f.point) || 0) - s.alive);
@@ -139,7 +182,7 @@ export function frontsTick(b) {
       }
       if (!mine && theirs >= 2) {
         p.cap += 4;
-        if (p.cap >= TAKE) {
+        if (p.cap >= (b.tick > 2000 ? TAKE : TAKE * (infraAt(b, p, 'campCommand') ? 1.4 : 1) + (p.tier || 0) * 4)) {
           const from = p.side;
           p.side = 1 - from; p.cap = 0; p.stock = Math.floor(p.stock / 2); p.since = b.tick;
           turned = true;
@@ -208,7 +251,7 @@ export function stretcherDuty(b, u) {
     if (tents.length) {
       const { s, i } = tents.sort((a, q) => gapTo(u, a.s) - gapTo(u, q.s))[0];
       if (gapTo(u, s) <= 1) {
-        c.bearer = -1; c.mendAt = b.tick + MEND; c.x = u.x; c.y = u.y; u.bearing = null;
+        c.bearer = -1; c.mendAt = b.tick + Math.round(MEND * (s.type === 'campMedical' ? 0.6 : 1) * (s.point !== undefined && infraAt(b, b.cmd.points[s.point], 'campMess') ? 0.8 : 1)); c.x = u.x; c.y = u.y; u.bearing = null;
         b.events.push({ type: 'stretcherDown', id: c.id, medic: u.id, tent: i });
         return true;
       }
@@ -253,7 +296,21 @@ export function frontDuty(b, u) {
   const F = b.fronts;
   if (!F || u.x < 0 || u.aboard >= 0 || u.def.fly) return false;
   if (u.spec === 'medic' && stretcherDuty(b, u)) return true;
+  if (u.spec === 'medic' && (b.tick + u.id) % 4 === 0 && rebuildDuty(b, u)) return true; // a burnt medical tent is put back
   const sq = b.squads[u.squad];
+  // the garrison: posted to a point of ours, he keeps to it whatever his squad is doing
+  const post = u.post !== undefined ? pt(b, u.post) : null;
+  if (post && post.side === u.side && !u.def.leader) {
+    const threat = nearestEnemyDist(b, u, 9).d, reach = u.def.style === 'melee' ? 5 : Math.max(3, (u.def.range || 2) + (u.rangeBonus || 0));
+    if (threat <= reach) return false;            // something to fight
+    const s = postSpot(b, u);
+    if (!s) return false;
+    if (s.tower >= 0 && u.x >= b.structures[s.tower].x && u.y >= b.structures[s.tower].y && u.x < b.structures[s.tower].x + 2 && u.y < b.structures[s.tower].y + 2) return true;
+    if (Math.max(Math.abs(u.x - s.x), Math.abs(u.y - s.y)) <= (s.tower >= 0 ? 0 : 2)) return true; // on post
+    const f = field(b, s.tower >= 0 ? `ptw${s.tower}` : `post${post.id}:${s.x},${s.y}`, 60, () => (walkable(b, s.x, s.y) ? [s.y * b.W + s.x] : [post.y * b.W + post.x]));
+    if (f && f[u.y * b.W + u.x] < 32767) { walk(b, u, f, 1, s.tower >= 0 ? 0 : 2); return true; }
+    return false;
+  }
   if (sq && (sq.state === 'fallback' || sq.state === 'regroup')) return false;
   // the general keeps his headquarters, and moves to another point of his own if it falls
   if (u.def.leader) {

@@ -6,6 +6,7 @@ import { STRUCTURES } from '../data/structures.js';
 import { addCrate } from './command.js';
 import { hitChance, defenceRoll } from './combat.js';
 import { behemothTick, skyFxTick, skyZonesTick, airHitMul, skyBlind } from './behemoth.js';
+import { fieldRoom } from './waves.js';
 import { near, queueHit, damageStructure, hitStructuresAt, unitHeight, spawnUnit, addSquad, freeTileNear, occupy, canStandAir, damage, stepAir } from './battle.js';
 
 const NOBODY = { id: -1 };
@@ -17,24 +18,97 @@ export const LIFTED = 1000; // u.aboard >= LIFTED means "carried by airship (abo
 export function initAirships(b, scn) {
   b.airships = [];
   b.airQueue = [];
+  b.citadels = []; // floating citadels (sky-behemoths) held back until both sides have fortified: see citadelTick
+  const hold = holdCitadels(b, scn);
   scn.sides.forEach((side, si) => {
     const list = [];
     for (const g of side.airships || []) {
       const def = AIRSHIPS[g.unit];
-      if (def) for (let k = 0; k < Math.min(6, g.count); k++) list.push(def);
+      if (def) for (let k = 0; k < Math.min(6, g.count); k++) {
+        if (def.behemoth && hold) b.citadels.push({ side: si, def });
+        else list.push(def);
+      }
     }
     list.forEach((def, k) => {
       const y = b.H * (list.length === 1 ? 0.5 : 0.2 + (0.6 * k) / (list.length - 1));
-      const x = si === 0 ? 4 : b.W - 5;
-      b.airships.push({
-        id: b.airships.length, side: si, def, x, y, px: x, py: y, heading: si === 0 ? 0 : Math.PI, ph: si === 0 ? 0 : Math.PI,
-        hp: def.hull, maxHp: def.hull, alive: true, crew: def.crew, radius: def.len / 2,
-        cd: b.rng.int(0, 5), bombCd: 6, hangarCd: 10 + b.rng.int(0, 8), craftLeft: def.hangar.count,
-        podsLeft: def.pods.pods, podCd: 20, ladderCd: 30, cargo: [], mode: 'hunt', run: false,
-        pick: null, drop: null, grapple: -1, ladder: 0, lastFire: -99, orbit: b.rng.chance(0.5) ? 1 : -1,
-      });
+      makeAirship(b, si, def, si === 0 ? 4 : b.W - 5, y);
     });
   });
+}
+function makeAirship(b, si, def, x, y) {
+  const a = {
+    id: b.airships.length, side: si, def, x, y, px: x, py: y, heading: si === 0 ? 0 : Math.PI, ph: si === 0 ? 0 : Math.PI,
+    hp: def.hull, maxHp: def.hull, alive: true, crew: def.crew, radius: def.len / 2,
+    cd: b.rng.int(0, 5), bombCd: 6, hangarCd: 10 + b.rng.int(0, 8), craftLeft: def.hangar.count,
+    podsLeft: def.pods.pods, podCd: 20, ladderCd: 30, cargo: [], mode: 'hunt', run: false,
+    pick: null, drop: null, grapple: -1, ladder: 0, lastFire: -99, orbit: b.rng.chance(0.5) ? 1 : -1,
+  };
+  b.airships.push(a);
+  return a;
+}
+
+// ---------- floating citadels ----------
+// The sky-behemoths are late-game stalemate breakers. Where a battle is long enough to need them (the wave
+// battles, and any with maxTicks of 4000 or more) they wait off the map until both sides have had time to fortify:
+// each side holds a rally point at tier CITADEL.tier or above (src/engine/supply.js sets p.tier) and the battle
+// is CITADEL.earliest of the way through, or, whatever the points, once it is CITADEL.latest of the way through.
+// Then each side's citadel comes in from its own edge. Event: citadelArrives { air, side }.
+export const CITADEL = { earliest: 0.09, latest: 0.16, minTicks: 360, tier: 1 };
+function holdCitadels(b, scn) {
+  if (scn.ctf || scn.citadels === 'now') return false;
+  return scn.citadels === 'late' || (scn.sides || []).some((s) => (s.waves || 1) > 1) || (scn.maxTicks || 3000) >= 4000;
+}
+/** each side's fortification: true when it holds a point at the tier wanted (null when the points carry no tiers) */
+function fortified(b, side) {
+  if (!b.cmd) return null;
+  let tiers = false;
+  for (const p of b.cmd.points) {
+    if (p.tier === undefined) continue;
+    tiers = true;
+    if (p.side === side && p.tier >= CITADEL.tier) return true;
+  }
+  return tiers ? false : null;
+}
+/** once a tick: the held-back citadels come on when it is time */
+export function citadelTick(b) {
+  if (!b.citadels || !b.citadels.length) return;
+  const T = b.maxTicks || 3000, early = Math.max(CITADEL.minTicks, T * CITADEL.earliest), late = Math.max(CITADEL.minTicks * 2, T * CITADEL.latest);
+  if (b.tick < early || (b.tick % 10 && b.tick < late)) return;
+  const f0 = fortified(b, 0), f1 = fortified(b, 1);
+  if (b.tick < late && !(f0 && f1)) return;
+  const n = [0, 0];
+  for (const c of b.citadels) {
+    const k = n[c.side]++, y = b.H * (0.5 + (k ? (k % 2 ? -0.18 : 0.18) * Math.ceil(k / 2) : 0));
+    const a = makeAirship(b, c.side, c.def, c.side === 0 ? 4 : b.W - 5, clamp(y, 4, b.H - 5));
+    a.supplies = 4; a.citadel = true;
+    b.events.push({ type: 'citadelArrives', air: a.id, side: a.side, fortified: !!(f0 && f1) });
+  }
+  b.citadels = [];
+}
+
+// Duels. A citadel's broadsides at another citadel hit DUEL.citadels times as hard; the one left in the sky gets the
+// victor's edge: its hull patched by DUEL.mend, its crew made up, and its guns DUEL.edge times as hard for
+// DUEL.edgeTicks. Small craft and the ground still have their answer: every shot from a soldier at a citadel's vast
+// hull counts DUEL.vsCitadelGround times (DUEL.vsCitadelAir from fliers, whose shots rake its decks: a crewman falls to
+// DUEL.rake of their hits), and ground shooters with one in reach (DUEL.aaReach tiles beyond their range) turn on it DUEL.groundAA of the time
+// (groundAA).
+// Events: airDuel { a, c, phase: 'start', citadels } when two close, and { a: the victor, c: the fallen, phase: 'won' }.
+export const DUEL = { citadels: 1.6, edge: 1.3, edgeTicks: 400, mend: 0.35, vsCitadelGround: 2, vsCitadelAir: 2.4, rake: 0.2, groundAA: 0.75, aaReach: 3 };
+function duelWon(b, down, was = down.side) {
+  let best = null, bd = Infinity;
+  for (const o of b.airships) {
+    if (!o.alive || o === down || o.side === was || !(o.duelWith === down.id || (down.def.behemoth && o.def.behemoth))) continue;
+    const d = Math.hypot(o.x - down.x, o.y - down.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  if (!best || bd > 40) return;
+  best.duelWith = undefined;
+  if (down.def.behemoth || best.def.behemoth) {
+    best.hp = Math.min(best.maxHp, best.hp + Math.round(best.maxHp * DUEL.mend));
+    best.crew = Math.max(best.crew, best.def.crew);
+    best.edgeUntil = b.tick + DUEL.edgeTicks;
+  }
+  b.events.push({ type: 'airDuel', a: best.id, c: down.id, phase: 'won', citadels: !!(down.def.behemoth && best.def.behemoth) });
 }
 
 export function airAlive(b, side) {
@@ -44,6 +118,7 @@ export function airAlive(b, side) {
 }
 
 export function airTick(b) {
+  citadelTick(b);
   if (!b.airships || !b.airships.length) return;
   for (const a of b.airships) { a.px = a.x; a.py = a.y; a.ph = a.heading; }
   skyFxTick(b); // behemoths' wards, flares, veils and auras (src/engine/behemoth.js)
@@ -56,7 +131,7 @@ export function airTick(b) {
     if (q.bomb) { hitStructuresAt(b, q.x, q.y, q.r, q.dmg); continue; } // the troops under it were hit when it was dropped
     const def = b.getDef(q.unit);
     const fresh = [];
-    if (def) for (let k = 0; k < q.n; k++) {
+    if (def) for (let k = 0, n = Math.min(q.n, fieldRoom(b, q.side)); k < n; k++) { // (within the side's cap: waves.js)
       const spot = freeTileNear(b, q.x, q.y, def.size, q.side);
       if (spot) fresh.push(spawnUnit(b, def, q.side, spot[0], spot[1]));
     }
@@ -73,8 +148,10 @@ function capture(b, a, side, crew) {
   // whoever was being carried belongs to the losing side
   for (const id of a.cargo) { const u = b.units[id]; if (u.alive) { u.alive = false; u.hp = 0; b.events.push({ type: 'death', id, by: -1 }); } }
   a.cargo = [];
+  const was = a.side;
   a.side = side; a.crew = Math.max(1, crew); a.mode = 'hunt'; a.grapple = -1; a.run = false; a.pick = a.drop = null;
   b.events.push({ type: 'airCaptured', air: a.id, side });
+  if (a.def.behemoth) { a.crew = Math.max(a.crew, Math.round(a.def.crew * 0.4)); duelWon(b, a, was); } // a citadel taken by boarders: its captor boards in force and wins the duel
 }
 export function crewLoss(b, a, n, bySide, prize = 3) {
   if (n <= 0 || !a.alive) return;
@@ -109,7 +186,7 @@ function groundTarget(b, a) {
     if (sq.side === a.side || sq.alive <= 0) continue;
     const lead = sq.members.map((id) => b.units[id]).find((u) => u.alive && u.aboard < 0);
     if (!lead) continue;
-    const d = Math.hypot(lead.x - a.x, lead.y - a.y) - sq.alive * 0.8;
+    const d = Math.hypot(lead.x - a.x, lead.y - a.y) - sq.alive * 0.8 - (a.def.behemoth && sq.role === 'air' ? 20 : 0); // a citadel goes for the enemy's air first
     if (d < bs) { bs = d; best = { x: lead.x, y: lead.y }; }
   }
   if (best) return best;
@@ -152,10 +229,19 @@ function shipTick(b, a) {
   }
 
   // enemy airships come first: close, trade broadsides, grapple and board
-  let foe = null, fd = Infinity;
-  for (const o of b.airships) { if (!o.alive || o.side === a.side) continue; const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < fd) { fd = d; foe = o; } }
+  // (the air AI: citadels seek each other out across the whole sky, and every other airship turns on a citadel near it)
+  let foe = null, fd = Infinity, fs = Infinity;
+  for (const o of b.airships) {
+    if (!o.alive || o.side === a.side) continue;
+    const d = Math.hypot(o.x - a.x, o.y - a.y), sc = d - (o.def.behemoth ? (a.def.behemoth ? 1000 : 15) : 0);
+    if (sc < fs) { fs = sc; fd = d; foe = o; }
+  }
   const C = a.def.cannons;
-  if (foe && fd < 36 && !a.cargo.length) {
+  if (foe && (fd < 36 || (a.def.behemoth && foe.def.behemoth) || (foe.def.behemoth && fd < 50)) && !a.cargo.length) {
+    if (fd <= C.range + 4 && (a.def.behemoth || foe.def.behemoth) && a.duelWith !== foe.id) {
+      a.duelWith = foe.id;
+      if (foe.duelWith !== a.id) b.events.push({ type: 'airDuel', a: a.id, c: foe.id, phase: 'start', citadels: !!(a.def.behemoth && foe.def.behemoth) });
+    }
     const reach = (a.radius + foe.radius) * 0.6 + 0.6;
     if (fd > reach) { a.grapple = -1; steer(b, a, foe.x, foe.y); } else {
       if (a.grapple !== foe.id) { a.grapple = foe.id; b.events.push({ type: 'airGrapple', air: a.id, other: foe.id }); }
@@ -179,7 +265,8 @@ function shipTick(b, a) {
       const delay = 1 + Math.floor(fd / 8);
       b.events.push({ type: 'airFire', air: a.id, x1: foe.x, y1: foe.y, h1: foe.def.altitude, delay, guns: C.perSide });
       let dmg = 0, hits = 0;
-      for (let i = 0; i < C.perSide; i++) if (b.rng.next() < C.acc * (1 - 0.35 * (fd / C.range)) * 1.2 * (1 - (foe.def.arts?.fog || 0))) { dmg += Math.round(b.rng.int(C.dmg[0], C.dmg[1]) * (100 / (100 + foe.def.armour))); hits++; }
+      const duel = (a.def.behemoth && foe.def.behemoth ? DUEL.citadels : 1) * (a.edgeUntil > b.tick ? DUEL.edge : 1); // a cataclysmic duel; the victor of the last one hits harder
+      for (let i = 0; i < C.perSide; i++) if (b.rng.next() < C.acc * (1 - 0.35 * (fd / C.range)) * 1.2 * (1 - (foe.def.arts?.fog || 0))) { dmg += Math.round(b.rng.int(C.dmg[0], C.dmg[1]) * (100 / (100 + foe.def.armour)) * duel); hits++; }
       b.pending.push({ tick: b.tick + delay, air: foe.id, dmg, hit: hits > 0, by: a.side });
     }
     carry(); return;
@@ -303,7 +390,7 @@ function shipTick(b, a) {
   if (a.craftLeft > 0 && a.hangarCd <= 0 && d < 34) {
     const def = b.getDef(a.def.hangar.unit);
     const fresh = [];
-    if (def) for (let k = 0; k < 2 && a.craftLeft > 0; k++) {
+    if (def) for (let k = 0, room = fieldRoom(b, a.side); k < 2 && a.craftLeft > 0 && k < room; k++) {
       const bx = Math.round(a.x - Math.cos(a.heading) * (a.radius * 0.6 + k)), by = Math.round(a.y - Math.sin(a.heading) * (a.radius * 0.6 + k));
       let spot = null;
       for (let r = 0; r < 4 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) if (canStandAir(b, bx + dx, by + dy, def.size, -1)) spot = [bx + dx, by + dy];
@@ -337,7 +424,7 @@ function fireAtGround(b, a, C) {
     if (!u.alive || u.side === a.side || u.aboard >= 0) return;
     const d = Math.hypot(ucx(u) - a.x, ucy(u) - a.y);
     if (d > C.range) return;
-    const sc = d - (unitHeight(b, u) === 4 ? 3 : 0) - u.def.size * 2;
+    const sc = d - (unitHeight(b, u) === 4 ? (a.def.behemoth ? 8 : 3) : 0) - u.def.size * 2;
     if (sc < bs) { bs = sc; best = u; kind = 'unit'; }
   });
   for (const g of b.guns) {
@@ -404,6 +491,7 @@ export function resolveAirHit(b, p) {
   }
   a.hp = 0; a.alive = false; a.crew = 0;
   b.events.push({ type: 'airDown', air: a.id, x: a.x, y: a.y, side: a.side });
+  duelWon(b, a);
   for (const id of a.cargo) { const u = b.units[id]; if (u.alive) { u.alive = false; u.hp = 0; u.aboard = -1; u.x = clamp(Math.round(a.x), 0, b.W - 1); u.y = clamp(Math.round(a.y), 0, b.H - 1); b.events.push({ type: 'death', id, by: -1 }); } }
   a.cargo = [];
   // the wreck comes down on whoever is underneath
@@ -425,10 +513,11 @@ export function unitVsAirship(b, u, range) {
   let blind = ar.fog || 0;
   if (u.def.fly) for (const o of b.airships) if (o.alive && o.side === best.side && o.def.arts?.flares && Math.hypot(o.x - ucx(u), o.y - ucy(u)) < 10) { blind = Math.max(blind, o.def.arts.flares); break; }
   if (b.skyFx) { const sb = skyBlind(b, u.side, ucx(u), ucy(u), best); if (sb > blind) { blind = sb; if ((best.flareSaid ?? -99) < b.tick - 10) { best.flareSaid = b.tick; b.events.push({ type: 'behemoth', air: best.id, kind: 'flares', name: 'flares', x: ucx(u), y: ucy(u), dodge: true }); } } }
-  const hit = b.rng.next() < hitChance(u.def.aRoll, (30 + 9) * (best.def.armour * 2 + 64)) * (1 - blind);
-  const dmg = hit ? Math.round(b.rng.int(0, u.def.max) * (100 / (100 + best.def.armour)) * (1 - (ar.bulwark || 0))) : 0;
+  const hit = b.rng.next() < hitChance(u.def.aRoll, (30 + 9) * (best.def.armour * (best.def.behemoth ? 1 : 2) + 64)) * (1 - blind); // a citadel's hull is hard to miss
+  const dmg = hit ? Math.round(b.rng.int(0, u.def.max) * (100 / (100 + best.def.armour)) * (1 - (ar.bulwark || 0)) * (best.def.behemoth ? (u.def.fly ? DUEL.vsCitadelAir : DUEL.vsCitadelGround) : 1)) : 0;
   const delay = 1 + Math.floor(Math.max(0, bd) / 6);
   b.pending.push({ tick: b.tick + delay, air: best.id, dmg, hit, from: u.id, by: u.side });
+  if (hit && u.def.fly && best.def.behemoth && best.crew > 0 && b.rng.chance(DUEL.rake)) crewLoss(b, best, 1, u.side, 3); // fliers rake the decks
   b.events.push({ type: 'attack', from: u.id, air: best.id, style: u.def.style, delay, proj: u.def.projectile || u.def.style });
   u.cd = u.def.speed; u.lastAttack = b.tick;
   u.face = Math.atan2(best.y - ucy(u), best.x - ucx(u));
@@ -441,9 +530,10 @@ export function flierVsAirship(b, u) {
   let best = null, bd = 18;
   for (const a of b.airships) {
     if (!a.alive || a.side === u.side) continue;
-    const d = Math.hypot(a.x - ucx(u), a.y - ucy(u));
+    const d = Math.hypot(a.x - ucx(u), a.y - ucy(u)) - (a.def.behemoth ? 12 : 0); // a citadel draws fliers from further off
     if (d < bd) { bd = d; best = a; }
   }
+  if (best) bd = Math.hypot(best.x - ucx(u), best.y - ucy(u));
   if (!best) return false;
   if (bd > best.radius * 0.6 + 1) { stepAir(b, u, { x: Math.round(best.x), y: Math.round(best.y) }); return true; }
   if (u.cd > 0) return true;
@@ -456,8 +546,21 @@ export function flierVsAirship(b, u) {
   // a boarder against the deck crew: sometimes a crewman falls, sometimes the boarder is thrown back
   if (b.rng.next() < 0.3 + u.def.max / 80) crewLoss(b, best, 1, u.side, 3);
   if (best.side !== u.side && b.rng.next() < 0.5) damage(b, u, b.rng.int(0, Math.round(8 * best.def.marines)), null, 'melee');
-  b.pending.push({ tick: b.tick, air: best.id, dmg: Math.round(b.rng.int(0, u.def.max) * 0.3), hit: true, from: u.id, by: u.side });
+  b.pending.push({ tick: b.tick, air: best.id, dmg: Math.round(b.rng.int(0, u.def.max) * 0.3 * (best.def.behemoth ? DUEL.vsCitadelAir : 1)), hit: true, from: u.id, by: u.side });
   return true;
+}
+
+/** ground anti-air: a shooter with a floating citadel in reach turns on it DUEL.groundAA of the time, unless an enemy
+ * is at his throat (hooked in battle.js unitTick, before he picks a target on the ground) */
+export function groundAA(b, u, range) {
+  if (u.def.fly || u.aboard >= 0) return false;
+  let over = false;
+  range += DUEL.aaReach; // a hull that size fills the sky: it can be reached from further off
+  for (const a of b.airships) if (a.alive && a.side !== u.side && a.def.behemoth && Math.hypot(a.x - ucx(u), a.y - ucy(u)) - a.radius * 0.5 <= range + 1) { over = true; break; }
+  if (!over || !b.rng.chance(DUEL.groundAA)) return false; // (no dice are rolled without a citadel overhead)
+  let close = false;
+  near(b, u.x, u.y, 2, (v) => { if (!close && v.alive && v.side !== u.side && v.aboard < 0 && Math.max(Math.abs(v.x - u.x), Math.abs(v.y - u.y)) <= 2) close = true; });
+  return !close && unitVsAirship(b, u, range);
 }
 
 // guns that can elevate (ballistae, harpoons) pick airships as targets; returns one in range or null

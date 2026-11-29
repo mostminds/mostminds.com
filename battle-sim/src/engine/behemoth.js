@@ -28,6 +28,7 @@ import { near, queueHit, spawnUnit, addSquad, freeTileNear, occupy, canStandAir,
 import { addCrate } from './command.js';
 import { isWater } from './terrain.js';
 import { crewLoss } from './airship.js';
+import { fieldRoom } from './waves.js';
 import { pointsOf, frontOf, pressedPoint, rearOf, enemyCluster, dropTroops, groundBlast, enemiesNear } from './airwing.js';
 
 const NOBODY = { id: -1 };
@@ -226,7 +227,7 @@ const KINDS = {
     for (const u of b.units) if (u.alive && u.fromAir === a.id && u.def.id === def.id) up++;
     if (up >= max) return false;
     const fresh = [];
-    for (let k = 0; k < 2 && up + fresh.length < max; k++) {
+    for (let k = 0, room = fieldRoom(b, a.side); k < 2 && up + fresh.length < max && k < room; k++) { // (within the side's cap: waves.js)
       const bx = Math.round(a.x - Math.cos(a.heading) * (a.radius * 0.5 + k)), by = Math.round(a.y - Math.sin(a.heading) * (a.radius * 0.5 + k));
       let spot = null;
       for (let r = 0; r < 5 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) if (canStandAir(b, bx + dx, by + dy, def.size, -1)) spot = [bx + dx, by + dy];
@@ -355,9 +356,9 @@ const KINDS = {
   raise(b, a, ab) {
     const r = num(ab.radius, 8, 2, 20), unit = a.def.pods?.unit, def = unit && b.getDef(unit);
     if (!def || def.fly) return false;
-    const fresh = [];
+    const fresh = [], most = Math.min(3, fieldRoom(b, a.side));
     for (const u of b.units) {
-      if (fresh.length >= 3) break;
+      if (fresh.length >= most) break;
       if (u.alive || u.raised || u.down || u.def.fly || u.def.leader || u.x < 0 || u.aboard >= 0 || Math.hypot(u.x - a.x, u.y - a.y) > reach(a, r)) continue;
       u.raised = true;
       const spot = freeTileNear(b, u.x, u.y, def.size, a.side);

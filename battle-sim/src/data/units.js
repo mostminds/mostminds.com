@@ -20,6 +20,7 @@
 // moment it swoops down to strike; archers, mages, ballistae and harpoons can.
 
 import { realmUnits, realmAirwings } from './realms.js';
+import { mercUnits } from './mercs.js';
 
 const H = (o) => ({ body: 'humanoid', ...o });
 
@@ -288,6 +289,8 @@ function tradesFor(u) {
 Object.assign(UNITS, realmUnits(UNITS));
 // every faction's air wing: eight flying units `${faction}_air_${role}` (src/data/air, built in realms.js)
 Object.assign(UNITS, realmAirwings(UNITS));
+// the mercenaries of the neutral camps (the Morbus carnival's people: see mercs.js)
+Object.assign(UNITS, mercUnits(UNITS));
 
 // ---- Generals. Every faction has one: a king, warlord or high priest who stands no taller than the troops of
 // his kind but is worth a company of them. He keeps to his headquarters; to win, the enemy must kill him and

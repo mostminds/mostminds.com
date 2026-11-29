@@ -5,6 +5,7 @@ import { DEEP, isWater } from './terrain.js';
 import { STRUCTURES } from '../data/structures.js';
 import { near, losCheck, queueHit, damageStructure, hitStructuresAt, unitHeight, spawnUnit, addSquad, freeTileNear, rebuildGrid, walkable } from './battle.js';
 import { airTargetFor } from './airship.js';
+import { gunShot, burnSupply } from './supply.js';
 
 const NOBODY = { id: -1 };
 const ucx = (u) => u.x + u.def.size / 2;
@@ -134,6 +135,7 @@ function gunTick(b, g) {
   const delay = 1 + Math.floor(d / (w.indirect ? 4 : 7));
   g.aim = Math.atan2(ty - g.cy, tx - g.cx);
   g.cd = c[side] >= 2 ? Math.round(w.speed * 0.8) : w.speed;
+  g.cd *= gunShot(b, g, side); // each shot draws Supply from a point in reach; a dry point's guns fire slower
   g.lastFire = b.tick;
   b.events.push({ type: 'gunFire', gun: g.id, x1: tx, y1: ty, h1: kind === 'air' ? best.def.altitude : 0.3, delay, shot: w.shot });
 
@@ -160,6 +162,7 @@ function blast(b, side, aRoll, max, t, splash, delay, accMul = 1) {
   const hit = b.rng.next() < hitChance(aRoll, defenceRoll(t.def, 'ranged')) * accMul;
   queueHit(b, NOBODY, t, hit ? b.rng.int(0, max) : 0, delay, 'ranged', hit);
   if (!splash) return;
+  burnSupply(b, t.x, t.y, splash, max * 0.6);
   near(b, t.x, t.y, splash + 2, (v) => {
     if (v === t || !v.alive || v.side === side || v.aboard >= 0) return;
     if (Math.max(Math.abs(v.x - t.x), Math.abs(v.y - t.y)) > splash) return;

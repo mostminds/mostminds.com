@@ -12,6 +12,8 @@ import { STRUCTURES } from '../data/structures.js';
 import { near, field, walk, walkable, nearestEnemyDist, freeTileNear, rebuildGrid, damageStructure, squadUnits } from './battle.js';
 import { addGun } from './support.js';
 import { hitLine } from './transit.js';
+import { assignSpecs, combatDuty, roleDuty, posted } from './roles.js';
+import { initSupply, installStock, supplyTick, addSupply, drawSupply, onBuilt, replaceCommander, launchEngine, rebuildDuty, carpenterNear, infraAt, SUPPLY_COST } from './supply.js';
 
 export const RANKS = ['Recruit', 'Veteran', 'Sergeant', 'Captain'];
 export const SPECS = { line: 'line', medic: 'medic', engineer: 'engineer', vanguard: 'vanguard', marksman: 'marksman', commander: 'commander' };
@@ -19,6 +21,8 @@ const BOOST = [null, { hp: 1.1, max: 1.1, roll: 1.05 }, { hp: 1.2, max: 1.15, ro
 const BUILDS = {
   sandbags: { cost: 1, work: 5 }, barricade: { cost: 1, work: 5 }, ballista: { cost: 3, work: 12 }, cannon: { cost: 3, work: 12 }, tower: { cost: 4, work: 16 }, tent: { cost: 2, work: 8 },
   mortar: { cost: 3, work: 14 }, harpoon: { cost: 3, work: 12 }, battery: { cost: 4, work: 18 },
+  palisade: { cost: 2, work: 10 }, ram: { cost: 4, work: 20, as: 'siegeYard', unit: 'ram' },
+  campCommand: { cost: 1, work: 10 }, campBarracks: { cost: 1, work: 10 }, campMess: { cost: 1, work: 10 }, campMedical: { cost: 1, work: 10 }, campCarpenter: { cost: 1, work: 10 }, campStables: { cost: 1, work: 12 },
 };
 export const AMMO = 40;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -49,13 +53,12 @@ function promote(b, u, rank) {
 
 export function initCommand(b, scn) {
   b.cmd = { points: [], crates: [], builds: [], defs: {}, shock: [0, 0], commanders: [[], []], nextId: 1, fighters: [99, 99] };
+  initSupply(b);
   if (scn.command === false) { for (const u of b.units) { u.rank = 0; u.spec = 'line'; } return; }
   for (let side = 0; side < 2; side++) {
     const mine = b.units.filter((u) => u.side === side);
-    for (const u of mine) {
-      u.rank = 0;
-      u.spec = has(u, 'heal') ? 'medic' : has(u, 'repair') ? 'engineer' : u.def.role === 'artillery' ? 'marksman' : 'line';
-    }
+    for (const u of mine) u.rank = 0;
+    assignSpecs(b, side, mine); // roles.js: medics, engineers, marksmen and snipers, anti-cavalry, scouts, hunters, horse archers; heavy, anti-large
     const foot = mine.filter((u) => u.spec === 'line' && !u.def.fly && u.def.role !== 'siege');
     // commanders: the toughest soldiers, one per forty or so, from different squads
     const want = clamp(Math.ceil(mine.length / 40), mine.length ? 1 : 0, 5);
@@ -121,7 +124,8 @@ export function initCommand(b, scn) {
 export function addPoint(b, side, kind, x, y) {
   const spot = freeTileNear(b, clamp(x, 1, b.W - 2), clamp(y, 1, b.H - 2), 1, side);
   if (!spot) return null;
-  const p = { id: b.cmd.points.length, side, kind, x: spot[0], y: spot[1], stock: 0, built: 0, since: b.tick };
+  const p = { id: b.cmd.points.length, side, kind, x: spot[0], y: spot[1], built: 0, since: b.tick };
+  installStock(p, 0); // p.stock is the point's Supply (supply.js)
   b.cmd.points.push(p);
   b.events.push({ type: 'point', point: p.id, side, kind, x: p.x, y: p.y });
   return p;
@@ -139,6 +143,11 @@ function nearestPoint(b, side, x, y) {
   let best = null, bd = Infinity;
   for (const p of b.cmd.points) { if (p.side !== side) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
   return best;
+}
+/** a soldier is raised to command (a commander's tent replacing a fallen one) */
+export function promoteCommander(b, u) {
+  promote(b, u, 3); u.spec = 'commander';
+  if (u.side < 2 && !b.cmd.commanders[u.side].includes(u.id)) b.cmd.commanders[u.side].push(u.id);
 }
 function liveCommanders(b, side) { return b.cmd.commanders[side].map((id) => b.units[id]).filter((u) => u.alive && u.aboard < 0); }
 
@@ -167,6 +176,7 @@ export function onUnitDeath(b, t, from) {
     // the squads that were fighting under him lose heart
     for (const sq of b.squads) if (sq.side === t.side && sq.alive > 0 && Math.hypot(sq.cx - t.x, sq.cy - t.y) < 14) sq.leaderless = true;
     b.events.push({ type: 'commanderDown', id: t.id, side: t.side });
+    replaceCommander(b, t); // a commander's tent raises another in his place
   }
   if (t.carry) { addCrate(b, t.side, t.x, t.y, 1); t.carry = 0; }
   // promotions in the field
@@ -189,6 +199,7 @@ export function commandTick(b) {
       if (!b.fronts && (!p || Math.hypot(p.x - x, p.y - y) > 12)) addPoint(b, c.side, 'beachhead', x + 2, y);
     }
   }
+  supplyTick(b); // supply.js: camps raise themselves, tiers and rings, medical tents, fallback lines
   if (b.tick % 10 !== 0) return;
   // inns and temples tend the wounded of whoever holds them; cable cars keep running while both towers stand
   for (const st of b.structures) {
@@ -204,7 +215,7 @@ export function commandTick(b) {
     if (addCrate(b, cb.side, Z.x - 1, Z.y + 1, 1)) b.events.push({ type: 'cable', a: cb.a, c: cb.c });
   }
   C.fighters = [0, 0];
-  for (const u of b.units) if (u.alive && (u.spec === 'line' || u.spec === 'marksman' || u.spec === 'commander' || u.spec === undefined)) C.fighters[u.side]++;
+  for (const u of b.units) if (u.alive && (u.spec === 'line' || u.spec === 'marksman' || u.spec === 'commander' || u.spec === undefined || u.spec === 'antiCav' || u.spec === 'hunter' || u.spec === 'horseArcher')) C.fighters[u.side]++;
   // ships lying close inshore send stores across; zeppelins lower theirs onto a held point
   if (b.tick % 50 === 0) for (const s of b.ships) {
     if (!s.alive || !(s.supplies > 0)) continue;
@@ -222,7 +233,7 @@ export function commandTick(b) {
   // behind it if one is close, otherwise a new point of its own a few tiles back from where it stands
   // (on its commander if he is near). Squads that end up close together share a point.
   const foe = [[], []];
-  for (const u of b.units) if (u.alive && u.aboard < 0) foe[1 - u.side].push(u);
+  for (const u of b.units) if (u.alive && u.aboard < 0 && u.side < 2) foe[1 - u.side].push(u); // (side 2, the neutrals, is no one's foe here)
   for (const sq of b.squads) {
     if (sq.alive < 2 || sq.role === 'support' || sq.role === 'air' || sq.role === 'siege') continue;
     const us = squadUnits(b, sq).filter((u) => u.aboard < 0 && !u.def.fly);
@@ -263,10 +274,13 @@ function goTo(b, u, key, x, y, w = 1, h = 1) {
 /** true when the unit spent its tick on its specialist duty */
 export function specDuty(b, u) {
   if (!b.cmd || u.aboard >= 0 || u.def.fly) return false;
+  if (u.spec === undefined && u.side < 2) assignSpecs(b, u.side, [u]); // a late arrival takes up his trade
+  if (combatDuty(b, u)) return true; // roles.js: brace and intercept, circle-and-fire, the squad medic (at any hour)
   if (b.cmd.fighters[u.side] < 4 || b.tick > 1400) return false; // the line has gone, or the day is dragging: everyone fights
   if (u.spec === 'engineer') return engineerDuty(b, u);
   if (u.spec === 'medic') return medicDuty(b, u);
-  if (u.spec === 'vanguard') return vanguardDuty(b, u);
+  if (roleDuty(b, u)) return true; // roles.js: posts and towers, cover, scouts and saboteurs, hunters
+  if (u.spec === 'vanguard') return posted(b, u) ? false : vanguardDuty(b, u); // a posted vanguard holds his point (fronts.js)
   if (u.ammo !== undefined) return resupply(b, u);
   return false;
 }
@@ -277,8 +291,8 @@ function engineerDuty(b, u) {
   // carrying a load to where it is wanted
   if (u.carry) {
     const p = C.points[u.carryTo];
-    if (!p) { u.carry = 0; addCrate(b, u.side, u.x, u.y, 1); return false; }
-    if (gapTo(u, p.x, p.y) <= 1) { p.stock++; u.carry = 0; b.events.push({ type: 'supplyIn', point: p.id, stock: p.stock, by: u.id }); return true; }
+    if (!p || p.side !== u.side) { u.carry = 0; addCrate(b, u.side, u.x, u.y, 1); return false; }
+    if (gapTo(u, p.x, p.y) <= 1) { addSupply(b, p, u.side, p.x, p.y, 1, u.id); u.carry = 0; return true; }
     if (goTo(b, u, `pt${p.id}`, p.x, p.y)) return true;
     // cannot get there: set it down and leave hauling alone for a while
     u.carry = 0; u.noHaul = b.tick + 150; addCrate(b, u.side, u.x, u.y, 1);
@@ -290,7 +304,7 @@ function engineerDuty(b, u) {
     if (!s || s.done) u.site = -1;
     else {
       if (gapTo(u, s.x, s.y, s.w, s.h) <= 1) {
-        s.progress++; u.lastAttack = b.tick; u.face = Math.atan2(s.y + s.h / 2 - u.y - 0.5, s.x + s.w / 2 - u.x - 0.5);
+        s.progress += carpenterNear(b, u.side, s.x, s.y) ? 1.5 : 1; u.lastAttack = b.tick; u.face = Math.atan2(s.y + s.h / 2 - u.y - 0.5, s.x + s.w / 2 - u.x - 0.5);
         if (s.progress >= s.work) finishBuild(b, s, u);
         return true;
       }
@@ -298,6 +312,10 @@ function engineerDuty(b, u) {
       u.site = -1;
     }
   }
+  // a medical tent burnt down at one of our points is put back first
+  if ((b.tick + u.id) % 4 === 0 && rebuildDuty(b, u)) return true;
+  // mending: the camps and works of our points, paid from their Supply
+  if (mendDuty(b, u)) return true;
 
   // fetch: a crate on the ground, or a rail car that still has stores
   let pts = pointsOf(b, u.side);
@@ -314,7 +332,7 @@ function engineerDuty(b, u) {
       if (gapTo(u, sx, sy, sw, sh) <= 1) {
         if (src.crate) { src.crate.n--; if (src.crate.n <= 0) { C.crates.splice(C.crates.indexOf(src.crate), 1); b.events.push({ type: 'crateGone', crate: src.crate.id }); } }
         else src.car.supplies--;
-        if (here) { here.stock++; b.events.push({ type: 'supplyIn', point: here.id, stock: here.stock, by: u.id }); return true; }
+        if (here) { addSupply(b, here, u.side, here.x, here.y, 1, u.id); return true; }
         // take it to the point that is shortest of stores, nearer ones first
         const mine = b.squads[u.ward] ? b.squads[u.ward].point : -1;
         const dest = pts.slice().sort((p, q) => (p.stock - q.stock) * 6 + Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y) - (p.id === mine ? 14 : 0) + (q.id === mine ? 14 : 0))[0];
@@ -326,16 +344,19 @@ function engineerDuty(b, u) {
       u.noHaul = b.tick + 150;
     }
   }
-  // build: whatever the nearest stocked point most needs
-  // one load is always kept back for ammunition and dressings
-  const stocked = pts.filter((p) => p.stock > 1).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y));
-  for (const p of stocked) {
+  // build: lend a hand at any open site at our points (a marksman's watchtower, a ranged troop's cover),
+  // else whatever the nearest stocked point most needs; one load is always kept back for ammunition and dressings
+  const byDist = pts.slice().sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y));
+  for (const p of byDist) {
+    if (Math.hypot(p.x - u.x, p.y - u.y) > 40) break;
     const open = C.builds.find((s) => !s.done && s.point === p.id && s.side === u.side);
-    const s = open || planBuild(b, u.side, p);
+    if (open) { u.site = open.id; return true; }
+    if (p.stock <= 1) continue;
+    const s = planBuild(b, u.side, p);
     if (s) { u.site = s.id; return true; }
   }
   // nothing to haul or build: wait at the nearest held point rather than wander into the fighting
-  const home = pts.sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0];
+  const home = byDist[0];
   if (home && b.cmd.fighters[u.side] >= 4 && (b.tick + u.id) % 3) {
     if (gapTo(u, home.x, home.y) <= 3) return b.structures.every((st) => st.destroyed || !st.maxHp || st.hp >= st.maxHp); // unless something needs mending
     return goTo(b, u, `pt${home.id}`, home.x, home.y);
@@ -343,40 +364,86 @@ function engineerDuty(b, u) {
   return false;
 }
 
+// Engineers mend the camps, rings and guns of their own points, each blow drawing a little Supply
+// (half the work when the stock is out); a carpenter's tent near makes the work go faster.
+function mendDuty(b, u) {
+  const C = b.cmd;
+  if (!u.mend || (b.tick + u.id) % 10 === 0) {
+    u.mend = null;
+    let bd = 30;
+    for (const p of C.points) {
+      if (p.side !== u.side || !p.fixed || Math.hypot(p.x - u.x, p.y - u.y) > 40) continue;
+      b.structures.forEach((st, si) => {
+        if (st.destroyed || st.point !== p.id || !st.maxHp || st.hp >= st.maxHp * 0.9 || STRUCTURES[st.type].weapon) return;
+        const d = Math.hypot(st.x - u.x, st.y - u.y) - (1 - st.hp / st.maxHp) * 10;
+        if (d < bd) { bd = d; u.mend = { si }; }
+      });
+    }
+    for (const g of b.guns) {
+      if (g.destroyed || g.owner !== u.side || g.hp >= g.maxHp * 0.8 || !C.points.some((p) => p.side === u.side && Math.hypot(p.x - g.cx, p.y - g.cy) < 16)) continue;
+      const d = Math.hypot(g.cx - u.x, g.cy - u.y) - (1 - g.hp / g.maxHp) * 10;
+      if (d < bd) { bd = d; u.mend = { g: g.id }; }
+    }
+  }
+  const j = u.mend;
+  if (!j) return false;
+  const box = j.g !== undefined ? b.guns[j.g] : b.structures[j.si];
+  if (!box || box.destroyed || box.hp >= box.maxHp) { u.mend = null; return false; }
+  if (gapTo(u, box.x, box.y, box.w, box.h) <= 1) {
+    if (u.cd > 0) return true;
+    const paid = drawSupply(b, u, SUPPLY_COST.repair, 'repair') > 0;
+    const k = (paid ? 1 : 0.5) * (carpenterNear(b, u.side, box.x, box.y) ? 1.5 : 1);
+    box.hp = Math.min(box.maxHp, box.hp + Math.round((j.g !== undefined ? 22 : 60) * k));
+    u.cd = u.def.speed; u.lastAttack = b.tick;
+    u.face = Math.atan2(box.y + box.h / 2 - u.y - 0.5, box.x + box.w / 2 - u.x - 0.5);
+    b.events.push({ type: 'repair', from: u.id, s: j.si, gun: j.g, hp: box.hp });
+    return true;
+  }
+  if (goTo(b, u, j.g !== undefined ? `mg${j.g}` : `ms${j.si}`, box.x, box.y, box.w, box.h)) return true;
+  u.mend = null;
+  return false;
+}
+
 function planBuild(b, side, p) {
   const C = b.cmd;
   let ex = 0, ey = 0, n = 0, air = false, ed = Infinity;
-  for (const t of b.units) { if (!t.alive || t.side === side) continue; if (t.def.fly) air = true; if (t.aboard >= 0) continue; ex += t.x; ey += t.y; n++; ed = Math.min(ed, Math.hypot(t.x - p.x, t.y - p.y)); }
+  for (const t of b.units) { if (!t.alive || t.side === side || t.side > 1) continue; if (t.def.fly) air = true; if (t.aboard >= 0) continue; ex += t.x; ey += t.y; n++; ed = Math.min(ed, Math.hypot(t.x - p.x, t.y - p.y)); }
   if (b.airships.some((a) => a.alive && a.side !== side)) air = true;
   if (!n) return null;
   ex /= n; ey /= n;
   const ang = Math.atan2(ey - p.y, ex - p.x);
   const gunsNear = (type) => b.guns.filter((g) => !g.destroyed && (!type || g.type === type) && Math.hypot(g.cx - p.x, g.cy - p.y) < 9).length;
   const sitesOf = (type) => C.builds.filter((s) => s.point === p.id && s.type === type).length;
+  const tier = p.tier || 0;
   // the situation decides: air defence against fliers, a gun for a beachhead or fort, an aid tent
-  // once the place has stood a while, a watchtower for a long hold, otherwise a breastwork facing the enemy
+  // once the place has stood a while, a watchtower for a long hold, a siege engine when the enemy sits
+  // behind walls, heavy palisades once the point is a camp, otherwise a breastwork facing the enemy
   let type;
   if (air && p.stock >= 3 && !gunsNear('ballista') && !sitesOf('ballista')) type = 'ballista';
   else if (p.fixed && sea(b, side) && p.stock >= 4 && !gunsNear('battery') && !sitesOf('battery')) type = 'battery';       // guns that reach the boats
   else if (p.fixed && sea(b, side) && p.stock >= 3 && !gunsNear('harpoon') && !sitesOf('harpoon') && p.built >= 2) type = 'harpoon';
   else if ((p.kind === 'beachhead' || p.kind === 'fort' || p.fixed) && p.stock >= 3 && gunsNear() < 2 && sitesOf('cannon') < 1) type = 'cannon';
+  else if (p.fixed && tier >= 1 && p.stock >= 5 && b.sides[side].posture !== 'defend' && b.supply.siege[side] < 2 && !C.builds.some((s) => !s.done && s.side === side && s.type === 'ram') && enemyWalls(b, side)) type = 'ram';
   else if (p.fixed && p.stock >= 3 && p.built >= 3 && !gunsNear('mortar') && !sitesOf('mortar') && ed > 8) type = 'mortar';
   else if (p.stock >= 4 && p.built >= 4 && !sitesOf('tower')) type = 'tower';
-  else if (p.stock >= 2 && p.built >= 2 && !sitesOf('tent') && b.tick - p.since > 60) type = 'tent';
+  else if (p.fixed && tier >= 1 && p.stock >= 3 && p.built >= 5 && sitesOf('palisade') < tier * 2) type = 'palisade';
+  else if (p.stock >= 2 && p.built >= 2 && !sitesOf('tent') && !infraAt(b, p, 'campMedical') && b.tick - p.since > 60) type = 'tent';
   else if (p.built < 9) type = p.built % 2 ? 'barricade' : 'sandbags';
   else return null;
   return startBuild(b, side, p, type, false, ang);
 }
 // is there anything of the enemy's still on the water for shore guns to shoot at?
 const sea = (b, side) => b.crafts.some((c) => c.side !== side && !c.sunk && !c.landed) || b.ships.some((sh) => sh.alive && sh.side !== side);
+// does the enemy keep walls or gates a ram would be wanted for?
+const enemyWalls = (b, side) => b.structures.some((s) => !s.destroyed && s.hp && s.side !== undefined && s.side !== null && s.side !== side && s.side < 2 && (STRUCTURES[s.type].door || (STRUCTURES[s.type].blocksMove && STRUCTURES[s.type].hp >= 600)));
 
 /** mark out a work of this type at a point and charge its stores (`free` raises it whatever the stock) */
 export function startBuild(b, side, p, type, free0 = false, ang = 0) {
   const C = b.cmd;
-  const def = STRUCTURES[type], B = BUILDS[type];
+  const B = BUILDS[type], def = B && STRUCTURES[B.as || type];
   if (!def || !B) return null;
   // breastworks go in an arc toward the enemy; everything else just behind it
-  const slot = p.built, front = type === 'sandbags' || type === 'barricade';
+  const slot = p.built, front = type === 'sandbags' || type === 'barricade' || type === 'palisade';
   const horiz = Math.abs(Math.cos(ang)) < 0.7; // enemy mostly north or south: lay the work east-west
   const rot = front && !horiz ? 1 : 0;
   const w = rot ? def.h : def.w, h = rot ? def.w : def.h;
@@ -386,7 +453,7 @@ export function startBuild(b, side, p, type, free0 = false, ang = 0) {
     return !C.builds.some((s) => !s.done && x < s.x + s.w + 1 && s.x < x + w + 1 && y < s.y + s.h + 1 && s.y < y + h + 1) && Math.hypot(x - p.x, y - p.y) >= 2;
   };
   const off = front ? ((slot % 5) - 2) * 0.42 : (slot % 2 ? 1 : -1) * 0.5 * (1 + (slot >> 1));
-  const r = front ? 4 + Math.floor(slot / 5) * 2 : 2;
+  const r = front ? 4 + Math.floor(slot / 5) * 2 + (type === 'palisade' ? 2 : 0) : 2 + (type === 'ram' ? 2 : 0);
   const wx = Math.round(p.x + Math.cos(ang + off) * r), wy = Math.round(p.y + Math.sin(ang + off) * r);
   let spot = null, bd = Infinity;
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
@@ -405,7 +472,13 @@ export function startBuild(b, side, p, type, free0 = false, ang = 0) {
 }
 
 export function finishBuild(b, s, u) {
-  const def = STRUCTURES[s.type];
+  const B = BUILDS[s.type], def = STRUCTURES[B && B.as || s.type];
+  // a siege engine rolls out of its yard rather than standing there
+  if (B && B.unit) {
+    if (!launchEngine(b, s)) { s.progress = s.work - 1; return; }
+    s.done = true; u.site = -1;
+    return;
+  }
   // wait for anyone standing in the way of something solid
   if (def.blocksMove) for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) if (b.occ[y * b.W + x]) { s.progress = s.work - 1; return; }
   s.done = true;
@@ -417,27 +490,30 @@ export function finishBuild(b, s, u) {
   const p = b.cmd.points[s.point];
   if (p) p.built++;
   u.site = -1;
+  onBuilt(b, idx, s); // supply.js: a rebuilt camp tent is the point's again
   b.events.push({ type: 'built', site: s.id, s: idx, side: s.side, kind: s.type, by: u.id });
 }
 
-// A shooter low on ammunition, or a medic out of dressings, draws more from the nearest stocked point.
-// Each issue uses a share of a load, so a starved or raided point leaves them short.
+// A shooter low on ammunition, or a medic out of dressings, draws more from the nearest stocked point
+// (a medic from any faction's medical tent too). Each issue costs a share of a Supply, so a starved or
+// raided point leaves them short.
 function resupply(b, u) {
   const heal = u.def.abilities.find((a) => a.type === 'heal');
   const dry = u.ammo !== undefined ? u.ammo <= 0 : heal && (u.heals || 0) >= (heal.charges || 20);
   const low = u.ammo !== undefined ? u.ammo <= 5 : dry;
   if (!low) return false;
-  let best = null, bd = dry ? 36 : 4;
-  for (const p of b.cmd.points) { if (p.side !== u.side || p.stock <= 0) continue; const d = Math.hypot(p.x - u.x, p.y - u.y); if (d < bd) { bd = d; best = p; } }
-  if (!best) { if (dry && !u.outSaid) { u.outSaid = true; b.events.push({ type: 'outOfAmmo', id: u.id, side: u.side, medic: u.ammo === undefined }); } return false; }
-  if (bd <= 3) {
-    if (u.ammo !== undefined) u.ammo = AMMO; else u.heals = 0;
+  const why = u.ammo !== undefined ? 'ammo' : 'heal', want = why === 'ammo' ? SUPPLY_COST.ammo : 0.34;
+  const got = drawSupply(b, u, want, why, 3);
+  if (got > 0) {
+    if (u.ammo !== undefined) u.ammo = Math.max(u.ammo, Math.round(AMMO * Math.min(1, got / want))); else u.heals = Math.max(0, Math.round((heal.charges || 20) * (1 - got / want)));
     u.outSaid = false;
-    best.issued = (best.issued || 0) + (u.ammo !== undefined ? 0.2 : 0.34);
-    if (best.issued >= 1) { best.issued -= 1; best.stock--; b.events.push({ type: 'supplyIn', point: best.id, stock: best.stock, by: u.id }); }
     b.events.push({ type: 'resupplied', id: u.id });
     return true;
   }
+  let best = null, bd = dry ? 36 : 4;
+  for (const p of b.cmd.points) { if (p.side !== u.side || p.stock <= 0) continue; const d = Math.hypot(p.x - u.x, p.y - u.y); if (d < bd) { bd = d; best = p; } }
+  if (!best && why === 'heal') for (const si of b.supply.med) { const st = b.structures[si]; if (st.destroyed || !(st.stock > 0.05)) continue; const d = Math.hypot(st.x - u.x, st.y - u.y); if (d < bd) { bd = d; best = { id: `m${si}`, x: st.x + (st.w >> 1), y: st.y + st.h }; } }
+  if (!best) { if (dry && !u.outSaid) { u.outSaid = true; b.events.push({ type: 'outOfAmmo', id: u.id, side: u.side, medic: u.ammo === undefined }); } return false; }
   if (!dry || nearestEnemyDist(b, u, 4).d <= 3) return false;
   return goTo(b, u, `pt${best.id}`, best.x, best.y);
 }

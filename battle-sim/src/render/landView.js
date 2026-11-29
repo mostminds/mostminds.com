@@ -21,7 +21,7 @@ import { TICK_MS } from '../engine/combat.js';
 import { FleetFx, P, G, toWorld } from './fleetFx.js';
 import { AirFx } from './airFx.js';
 
-export const SIDE_COLORS = [0x3d7bd9, 0xd9463d];
+export const SIDE_COLORS = [0x3d7bd9, 0xd9463d, 0xc9a640]; // the third: the neutrals (mercenary guards and lair beasts)
 // camera distance (in unit sizes) beyond which a model drops to the next detail level
 const LOD_STEPS = [9, 20, 40, 75, 130];
 const NOTHING = new THREE.BufferGeometry();
@@ -147,7 +147,7 @@ export class LandView {
     }
     for (const sh of b.ships) add(`h:${sh.def.id}:${sh.side}`, sh.def.name || sh.def.id, () => buildShip(sh.def, SIDE_COLORS[sh.side]));
     for (const c of b.crafts) add(`c:${c.side}`, 'Landing craft', () => buildCraft(SIDE_COLORS[c.side]));
-    for (const a of b.airships) {
+    for (const a of [...b.airships, ...(b.citadels || [])]) { // (citadels held back until late are drawn ahead too)
       add(`a:${a.def.id}`, a.def.name, () => buildAirship(a.def, SIDE_COLORS[a.side]));
       add(`p:${a.def.style}`, 'Drop pod', () => buildDropPod(a.def.style, SIDE_COLORS[a.side]));
       for (const id of [a.def.hangar.unit, a.def.pods.unit]) { const d = b.getDef(id); if (d) add(`u:${d.id}`, d.name, () => buildUnitModel(d)); }
@@ -239,7 +239,7 @@ export class LandView {
       return m;
     });
     this.crafts = b.crafts.map((c) => this.craftModel(c));
-    this.airModels = b.airships.map((a) => {
+    const airModel = (a) => { // (also for the floating citadels that arrive late: addAirModels)
       const m = buildSkyModel(a.def, SIDE_COLORS[a.side]) || buildAirship(a.def, SIDE_COLORS[a.side]);
       m.userData.setSide?.(SIDE_COLORS[a.side]);
       // hands in the gondola (or riders on the beast's back): find where they stand before the bars go on, then draw her big enough to see them
@@ -255,7 +255,10 @@ export class LandView {
       const mark = new THREE.Mesh(new THREE.RingGeometry(a.radius * 0.5, a.radius * 0.5 + 0.25, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SIDE_COLORS[a.side], transparent: true, opacity: 0.5 }));
       this.dynamic.add(m, mark);
       return { m, bar, crew, ladder, mark, side: a.side, dmg: 0, downAt: undefined, smoke: 0 };
-    });
+    };
+    this.airModels = [];
+    this.addAirModels = () => { while (this.airModels.length < this.b.airships.length) this.airModels.push(airModel(this.b.airships[this.airModels.length])); };
+    this.addAirModels();
     this.falling = [];
     // trains, cable cars and balloons: each line's vehicle, and what it runs on
     this.cableMarks = [];
@@ -685,6 +688,7 @@ export class LandView {
   onEvents(events) {
     const b = this.b, st = this.stage;
     while (this.models.length < b.units.length) this.models.push(this.addUnitModel(b.units[this.models.length])); // launched aircraft, pod troops
+    this.addAirModels?.(); // floating citadels arriving late (waves: airship.js citadelTick)
     const v = new THREE.Vector3(), w = new THREE.Vector3();
     const msgs = [];
     for (const e of events) {
@@ -830,7 +834,25 @@ export class LandView {
       } else if (e.type === 'reinforce') {
         for (const id of e.ids) this.reviveUnit(id);
         if (e.wave) msgs.push({ side: e.side, text: e.landing ? `Wave ${e.wave}: ${e.ids.length} put out in the landing craft` : `Wave ${e.wave}: ${e.ids.length} march in with fresh stores` });
-        else if (e.ids.length >= 6) msgs.push({ side: e.side, text: `${e.ids.length} return to the fight` });
+        else if (e.ids.length >= 6 && e.merc === undefined) msgs.push({ side: e.side, text: `${e.ids.length} return to the fight` });
+      } else if (['tribute', 'mercsHired', 'campHostile', 'mercRaid', 'lairRaid', 'hoardTaken', 'beastHaul'].includes(e.type) && b.neutrals) { // neutrals.js: mercenary camps and beast lairs
+        const N = b.neutrals, camp = N.camps[e.camp], who = b.sides[e.side]?.name || 'Someone', key = `nt:${e.type}:${e.camp ?? e.lair}`;
+        const once = (gap) => { if ((this[key] || -999) + gap > b.tick) return false; this[key] = b.tick; return true; };
+        if (e.type === 'tribute' && camp && once(30)) msgs.push({ side: e.side, text: `Scouts pay ${e.n} Supply to ${camp.name} (${e.total} in all)` });
+        else if (e.type === 'mercsHired' && camp) msgs.push({ side: e.side, text: e.prev >= 0 ? `${camp.name} turn their coats: outbid, they now fight for the ${who}` : `${camp.name} take the pay of the ${who}` });
+        else if (e.type === 'campHostile' && camp) msgs.push({ side: 1 - e.side, text: `${camp.name} swear vengeance on the ${who} for raiding their hoard` });
+        else if (e.type === 'mercRaid' && camp) msgs.push({ side: e.side, text: `Short of Supply, the ${who} raid the hoard of ${camp.name}` });
+        else if (e.type === 'lairRaid' && once(120)) msgs.push({ side: e.side, text: `Hunters close in on a beast lair` });
+        else if (e.type === 'hoardTaken' && once(40)) msgs.push({ side: e.side, text: camp ? `Raiders make off with Supply from ${camp.name}'s hoard` : `Hunters carry off the hoard of a beast lair` });
+        else if (e.type === 'beastHaul' && once(60)) { const v = b.units[e.id], p = b.cmd && b.cmd.points[e.point]; msgs.push({ side: p ? p.side : 0, text: `${v ? v.def.name : 'A beast'} carries off ${e.n} Supply from a ${e.from || 'store'}` }); }
+      } else if (e.type === 'hero') { // waves.js: a hero or champion comes with a wave
+        msgs.push({ side: e.side, text: e.champion ? `A champion takes the field: ${e.name}` : `A hero joins the fight: ${e.name}` });
+      } else if (e.type === 'citadelArrives') { // airship.js: a floating citadel, held back until both sides had fortified
+        const a = b.airships[e.air];
+        if (a) msgs.push({ side: a.side, text: `${a.def.name} looms over the field` });
+      } else if (e.type === 'airDuel') { // airship.js: citadels and airships seek each other out
+        const a = b.airships[e.a], c = b.airships[e.c];
+        if (a && c) msgs.push({ side: a.side, text: e.phase === 'won' ? `${a.def.name} wins the duel in the sky: ${c.def.name} falls` : `${a.def.name} and ${c.def.name} close for a duel in the clouds` });
       } else if (e.type === 'fell') {
         if ((this.fellSaid || 0) + 20 < b.tick) { this.fellSaid = b.tick; msgs.push({ side: b.units[e.id].side, text: 'The walkway gives way: those on it fall to their deaths' }); }
       } else if (e.type === 'transitOut') {
@@ -893,6 +915,38 @@ export class LandView {
         const sx = b.structures[e.s];
         st.ring(v.set(sx.x + sx.w / 2, 0.05, sx.y + sx.h / 2), 1, 0xe8d070, 0.6);
         msgs.push({ side: e.side, text: `Engineers finish a ${STRUCTURES[e.kind].name.toLowerCase()}` });
+      } else if (e.type === 'infraBuilt' || e.type === 'ringBuilt' || e.type === 'siegeBuilt') {
+        // supply.js: a camp tent or a ring of works goes up by itself; a siege engine rolls out of its yard
+        const gm = e.site !== undefined && this.siteMarks.get(e.site); if (gm) { this.dynamic.remove(gm); this.siteMarks.delete(e.site); }
+        while (this.structModels.length < b.structures.length) this.makeStruct(b.structures[this.structModels.length]);
+        while (this.gunMarks.length < b.guns.length) this.gunMarks.push(this.makeGunMark(b.guns[this.gunMarks.length]));
+        if (e.type === 'infraBuilt') { const sx = b.structures[e.si]; st.ring(v.set(sx.x + sx.w / 2, 0.05, sx.y + sx.h / 2), 1, 0xe8d070, 0.6); msgs.push({ side: e.side, text: `${e.rebuilt ? 'The camp rebuilds its' : 'The camp raises a'} ${STRUCTURES[e.kind].name.toLowerCase()}` }); }
+        else if (e.type === 'siegeBuilt') msgs.push({ side: e.side, text: 'Engineers roll out a battering ram' });
+      } else if (['brace', 'chargeBroken', 'intercept', 'feint', 'shove', 'sabotage', 'stolen', 'scoutHunt', 'hunt', 'cover', 'watchtower'].includes(e.type)) { // roles.js: the specialists at work
+        const u = b.units[e.type === 'chargeBroken' ? e.id : e.by ?? e.id], nm = u ? (u.baseDef || u.def).name : 'Soldier', key = `rl:${e.type}:${e.side}`;
+        const once = (gap) => { if ((this[key] || -999) + gap > b.tick) return false; this[key] = b.tick; return true; };
+        if (u && (e.type === 'brace' || e.type === 'chargeBroken' || e.type === 'feint')) { this.unitPos(u, 1, v); st.ring(v.setY(0.05), 0.45, e.type === 'feint' ? 0xc8a050 : 0xd8dde8, 0.4); }
+        if (e.type === 'brace' && once(50)) msgs.push({ side: e.side, text: `${nm}s level their pikes and brace for the charge` });
+        else if (e.type === 'chargeBroken' && once(40)) msgs.push({ side: e.side, text: `A charge breaks on the braced ${nm}s` });
+        else if (e.type === 'intercept' && once(80)) msgs.push({ side: e.side, text: `${nm}s move to cut off riders bearing down on the archers` });
+        else if (e.type === 'feint' && once(80)) msgs.push({ side: e.side, text: `${nm}s wheel away in a feigned retreat, then turn and loose` });
+        else if (e.type === 'shove' && once(120)) msgs.push({ side: e.side, text: `${nm} shoulders lesser troops out of its path` });
+        else if (e.type === 'sabotage' && e.wrecked) msgs.push({ side: e.side, text: `Saboteurs wreck an enemy ${(STRUCTURES[e.kind]?.name || 'work').toLowerCase()}` });
+        else if (e.type === 'sabotage' && once(150)) msgs.push({ side: e.side, text: 'Saboteurs slip in among the enemy works' });
+        else if (e.type === 'stolen' && once(30)) msgs.push({ side: e.side, text: `Scouts steal ${Math.round(e.n * 10) / 10} Supply from an enemy stockpile` });
+        else if (e.type === 'scoutHunt' && once(120)) msgs.push({ side: e.side, text: 'Scouts hunt down the enemy scouts' });
+        else if (e.type === 'hunt' && once(120)) { const t = b.units[e.to]; msgs.push({ side: e.side, text: `${nm}s go after the ${t ? (t.baseDef || t.def).name : 'beast'}` }); }
+        else if (e.type === 'cover' && once(90)) msgs.push({ side: e.side, text: `${nm}s dig in round their rally point: ${(STRUCTURES[e.kind]?.name || 'cover').toLowerCase()}` });
+        else if (e.type === 'watchtower') msgs.push({ side: e.side, text: 'Marksmen and engineers raise a watchtower' });
+      } else if (e.type === 'pointTier') {
+        msgs.push({ side: e.side, text: `A rally point grows into a ${e.name}: a new ring of works goes up` });
+      } else if (e.type === 'fallbackLine') {
+        msgs.push({ side: e.side, text: `The outer ring is breached: the garrison falls back to the ${['second', 'third', 'last'][Math.min(2, e.ring)]} line` });
+      } else if (e.type === 'supplyLost') {
+        if (e.point >= 0) { const pm = this.pointMarks.get(e.point); if (pm) { pm.stores.visible = e.stock > 0; pm.stores.scale.setScalar(Math.min(1.5, 0.7 + e.stock * 0.12)); } }
+        if (!this.saidBurn || this.time - this.saidBurn > 4) { this.saidBurn = this.time; msgs.push({ side: -1, text: e.point >= 0 ? 'Fire takes hold of a supply stockpile' : 'A supply crate goes up in flames' }); }
+      } else if (e.type === 'commanderRaised') {
+        msgs.push({ side: e.side, text: `The commander's tent names a new commander: ${(b.units[e.id].baseDef || b.units[e.id].def).name}` });
       } else if (e.type === 'outOfAmmo') {
         const u = b.units[e.id];
         if (!this.saidOut || this.time - this.saidOut > 3) { this.saidOut = this.time; msgs.push({ side: e.side, text: e.medic ? `${(u.baseDef || u.def).name}s have run out of dressings` : `${(u.baseDef || u.def).name}s are out of ammunition and no stores are in reach` }); }
@@ -1177,6 +1231,7 @@ export class LandView {
     const tickNow = b.tick + alpha;
     const cam = this.stage.camera.position;
     while (this.models.length < b.units.length) this.models.push(this.addUnitModel(b.units[this.models.length]));
+    this.addAirModels?.();
     b.units.forEach((u, i) => {
       const m = this.models[i];
       if (!m) return;
