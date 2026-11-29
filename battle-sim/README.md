@@ -249,6 +249,16 @@ hulls and colours (`src/engine/fleetroles.js`, hulls in `src/data/naval.js`). A 
 half its money on the line and the rest on the supporting roles, with more mortars and landing barges when the
 enemy holds forts.
 
+**How a sea fight goes.**
+- **Formation.** Ships of the line close in column, each in the wake of the one ahead. Once in range the whole fleet wheels
+  round the enemy the same way, guns run out on the inboard side, and it concentrates on its leader's mark.
+- **Masts and chain shot.** Every sailing ship carries one to four masts. Chain shot and plunging deck-mortar shells
+  cut her rig away, and her masts fall one by one.
+- **Boarding.** A ship still fit to fight sheers off from enemy hulls; nobody boards her. Once she is dismasted, shot to
+  a wreck, or has lost her oars or engines, she lies helpless and the boarders and troop ships go for her.
+- **Ramming.** The ram is a finishing stroke. It is used on a crippled or grappled hull, a badly wrecked one, or one
+  caught beam-on while reloading, after a long straight run.
+
 - **Line-breakers** (cutters to men-o'-war). Round shot from mid range, heavy shot at close range (a short
   supply that ignores much of the armour), chain shot at a fleeing or full-rigged target to strip her sails,
   swivel guns against boarders and beasts. Frigates and men-o'-war ram: the blow builds over a straight run in
@@ -436,6 +446,20 @@ bring a behemoth. At sea, carriers launch their faction's anti-ship and fighter 
 - **Engines and shrines:** the Bile-Thrower and the walking Gnarl-Shrine, which mends its kin.
 
 **New abilities.** The roster brings new abilities to the engine: auras of miasma, spores, frenzy, inspiration and mending, and swallowing whole.
+
+**The look.** Every plague unit was re-sculpted from painted-miniature references:
+- **Lords:**
+  - the Grandsire's skin hangs like a robe, with antlers and a fanged belly maw of purple tentacles;
+  - the herald and piper are carnival jesters with hoods, bells, a banner frame and a three-faced crown;
+  - the Mire-Sorcerer rides a giant rot-snail with a dead tree on its shell.
+- **Fliers:** the Rot-Fly hovers nose-up on four holed wings, with a fanged belly maw.
+- **Beasts:** the Bog-Hound carries orange spore pods, and the Rot-Spawn has a crown of tube tentacles.
+- **The Gnarl-Shrine:** it now stalks on root-and-bone stilts.
+
+Every model also fits a strict size budget, so big plague armies stay light enough for phones:
+- foot soldiers and characters: at most 35,000 triangles;
+- beasts and riders: at most 60,000;
+- colossi: at most 80,000.
 
 ## The land
 
