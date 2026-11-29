@@ -25,7 +25,8 @@ export function addGun(b, si) {
   let elev = 0;
   for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) elev = Math.max(elev, b.level[y * b.W + x]);
   b.guns.push({
-    id: b.guns.length, si, type: def.as || s.type, // (a carnival work stands in for the gun it is: def.as) x: s.x, y: s.y, w: s.w, h: s.h, cx: s.x + s.w / 2, cy: s.y + s.h / 2,
+    // (a carnival work stands in for the gun it is: def.as)
+    id: b.guns.length, si, type: def.as || s.type, x: s.x, y: s.y, w: s.w, h: s.h, cx: s.x + s.w / 2, cy: s.y + s.h / 2,
     wpn: def.weapon, hp: def.hp, maxHp: def.hp, owner: s.side ?? null, cd: b.rng.int(0, 4), crew: [0, 0],
     aim: s.side === 1 ? Math.PI : 0, destroyed: false, claim: -1, ring, elev, lastFire: -99,
   });
