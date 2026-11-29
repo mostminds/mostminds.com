@@ -267,6 +267,7 @@ const units = new Map();   // unit id -> { def, state: 'new' | 'ready' | 'failed
 const baked = new Map();   // `${id}|${pose}|${level}` -> geometry (or null when it could not be baked)
 const usedAt = new Map();  // unit id -> the battle build that last used its crew
 /** drop the crews (and their baked poses) of factions no battle since `minGen` has used */
+export const crewReport = () => ({ crewUnits: units.size, crewBakes: baked.size });
 export function pruneCrews(minGen) {
   let n = 0;
   for (const [id, g] of usedAt) {

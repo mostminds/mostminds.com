@@ -5,8 +5,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { instantiateCustom, animateCustom } from './customModels.js';
 import { tmat } from './textures.js';
-import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate, bumpGen } from './rigkit.js';
-import { pruneCrews } from './crews.js';
+import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate, bumpGen, lodTableSize } from './rigkit.js';
+import { pruneCrews, crewReport } from './crews.js';
 import { animateRig } from './animate.js';
 import * as REG from './registry.js';
 import * as AIRM from './air/index.js';
@@ -41,6 +41,8 @@ export function pruneModelCache(keep = 1) {
   return n;
 }
 export const modelGeneration = () => modelGen;
+/** sizes of the model caches, for memory checks (window.__tbMem in app.js) */
+export function cacheReport() { return { gen: modelGen, unitTemplates: sculptTpl.size, lodEntries: lodTableSize(), oldModels: templates.size, mats: matCache.size, geos: geoCache.size, ...(AIRM.airReport?.() || {}), ...crewReport() }; }
 export { setLod };
 export const LEVEL_H = 0.8; // world height of one walkable level
 

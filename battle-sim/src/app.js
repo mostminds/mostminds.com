@@ -1,5 +1,5 @@
 import { Stage } from './render/stage.js';
-import { resetModelCache, beginModelGen, pruneModelCache } from './render/models.js';
+import { resetModelCache, beginModelGen, pruneModelCache, cacheReport } from './render/models.js';
 import { LandView } from './render/landView.js';
 import { NavalView } from './render/navalView.js';
 import { createBattle, stepBattle, prepareDef, canStand, structureFootprint } from './engine/battle.js';
@@ -1048,3 +1048,4 @@ new MutationObserver(syncSize).observe($('sides'), { childList: true });
 setMode(state.mode);
 requestAnimationFrame(frame);
 window.__tb = { state, sim, stage, get view() { return view; } };
+window.__tbCaches = cacheReport; // model cache sizes, for memory checks

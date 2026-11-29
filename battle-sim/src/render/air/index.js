@@ -54,6 +54,7 @@ const TPL = new Map();
 let airGen = 0;
 const TPLgen = new Map();
 export function setAirGen(g) { airGen = g; }
+export const airReport = () => ({ airTemplates: TPL.size });
 function freeAny(v, depth = 0) {
   if (!v || depth > 4) return;
   if (v.isObject3D) { freeTemplate(v); return; }

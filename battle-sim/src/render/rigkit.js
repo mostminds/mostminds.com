@@ -24,6 +24,7 @@ export function setDetail(k) { if (DETAIL[k]) detailKey = k; }
 // battle-build generation: caches stamp what each build uses so models of battles long gone can be freed
 let buildGen = 0;
 export const currentGen = () => buildGen;
+export const lodTableSize = () => lodTable.size;
 export function bumpGen() { return ++buildGen; }
 
 const DEG = Math.PI / 180;
