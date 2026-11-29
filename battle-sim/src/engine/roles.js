@@ -454,7 +454,7 @@ function marksmanDuty(b, u) {
   if (nearestFoe(b, u, R + 2).d <= R + 1) return false; // shoot
   const C = b.cmd;
   let site = C.builds.find((s) => !s.done && s.point === p.id && s.side === u.side && s.type === 'tower');
-  if (!site && cheb(u, p.x, p.y) <= 6 && (b.tick + u.id) % 10 === 0 && stockAt(p) >= 5.5 && !towerNear(b, u.side, p)) {
+  if (!site && cheb(u, p.x, p.y) <= 6 && (b.tick + u.id) % 10 === 0 && stockAt(p) >= (SUP.AMMO_RESERVE ?? 1.5) + 4 && !towerNear(b, u.side, p)) {
     let eng = false;
     B.near(b, p.x, p.y, 14, (a) => { if (!eng && a.alive && a.side === u.side && a.spec === 'engineer') eng = true; });
     if (eng) {
@@ -485,6 +485,10 @@ function workOn(b, u, s) {
 
 // ---- ranged line troops: dig in round a held point (sandbags, barricades, palisades), paid from its stock ----
 const COVER = ['sandbags', 'barricade', 'palisade'];
+// BALANCE: a ranged troop digs in only while the point has its ammunition reserve and a load over it
+// (the reserve is supply.js AMMO_RESERVE), and a point gets at most COVER_MAX works, COVER_PER_TIER more a tier
+const COVER_FLOOR = () => (SUP.AMMO_RESERVE ?? 2.5) + 1;
+const COVER_MAX = 3, COVER_PER_TIER = 1;
 function coverDuty(b, u) {
   const C = b.cmd;
   if (u.coverSite !== undefined && u.coverSite >= 0) {
@@ -494,10 +498,10 @@ function coverDuty(b, u) {
   }
   if ((b.tick + u.id) % 15 !== 0 || u.ammo <= 5) return false;
   const p = nearestOwnPoint(b, u, 6);
-  if (!p || stockAt(p) < 2.5) return false;
+  if (!p || stockAt(p) < COVER_FLOOR()) return false; // BALANCE: cover is never dug out of the ammunition reserve
   const works = C.builds.filter((s) => s.point === p.id && COVER.includes(s.type));
   const open = works.find((s) => !s.done);
-  if (!open && works.length >= 4 + 2 * (p.tier || 0)) return false;
+  if (!open && works.length >= COVER_MAX + COVER_PER_TIER * (p.tier || 0)) return false;
   if (nearestFoe(b, u, 13).d <= 12) return false;
   let s = open;
   if (!s) {

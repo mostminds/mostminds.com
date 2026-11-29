@@ -24,6 +24,12 @@ const HOLD_R = 4;       // tiles round a point that count as standing on it
 const TAKE = 24;        // ticks of sole possession that turn a point
 const BLEED = 260;      // ticks a wounded man lasts where he fell
 const MEND = 50;        // ticks in the tent before he is fit again
+// BALANCE: the defenders' sally. A defending army used to send well over half its squads out to assault
+// the attackers' camps from the first minute, into a host half again to twice its size, and was beaten in
+// the open in front of its own walls. Now a defender that is outmatched in the field (its hit points under
+// SALLY_AT times the enemy's) keeps DEF_HOLD of its squads on its points, less DEF_QUIET for each round the
+// battle has gone quiet; one that is not outmatched behaves as before (DEF_SHARE, less its garrison).
+const SALLY_AT = 1.1, DEF_HOLD = 0.75, DEF_QUIET = 0.08, DEF_SHARE = 0.42;
 
 /** the default points for a map that names none: two a side, each in its own ground */
 function defaultPoints(b, scn) {
@@ -61,6 +67,7 @@ export function initFronts(b, scn) {
     if (sp.role === 'hq' || F.hq[sp.side] < 0) F.hq[sp.side] = p.id;
   }
   if (!F.points.length) { b.fronts = null; return; }
+  F.brought = [0, 1].map((s) => b.units.reduce((n, u) => n + (u.side === s ? u.def.hp : 0), 0) + (b.reserve?.[s] || []).reduce((n, w) => n + w.defs.reduce((m, d) => m + (d.hp || 0), 0), 0));
   for (const u of b.units) if (u.def.leader && F.leader[u.side] < 0) F.leader[u.side] = u.id;
   // the defenders' squads start as the guard of the post they were placed at
   const bySrc = new Map(F.points.map((id) => [b.cmd.points[id].src, id]));
@@ -109,6 +116,8 @@ function assignTeams(b) {
   const alive = b.units.reduce((n, u) => n + (u.alive ? 1 : 0), 0);
   F.stall = alive === F.aliveWas ? (F.stall || 0) + 1 : 0;
   F.aliveWas = alive;
+  const hp = [0, 0];
+  for (const u of b.units) if (u.alive && u.side < 2 && u.x >= 0) hp[u.side] += u.hp;
   for (const side of [0, 1]) {
     const own = pts.filter((p) => p.side === side), foe = pts.filter((p) => p.side !== side);
     const sqs = b.squads.filter((s) => s.side === side && s.alive > 0 && s.role !== 'air' && s.role !== 'siege');
@@ -126,7 +135,10 @@ function assignTeams(b) {
       else if (s.front && s.front.kind === 'guard' && s.garrison) s.front = null;
       s.garrison = us.length > 0 && ps.length * 2 >= us.length;
     }
-    const share = !foe.length ? 1 : !own.length ? 0 : b.sides[side].posture === 'defend' ? Math.max(0.12, 0.42 - gfrac - quiet * 0.04) : Math.max(0.04, 0.16 - gfrac - quiet * 0.05);
+    const outmatched = hp[side] < hp[1 - side] * SALLY_AT;
+    const share = !foe.length ? 1 : !own.length ? 0 : b.sides[side].posture === 'defend'
+      ? (outmatched ? Math.max(0.12, DEF_HOLD - quiet * DEF_QUIET) : Math.max(0.12, DEF_SHARE - gfrac - quiet * 0.04))
+      : Math.max(0.04, 0.16 - gfrac - quiet * 0.05);
     // keep the guard up to strength first, on the headquarters before the outposts
     const total = fighting.reduce((n, s) => n + s.alive, 0);
     let held = fighting.filter((s) => s.front && s.front.kind === 'guard' && own.some((p) => p.id === s.front.point)).reduce((n, s) => n + s.alive, 0);
@@ -384,7 +396,11 @@ export function frontsWinner(b, alive0, alive1) {
     // time: more points, then the general still standing
     if (held[0] !== held[1]) return held[0] > held[1] ? 0 : 1;
     const l0 = b.units[F.leader[0]], l1 = b.units[F.leader[1]], a0 = !!(l0 && l0.alive), a1 = !!(l1 && l1.alive);
-    return a0 === a1 ? -1 : a0 ? 0 : 1;
+    if (a0 !== a1) return a0 ? 0 : 1;
+    // BALANCE: then the army left standing, as a share of what each side brought (hired swords not counted),
+    // so a level field at the end goes to whichever side has worn the other down further
+    const left = [0, 1].map((s) => { let n = 0; for (const u of b.units) if (u.alive && u.side === s && !u.hired) n += u.hp; return n / Math.max(1, F.brought[s]); });
+    return Math.abs(left[0] - left[1]) < 0.02 ? -1 : left[0] > left[1] ? 0 : 1;
   }
   return null;
 }

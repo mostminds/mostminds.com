@@ -69,34 +69,36 @@ export function mercUnits(BASE) {
 // guards: who stands round the hoard (they come back over time, up to these numbers).
 // company: who marches out for the side that has paid most (one lot on hiring, then one unit at a
 // time up to `cap`). hire: the Supply a side must have paid in all before the camp works for it.
-// hoard: what the camp starts with. pieces: which structure plays each part of the camp's layout.
+// hoard: what the camp starts with. BALANCE: hire raised from 3-4 to 5-6, cap cut from 6-8 to 4-5 and the
+// first company cut by a third, so a hired camp helps without deciding the battle (wages: neutrals.js WAGE).
+// pieces: which structure plays each part of the camp's layout.
 export const CAMP_TYPES = {
   carnival: {
-    name: 'The Festering Carnival', realm: 'morbus', hire: 3, hoard: 6, cap: 8,
+    name: 'The Festering Carnival', realm: 'morbus', hire: 5, hoard: 6, cap: 5,
     guards: [['merc_ringmaster', 1], ['merc_sideshowBrute', 2], ['merc_plagueJester', 2], ['merc_stiltWalker', 2], ['merc_carnivalImp', 4], ['merc_cannonAct', 1]],
-    company: [['merc_sideshowBrute', 1], ['merc_plagueJester', 2], ['merc_carnivalImp', 2], ['merc_stiltWalker', 1]],
+    company: [['merc_sideshowBrute', 1], ['merc_plagueJester', 1], ['merc_carnivalImp', 2]],
     reinforce: ['merc_carnivalImp', 'merc_plagueJester', 'merc_stiltWalker', 'merc_sideshowBrute', 'merc_cannonAct'],
     pieces: { hoard: 'carnivalHoard', ring: 'cageWagon', bigTop: 'carnivalBigTop', tent: 'carnivalTent', booth: 'sideshowBooth', tribute: 'ticketBooth',
       tall: 'ferrisWheel', mast: 'carnivalBalloon', bell: 'strengthBell', gun: 'jesterCannon' },
   },
   freeCompany: {
-    name: 'Free Company of the Marches', realm: 'westmark', hire: 3, hoard: 5, cap: 8,
+    name: 'Free Company of the Marches', realm: 'westmark', hire: 5, hoard: 5, cap: 5,
     guards: [['principalities_legion', 3], ['westmark_pikeW', 3], ['westmark_shotW', 3], ['principalities_xbowT', 2]],
-    company: [['westmark_pikeW', 2], ['westmark_shotW', 2], ['principalities_duellist', 1], ['principalities_stradiot', 1]],
+    company: [['westmark_pikeW', 2], ['westmark_shotW', 1], ['principalities_duellist', 1]],
     reinforce: ['westmark_pikeW', 'westmark_shotW', 'principalities_duellist', 'principalities_legion'],
     pieces: { hoard: 'mercHoard', ring: 'mercStockade', bigTop: 'mercPavilion', tent: 'tent', booth: 'crates', tribute: 'tributeTable', tall: 'tower', mast: 'mercBanner', bell: 'mercBanner', gun: 'ballistaProp' },
   },
   ogreBand: {
-    name: 'Gut-Hire Ogre Band', realm: 'gorge', hire: 4, hoard: 6, cap: 6,
+    name: 'Gut-Hire Ogre Band', realm: 'gorge', hire: 6, hoard: 6, cap: 4,
     guards: [['gorge_ironGut', 2], ['gorge_bull', 3], ['gorge_leadBelcher', 2], ['gorge_scrapling', 3]],
-    company: [['gorge_bull', 2], ['gorge_leadBelcher', 1], ['gorge_scrapling', 2]],
+    company: [['gorge_bull', 1], ['gorge_leadBelcher', 1], ['gorge_scrapling', 1]],
     reinforce: ['gorge_bull', 'gorge_scrapling', 'gorge_leadBelcher', 'gorge_ironGut'],
     pieces: { hoard: 'mercHoard', ring: 'mercStockade', bigTop: 'mercPavilion', tent: 'mercYurt', booth: 'crates', tribute: 'tributeTable', tall: 'mercTotem', mast: 'mercBanner', bell: 'mercTotem', gun: 'ballistaProp' },
   },
   herdstone: {
-    name: 'Herdstone Warband', realm: 'cloven', hire: 3, hoard: 5, cap: 8,
+    name: 'Herdstone Warband', realm: 'cloven', hire: 5, hoard: 5, cap: 5,
     guards: [['cloven_bestigor', 3], ['cloven_gor', 4], ['cloven_minotaurC', 1], ['cloven_shamanC', 2]],
-    company: [['cloven_gor', 3], ['cloven_bestigor', 2], ['cloven_minotaurC', 1]],
+    company: [['cloven_gor', 2], ['cloven_bestigor', 2]],
     reinforce: ['cloven_gor', 'cloven_bestigor', 'cloven_ungor', 'cloven_minotaurC'],
     pieces: { hoard: 'mercHoard', ring: 'mercStockade', bigTop: 'mercPavilion', tent: 'tent', booth: 'rock', tribute: 'tributeTable', tall: 'mercTotem', mast: 'mercBanner', bell: 'mercTotem', gun: 'ballistaProp' },
   },

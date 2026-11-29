@@ -13,7 +13,7 @@ import { near, field, walk, walkable, nearestEnemyDist, freeTileNear, rebuildGri
 import { addGun } from './support.js';
 import { hitLine } from './transit.js';
 import { assignSpecs, combatDuty, roleDuty, posted } from './roles.js';
-import { initSupply, installStock, supplyTick, addSupply, drawSupply, onBuilt, replaceCommander, launchEngine, rebuildDuty, carpenterNear, infraAt, SUPPLY_COST } from './supply.js';
+import { initSupply, installStock, supplyTick, addSupply, drawSupply, onBuilt, replaceCommander, launchEngine, rebuildDuty, carpenterNear, infraAt, SUPPLY_COST, AMMO_RESERVE } from './supply.js';
 
 export const RANKS = ['Recruit', 'Veteran', 'Sergeant', 'Captain'];
 export const SPECS = { line: 'line', medic: 'medic', engineer: 'engineer', vanguard: 'vanguard', marksman: 'marksman', commander: 'commander' };
@@ -351,7 +351,7 @@ function engineerDuty(b, u) {
     if (Math.hypot(p.x - u.x, p.y - u.y) > 40) break;
     const open = C.builds.find((s) => !s.done && s.point === p.id && s.side === u.side);
     if (open) { u.site = open.id; return true; }
-    if (p.stock <= 1) continue;
+    if (p.stock <= AMMO_RESERVE + 1) continue; // BALANCE: the ammunition reserve is not for building
     const s = planBuild(b, u.side, p);
     if (s) { u.site = s.id; return true; }
   }
@@ -415,20 +415,21 @@ function planBuild(b, side, p) {
   const gunsNear = (type) => b.guns.filter((g) => !g.destroyed && (!type || g.type === type) && Math.hypot(g.cx - p.x, g.cy - p.y) < 9).length;
   const sitesOf = (type) => C.builds.filter((s) => s.point === p.id && s.type === type).length;
   const tier = p.tier || 0;
+  const spare = p.stock - AMMO_RESERVE; // BALANCE: what the point can spend on works and still keep its ammunition reserve
   // the situation decides: air defence against fliers, a gun for a beachhead or fort, an aid tent
   // once the place has stood a while, a watchtower for a long hold, a siege engine when the enemy sits
   // behind walls, heavy palisades once the point is a camp, otherwise a breastwork facing the enemy
   let type;
-  if (air && p.stock >= 3 && !gunsNear('ballista') && !sitesOf('ballista')) type = 'ballista';
-  else if (p.fixed && sea(b, side) && p.stock >= 4 && !gunsNear('battery') && !sitesOf('battery')) type = 'battery';       // guns that reach the boats
-  else if (p.fixed && sea(b, side) && p.stock >= 3 && !gunsNear('harpoon') && !sitesOf('harpoon') && p.built >= 2) type = 'harpoon';
-  else if ((p.kind === 'beachhead' || p.kind === 'fort' || p.fixed) && p.stock >= 3 && gunsNear() < 2 && sitesOf('cannon') < 1) type = 'cannon';
-  else if (p.fixed && tier >= 1 && p.stock >= 5 && b.sides[side].posture !== 'defend' && b.supply.siege[side] < 2 && !C.builds.some((s) => !s.done && s.side === side && s.type === 'ram') && enemyWalls(b, side)) type = 'ram';
-  else if (p.fixed && p.stock >= 3 && p.built >= 3 && !gunsNear('mortar') && !sitesOf('mortar') && ed > 8) type = 'mortar';
-  else if (p.stock >= 4 && p.built >= 4 && !sitesOf('tower')) type = 'tower';
-  else if (p.fixed && tier >= 1 && p.stock >= 3 && p.built >= 5 && sitesOf('palisade') < tier * 2) type = 'palisade';
-  else if (p.stock >= 2 && p.built >= 2 && !sitesOf('tent') && !infraAt(b, p, 'campMedical') && b.tick - p.since > 60) type = 'tent';
-  else if (p.built < 9) type = p.built % 2 ? 'barricade' : 'sandbags';
+  if (air && spare >= 3 && !gunsNear('ballista') && !sitesOf('ballista')) type = 'ballista';
+  else if (p.fixed && sea(b, side) && spare >= 4 && !gunsNear('battery') && !sitesOf('battery')) type = 'battery';       // guns that reach the boats
+  else if (p.fixed && sea(b, side) && spare >= 3 && !gunsNear('harpoon') && !sitesOf('harpoon') && p.built >= 2) type = 'harpoon';
+  else if ((p.kind === 'beachhead' || p.kind === 'fort' || p.fixed) && spare >= 3 && gunsNear() < 2 && sitesOf('cannon') < 1) type = 'cannon';
+  else if (p.fixed && tier >= 1 && spare >= 5 && b.sides[side].posture !== 'defend' && b.supply.siege[side] < 2 && !C.builds.some((s) => !s.done && s.side === side && s.type === 'ram') && enemyWalls(b, side)) type = 'ram';
+  else if (p.fixed && spare >= 3 && p.built >= 3 && !gunsNear('mortar') && !sitesOf('mortar') && ed > 8) type = 'mortar';
+  else if (spare >= 4 && p.built >= 4 && !sitesOf('tower')) type = 'tower';
+  else if (p.fixed && tier >= 1 && spare >= 3 && p.built >= 5 && sitesOf('palisade') < tier * 2) type = 'palisade';
+  else if (spare >= 2 && p.built >= 2 && !sitesOf('tent') && !infraAt(b, p, 'campMedical') && b.tick - p.since > 60) type = 'tent';
+  else if (p.built < 9 && spare >= 1) type = p.built % 2 ? 'barricade' : 'sandbags';
   else return null;
   return startBuild(b, side, p, type, false, ang);
 }

@@ -23,7 +23,7 @@ import { STRUCTURES } from '../data/structures.js';
 import { spawnUnit, addSquad, freeTileNear, field, walk, walkable, near, attack, unitDist, nearestEnemyDist, hostile, canStand } from './battle.js';
 import { addCrate } from './command.js';
 
-import { drawSupply, addSupply, takeSupply } from './supply.js';
+import { drawSupply, addSupply, takeSupply, AMMO_RESERVE } from './supply.js';
 
 const INF = 32767;
 const LOAD = 2;            // Supply one soldier or beast carries (a big beast carries twice as much)
@@ -32,7 +32,16 @@ const SPARE = 5;           // a side with this much in all may send tribute
 const LOW = 3;             // a side with less than this in all may raid a hoard
 const RAID_EVERY = 600;    // ticks between one side's raids on one camp
 const GUARD_EVERY = 240;   // a fallen guard comes back after this long (one at a time)
-const COMPANY_EVERY = 300; // a hired camp sends one more man this often, while its company is short
+const COMPANY_EVERY = 450; // BALANCE (was 300): a hired camp sends one more man this often, while its company is short and paid up
+// BALANCE: wages. A hired company costs its paymaster WAGE of his tribute every WAGE_EVERY ticks; when his
+// credit at the camp runs out the camp sends no more men and one of the company deserts home each time
+// (back to the camp as a guard). Hired swords are kept, not bought once.
+const WAGE = 1, WAGE_EVERY = 400;
+// BALANCE: a lair's hoard. It never holds more than HOARD_CAP (beasts bring the rest home only to drop it
+// by the lair as spoils anyone may carry off); each Supply in it puts the pack's next raid HOARD_SLOW ticks
+// later; and a big hoard draws more hunters: HUNT_BASE on one lair, one more for every HUNT_PER_HOARD in it.
+const HOARD_CAP = 10, HOARD_SLOW = 60, HUNT_BASE = 3, HUNT_PER_HOARD = 4, HUNT_MAX = 6;
+const huntCap = (L) => Math.min(HUNT_MAX, HUNT_BASE + Math.floor((L.hoard || 0) / HUNT_PER_HOARD));
 const BEAST_EVERY = 360;   // a slain beast is replaced this often while its lair stands
 const HUNT_WEAPONS = new Set(['spear', 'pike', 'halberd', 'harpoon', 'javelin', 'lance', 'trident', 'glaive']);
 const cheb = (u, x, y) => Math.max(Math.abs(u.x - x), Math.abs(u.y - y));
@@ -54,7 +63,7 @@ export function initNeutrals(b, scn) {
     const booth = parts.find((i) => STRUCTURES[b.structures[i].type].tribute) ?? si;
     const hs = b.structures[si];
     const camp = { id: N.camps.length, type: c.type, name: T.name, x: c.x, y: c.y, w: c.w, h: c.h, cx: hs.x + 1, cy: hs.y + 1, si, booth, parts,
-      hoard: T.hoard, paid: [0, 0], owner: -1, foes: [false, false], guards: [], company: [], nextGuard: 0, nextCompany: 0, raidAt: [-RAID_EVERY, -RAID_EVERY], reinforced: 0 };
+      hoard: T.hoard, paid: [0, 0], credit: [0, 0], wageAt: 0, owner: -1, foes: [false, false], guards: [], company: [], nextGuard: 0, nextCompany: 0, raidAt: [-RAID_EVERY, -RAID_EVERY], reinforced: 0 };
     N.camps.push(camp);
     for (const [id, n] of T.guards) for (let j = 0; j < n; j++) addGuard(b, camp, id);
   });
@@ -142,7 +151,12 @@ function campUpkeep(b, c) {
     if (short && addGuard(b, c, short[0])) c.nextGuard = b.tick + GUARD_EVERY;
   }
   // a hired camp keeps its company up to strength
-  if (c.owner >= 0 && c.company.length < T.cap && b.tick >= c.nextCompany) {
+  if (c.owner >= 0 && b.tick >= c.wageAt + WAGE_EVERY) {
+    c.wageAt = b.tick;
+    if (c.company.length && c.credit[c.owner] >= WAGE) c.credit[c.owner] -= WAGE;
+    else if (c.company.length) desert(b, c);
+  }
+  if (c.owner >= 0 && c.credit[c.owner] > 0 && c.company.length < T.cap && b.tick >= c.nextCompany) {
     const id = T.reinforce[c.reinforced++ % T.reinforce.length];
     const u = addHireling(b, c, id, c.owner);
     if (u) { joinSquad(b, [u], c.owner); b.events.push({ type: 'reinforce', side: c.owner, ids: [u.id], merc: c.id }); }
@@ -166,7 +180,7 @@ function lairUpkeep(b, L) {
   }
   // a raid that has gone on too long, or whose prize is gone, is given up
   if (L.target && (b.tick > L.target.until || !prizeLeft(b, L.target))) L.target = null;
-  if (L.target || b.tick < L.nextRaid || L.beasts.length < 1 || (globalThis.__neutOff || {}).beasts) return;
+  if (L.target || b.tick < L.nextRaid || L.beasts.length < 1 || L.hoard >= HOARD_CAP || (globalThis.__neutOff || {}).beasts) return;
   // the pack goes out for the biggest unguarded heap of Supply within reach
   let best = null, bs = 0;
   const reach = Math.max(b.W, b.H) * 0.55;
@@ -192,7 +206,7 @@ function lairUpkeep(b, L) {
     const s = T.cargo / (14 + d);
     if (s > bs) { bs = s; best = { line: T.id, x, y }; }
   }
-  L.nextRaid = b.tick + 600 + b.rng.int(0, 300);
+  L.nextRaid = b.tick + 600 + b.rng.int(0, 300) + Math.round(L.hoard * HOARD_SLOW); // a full larder makes a lazy pack
   if (!best) return;
   L.target = { ...best, seq: ++L.seq, until: b.tick + 700 };
 }
@@ -208,6 +222,7 @@ function prizeLeft(b, t) {
 export function payTribute(b, campId, side, n) { const c = b.neutrals && b.neutrals.camps[campId]; if (c && !c.foes[side] && n > 0) pay(b, c, side, n); }
 function pay(b, c, side, n) {
   c.paid[side] += n; c.hoard += n; // tribute is never spent: it goes on the hoard
+  c.credit[side] += n; // and is what the wages are paid from
   b.neutrals.stats.tribute += n;
   b.events.push({ type: 'tribute', camp: c.id, side, n, total: c.paid[side], x: c.cx, y: c.cy });
   const T = CAMP_TYPES[c.type], other = 1 - side;
@@ -226,7 +241,16 @@ function setOwner(b, c, side) {
   if (prev < 0 || turn.length < 3) for (const [id, n] of T.company) for (let j = 0; j < n; j++) { const u = addHireling(b, c, id, side); if (u) fresh.push(u); }
   if (turn.length) joinSquad(b, turn, side);
   if (fresh.length) { joinSquad(b, fresh, side); b.events.push({ type: 'reinforce', side, ids: fresh.map((u) => u.id), merc: c.id }); }
-  c.nextCompany = b.tick + COMPANY_EVERY;
+  c.nextCompany = b.tick + COMPANY_EVERY; c.wageAt = b.tick;
+  c.credit[side] = Math.max(0, c.credit[side] - T.hire); // the hire itself is paid out of the credit
+}
+/** unpaid: one of the company goes home to the camp and stands guard there again */
+function desert(b, c) {
+  const u = c.company.map((id) => b.units[id]).find((v) => v.alive);
+  if (!u) return;
+  leaveSquad(b, u); u.side = 2; u.foes = c.foes; u.hired = false; u.ntask = null; u.spec = 'merc';
+  c.company = c.company.filter((id) => id !== u.id); c.guards.push(u.id);
+  b.events.push({ type: 'mercDesert', camp: c.id, id: u.id, side: c.owner });
 }
 function markHostile(b, c, side) {
   if (c.foes[side]) return;
@@ -282,7 +306,7 @@ function tributeCamp(b, side, x, y) {
   for (const c of b.neutrals.camps) {
     if (c.foes[side] || b.structures[c.booth].destroyed) continue;
     const other = 1 - side, T = CAMP_TYPES[c.type];
-    const need = c.owner === side ? (c.paid[side] - c.paid[other] < 3 ? 1 : 0) : 1;
+    const need = c.owner === side ? (c.paid[side] - c.paid[other] < 3 || c.credit[side] < 2 * WAGE ? 1 : 0) : 1;
     if (!need) continue;
     // nearer camps first, and the one the side can win over soonest
     const d = Math.hypot(c.cx - x, c.cy - y) + Math.max(0, c.paid[other] - c.paid[side] + T.hire) * 6;
@@ -292,7 +316,7 @@ function tributeCamp(b, side, x, y) {
 }
 function orderTribute(b, side) {
   if (!b.neutrals.camps.length || working(b, side, 'tribute') >= 2 || stockOf(b, side) < SPARE) return;
-  const src = b.cmd.points.filter((p) => p.side === side && p.stock >= 3);
+  const src = b.cmd.points.filter((p) => p.side === side && p.stock >= AMMO_RESERVE + 2); // BALANCE: tribute never comes out of the ammunition reserve
   if (!src.length) return;
   const runners = scoutsOf(b, side).filter(free);
   let pick = null, pd = Infinity, pp = null;
@@ -310,15 +334,15 @@ function orderHunt(b, side) {
   const quarry = [];
   for (const L of N.lairs) {
     for (const id of L.beasts) { const v = b.units[id]; if (v.alive && (v.haul > 0 || (L.target && Math.hypot(v.x - L.cx, v.y - L.cy) > 10))) quarry.push({ lair: L.id, beast: id, x: v.x, y: v.y }); }
-    if (L.hoard >= 1) quarry.push({ lair: L.id, x: L.cx, y: L.cy });
+    if (L.hoard >= 1) quarry.push({ lair: L.id, x: L.cx, y: L.cy, hoard: L.hoard });
   }
   let n = 0;
   for (const u of hunters) {
     if (n >= 3 || working(b, side, 'hunt') >= 6) break;
     if (busy(b, u, 11)) continue;
     let best = null, bd = Math.max(b.W, b.H) * 0.5;
-    for (const q of quarry) { const d = Math.hypot(q.x - u.x, q.y - u.y) - (q.beast !== undefined ? 15 : 0); if (d < bd) { bd = d; best = q; } }
-    if (!best || huntersOn(b, side, best.lair) >= 3) continue;
+    for (const q of quarry) { const d = Math.hypot(q.x - u.x, q.y - u.y) - (q.beast !== undefined ? 15 : 0) - (q.hoard || 0) * 2; if (d < bd) { bd = d; best = q; } } // a fat hoard is worth a longer walk
+    if (!best || huntersOn(b, side, best.lair) >= huntCap(N.lairs[best.lair])) continue;
     setTask(b, u, { kind: 'hunt', lair: best.lair, beast: best.beast, phase: 'go' });
     n++;
   }
@@ -354,12 +378,12 @@ export function neutralDuty(b, u) {
   if (!u.ntask) {
     if ((b.tick + u.id) % 20 || !free(u)) return false;
     if (u.spec === 'scout' && N.camps.length && stockOf(b, u.side) >= SPARE && working(b, u.side, 'tribute') < 2) {
-      const src = b.cmd.points.filter((p) => p.side === u.side && p.stock >= 3).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0];
+      const src = b.cmd.points.filter((p) => p.side === u.side && p.stock >= AMMO_RESERVE + 2).sort((p, q) => Math.hypot(p.x - u.x, p.y - u.y) - Math.hypot(q.x - u.x, q.y - u.y))[0];
       const c = src && tributeCamp(b, u.side, src.x, src.y);
       if (c && !busy(b, u)) setTask(b, u, { kind: 'tribute', camp: c.id, point: src.id, phase: 'fetch' });
     } else if ((u.spec === 'hunter' || u.antiLarge) && N.lairs.length && !busy(b, u, 11) && working(b, u.side, 'hunt') < 6) {
       let best = null, bd = Math.max(b.W, b.H) * 0.5;
-      for (const L of N.lairs) { if (!(L.hoard >= 1) || huntersOn(b, u.side, L.id) >= 3) continue; const d = Math.hypot(L.cx - u.x, L.cy - u.y); if (d < bd) { bd = d; best = L; } }
+      for (const L of N.lairs) { if (!(L.hoard >= 1) || huntersOn(b, u.side, L.id) >= huntCap(L)) continue; const d = Math.hypot(L.cx - u.x, L.cy - u.y) - L.hoard * 2; if (d < bd) { bd = d; best = L; } }
       if (best) setTask(b, u, { kind: 'hunt', lair: best.id, phase: 'go' });
     }
     if (!u.ntask) return false;
@@ -395,7 +419,7 @@ function runTask(b, u) {
     if (!c || c.foes[u.side] || b.structures[c.booth].destroyed) { endTask(b, u); return false; }
     if (t.phase === 'fetch') {
       const p = b.cmd.points[t.point];
-      if (!p || p.side !== u.side || !(p.stock >= 2)) { endTask(b, u); return false; }
+      if (!p || p.side !== u.side || !(p.stock >= AMMO_RESERVE + 1)) { endTask(b, u); return false; }
       if (there(b, t, 'fetch', cheb(u, p.x, p.y), 2, 12)) {
         const n = takeStock(b, u, p, TRIBUTE);
         if (n <= 0) { endTask(b, u); return false; }
@@ -477,7 +501,7 @@ function carryHome(b, u) {
   return false;
 }
 function takeStock(b, u, p, want) {
-  const n = Math.min(want, Math.floor((p.stock || 0) - 1)); // the point keeps a load for itself
+  const n = Math.min(want, Math.floor((p.stock || 0) - AMMO_RESERVE)); // BALANCE: the point keeps its ammunition reserve
   if (n <= 0) return 0;
   return (p.side === u.side && drawSupply(b, u, n, 'tribute', 2)) || takeSupply(b, p, n); // the stores are handed out over the crowd
 }
@@ -589,7 +613,7 @@ function beastTurn(b, u, L) {
   if (foe) return atHome && unitDist(u, foe) > 2 ? chase(b, u, foe) : strike(b, u, foe);
   if (u.haul > 0) {
     const s = b.structures[L.si];
-    if (gapTo(u, s) <= 1) { L.hoard += u.haul; u.haul = 0; b.neutrals.workers.delete(u.id); return true; }
+    if (gapTo(u, s) <= 1) { const room = Math.max(0, HOARD_CAP - L.hoard), n = Math.min(room, u.haul); L.hoard += n; if (u.haul > n) addCrate(b, 2, L.cx + 3, L.cy + 3, u.haul - n); u.haul = 0; b.neutrals.workers.delete(u.id); return true; } // what will not fit is dropped by the lair
     if (!goToStruct(b, u, L.si)) stepToward(b, u, L.cx, L.cy);
     return true;
   }

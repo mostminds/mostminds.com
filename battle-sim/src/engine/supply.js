@@ -20,7 +20,14 @@ import { addGun } from './support.js';
 export const CAMP = ['campCommand', 'campBarracks', 'campMess', 'campMedical', 'campCarpenter', 'campStables'];
 export const TIER_NAMES = ['outpost', 'camp', 'fort', 'stronghold'];
 const CAMP_COST = { campCommand: 1, campBarracks: 1, campMess: 1, campMedical: 1, campCarpenter: 1, campStables: 1 };
-const KEEP = 2.5;                       // Supply a point always keeps back for ammunition and dressings
+// BALANCE (ammunition first): tents, rings, works, repairs and tribute all come out of the same stock as
+// the shooters' arrows, so a busy point used to build itself dry and leave its archers empty-handed.
+// Every one of those now stops at AMMO_RESERVE; only ammunition, dressings and the guns' shot may take the
+// stock below it (a refill costs 0.2, so the reserve is some fifteen refills).
+export const AMMO_RESERVE = 3;
+const KEEP = AMMO_RESERVE;              // Supply a point always keeps back for ammunition and dressings
+const CAMP_EVERY = 80;                  // BALANCE: ticks between two camp tents at one point (the camp goes up slower, leaving stock for the fight)
+const RESERVED = new Set(['build', 'repair', 'tribute']); // draws that must leave the reserve alone
 const TIER_FED = [0, 7, 16, 30];        // Supply received (the first stores count) to reach each tier
 const TIER_CAMP = [0, 3, 5, 6];         // camp tents standing that each tier needs
 const TIER_CALM = [0, 60, 80, 100];     // ticks undisturbed before a point can rise
@@ -69,8 +76,9 @@ export function supplyNear(b, side, x, y, r) {
 export function drawSupply(b, u, amount, why = 'ammo', reach = REACH[why] ?? 4) {
   if (!b.cmd || !(amount > 0)) return 0;
   let best = null, bd = reach + 0.01, tent = null;
+  const floor = RESERVED.has(why) ? AMMO_RESERVE : 0; // works and errands leave the ammunition reserve alone
   for (const p of b.cmd.points) {
-    if (p.side !== u.side || !(p.stock > 0)) continue;
+    if (p.side !== u.side || !(p.stock > floor)) continue;
     const d = cheb(p.x, p.y, u.x, u.y);
     if (d < bd) { bd = d; best = p; }
   }
@@ -82,7 +90,7 @@ export function drawSupply(b, u, amount, why = 'ammo', reach = REACH[why] ?? 4) 
   }
   if (tent) { const n = Math.min(amount, tent.stock); tent.stock -= n; return n; }
   if (!best) return 0;
-  const n = Math.min(amount, best.stock);
+  const n = Math.min(amount, best.stock - floor);
   best.stock -= n;
   if (why === 'build' || why === 'repair') best.spent = (best.spent || 0) + n;
   return n;
@@ -172,7 +180,7 @@ export function openSite(b, side, p, type) { return b.cmd.builds.find((s) => !s.
 export function orderBuild(b, side, p, type, ang) {
   if (!b.cmd || !p || p.side !== side) return null;
   const cost = buildCost(type);
-  if (cost === null || p.stock < cost) return null;
+  if (cost === null || p.stock < cost + AMMO_RESERVE) return null; // never into the ammunition reserve
   if (ang === undefined) ang = enemyAngle(b, p);
   return startBuild(b, side, p, type, false, ang);
 }
@@ -234,7 +242,7 @@ export function rebuildDuty(b, u) {
   if (!best || nearestEnemyDist(b, u, 4).d <= 3) return false;
   let s = openSite(b, u.side, best, 'campMedical');
   if (!s) {
-    const cost = Math.min(CAMP_COST.campMedical, best.stock);
+    const cost = Math.min(CAMP_COST.campMedical, Math.max(0, best.stock - AMMO_RESERVE)); // above the reserve, or put up unpaid
     s = startBuild(b, u.side, best, 'campMedical', true, enemyAngle(b, best) + Math.PI);
     if (!s) return false;
     best.stock -= cost;
@@ -368,7 +376,7 @@ export function supplyTick(b) {
     if (Math.floor(p.stock) !== p.shown) { p.shown = Math.floor(p.stock); b.events.push({ type: 'supplyIn', point: p.id, stock: p.shown, by: -1 }); }
     if (!p.fixed) continue;
     // the camp goes up by itself, a tent at a time, while the point is quiet and has stores to spare
-    if (budget > 0 && calm >= 20 && p.stock >= KEEP + 1) {
+    if (budget > 0 && calm >= 20 && p.stock >= KEEP + 1 && b.tick - (p.campAt ?? -CAMP_EVERY) >= CAMP_EVERY) {
       const kind = CAMP.find((k) => p.infra[k] === undefined || (p.infra[k] >= 0 && k !== 'campMedical' && !infraAt(b, p, k)));
       if (kind && p.stock >= KEEP + CAMP_COST[kind]) {
         const k = CAMP.indexOf(kind), back = enemyAngle(b, p) + Math.PI;
@@ -377,7 +385,7 @@ export function supplyTick(b) {
         if (si < 0) si = raise(b, p, kind, back + off, 6, 0, 4);
         if (si < 0) si = raise(b, p, kind, back + off + 0.5, 8, 0, 4);
         if (si >= 0) {
-          p.stock -= CAMP_COST[kind]; p.infra[kind] = si; placed = true; budget--; S.raised[p.side]++;
+          p.stock -= CAMP_COST[kind]; p.infra[kind] = si; placed = true; budget--; S.raised[p.side]++; p.campAt = b.tick;
           if (kind === 'campMedical') { b.structures[si].stock = 0; S.med.push(si); }
           b.events.push({ type: 'infraBuilt', point: p.id, kind, si, side: p.side });
         } else if (p.infra[kind] === undefined) { p.infra[kind] = -1; p.noRoom = b.tick; } // no room for it here (for now)
