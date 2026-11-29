@@ -628,6 +628,14 @@ after another game's gods or places, it was renamed:
 The Labyrinth's shard-horrors break into two smaller shardlings when they are slain (an ability any unit can
 have: `{ type: 'split', into, count }`).
 
+### Adding units
+
+**Searching.** Each army has a search box: type part of a unit's name, its faction or its level (several words
+narrow it down) and tap a result. The full list is still there below it.
+**Count and add.** Set the count with the − and + buttons and press the wide **Add** button. It says what it
+will add, and it remembers the last unit added to that side, so adding more of the same is one tap.
+**Phones.** On a phone the army panel now fits the screen, with larger controls for fingers.
+
 ### Touch screens
 
 **Camera.** One finger drags the map. Two fingers pinch to zoom towards them and twist to turn the camera.

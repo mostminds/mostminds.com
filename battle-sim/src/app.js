@@ -330,6 +330,7 @@ $('ctfBtn').onclick = () => {
 $('genMap').onclick = () => { if (sim.started) $('reset').click(); $('generate').click(); closePanelOnPhone(); };
 
 // ---------- armies ----------
+const addMemory = {}; // per mode and side: the unit and count last added
 function unitOptions(sel, withLevels = true, withShips = false) {
   sel.replaceChildren();
   const groups = new Map();
@@ -439,11 +440,43 @@ function renderSides() {
     });
     el.append(ul);
 
-    const add = document.createElement('div'); add.className = 'row';
-    const sel = document.createElement('select'); sel.id = `addUnit${si}`; sel.setAttribute('aria-label', 'Unit to add');
+    // adding units: search by name, faction or level, pick from the results, set how many, and add
+    const add = document.createElement('div'); add.className = 'adder';
+    const sel = document.createElement('select'); sel.id = `addUnit${si}`; sel.setAttribute('aria-label', 'Unit to add'); sel.className = 'adder-all';
     unitOptions(sel, true, true);
-    const qty = document.createElement('input'); qty.type = 'number'; qty.min = 1; qty.value = isNaval() ? 1 : 10; qty.id = `addQty${si}`; qty.setAttribute('aria-label', 'Quantity');
-    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Add';
+    const search = document.createElement('input'); search.type = 'search'; search.id = `addSearch${si}`; search.className = 'adder-search';
+    search.placeholder = 'Search units to add…'; search.setAttribute('aria-label', `Search units to add to ${side.name || `side ${'AB'[si]}`}`); search.autocomplete = 'off';
+    const picks = document.createElement('div'); picks.className = 'picks'; picks.setAttribute('role', 'listbox'); picks.hidden = true;
+    const opts = [...sel.options].map((o) => ({ value: o.value, text: o.textContent, group: o.parentElement?.label || '', hay: `${o.textContent} ${o.parentElement?.label || ''} ${o.value}`.toLowerCase() }));
+    const showPicks = () => {
+      const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      picks.replaceChildren();
+      if (!words.length) { picks.hidden = true; return; }
+      const hits = opts.filter((o) => words.every((w) => o.hay.includes(w)));
+      for (const o of hits.slice(0, 60)) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', o.value === sel.value ? 'true' : 'false');
+        b.innerHTML = `<span class="pn"></span><span class="pg"></span>`;
+        b.querySelector('.pn').textContent = o.text; b.querySelector('.pg').textContent = o.group;
+        b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); search.value = ''; picks.hidden = true; btn.focus({ preventScroll: true }); };
+        picks.append(b);
+      }
+      if (!hits.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'No units match.'; picks.append(p); }
+      else if (hits.length > 60) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = `${hits.length - 60} more: type more to narrow it down.`; picks.append(p); }
+      picks.hidden = false;
+    };
+    search.oninput = showPicks;
+    search.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); picks.querySelector('.pick')?.click(); } if (e.key === 'Escape') { search.value = ''; showPicks(); } };
+    const bar = document.createElement('div'); bar.className = 'addbar';
+    const minus = document.createElement('button'); minus.type = 'button'; minus.className = 'step'; minus.textContent = '−'; minus.setAttribute('aria-label', 'Fewer');
+    const plus = document.createElement('button'); plus.type = 'button'; plus.className = 'step'; plus.textContent = '+'; plus.setAttribute('aria-label', 'More');
+    const qty = document.createElement('input'); qty.type = 'number'; qty.min = 1; qty.value = isNaval() ? 1 : 10; qty.id = `addQty${si}`; qty.setAttribute('aria-label', 'Quantity'); qty.inputMode = 'numeric';
+    const stepBy = () => (isNaval() ? 1 : +qty.value >= 20 ? 10 : +qty.value >= 5 ? 5 : 1);
+    minus.onclick = () => { qty.value = Math.max(1, (+qty.value || 1) - stepBy()); label(); };
+    plus.onclick = () => { qty.value = Math.min(500, (+qty.value || 0) + stepBy()); label(); };
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'primary add-btn';
+    const label = () => { const o = sel.selectedOptions[0]; btn.textContent = `Add ${sel.value.startsWith('air:') ? 1 : Math.max(1, +qty.value || 1)} × ${(o?.textContent || 'unit').replace(/ \(lvl \d+\)$/, '')}`; };
+    qty.oninput = label;
     btn.onclick = () => {
       const n = Math.max(1, +qty.value || 1);
       const isShip = sel.value.startsWith('ship:'), isAir = sel.value.startsWith('air:');
@@ -451,12 +484,18 @@ function renderSides() {
       const cap = isAir ? 6 : isShip ? 30 : 500;
       const ex = arr.find((g) => g.unit === id);
       if (ex) ex.count = Math.min(cap, ex.count + (isAir ? 1 : n)); else arr.push({ unit: id, count: isAir ? 1 : Math.min(n, cap) });
+      (addMemory[isNaval() ? 'n' : 'l'] ||= [])[si] = { unit: sel.value, n };
       renderSides(); rebuildPreview();
     };
-    add.append(sel, qty, btn);
+    // remember what was last added on this side, so adding more of it is one tap
+    const last = (addMemory[isNaval() ? 'n' : 'l'] ||= [])[si];
+    if (last && [...sel.options].some((o) => o.value === last.unit)) { sel.value = last.unit; qty.value = last.n; }
+    bar.append(minus, qty, plus);
+    add.append(search, picks, sel, bar, btn);
     el.append(add);
+    label();
     const card = unitCard(defFor(sel.value));
-    sel.onchange = () => el.querySelector('.unitcard').replaceWith(unitCard(defFor(sel.value)));
+    sel.onchange = () => { el.querySelector('.unitcard').replaceWith(unitCard(defFor(sel.value))); label(); };
     el.append(card);
     const tot = document.createElement('div'); tot.className = 'side-total'; tot.dataset.side = si;
     el.append(tot);
