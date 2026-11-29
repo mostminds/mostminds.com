@@ -1382,7 +1382,8 @@ function sideshowBooth(g) {
   g.in(M(-hx, 0, bz), () => plankWall(g, hx * 2, 1.15, [mul(PURP, 1.1), PURP, mul(PURP, 0.85)], 35, { even: true }));
   for (const [x, z, h] of [[-hx, fz, 1.45], [hx, fz, 1.45], [-hx, bz, 1.2], [hx, bz, 1.2]]) { g.surf(K_WOOD, 0.9); g.in(M(x, h / 2, z), () => g.cbox(0.07, h, 0.07, 0.01, woodTint(WOOD, x + z))); }
   // a striped awning, and the board over it
-  g.in(M(0, 1.12, fz), () => awning(g, hx * 2, 0.34, RED, CREAM, { n: 10, props: false }));
+  panel(g, [-hx, 1.12, fz], [hx, 1.12, fz], [hx, 0.97, fz + 0.32], [-hx, 0.97, fz + 0.32], 10, STRIPES, 36, { rot: 0.4 });
+  valanceLine(g, [-hx, 0.97, fz + 0.32], [hx, 0.97, fz + 0.32], 10, 0.07, [CREAM, RED], 38);
   g.in(M(0, 1.33, fz + 0.04, -6, 0, 0), () => signboard(g, hx * 2 + 0.14, 0.26, 37, { edge: YEL }));
   // jars of curiosities, a lamp, and a pickled thing
   for (let i = 0; i < 4; i++) {
@@ -1392,8 +1393,8 @@ function sideshowBooth(g) {
   }
   g.in(M(hx - 0.02, 1.08, fz + 0.08), () => lamp(g, 0.5, [1.0, 0.7, 0.25]));
   // the arrow sign on its own post, pointing at the booth
-  g.surf(K_WOOD, 0.9); g.in(M(0.9, 0.42, 0.42), () => g.cbox(0.05, 0.84, 0.05, 0.008, woodTint(WOOD, 5)));
-  g.in(M(0.86, 0.72, 0.45, 0, 0, 4), () => {
+  g.surf(K_WOOD, 0.9); g.in(M(0.7, 0.24, 0.46), () => g.cbox(0.05, 0.48, 0.05, 0.008, woodTint(WOOD, 5)));
+  g.in(M(0.7, 0.36, 0.49, 0, 0, 4), () => {
     g.surf(K_WOOD, 0.85);
     prism(g, [[0.12, -0.08], [0.12, 0.08], [-0.16, 0.08], [-0.16, 0.13], [-0.3, 0], [-0.16, -0.13], [-0.16, -0.08]], 0.03, (x, y) => mul(mix(CREAM, OCHRE, 0.3), 0.8 + 0.25 * noise3(x * 9, y * 9, 2)), [-0.05, 0]);
     g.in(M(-0.04, 0, 0.016), () => scrawl(g, 0.2, 0.11, 39, [mul(RED, 0.8), INK], 2));
@@ -1466,7 +1467,7 @@ function strengthBell(g) {
   g.surf(K_PLAIN, 0.5, 0.8); g.in(M(0, 0.12, 0.05, 0, 0, 90), () => g.cyl(0.025, 0.025, 0.24, 6, IRON));
   // the mallet, leaning on the post
   const a = [0.28, 0.08, 0.3], b = [0.12, 1.05, 0.02];
-  g.surf(K_WOOD, 0.85); g.beamTo(a, b, 0.04, 0.04, 0.008, woodTint(WOOD_L, 9));
+  g.surf(K_WOOD, 0.85); g.beamTo(a, b, 0.055, 0.055, 0.01, woodTint(mix(WOOD_L, CREAM, 0.3), 9));
   const f = along(a, b);
   g.in(f.m.clone().multiply(M(f.L / 2 + 0.06, 0, 0, 90, 0, 0)), () => { g.in(M(0, -0.14, 0), () => g.cyl(0.075, 0.075, 0.28, nq(10), woodTint(WOOD, 4), true, true)); g.surf(K_PLAIN, 0.5, 0.8); for (const y of [-0.13, 0.13]) g.in(M(0, y - 0.015, 0), () => g.cyl(0.08, 0.08, 0.03, nq(10), IRON, true, true)); });
 }
@@ -1562,12 +1563,12 @@ function strongbox(g) {
     g.surf(K_PLAIN, 0.5, 0.85); for (const x of [-0.9, -0.45, 0, 0.45, 0.9]) g.in(M(x, 0, 0), () => g.cbox(0.07, 0.11, hz * 2 + 0.06, 0.006, iron));
   }));
   // the heap: coin in a drift, crates and sacks of the Supply riding on it
-  g.in(M(0, y1 - 0.12, 0), () => goldPile(g, hx * 0.95, hz * 0.92, 0.3, 71, nq(40)));
-  g.in(M(-0.55, y1 - 0.05, -0.12, 8, 25, -6), () => crate(g, 0.36, 72, WOOD_L));
-  g.in(M(0.52, y1 - 0.06, 0.08, -6, -15, 10), () => crate(g, 0.32, 73, WOOD_L));
-  g.in(M(0.05, y1 + 0.02, -0.24, 0, 40, 0), () => sack(g, 0.34, 74));
-  g.in(M(-0.15, y1 + 0.04, 0.22, 0, -20, 0), () => sack(g, 0.28, 75, rgb(0xc8b088)));
-  g.in(M(0.78, y1 + 0.02, -0.3, 0, 0, 80), () => barrel(g, 0.12, 0.3, WOOD_L, 76));
+  g.in(M(0, y1 - 0.04, 0), () => goldPile(g, hx * 0.95, hz * 0.92, 0.42, 71, nq(40)));
+  g.in(M(-0.55, y1 + 0.06, -0.12, 8, 25, -6), () => crate(g, 0.36, 72, WOOD_L));
+  g.in(M(0.52, y1 + 0.05, 0.08, -6, -15, 10), () => crate(g, 0.32, 73, WOOD_L));
+  g.in(M(0.05, y1 + 0.2, -0.2, 0, 40, 0), () => sack(g, 0.36, 74));
+  g.in(M(-0.15, y1 + 0.16, 0.22, 0, -20, 0), () => sack(g, 0.3, 75, rgb(0xc8b088)));
+  g.in(M(0.86, y1 + 0.1, -0.3, 0, 0, 80), () => barrel(g, 0.12, 0.3, WOOD_L, 76));
   // the tongue to the ground, and a pennant pole on the back corner
   g.surf(K_WOOD, 0.85);
   for (const z of [-0.16, 0.16]) g.beamTo([-hx - 0.08, y0 - 0.1, z], [-1.48, 0.06, z * 0.4], 0.06, 0.06, 0.012, woodTint(WOOD, z * 10));
@@ -1640,9 +1641,9 @@ function balloonMoor(g) {
   g.surf(K_WOOD, 0.9); g.in(M(0.68, 0.55, 0.62), () => g.cbox(0.05, 1.1, 0.05, 0.008, woodTint(WOOD, 7)));
   const rnd = rng(93), cols = [RED, CREAM, RED, YEL, RED, CREAM, RED, PINK, RED];
   for (let i = 0; i < 9; i++) {
-    const a = rnd() * TAU, r = 0.05 + rnd() * 0.16, p = [0.68 + Math.cos(a) * r, 1.35 + rnd() * 0.42, 0.62 + Math.sin(a) * r];
+    const a = rnd() * TAU, r = 0.05 + rnd() * 0.16, p = [0.68 + Math.cos(a) * r * 1.4, 1.45 + rnd() * 0.5, 0.62 + Math.sin(a) * r * 1.4];
     rope(g, [[0.68, 1.08, 0.62], [(0.68 + p[0]) / 2, (1.08 + p[1]) / 2 - 0.02, (0.62 + p[2]) / 2], [p[0], p[1] - 0.08, p[2]]], 0.004, [0.85, 0.82, 0.75], 3);
-    g.surf(K_PLAIN, 0.3, 0.05); g.in(M(...p), () => g.add(new THREE.SphereGeometry(0.085, nq(8), nq(6)).scale(1, 1.15, 1), mul(cols[i], 0.95 + 0.1 * rnd())));
+    g.surf(K_PLAIN, 0.3, 0.05); g.in(M(...p), () => g.add(new THREE.SphereGeometry(0.12, nq(8), nq(6)).scale(1, 1.15, 1), mul(cols[i], 0.95 + 0.1 * rnd())));
   }
 }
 function balloonGeo(g) {
@@ -1703,7 +1704,7 @@ function mercStockade(g) {
   logTo(g, [-L / 2, 1.08, -0.11], [L / 2, 1.1, -0.11], 0.045, 0.042, 4);
   for (const x of [-1.0, 0, 1.0]) { logTo(g, [x, 1.05, -0.14], [x + 0.06, 0, -0.48], 0.045, 0.04, 6 + x); g.in(M(x, 1.06, -0.12, 0, 0, 90), () => lashing(g, 0.05, 2, 0.01)); }
   g.in(M(0.35, 0.92, 0.12), () => roundShield(g, 0.22, rgb(0x6a4a30), COMPANY, 7));
-  g.in(M(-0.6, 1.62, 0.02), () => skull(g, 0.8, true));
+  { const i = 4, x = -L / 2 + (i + 0.5) * (L / n), h = 1.45 + 0.28 * hash1(i, 5); g.in(M(x, h - 0.06, 0.02 * Math.sin(i * 2.1)), () => skull(g, 0.8, true)); }
 }
 
 /** captain's pavilion, 3 x 3: a striped marquee, hipped, with poles and pennants at each end and the door tied back */
@@ -1712,17 +1713,17 @@ function mercPavilion(g) {
   // the walls (the front one opens at the door)
   const sides = [[[-hx, hz], [hx, hz]], [[hx, hz], [hx, -hz]], [[hx, -hz], [-hx, -hz]], [[-hx, -hz], [-hx, hz]]];
   sides.forEach(([a, b], s) => {
-    if (s === 0) { panel(g, [-hx, 0, hz], [-0.25, 0, hz], [-0.25, eave, hz], [-hx, eave, hz], 4, cols, 120); panel(g, [0.25, 0, hz], [hx, 0, hz], [hx, eave, hz], [0.25, eave, hz], 4, [cols[1], cols[0]], 124); g.in(M(-0.25, 0, hz), () => panel(g, [0, eave, 0], [0.5, eave, 0], [0.5, eave - 0.18, 0], [0, eave - 0.18, 0], 2, cols, 128)); }
-    else panel(g, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], eave, b[1]], [a[0], eave, a[1]], s % 2 ? 6 : 8, cols, 130 + s * 7);
+    if (s === 0) { panel(g, [-hx, 0, hz], [-0.25, 0, hz], [-0.25, eave, hz], [-hx, eave, hz], 4, cols, 120, { rot: 0.25 }); panel(g, [0.25, 0, hz], [hx, 0, hz], [hx, eave, hz], [0.25, eave, hz], 4, [cols[1], cols[0]], 124, { rot: 0.25 }); g.in(M(-0.25, 0, hz), () => panel(g, [0, eave, 0], [0.5, eave, 0], [0.5, eave - 0.18, 0], [0, eave - 0.18, 0], 2, cols, 128, { rot: 0.25 })); }
+    else panel(g, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], eave, b[1]], [a[0], eave, a[1]], s % 2 ? 6 : 8, cols, 130 + s * 7, { rot: 0.25 });
   });
   g.surf(K_PLAIN, 1); g.flat([[-0.25, 0.005, hz - 0.02], [0.25, 0.005, hz - 0.02], [0.25, eave - 0.18, hz - 0.02], [-0.25, eave - 0.18, hz - 0.02]], VOID);
   for (const s of [-1, 1]) { g.surf(K_CLOTH, 0.9); g.flat([[s * 0.25, eave - 0.18, hz + 0.01], [s * 0.25, 0.02, hz + 0.01], [s * 0.5, 0.05, hz + 0.06]], mul(OCHRE_CANVAS, 0.75)); rope(g, [[s * 0.25, 0.42, hz + 0.02], [s * 0.42, 0.4, hz + 0.05]], 0.008, rgb(0xb89c68), 3); }
   // the roof: two long faces and two hipped ends
   const E = (x, z) => [x, eave, z], Rg = (x) => [x, ridge, 0];
-  panel(g, E(-hx - ov, hz + ov), E(hx + ov, hz + ov), Rg(rl), Rg(-rl), 10, cols, 140, { nv: 3, sag: 0.03 });
-  panel(g, E(hx + ov, -hz - ov), E(-hx - ov, -hz - ov), Rg(-rl), Rg(rl), 10, cols, 150, { nv: 3, sag: 0.03 });
-  panel(g, E(hx + ov, hz + ov), E(hx + ov, -hz - ov), Rg(rl), Rg(rl), 8, cols, 160, { nv: 3 });
-  panel(g, E(-hx - ov, -hz - ov), E(-hx - ov, hz + ov), Rg(-rl), Rg(-rl), 8, cols, 170, { nv: 3 });
+  panel(g, E(-hx - ov, hz + ov), E(hx + ov, hz + ov), Rg(rl), Rg(-rl), 10, cols, 140, { nv: 3, sag: 0.03, rot: 0.25 });
+  panel(g, E(hx + ov, -hz - ov), E(-hx - ov, -hz - ov), Rg(-rl), Rg(rl), 10, cols, 150, { nv: 3, sag: 0.03, rot: 0.25 });
+  panel(g, E(hx + ov, hz + ov), E(hx + ov, -hz - ov), Rg(rl), Rg(rl), 8, cols, 160, { nv: 3, rot: 0.25 });
+  panel(g, E(-hx - ov, -hz - ov), E(-hx - ov, hz + ov), Rg(-rl), Rg(-rl), 8, cols, 170, { nv: 3, rot: 0.25 });
   for (const [a, b, n] of [[E(-hx - ov, hz + ov), E(hx + ov, hz + ov), 12], [E(hx + ov, -hz - ov), E(-hx - ov, -hz - ov), 12], [E(hx + ov, hz + ov), E(hx + ov, -hz - ov), 9], [E(-hx - ov, -hz - ov), E(-hx - ov, hz + ov), 9]]) valanceLine(g, [a[0], a[1] + 0.005, a[2]], [b[0], b[1] + 0.005, b[2]], n, 0.13, [cols[1], cols[0]], 180 + n);
   // poles through the ridge ends, with knobs and pennants; guy ropes to pegs
   for (const s of [-1, 1]) { g.surf(K_WOOD, 0.85); g.in(M(s * rl, 0, 0), () => g.cyl(0.04, 0.035, ridge + 0.4, 6, WOOD_D)); g.in(M(s * rl, ridge + 0.25, 0), () => pennon(g, 0.35, 0.5, s > 0 ? COMPANY : OCHRE_CANVAS, s > 0 ? OCHRE_CANVAS : COMPANY, { knob: GOLD })); }
@@ -1751,9 +1752,11 @@ function mercYurt(g) {
   g.in(M(0, 0.66, dz + 0.04), () => skull(g, 0.7, true));
   // a drying rack with a skin on it
   g.surf(K_WOOD, 0.9);
-  for (const x of [-0.62, -0.2]) g.beamTo([x, 0, 0.82], [x + 0.02, 0.75, 0.84], 0.035, 0.035, 0.006, woodTint(WOOD, x));
-  g.beamTo([-0.66, 0.72, 0.84], [-0.16, 0.72, 0.84], 0.03, 0.03, 0.006, woodTint(WOOD, 4));
-  g.in(M(-0.41, 0.7, 0.86), () => rag(g, 0.38, 0.5, mix(HIDE, OCHRE, 0.4), 7, 0.3));
+  g.in(M(-0.74, 0, 0.56, 0, -48, 0), () => {
+  for (const x of [-0.22, 0.22]) g.beamTo([x, 0, 0], [x + 0.02, 0.75, 0.02], 0.035, 0.035, 0.006, woodTint(WOOD, x));
+  g.beamTo([-0.26, 0.72, 0.02], [0.26, 0.72, 0.02], 0.03, 0.03, 0.006, woodTint(WOOD, 4));
+  g.in(M(0, 0.7, 0.04), () => rag(g, 0.38, 0.5, mix(HIDE, OCHRE, 0.4), 7, 0.3));
+  });
 }
 
 /** company banner, 1 x 1: a tall pole with a crossbar and a long banner bearing the company's device, on a cairn */
@@ -1783,11 +1786,11 @@ function mercBanner(g) {
 function mercTotem(g) {
   const H = 2.7, rnd = rng(251);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.4; g.in(M(Math.cos(a) * 0.3, 0.04, Math.sin(a) * 0.3), () => pebble(g, 0.1 + 0.05 * rnd(), 252 + i, rgb(0x6e665a))); }
-  g.in(M(0, -0.05, 0), () => log(g, 0.26, 0.2, H, 253, { capT: true, amp: 0.06 }));
+  g.in(M(0, -0.05, 0), () => log(g, 0.21, 0.16, H, 253, { capT: true, amp: 0.06 }));
   // three carved faces up the front: brows, hollow eyes, a mouth, red paint
   for (let k = 0; k < 3; k++) {
-    const y = 0.55 + k * 0.62, r = lerp(0.26, 0.2, y / H) + 0.005;
-    g.in(M(0, y, r), () => {
+    const y = 0.55 + k * 0.62, r = lerp(0.21, 0.16, y / H) + 0.005;
+    g.in(M(0, y, r, 0, 0, 0, 1.3), () => {
       g.surf(K_WOOD, 0.9); g.in(M(0, 0.13, 0.01), () => g.cbox(0.26, 0.045, 0.05, 0.01, mul(WOOD_D, 0.9)));
       g.surf(K_PLAIN, 0.9); for (const s of [-1, 1]) g.in(M(s * 0.075, 0.06, 0.005), () => g.stud(0.04, VOID, 6, -0.4));
       g.flat([[-0.09, -0.1, 0.012], [0.09, -0.1, 0.012], [0.07, -0.05, 0.012], [-0.07, -0.05, 0.012]], VOID);
@@ -1905,10 +1908,10 @@ function lairPost(L, g) {
   return (c, x, y, z, nx, ny, nz) => {
     let k = c;
     if (L.moss && ny > 0.25) k = mix(k, [0.13, 0.2, 0.055], L.moss * smooth(0.4, 0.62, noise3(x * 2.1 + 9, y * 2, z * 2.1)) * smooth(0.25, 0.7, ny));
-    if (L.snow && ny > 0.35) k = mix(k, [0.86, 0.9, 0.95], smooth(0.35, 0.6, ny + 0.2 * noise3(x * 3, y * 3, z * 3)));
+    if (L.snow && ny > 0.55) k = mix(k, [0.86, 0.9, 0.95], smooth(0.62, 0.85, ny + 0.25 * (noise3(x * 3, y * 3, z * 3) - 0.5)));
     if (L.sand && ny > 0.55 && y < 0.6) k = mix(k, L.ground, smooth(0.55, 0.8, ny));
     g.glow = 0;
-    if (L.lava) { const cr = smooth(0.46, 0.5, 1 - Math.abs(noise3(x * 2.4, y * 2.4, z * 2.4) - 0.5) * 2); if (cr > 0.1 && y < 1.4) { g.glow = 1.3 * cr; k = mix(k, [1.0, 0.32, 0.04], cr); } }
+    if (L.lava) { const cr = smooth(0.93, 0.985, 1 - Math.abs(noise3(x * 3.3, y * 3.3, z * 3.3) - 0.5) * 2) * smooth(1.6, 0.6, y); if (cr > 0.05) { g.glow = 1.2 * cr; k = mix(k, [1.0, 0.3, 0.03], cr); } }
     const m = inMouth(x, y, z);
     if (m > 0) { g.glow *= 1 - m; k = mix(k, VOID, m * 0.94); }
     return k;
@@ -1938,7 +1941,8 @@ function beastLair(g, biome) {
     for (const s of [-1, 1]) limb(g, [[s * 0.6, 0.0, 0.78], [s * 0.58, 0.55, 0.72], [s * 0.3, 1.0, 0.62]], [0.22, 0.2, 0.14], { nu: nq(8), nv: nq(8), amp: 0.1, seed: 5 + s, col: (x, y, z) => mul(bark, 0.6 + 0.5 * noise3(x * 9, y * 9, z * 9)) });
     g.in(M(0.2, 0.25, 0.68), () => creeper(g, 0.8, 1.5, seed, { n: 3, leaves: 10 }));
     g.surf(K_LEAF, 0.8);
-    for (let i = 0; i < 5; i++) { const a = i * 1.3; g.in(M(Math.cos(a) * 0.55, 2.15 + 0.1 * (i % 2), Math.sin(a) * 0.5 - 0.32), () => g.add(new THREE.IcosahedronGeometry(0.3, 1).scale(1, 0.7, 1), (x, y, z) => mul([0.16, 0.34, 0.1], 0.7 + 0.5 * noise3(x * 8 + i, y * 8, z * 8)))); }
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.3 + 0.45 * hash1(i, 7); g.in(M(Math.cos(a) * r, 2.1 + 0.15 * hash1(i, 3), Math.sin(a) * r - 0.32, 0, i * 40, 0), () => g.add(new THREE.IcosahedronGeometry(0.24 + 0.1 * hash1(i, 5), 1).scale(1.3, 0.45, 1), (x, y, z) => mul([0.09, 0.22, 0.06], 0.6 + 0.6 * noise3(x * 9 + i, y * 9, z * 9)))); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3; g.in(M(Math.cos(a) * 0.95, 2.05, Math.sin(a) * 0.9 - 0.32), () => creeper(g, 0.2, -0.9 - 0.4 * hash1(k, 2), seed + k, { n: 1, leaves: 5 })); }
   } else {
     // the den: a great rock behind, two cheek rocks and a lintel framing the mouth
     rockP(g, 1.3, L.mud ? 0.95 : 1.25, 1.0, seed, L.rock, [0, 0, -0.38], post, 44);
@@ -2001,7 +2005,7 @@ function lairBones(g) {
   // a ribcage arched over its spine
   const sx = -0.2, sz = -0.25;
   bone(g, [sx - 0.45, 0.07, sz], [sx + 0.45, 0.09, sz + 0.05], 0.03, 9);
-  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const x = sx - 0.3 + k * 0.15; rib(g, [x, 0.09, sz + s * 0.03], [x + 0.04, 0.05, sz + s * 0.38], [0, 0.32 - k * 0.03, s * 0.06], 0.018, k + s); }
+  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const x = sx - 0.3 + k * 0.15; rib(g, [x, 0.09, sz + s * 0.03], [x + 0.04, 0.05, sz + s * 0.38], [0, 0.2 - k * 0.02, s * 0.05], 0.018, k + s); }
   // skulls, and the great horned one
   for (const [x, z, r] of [[0.45, 0.35, 20], [-0.5, 0.45, -40], [0.65, -0.3, 80]]) g.in(M(x, 0.03, z, 0, r, 0), () => skull(g, 0.8, true));
   g.in(M(0.2, 0.0, 0.6, -12, -20, 0), () => { skull(g, 1.9, true); for (const s of [-1, 1]) horn(g, [[s * 0.1, 0.28, 0], [s * 0.32, 0.3, -0.06], [s * 0.44, 0.45, -0.02], [s * 0.4, 0.6, 0.06]], 0.05); });
