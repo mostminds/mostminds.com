@@ -645,11 +645,23 @@ function applyTool(tile) {
 const canvas = stage.renderer.domElement;
 let down = null;
 canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+let lastTap = null;
 canvas.addEventListener('pointerup', (e) => {
   if (!down) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   down = null;
-  if (moved > 8 || sim.started || !state.tool) return;
+  // double-tap on a touch screen: close in on that spot
+  if (e.pointerType !== 'mouse' && moved <= 12) {
+    const now = performance.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+      lastTap = null;
+      const p = isNaval() ? view.pickPoint?.(e.clientX, e.clientY) : view.pickTile?.(e.clientX, e.clientY);
+      if (p) stage.focusOn(p.x + (isNaval() ? 0 : 0.5), p.y + (isNaval() ? 0 : 0.5));
+      return;
+    }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
+  if (moved > (e.pointerType === 'mouse' ? 8 : 14) || sim.started || !state.tool) return;
   if (isNaval()) applySeaTool(view.pickPoint(e.clientX, e.clientY));
   else applyTool(view.pickTile(e.clientX, e.clientY));
 });

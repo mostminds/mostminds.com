@@ -23,8 +23,13 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.09; // a flick of the finger glides on a little
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.screenSpacePanning = false;
+    // touch: one finger scrolls the map across the ground, two fingers pinch to zoom and twist to turn
+    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    this.controls.zoomToCursor = true; // pinch and wheel zoom towards the fingers / pointer, not the middle
+    this.bounds = null;
     const hemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5a40, 0.35);
     const sun = new THREE.DirectionalLight(0xfff0d8, 3.4);
     sun.castShadow = true;
@@ -84,6 +89,8 @@ export class Stage {
     this.controls.target.set(w / 2, 0, h / 2);
     this.camera.position.set(w * 0.3, s * 0.42, h / 2 + s * 0.62);
     this.controls.maxDistance = s * 2.2;
+    this.controls.minDistance = 3;
+    this.bounds = { w, h };
     this.scene.fog.near = s * 1.2; this.scene.fog.far = s * 3.5;
   }
   resize() {
@@ -178,7 +185,29 @@ export class Stage {
     this.fx = this.fx.filter((f) => f.t < f.life);
   }
   clearFx() { for (const f of this.fx) this.scene.remove(f.obj); this.fx = []; }
-  render() { this.controls.update(); this.renderer.render(this.scene, this.camera); }
+  render() {
+    this.controls.update();
+    // keep the view over the battlefield: scrolling stops a little past the edge of the map
+    const B = this.bounds, t = this.controls.target;
+    if (B) {
+      const m = 4, x = Math.max(-m, Math.min(B.w + m, t.x)), z = Math.max(-m, Math.min(B.h + m, t.z));
+      if (x !== t.x || z !== t.z) { this.camera.position.x += x - t.x; this.camera.position.z += z - t.z; t.x = x; t.z = z; }
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+  /** glide the view to look at a ground point, closing in by `zoom` (0..1) */
+  focusOn(x, z, zoom = 0.45) {
+    const t = this.controls.target, c = this.camera.position;
+    const off = c.clone().sub(t), from = t.clone(), fromOff = off.clone();
+    const toOff = off.multiplyScalar(1 - zoom); if (toOff.length() < this.controls.minDistance + 1) toOff.setLength(this.controls.minDistance + 1);
+    const to = new THREE.Vector3(x, t.y, z), t0 = performance.now(), dur = 380;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / dur), e = k * k * (3 - 2 * k);
+      t.lerpVectors(from, to, e); c.copy(t).add(fromOff.clone().lerp(toOff, e));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
 }
 
 // Health bar: two sprites (background + fill) in a group

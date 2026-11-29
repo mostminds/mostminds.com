@@ -628,6 +628,12 @@ after another game's gods or places, it was renamed:
 The Labyrinth's shard-horrors break into two smaller shardlings when they are slain (an ability any unit can
 have: `{ type: 'split', into, count }`).
 
+### Touch screens
+
+**Camera.** One finger drags the map. Two fingers pinch to zoom towards them and twist to turn the camera.
+**Gestures.** A flick glides on a little, and a double-tap closes in on the spot you tapped.
+**Map edge.** Scrolling stops just past the edge of the map.
+
 ## Graphics
 
 The look is a chunky classic fantasy MMO style with dense, smooth geometry: nothing is built from boxes and
