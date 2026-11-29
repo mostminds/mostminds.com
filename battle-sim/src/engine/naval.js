@@ -59,6 +59,10 @@ function addEnt(b, def, side, x, y) {
     rig: 1, tack: 1, tackUntil: 0, slowUntil: 0, slow: 1, inkUntil: 0, ink: 0, charmUntil: 0, charmBy: -1, subUntil: 0, nextSub: 0,
     nextSweep: 0, nextRam: 0, nextCharm: 0, nextWave: 0, nextBreath: 0, nextSwallow: 0, dot: null, gripBy: -1, radius: ship ? def.len / 2 : fort ? def.size : (def.size || 1) * 0.7, kills: 0,
   };
+  // sailing ships carry masts that chain shot can bring down; oars, engines and beasts have none to lose
+  e.mastsMax = ship && !def.oars && !def.beast && !def.engine ? Math.max(1, Math.min(4, def.sails || 1)) : 0;
+  e.masts = e.mastsMax;
+  e.disabled = false;
   b.ents.push(e);
   if (!fort) b.sides[side].initial++;
   roleSetup(b, e);
@@ -130,6 +134,8 @@ function chooseTarget(b, e) {
     if (!e.ship && !e.fort && e.lured === o.id) s -= 40; // a lure draws the beasts
     // a living barricade fills the gunners' sights: ships near it shoot at it before anything behind
     if (e.ship && o.def.screen && d < o.def.screen) s -= 60;
+    if (e.ship && o.disabled) s += 14;               // a dismasted hulk is left for the boarders
+    if (e.ship && e.role === 'line' && b.focus && b.focus[e.side] === o.id) s -= 10; // the line concentrates its fire
     if (s < bs) { bs = s; best = o; }
   }
   e.target = best ? best.id : -1;
@@ -154,18 +160,32 @@ function steer(b, e, desired, speedMul = 1) {
   }
   desired = Math.atan2(ay, ax);
   // a fouled rudder will not answer; a creature in mid-jet cannot swerve
-  const turn = (e.ship ? e.def.turn : (e.def.turn ?? 14)) * DEG * (b.tick < (e.rudderUntil || 0) ? 0 : (e.turnScale ?? 1));
+  const turn = (e.ship ? e.def.turn : (e.def.turn ?? 14)) * DEG * (b.tick < (e.rudderUntil || 0) ? 0 : (e.turnScale ?? 1)) * (e.disabled ? 0.25 : 1);
   const diff = wrap(desired - e.heading), turned = Math.max(-turn, Math.min(turn, diff));
   e.heading = wrap(e.heading + turned);
   e.straight = Math.abs(turned) < 4 * DEG; // for those that build speed on a straight run
   let spd = e.def.speed * speedMul * (b.tick < e.slowUntil ? e.slow : 1);
   if (e.ship) spd *= 0.35 + 0.65 * Math.max(0.25, e.crew / e.def.crew); // short-handed ships are slow
   if (e.ship) spd *= sailFactor(b, e);
+  if (e.disabled) spd *= e.mastsMax ? 0.1 : 0.2; // masts by the board (or oars smashed, engines dead): she wallows
   if (submerged(b, e)) spd *= 1.4;
   if (e.ship) spd *= moveMul(b, e, b.ents[e.target]);
   e.x += Math.cos(e.heading) * spd;
   e.y += Math.sin(e.heading) * spd;
   e.run = e.straight ? (e.run || 0) + spd : 0;
+}
+
+// Which way a fleet wheels round its enemy. The first ship of the line to come into range picks the turn that
+// needs least helm (and keeps the weather gage if she can); the rest of her fleet follows it so the line stays a line.
+function orbitDir(b, e, bearing) {
+  b.orbit ||= [0, 0];
+  if (!b.orbit[e.side]) {
+    const cw = wrap(bearing - Math.PI / 2), ccw = wrap(bearing + Math.PI / 2);
+    // the tangent she is already nearest to; ties go to the turn that keeps her to windward
+    const a = Math.abs(wrap(cw - e.heading)), c = Math.abs(wrap(ccw - e.heading));
+    b.orbit[e.side] = Math.abs(a - c) > 0.3 ? (a < c ? 1 : -1) : (Math.cos(wrap(cw - b.wind.dir)) < Math.cos(wrap(ccw - b.wind.dir)) ? 1 : -1);
+  }
+  return b.orbit[e.side];
 }
 
 function shipTick(b, e) {
@@ -185,24 +205,44 @@ function shipTick(b, e) {
   const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy), bearing = Math.atan2(dy, dx);
   const range = e.def.cannons.perSide ? e.def.cannons.range : (e.def.musket ? e.def.musket.range : 3);
   let desired;
-  const boarder = e.crew > (t.crew || 0) * 1.6 && (t.ship || t.fort) && e.crew >= 8;
+  // boarding is for prizes: only a hull that can no longer manoeuvre (masts down, oars or engines gone) is laid alongside
+  const prize = t.fort || (t.ship && t.disabled);
+  const boarder = !e.disabled && prize && e.crew > (t.crew || 0) * 1.2 && e.crew >= 8;
   e.storming = boarder && t.fort ? t : null;
-  if (boarder && (d < range * 1.2 || t.fort)) {
-    desired = bearing; // close in and board
+  e.closing = false;
+  if (e.disabled) {
+    desired = e.heading; // she can barely answer the helm: she lies where she is and fights the guns that bear
+  } else if (boarder && (d < range * 1.4 || t.fort)) {
+    desired = bearing; e.closing = true; // grapnels ready: close in and board
   } else if (!t.ship && d < range * 0.45) {
     desired = bearing + Math.PI; // keep monsters at arm's length
-  } else if (d > range * 0.85) {
+  } else if (d > range * 1.15) {
     desired = bearing;
   } else {
-    // present a broadside: turn perpendicular to the target on the closer side
-    const port = wrap(bearing + Math.PI / 2), star = wrap(bearing - Math.PI / 2);
-    desired = Math.abs(wrap(port - e.heading)) < Math.abs(wrap(star - e.heading)) ? port : star;
-    if (d < range * 0.4) desired = wrap(desired + (wrap(desired - bearing) > 0 ? 0.4 : -0.4));
+    // the circling fight: wheel round the enemy at gun range, guns run out on the inboard side,
+    // spiralling in when too far and opening out when too close, every ship of a fleet turning the same way
+    const dir = orbitDir(b, e, bearing);
+    const want = range * (e.role === 'line' ? 0.62 : 0.72), off = Math.max(-0.85, Math.min(0.85, ((d - want) / want) * 1.4));
+    desired = wrap(bearing - dir * (Math.PI / 2 - off));
   }
   // what her part in the fleet asks of her (see fleetroles.js)
   let spdMul = 1;
   const ri = roleIntent(b, e, t, d, bearing, range);
   if (ri) { desired = ri.desired; spdMul = ri.speedMul ?? 1; if (ri.target) e.target = ri.target.id; }
+  // keep clear of enemy hulls that are still fighting fit: no one wants to be grappled and boarded
+  if (!e.disabled && !e.closing && !(ri && (ri.ram || ri.board))) {
+    let near = null, nd = 2.6;
+    for (const o of b.ents) {
+      if (!o.alive || o.side === e.side || !o.ship || o.disabled || submerged(b, o)) continue;
+      const dd = dist(e, o);
+      if (dd < nd) { nd = dd; near = o; }
+    }
+    if (near) {
+      const away = Math.atan2(e.y - near.y, e.x - near.x), k = 1 - nd / 2.6;
+      desired = Math.atan2(Math.sin(desired) * (1 - k) + Math.sin(away) * k * 1.6, Math.cos(desired) * (1 - k) + Math.cos(away) * k * 1.6);
+      if (b.tick - (e.evadeSaid || -999) > 90) { e.evadeSaid = b.tick; b.events.push({ type: 'evade', id: e.id, from: near.id }); }
+    }
+  }
   // a ship cannot sail into the wind's eye: she beats up to her mark on alternate tacks
   if (!e.def.oars && !e.def.beast && !e.def.engine) {
     const eye = wrap(b.wind.dir + Math.PI), irons = (e.def.sails >= 3 ? 52 : 40) * DEG;
@@ -226,9 +266,19 @@ function shipTick(b, e) {
     e.cd = tp.reload;
     b.events.push({ type: 'torpedo', id: e.id, to: t.id });
   }
+  if (e.role === 'line' && !e.disabled) { b.focus ||= [-1, -1]; const f = b.ents[b.focus[e.side]]; if (!f || !f.alive || f.disabled || f.side === e.side || b.tick % 40 === 0) b.focus[e.side] = t.ship && !t.disabled ? t.id : b.focus[e.side]; }
   fireBroadsides(b, e);
   const rw = roleWeapons(b, e, b.ents[e.target], shoot);
   if (rw && rw.ram) { hurt(b, rw.ram.t, rw.ram.dmg, e); hurt(b, e, rw.ram.self, null); if (rw.ram.t.alive) { rw.ram.t.slowUntil = b.tick + 8; rw.ram.t.slow = 0.4; } }
+}
+
+// How often a broadside is loaded with chain shot: the way to win a sea fight is to bring the enemy's masts down,
+// then board the hulk. Fast ships and fleets with marines to spare favour it; a ship already shot to rags gets round shot.
+function chainOdds(b, e, t, fleeing, ar) {
+  const marines = b.ents.some((o) => o.alive && o.side === e.side && o.ship && (o.role === 'troop' || (o.role === 'line' && o.crew > t.crew * 1.3)));
+  let p = 0.4 + (fleeing ? 0.2 : 0) + (marines ? 0.15 : 0) + (e.def.speed >= 0.6 ? 0.1 : 0) + (ar.chainBias || 0);
+  if (t.rig < 0.3) p += 0.15; // one more mast and she is ours
+  return Math.min(0.85, p);
 }
 
 function fireBroadsides(b, e) {
@@ -264,7 +314,7 @@ function fireBroadsides(b, e) {
     const ar = e.def.arts || {};
     let ammo = ar.beam ? 'beam' : 'cannon';
     if (best.ship && e.role === 'line' && e.heavy > 0 && bd2 < c.range * 0.4) { ammo = 'heavy'; e.heavy--; }
-    else if (best.ship && (e.role === 'line' || e.role === 'hunter') && bd2 > c.range * 0.5 && (fleeing || best.rig > 0.8) && b.rng.chance(Math.min(0.9, (e.def.speed >= 0.6 ? 0.7 : 0.35) + (ar.chainBias || 0)))) ammo = 'chain';
+    else if (best.ship && best.mastsMax && !best.disabled && bd2 > c.range * 0.25 && e.role !== 'flak' && b.rng.chance(chainOdds(b, e, best, fleeing, ar))) ammo = 'chain';
     // an overcharged broadside: a heavier blow, and now and then a gun bursts
     let dmg = c.dmg;
     if (ar.overcharge && b.rng.chance(ar.overcharge)) { dmg = [Math.round(c.dmg[0] * 1.8), Math.round(c.dmg[1] * 1.8)]; if (b.rng.chance(0.25)) { hurt(b, e, b.rng.int(6, 16), null); b.events.push({ type: 'art', name: 'misfire', id: e.id }); } }
@@ -469,6 +519,23 @@ function eruptions(b) {
   b.bombs = keep;
 }
 
+// Shot aloft: sails, yards and rigging go, and as the rig is cut away her masts come down one by one. With every mast
+// gone she cannot manoeuvre and is a prize for the first boarding party to reach her.
+function rigHit(b, t, amt) {
+  if (!t.ship || !t.alive || t.disabled) return;
+  t.rig = Math.max(0, t.rig - amt);
+  if (t.rig <= 0.55 && !t.crippled) { t.crippled = true; b.events.push({ type: 'rigging', id: t.id }); }
+  if (!t.mastsMax) return;
+  const standing = Math.max(0, Math.ceil(t.rig * t.mastsMax - 0.2));
+  while (t.masts > standing) { t.masts--; b.events.push({ type: 'mastFall', id: t.id, left: t.masts }); }
+  if (t.masts <= 0) disable(b, t, 'dismasted');
+}
+function disable(b, t, why) {
+  if (t.disabled) return;
+  t.disabled = true; t.rig = Math.min(t.rig, 0.05);
+  b.events.push({ type: 'disabled', id: t.id, why });
+}
+
 function hurt(b, t, dmg, from) {
   if (!t.alive) return;
   dmg = Math.round(dmg * wardMul(b, t));
@@ -479,7 +546,10 @@ function hurt(b, t, dmg, from) {
     t.alive = false; t.hp = 0;
     if (from) from.kills++;
     b.events.push({ type: 'death', id: t.id });
+    return;
   }
+  // a galley with her oar banks smashed, an engine ship with her boilers holed, or any hull shot nearly to pieces
+  if (t.ship && !t.disabled && t.hp < t.maxHp * (t.mastsMax ? 0.1 : 0.25)) disable(b, t, t.mastsMax ? 'wallowing' : t.def.engine ? 'engines' : 'oars');
 }
 
 function resolveShots(b) {
@@ -497,7 +567,7 @@ function resolveShots(b) {
         const ang = Math.abs(wrap(Math.atan2(src.y - t.y, src.x - t.x) - t.heading)) / DEG;
         if (ang < 24 || ang > 156) { dmg = Math.round(dmg * 1.6); t.crew = Math.max(0, t.crew - 1); if (b.tick !== t.rakedAt) { t.rakedAt = b.tick; b.events.push({ type: 'rake', id: t.id, by: src.id, stern: ang > 156 }); } }
         // shot aloft cuts up sails and rigging
-        if (t.rig > 0.35 && b.rng.chance(0.12)) { t.rig = Math.max(0.35, t.rig - 0.1); if (t.rig <= 0.55 && !t.crippled) { t.crippled = true; b.events.push({ type: 'rigging', id: t.id }); } }
+        if (b.rng.chance(0.12)) rigHit(b, t, 0.05);
       }
       if (s.kind === 'spell') dmg = Math.round(dmg * magicMul(b, t));
       hurt(b, t, dmg, src);
@@ -506,7 +576,9 @@ function resolveShots(b) {
       // holed below the waterline: she takes water for a while
       if (s.torpedo && t.alive && t.ship && !t.dot && dmg > 10) t.dot = { until: b.tick + 15, from: b.tick, every: 3, dmg: 5, by: s.from };
       if (s.grapple) { t.slowUntil = b.tick + s.grapple.duration; t.slow = s.grapple.slow; }
-      if (s.kind === 'chain' && t.ship && t.alive) { t.rig = Math.max(0.3, t.rig - 0.12); if (t.rig <= 0.55 && !t.crippled) { t.crippled = true; b.events.push({ type: 'rigging', id: t.id }); } }
+      if (s.kind === 'chain' && t.ship && t.alive) rigHit(b, t, 0.1);
+      // a plunging mortar shell comes down through the tops and onto a crowded deck
+      if (s.kind === 'mortar' && t.ship && t.alive) { rigHit(b, t, 0.05); t.crew = Math.max(0, t.crew - b.rng.int(0, 2)); }
       if (s.kind === 'swivel' && (t.ship || t.fort) && t.alive) t.crew = Math.max(0, t.crew - b.rng.int(0, 2));
       if (s.tether && t.alive && !t.ship && !t.fort) { t.tether = s.tether; b.events.push({ type: 'tether', id: t.id, by: s.tether.by }); }
     } else b.events.push({ type: 'splash', x: s.x, y: s.y });
@@ -544,6 +616,10 @@ function boarding(b) {
     const a = ships[i], c = ships[j];
     if (a.fort && c.fort) continue;
     if (a.side === c.side || dist(a, c) > (a.fort || c.fort ? 3 : 1.2)) continue;
+    // ships fit to fight fend each other off and sheer away; boarders only get across to a crippled hull,
+    // a fort's walls, or a ship held fast by grapnels or jaws
+    const locked = (a.lockTo === c.id && a.lockUntil > b.tick) || (c.lockTo === a.id && c.lockUntil > b.tick);
+    if (!(a.fort || c.fort || a.disabled || c.disabled || locked)) continue;
     if (b.tick % 2) continue;
     const ma = boardMult(b, a, c), mc = boardMult(b, c, a);
     const la = Math.max(0, Math.round((c.crew * mc / ma) * 0.08 * b.rng.next() + b.rng.next()));

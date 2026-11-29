@@ -322,6 +322,25 @@ export class NavalView {
         const x = b.ents[e.id], m = this.models[e.id];
         if (m) fx.tear(m, fx.dims(m, x)); // a yard comes down, or her canvas tears and flaps loose
         msgs.push({ side: 1 - b.ents[e.id].side, text: `${b.ents[e.id].def.name}'s rigging is shot away: she loses way` });
+      } else if (e.type === 'mastFall') {
+        // a mast goes by the board: it topples over her side, dragging canvas and cordage into the sea
+        const x = b.ents[e.id], m = this.models[e.id];
+        if (m) {
+          const side = fx.dm(m).side || 1;
+          const mast = (m.userData.breakParts || []).find((p) => p && p.kind === 'mast' && p.mesh && !p.mesh.userData._gone && p.mesh.visible);
+          if (mast) fx.throwPart(m, mast, side, false, 0.7); else fx.tear(m, fx.dims(m, x));
+          fx.rock(m, -side * 0.06, 0.03);
+        }
+        msgs.push({ side: 1 - x.side, text: e.left ? `${x.def.name} loses a mast (${e.left} left standing)` : `${x.def.name}'s last mast comes down` });
+      } else if (e.type === 'disabled') {
+        // dismasted, oars smashed or engines dead: she lies helpless, a prize for the boarders
+        const x = b.ents[e.id], m = this.models[e.id];
+        if (m && e.why === 'dismasted') for (const p of (m.userData.breakParts || []).filter((q) => q && (q.kind === 'mast' || q.kind === 'sail' || q.kind === 'yard') && q.mesh && !q.mesh.userData._gone && q.mesh.visible).slice(0, 3)) fx.throwPart(m, p, fx.dm(m).side || 1, false, 0.5);
+        if (m) fx.emit(P.SMOKE, x.x, 1.5, x.y, 5, 0, 1, 0, 0.8, 1.4);
+        const how = { dismasted: 'is dismasted and lies helpless', wallowing: 'is shot to a wreck and wallows', oars: 'has her oar banks smashed', engines: 'has her engines holed and drifts' }[e.why] || 'is crippled';
+        msgs.push({ side: 1 - x.side, text: `${x.def.name} ${how}: stand by to board` });
+      } else if (e.type === 'ramRun') {
+        msgs.push({ side: b.ents[e.id].side, text: `${b.ents[e.id].def.name} bears down to ram ${b.ents[e.to].def.name}` });
       } else if (e.type === 'tack') {
         if (b.tick % 3 === 0) msgs.push({ side: b.ents[e.id].side, text: `${b.ents[e.id].def.name} beats to windward` });
       } else if (e.type === 'boarding') {

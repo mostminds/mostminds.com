@@ -44,6 +44,8 @@ export function roleSetup(b, e) {
   e.barrels = d.barrels || 0;
   e.swivelCd = b.rng.int(0, 3); e.harpoonCd = b.rng.int(0, 4); e.depthCd = 0; e.mortarCd = b.rng.int(0, 6); e.flakCd = 0;
   e.launchCd = d.squadrons ? 12 : 0; e.ramCd = 0; e.barrelCd = 0;
+  // the big ships of the line carry a pair of light mortars amidships to drop shells on the enemy line as it wheels
+  e.deckShells = !d.mortar && e.role === 'line' && (d.cannons?.perSide || 0) >= 6 ? 10 : 0; e.deckCd = b.rng.int(6, 30);
 }
 
 // ---------- the sea round the islands ----------
@@ -93,6 +95,15 @@ function behindLine(b, side, by) {
   return { x: F.lineAt.x + (ax / L) * by, y: F.lineAt.y + (ay / L) * by };
 }
 const toward = (e, p) => Math.atan2(p.y - e.y, p.x - e.x);
+/** is driving the ram home worth the risk? a crippled or held hull, a ship shot to pieces, or one caught beam-on with
+ *  her guns still reloading after a long straight run to build speed */
+function ramWorth(b, e, t, bearing) {
+  if (t.disabled || t.slowUntil > b.tick || (t.lockUntil > b.tick)) return true;
+  if (t.hp < t.maxHp * 0.3 && e.hp > e.maxHp * 0.5) return true;
+  const beamOn = Math.abs(Math.abs(wrap(bearing + Math.PI - t.heading)) - Math.PI / 2) < 30 * DEG;
+  const reloading = !t.def.cannons?.perSide || (t.reload[0] > 3 && t.reload[1] > 3);
+  return beamOn && reloading && (e.run || 0) > 6;
+}
 
 // ---------- what each role wants to do this tick ----------
 /** returns { desired, speedMul, target } to override the plain broadside-duel handling, or null to leave it */
@@ -153,9 +164,9 @@ export function roleIntent(b, e, t, d, bearing, range) {
       let prize = null, best = 20;
       for (const o of foe.mine) {
         const dd = Math.hypot(o.x - e.x, o.y - e.y);
-        if (dd < best && (o.rig < 0.6 || o.hp < o.maxHp * 0.45 || o.crew < o.def.crew * 0.4) && o.crew < e.crew) { best = dd; prize = o; }
+        if (dd < best && o.disabled && o.crew < e.crew * 1.1) { best = dd; prize = o; }
       }
-      if (prize) { e.boardingRun = prize.id; return { desired: toward(e, prize), speedMul: 1, target: prize }; }
+      if (prize) { e.boardingRun = prize.id; return { desired: toward(e, prize), speedMul: 1, target: prize, board: true }; }
       e.boardingRun = -1;
       const spot = behindLine(b, e.side, 7);
       return Math.hypot(spot.x - e.x, spot.y - e.y) > 3 ? { desired: toward(e, spot), speedMul: 0.8 } : { desired: e.heading, speedMul: 0.25 };
@@ -171,13 +182,28 @@ export function roleIntent(b, e, t, d, bearing, range) {
       return Math.hypot(spot.x - e.x, spot.y - e.y) > 4 ? { desired: toward(e, spot), speedMul: 0.7 } : { desired: e.heading, speedMul: 0 };
     }
     case 'line': {
-      // a ram on a long straight run when the water is deep and open, and the mark is ahead
-      if ((e.def.ram || e.def.arts?.grapple) && t && t.ship && e.ramCd <= 0 && d < 14 && (!nearLand(b, e.x, e.y, 6) || e.def.arts?.blade)) {
+      // the ram is a finishing stroke, not an opening one: she drives it home only when it pays, on a straight run in
+      // open water with the mark ahead, and only into a hull that cannot get out of the way or show her guns
+      if ((e.def.ram || e.def.arts?.grapple) && t && t.ship && e.ramCd <= 0 && d < 12 && !e.disabled && (!nearLand(b, e.x, e.y, 6) || e.def.arts?.blade) && ramWorth(b, e, t, bearing)) {
         const off = Math.abs(wrap(bearing - e.heading));
-        if (off < 30 * DEG) return { desired: bearing, speedMul: 1.15, target: t };
+        if (off < 30 * DEG) { if (!e.ramming) { e.ramming = true; b.events.push({ type: 'ramRun', id: e.id, to: t.id }); } return { desired: bearing, speedMul: 1.15, target: t, ram: true }; }
       }
-      void range;
-      return null; // otherwise: the broadside duel, chain shot as they run and heavy shot close in
+      e.ramming = false;
+      // line ahead: until the fight is joined the line follows its leader in column, each ship in the wake of the
+      // one before; once in range they wheel round the enemy together (see orbitDir in naval.js)
+      if (t && d > range * 1.15) {
+        const line = F.line.filter((o) => !o.disabled).sort((a, c) => a.id - c.id), k = line.indexOf(e), lead = line[0];
+        const lt = lead && b.ents[lead.target], leadOut = lt && lt.alive && Math.hypot(lt.x - lead.x, lt.y - lead.y) > range * 1.15;
+        const ahead = k > 0 ? line[k - 1] : null;
+        // keep station only while the van is still closing, and only if the ship ahead is near and between her and the enemy
+        if (ahead && leadOut && Math.hypot(ahead.x - e.x, ahead.y - e.y) < 14 && Math.hypot(t.x - ahead.x, t.y - ahead.y) < d + 2) {
+          const gap = (ahead.radius + e.radius) + 2.2;
+          const st = { x: ahead.x - Math.cos(ahead.heading) * gap, y: ahead.y - Math.sin(ahead.heading) * gap };
+          const sd = Math.hypot(st.x - e.x, st.y - e.y);
+          return { desired: toward(e, st), speedMul: sd < 1.5 ? 0.8 : sd > 6 ? 1.1 : 1 };
+        }
+      }
+      return null; // in range: the circling broadside fight, chain shot for the masts, round and heavy shot for the hull
     }
     default: return null;
   }
@@ -206,7 +232,7 @@ function nearestAir(b, e, r) {
 /** fires whatever this hull carries besides her broadside; `shoot` is the engine's own */
 export function roleWeapons(b, e, t, shoot) {
   const d0 = e.def;
-  for (const k of ['swivelCd', 'harpoonCd', 'depthCd', 'mortarCd', 'flakCd', 'launchCd', 'ramCd', 'barrelCd']) if (e[k] > 0) e[k]--;
+  for (const k of ['swivelCd', 'harpoonCd', 'depthCd', 'mortarCd', 'flakCd', 'launchCd', 'ramCd', 'barrelCd', 'deckCd']) if (e[k] > 0) e[k]--;
   const crewEff = Math.max(0.2, e.crew / d0.crew);
   // swivel guns: quick, short and aimed at people (and at a beast's eyes and gills)
   const sw = d0.swivel;
@@ -268,6 +294,15 @@ export function roleWeapons(b, e, t, shoot) {
       }
     }
   }
+  // deck mortars: lobbed over her own line (and the smoke) into the enemy's, at a ship still fit to fight
+  if (e.deckShells > 0 && e.deckCd <= 0 && t && t.alive && (t.ship || t.fort) && !t.disabled && !e.disabled) {
+    const c = d0.cannons, dd = dist(e, t);
+    if (dd > c.range * 0.5 && dd < c.range * 1.45) {
+      shoot(b, e, t, [Math.round(c.dmg[0] * 1.1), Math.round(c.dmg[1] * 1.5)], 0.32 * (b.wind.speed > 1.05 ? 0.8 : 1), c.range * 1.6, 'mortar');
+      const s = b.shots[b.shots.length - 1]; s.splash = 1.4; s.tick += 2; s.look = (d0.arts && d0.arts.shot) || 'mortar';
+      e.deckShells--; e.deckCd = Math.round(24 / Math.min(1, crewEff + 0.3));
+    }
+  }
   // flak: rapid guns into the sky
   const fl = d0.flak;
   if (fl && e.flakCd <= 0) {
@@ -281,7 +316,7 @@ export function roleWeapons(b, e, t, shoot) {
     if (up < sq.max) { launch(b, e, sq); e.launchCd = sq.every; }
   }
   // grapnels and maws: touching an enemy hull, she locks on
-  if (d0.arts && d0.arts.grapple && t && t.alive && t.ship && !(e.lockUntil > b.tick) && dist(e, t) < 0.6 && e.ramCd <= 0) { e.ramCd = 20; e.lockTo = t.id; e.lockUntil = b.tick + 14; t.lockTo = e.id; t.lockUntil = b.tick + 14; b.events.push({ type: 'art', name: 'grapple', id: t.id, by: e.id }); }
+  if (d0.arts && d0.arts.grapple && t && t.alive && t.ship && !(e.lockUntil > b.tick) && dist(e, t) < 0.6 && e.ramCd <= 0 && (e.ramming || t.disabled || t.rig < 0.4)) { e.ramCd = 20; e.lockTo = t.id; e.lockUntil = b.tick + 14; t.lockTo = e.id; t.lockUntil = b.tick + 14; b.events.push({ type: 'art', name: 'grapple', id: t.id, by: e.id }); }
   // ramming: the run builds the blow
   if (d0.ram && t && t.alive && t.ship && e.ramCd <= 0 && dist(e, t) < 0.4) {
     const ahead = Math.abs(wrap(Math.atan2(t.y - e.y, t.x - e.x) - e.heading)) < ramArc(e) * DEG;
@@ -440,7 +475,7 @@ export function rolesTick(b) {
         if (o.heavy !== undefined && o.def.heavyShot !== 0 && o.heavy < 4 && o.role === 'line') o.heavy++;
         if (o.def.mortar && o.shells < (o.def.mortar.shells ?? 16)) o.shells++;
         if (o.def.barrels && o.barrels < o.def.barrels) o.barrels++;
-        if (o.rig < 1) o.rig = Math.min(1, o.rig + 0.02);
+        if (o.rig < 1 && !o.disabled) o.rig = Math.min(o.mastsMax ? (o.masts + 0.15) / o.mastsMax : 1, 1, o.rig + 0.02); // splice and bend new sails, but a fallen mast stays down
         o.spurred = b.tick + sp.every; // her officers spur the gun crews: faster reloads
       }
       if (b.tick % (sp.every * 12) === 0) b.events.push({ type: 'resupply', id: e.id });
