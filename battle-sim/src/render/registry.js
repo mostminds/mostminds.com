@@ -14,7 +14,7 @@ export const BODIES = { example: exampleBody, ...humanoid.bodies, ...undead.bodi
 // great beasts and war machines of the realms: each file is optional, and a unit whose body is not
 // there yet is drawn with the stand-in its descriptor names (see models.js standIn)
 const laterBodies = [];
-for (const f of ['titans', 'machines', 'chaosbeasts', 'chaosbeasts2', 'fringefolk', 'fringebeasts', 'plagueBeasts', 'plagueEngines', 'plagueFoot', 'plagueLords', 'carnival']) {
+for (const f of ['titans', 'machines', 'chaosbeasts', 'chaosbeasts2', 'fringefolk', 'fringebeasts', 'plagueBeasts', 'plagueEngines', 'plagueFoot', 'plagueLords', 'carnival', 'carnivalBosses', 'troupeA']) {
   try { const m = await import(`./bodies/${f}.js`); Object.assign(BODIES, m.bodies || {}); laterBodies.push(m); }
   catch (err) { console.info(`${f} models not available yet; stand-ins are used`, err?.message || err); }
 }
@@ -42,6 +42,16 @@ catch (err) { console.info('camp models not available yet', err?.message || err)
 // the neutrals: the Morbus carnival, the mercenary camps and the beast lairs (optional until sculpted)
 try { const m = await import('./props/carnival.js'); Object.assign(STRUCT, m.structures || {}); }
 catch (err) { console.info('carnival and camp models not available yet', err?.message || err); }
+// the Carnival of Chaos rides: their props, and the rigs rideView.js drives from the engine (optional until sculpted)
+let rides = {};
+try { rides = await import('./props/carnivalRides.js'); Object.assign(STRUCT, rides.structures || {}); }
+catch (err) { console.info('carnival ride models not available yet', err?.message || err); }
+export const RIDES = rides;
+// the Carnival of Chaos booths, mini-game nodes, field works, set dressing and hoardings, its guns, and the
+// per-frame hook that animates the nodes from their item state (landView calls BOOTHS.frame; optional until sculpted)
+export const BOOTHS = {};
+try { const m = await import('./props/carnivalBooths.js'); Object.assign(STRUCT, m.structures || {}); Object.assign(siegeMod.siege, m.weapons || {}); BOOTHS.frame = m.boothFrame; BOOTHS.preview = m.previewPose; }
+catch (err) { console.info('carnival booth models not available yet', err?.message || err); }
 export const rubble = buildings.rubble;
 export const SIEGE = siegeMod.siege;
 export const craft = siegeMod.craft;

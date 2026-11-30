@@ -90,6 +90,7 @@ for (const spec of ids) {
         else if (['back', 'front', 'side', 'kneel', 'blast'].includes(pose)) animateUnit(m, 0.4, false, -1, T, 0, false, { death: { style: pose, seed: (id.length * 7919 + Math.round(T * 100) * 31) >>> 0 } }); // death variants
         else if (pose.startsWith('duel')) { const [, role, kind] = pose.split('-'); animateUnit(m, 0.4, false, role === 'a' ? T : -1, 0, 0, false, { duel: { role, kind, k: T } }); } // knight@duel-a-kill:0.5
         else if (pose === 'fly') animateUnit(m, T, true, -1, 0, 0, true);
+        else if (pose.startsWith('sig') && m.userData.rig) { const r = m.userData.rig; r.sig = pose.split('-')[1] || 'sig'; r.sigAt = 0; animateUnit(m, T * 2.4, false, -1, 0, 0, !!def.fly); } // a boss's signature action at progress T (carnivalBosses.js), e.g. carn_gutrot@sig:0.5
         else animateUnit(m, T, false, -1, 0, 0, false);
       };
       stats.models[spec] = { triangles: triangleStats(m), sculpted: !!m.userData.rig?.v2, height: m.userData.rig?.height };

@@ -2,12 +2,15 @@
 //   rideFrame(view, alpha, t)        every frame: spin the borrowed ride models, move the cars
 //   rideUnitPos(view, u, alpha, out) where a unit being carried by a ride is (u.ride, see engine/rides.js)
 //   rideEvent(view, e, msgs)         a ride event: puffs and rings, illusions shown and shattered, the ticker line
-// The ride models are borrowed for now (structures.js CARNIVAL_STRUCTURES); the cars are placeholder meshes made
-// here. The model phase replaces both: the engine state they read is documented in the RIDES report
-// (item.angle / spin / open / phase / cars / fired / aim / weather, u.ride).
+// The ride models are sculpted in props/carnivalRides.js (registry RIDES): a prop whose model carries
+// userData.ridePose is posed from its item each frame, and rigs[kind] draws what a ride has beside its props (its
+// cars, cables, tracks and water). Without that module the borrowed models turn and placeholder cars stand in.
+// The engine state they read is documented in the RIDES report (item.angle / spin / open / phase / cars / fired /
+// aim / weather, u.ride).
 import * as THREE from 'three';
 import { rideLine } from '../engine/rides.js';
 import { LEVEL_H } from './models.js';
+import { RIDES } from './registry.js';
 
 // the props that turn with their ride's item.angle (about their own centre)
 const SPIN = new Set(['teacups', 'merryGoMaggot', 'scrambler', 'tiltAWhirl', 'yeastCentrifuge', 'boneGrinder', 'turnstile']);
@@ -38,19 +41,36 @@ export function rideFrame(view, alpha, t) {
   if (view.rideFor !== b) {
     if (view.rideGroup) view.root.remove(view.rideGroup);
     view.rideGroup = new THREE.Group(); view.root.add(view.rideGroup);
-    view.rideFor = b; view.rideCars = new Map();
+    view.rideFor = b; view.rideCars = new Map(); view.rideRigs = new Map();
   }
+  // the sculpted rides pick their detail from the camera and read the tick from the battle
+  if (RIDES.rideCamera) RIDES.rideCamera(view.stage.camera);
+  if (RIDES.rideBattle) RIDES.rideBattle(b);
+  const ctx = view.rideCtx || (view.rideCtx = { ground: (x, z) => view.groundY(Math.floor(x), Math.floor(z)) });
+  ctx.b = b;
   for (const it of items(b)) {
     const ang = (it.angle || 0) + (it.spin || 0) * alpha;
-    if (SPIN.has(it.kind)) for (const si of it.sis || []) { const m = view.structModels && view.structModels[si]; if (m) m.rotation.y = -ang; }
-    if (it.kind === 'cannonball') for (const si of it.sis || []) {
+    let posed = false;
+    for (const si of it.sis || []) { const m = view.structModels && view.structModels[si]; if (m && m.userData.ridePose) { m.userData.ridePose(it, alpha, t); posed = true; } }
+    if (!posed && SPIN.has(it.kind)) for (const si of it.sis || []) { const m = view.structModels && view.structModels[si]; if (m) m.rotation.y = -ang; }
+    if (!posed && it.kind === 'cannonball') for (const si of it.sis || []) {
       const m = view.structModels && view.structModels[si];
       if (!m) continue;
       m.rotation.y = -(it.aim || 0);
       const k = (b.tick + alpha - (it.fired ?? -99)) * 0.6;
       m.rotation.z = k >= 0 && k < 0.6 ? -0.25 * (1 - k / 0.6) : 0; // the recoil
     }
-    if (!it.cars || !CAR[it.kind]) continue;
+    // the sculpted rig: cars, cables, tracks, water
+    const make = RIDES.rigs && RIDES.rigs[it.kind];
+    if (make) {
+      let rig = view.rideRigs.get(it.id);
+      if (rig === undefined) {
+        try { rig = make(it, ctx); view.rideGroup.add(rig.root); } catch (err) { console.info(`ride rig ${it.kind} failed; placeholder cars stand in`, err?.message || err); rig = null; }
+        view.rideRigs.set(it.id, rig);
+      }
+      if (rig) { rig.frame(it, alpha, t, ctx); continue; }
+    }
+    if (posed || !it.cars || !CAR[it.kind]) continue;
     let marks = view.rideCars.get(it.id);
     if (!marks) {
       const [geo, col] = CAR[it.kind], g = geo(), mtl = new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 });
@@ -85,6 +105,9 @@ export function rideFrame(view, alpha, t) {
 export function rideUnitPos(view, u, alpha, out) {
   const r = u.ride, b = view.b, s = (u.def.size || 1) / 2;
   const k = Math.max(0, Math.min(1, (b.tick + alpha - r.t0) / Math.max(1, r.t1 - r.t0)));
+  // riding a sculpted car (the coaster, the gondolas, the drop tower's ring and zip line): its seat
+  const rig = view.rideRigs && view.rideRigs.get(r.item);
+  if (rig && rig.seat && (r.mode === 'cable' || r.mode === 'tower')) { const p = rig.seat(u, k); if (p) return out.set(p[0], p[1], p[2]); }
   const x = r.x0 + (r.x1 - r.x0) * k, y = r.y0 + (r.y1 - r.y0) * k;
   const g0 = Math.max(0, view.groundY(Math.round(r.x0), Math.round(r.y0))), g1 = Math.max(0, view.groundY(Math.round(r.x1), Math.round(r.y1)));
   let gy = g0 + (g1 - g0) * k;

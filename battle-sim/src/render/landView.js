@@ -19,7 +19,7 @@ import { STRUCTURES } from '../data/structures.js';
 import { structureFootprint } from '../engine/battle.js';
 import { GRASS, DEEP, SHALLOW, SAND, BIOMES } from '../engine/terrain.js';
 import { buildGround, buildCover } from './groundcover.js';
-import { SCENERY, animateScenery } from './registry.js';
+import { SCENERY, animateScenery, BOOTHS } from './registry.js';
 import { REALMS } from '../data/realms.js';
 import { getDetail } from './rigkit.js';
 import { TICK_MS } from '../engine/combat.js';
@@ -29,6 +29,8 @@ import { AirFx } from './airFx.js';
 export const SIDE_COLORS = [0x3d7bd9, 0xd9463d, 0xc9a640]; // the third: the neutrals (mercenary guards and lair beasts)
 // camera distance (in unit sizes) beyond which a model drops to the next detail level
 const LOD_STEPS = [9, 20, 40, 75, 130];
+// camera distance (in tiles) beyond which a structure model with LOD tiers drops to the next one
+const STRUCT_LOD = [34, 80, 150];
 const NOTHING = new THREE.BufferGeometry();
 NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
 
@@ -101,7 +103,10 @@ export class LandView {
     const W = this.b.W;
     this.podium = new Uint8Array(W * this.b.H);
     for (const s of list) { const { w, h, def } = structureFootprint(s); if (def.stretch2 && !s.destroyed) for (let y = s.y; y < s.y + h; y++) for (let x = s.x; x < s.x + w; x++) if (x >= 0 && y >= 0 && x < W && y < this.b.H) this.podium[y * W + x] = Math.max(this.podium[y * W + x], def.level); }
+    // small repeated kinds (structures.js `instanced: true`) are gathered as they are built and drawn instanced
+    this.instBatches = new Map(); this.instOpen = true; this.instRecs = [];
     for (const s of list) this.makeStruct(s);
+    this.instOpen = false; this.flushInstances();
     this.root.add(this.structGroup);
   }
 
@@ -135,8 +140,77 @@ export class LandView {
       // whatever wears the holder's colours is retinted when the work changes hands (see syncCamp)
       const colours = []; m.traverse((c) => { if (c.isMesh && c.name === 'colours') colours.push(c); });
       if (colours.length) { m.userData.colours = colours; m.userData.side = s.side ?? s.owner ?? null; (this.colourStructs ||= []).push(this.structModels.length - 1); }
+      if (def.instanced && this.instOpen && !s.destroyed && !colours.length && !m.userData.animated && !m.userData.turret) this.instanceStruct(m, this.structModels.length - 1);
       this.structGroup.add(m);
       return m;
+    }
+  }
+
+  // ---- instancing for small repeated kinds: each mesh of an instanced piece becomes one instance of a batch that
+  // shares its geometry and material; the piece itself stays in the scene (its bar, its rubble, the events) with its
+  // own meshes hidden. Anything that changes it (a wound, a fracture) hands it back its own meshes (uninstance).
+  instanceStruct(m, si) {
+    m.updateMatrixWorld(true);
+    const parts = [];
+    m.traverse((c) => {
+      if (!c.isMesh || c.isInstancedMesh || !c.visible || Array.isArray(c.material) || c === m.userData.bar || (m.userData.bar && m.userData.bar.children.includes(c))) return;
+      const key = `${c.geometry.uuid}|${c.material.uuid}`;
+      let bt = this.instBatches.get(key);
+      if (!bt) this.instBatches.set(key, (bt = { geo: c.geometry, mat: c.material, mats: [], recs: [] }));
+      parts.push({ c, bt, k: bt.mats.length });
+      bt.mats.push(c.matrixWorld.clone()); bt.recs.push(si);
+    });
+    if (!parts.length) return;
+    for (const p of parts) p.c.visible = false;
+    m.userData.inst = { parts, shown: true };
+    this.instRecs.push(si);
+  }
+  flushInstances() {
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const bt of this.instBatches.values()) {
+      if (bt.mats.length < 2) { // one of a kind: it keeps its own mesh
+        const si = bt.recs[0], m = this.structModels[si], inst = m.userData.inst;
+        for (const p of inst.parts) if (p.bt === bt) { p.c.visible = true; p.solo = true; }
+        continue;
+      }
+      const im = new THREE.InstancedMesh(bt.geo, bt.mat, bt.mats.length);
+      bt.mats.forEach((mt, k) => im.setMatrixAt(k, mt));
+      im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      bt.im = im; bt.zero = zero;
+      this.structGroup.add(im);
+    }
+  }
+  /** a piece leaves its batches for good and shows its own meshes */
+  uninstance(si) {
+    const m = this.structModels[si], inst = m && m.userData.inst;
+    if (!inst) return;
+    for (const p of inst.parts) { if (p.bt.im) { p.bt.im.setMatrixAt(p.k, p.bt.zero); p.bt.im.instanceMatrix.needsUpdate = true; } p.c.visible = true; }
+    m.userData.inst = null;
+  }
+  /** every frame: instanced pieces follow their own visibility; big pieces drop detail with distance */
+  structFrame() {
+    const ms = this.structModels;
+    if (!ms) return;
+    for (const si of this.instRecs || []) {
+      const m = ms[si], inst = m && m.userData.inst;
+      if (!inst) continue;
+      let vis = m.visible;
+      for (let o = m.parent; vis && o && o !== this.structGroup; o = o.parent) vis = o.visible;
+      if (vis === inst.shown) continue;
+      inst.shown = vis;
+      for (const p of inst.parts) if (p.bt.im) { p.bt.im.setMatrixAt(p.k, vis ? p.bt.mats[p.k] : p.bt.zero); p.bt.im.instanceMatrix.needsUpdate = true; }
+    }
+    // structure LOD (a model's userData.lod in rigkit's format with struct: true, as carnivalBooths.js sets it; models
+    // that pick their own level, like the rides, are left alone): a few tiers by camera distance, a slice a frame
+    const cam = this.stage.camera.position, n = ms.length, step = 4;
+    this.lodTurn = ((this.lodTurn || 0) + 1) % step;
+    for (let i = this.lodTurn; i < n; i += step) {
+      const m = ms[i], L = m && m.userData.lod;
+      if (!L || !L.struct || m.userData.frac || !m.visible) continue;
+      const d = cam.distanceTo(m.position), st = L.steps || STRUCT_LOD;
+      let lv = 0; while (lv < L.levels - 1 && d > st[lv]) lv++;
+      setLod(m, lv);
     }
   }
 
@@ -755,6 +829,7 @@ export class LandView {
     const r = g ? g.hp / g.maxHp : s.hp / s.maxHp;
     const stage = r > 0.66 ? 0 : r > 0.33 ? 1 : 2;
     if (m.userData.stage === stage || (!stage && m.userData.stage === undefined)) return;
+    this.uninstance(i);
     m.userData.stage = stage;
     if (m.userData.debris) { m.remove(m.userData.debris); m.userData.debris = null; }
     // real masonry and timber break into chunks; anything that cannot be split is darkened and gets rubble at its foot
@@ -785,6 +860,9 @@ export class LandView {
     const m = this.structModels[i], s = this.b.structures[i], def = STRUCTURES[s.type];
     if (m.userData.frac !== undefined) return m.userData.frac;
     m.userData.frac = null;
+    // an instanced piece takes back its own meshes; a piece with LOD tiers breaks from its nearest one, for good
+    this.uninstance(i);
+    if (m.userData.lod) { setLod(m, 0); m.userData.lod = null; }
     const count = Math.max(8, Math.min(26, Math.round(6 + s.w * s.h * 1.4 + (m.userData.tall || 1) * 2)));
     const parts = fractureModel(m, m.userData.meshes, count, 1 + i * 7919);
     if (!parts) return null;
@@ -1442,6 +1520,8 @@ export class LandView {
     if (this.grid) this.grid.visible = b.tick === 0;
     this.updateFlags(alpha, t, dt);
     if (b.carnival) rideFrame(this, alpha, t); // the carnival's rides turn and their cars run (rideView.js)
+    BOOTHS.frame?.(this, alpha, t); // the carnival's mini-game nodes follow their item state (props/carnivalBooths.js)
+    this.structFrame(); // instanced pieces' visibility, structure LOD
     this.syncCamp();
     // the land's own life stirs: a few pieces a frame
     if (this.scenery && this.scenery.length) {

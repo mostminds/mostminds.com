@@ -192,7 +192,7 @@ export const CARNIVAL_TROOPS = TROOPS.map((r) => r[0]);
 // `kind` names the model wave 3 sculpts; `model` borrows one that renders today.
 export const BOSS_STRUCTURES = {
   // Festerglut's perimeter vats: while any stands he brews plague for the carnival (bosses.js)
-  festerVat: { name: 'Ingredient vat', w: 2, h: 2, blocksMove: true, cover: true, hp: 650, model: 'morbus_cauldronSpire', kind: 'festerVat', color: 0x6a8a3a, volatile: 2 },
+  festerVat: { name: 'Ingredient vat', w: 2, h: 2, blocksMove: true, cover: true, hp: 650, model: 'cbFesterVat', kind: 'festerVat', color: 0x6a8a3a, volatile: 2 },
   // a sharpened tent-pole planted by Tent-Pole Pikemen: its own side walks through, flankers must cut it down
   poleWall: { name: 'Sharpened tent-poles', w: 1, h: 1, door: true, cover: true, hp: 110, model: 'mercBanner', kind: 'poleWall', color: 0xb02a26 },
 };
