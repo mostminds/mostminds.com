@@ -82,7 +82,7 @@ function ev(b, it, side, outcome, extra = {}) {
 }
 
 // ---------- who is free for an errand ----------
-const onErrand = (u) => (u.cgame || u.ntask || u.bossDuty || u.flag || u.down || u.captive || u.puppet || u.turned
+const onErrand = (u) => (u.cgame || u.ntask || u.bossDuty || u.rideTask || u.flag || u.down || u.captive || u.puppet || u.turned
   || (u.bearing !== undefined && u.bearing !== null) || u.carry > 0 || u.haul > 0 || (u.gunId !== undefined && u.gunId >= 0));
 function freeFor(b, u) {
   return u.alive && u.x >= 0 && u.aboard < 0 && u.side < 2 && !u.def.leader && !u.hired && !onErrand(u);
@@ -494,8 +494,9 @@ export function assaultScore(b, s, q, load) {
   if (q.side === 2 && z) {
     // a zone's bosses are beaten by a crowd, not by squads trickling in one at a time: the men already sent
     // draw more until there are enough for its bosses (and the Big Top's acts), and only then the next zone
-    let bosses = 0;
-    for (const it of z.bosses) if (!it.down) bosses++;
+    let bosses = 0, hp = 0;
+    for (const it of z.bosses) if (!it.down) { bosses++; const u = bossUnit(b, it); hp += u ? u.hp : it.pending ? 0 : 1500; }
+    if (z.n !== 12) sc += hp / 120; // the easier bosses first: the army grows into the hard ones (tickets, games, the men it saves)
     const mass = z.n === 12 ? 80 : bosses ? (globalThis.__massA ?? 30) + bosses * (globalThis.__massB ?? 25) : 8;
     sc += load < mass ? -load * 0.35 : (load - mass) * 0.9 - mass * 0.35;
     sc -= 12; // the carnival's banners: bosses to kill (score, tickets) and a perk to hold
@@ -506,13 +507,13 @@ export function assaultScore(b, s, q, load) {
     // (the Wheel, the bell tower, the boardwalk), with the Big Top last; the enemy's side is left to the enemy
     const zx = z.rect.x + z.rect.w / 2, mid = b.W / 2, own = s.side === 0 ? zx < mid - 18 : zx > mid + 18, far = s.side === 0 ? zx > mid + 18 : zx < mid - 18;
     const open = b.tick > OPEN_AT || ownCleared(b, s.side);
-    if (own) sc -= 10;
+    if (z.n === 12) {
+      // the finale is the exception: the Big Top, in the middle, pulls from the start (its opening act is soft),
+      // and the more of the carnival lies dead, and the later the day, the harder it pulls
+      sc -= 10 + Math.min(70, kills * 6 + Math.max(0, b.tick - 900) / 25);
+    } else if (own) sc -= 10;
     else if (far) sc += open ? 10 : 30;
     else if (!open) sc += 25;
-    if (z.n === 12) {
-      // the finale: the more of the carnival lies dead, and the later the day, the harder the Big Top pulls
-      sc -= Math.min(70, kills * 6 + Math.max(0, b.tick - 900) / 25);
-    }
   } else {
     sc += load * 0.9;
     if (q.side === 1 - s.side) {
@@ -630,7 +631,7 @@ IMPL.shootingGallery = {
       if (best) {
         const ids = squadUnits(b, best).filter((u) => !u.def.leader && sz(u) === 1 && u.spec !== 'commander' && cheb(u, it.x, it.y) <= 14).slice(0, 6).map((u) => u.id);
         const back = it.back || { x: it.x, y: it.y - 5 };
-        const gr = captureSquad(b, ids, { id: `${it.id}:conveyor`, x: back.x, y: back.y }, b.tick + 220);
+        const gr = captureSquad(b, ids, { id: `${it.id}:conveyor`, x: back.x, y: back.y }, b.tick + 320);
         if (gr) ev(b, it, gr.side, 'conveyor', { ids: gr.ids });
       }
     }
@@ -763,9 +764,11 @@ IMPL.spotTheSpy = {
         const scouts = b.units.filter((u) => u.alive && u.side === side && u.spec === 'scout').length;
         if (!b.rng.chance(Math.min(0.7, 0.45 + 0.05 * scouts))) { ev(b, it, side, 'noSpy'); continue; }
         const foe = 1 - side;
-        const sqs = b.squads.filter((q) => q.side === foe && q.alive >= 3 && q.alive <= 8 && squadUnits(b, q).every((u) => u.spec === 'line' && !u.def.fly && sz(u) === 1 && u.def.style === 'melee' && !u.def.leader));
+        // a squad of the enemy's line foot (its specialists stay where they are)
+        const lineFoot = (u) => u.spec === 'line' && !u.def.fly && sz(u) === 1 && u.def.style === 'melee' && !u.def.leader;
+        const sqs = b.squads.filter((q) => q.side === foe && squadUnits(b, q).filter(lineFoot).length >= 3);
         if (!sqs.length) { ev(b, it, side, 'noSpy'); continue; }
-        const sq = sqs[b.rng.int(0, sqs.length - 1)], gone = squadUnits(b, sq);
+        const sq = sqs[b.rng.int(0, sqs.length - 1)], gone = squadUnits(b, sq).filter(lineFoot).slice(0, 8);
         for (const u of gone) { vanish(b, u); u.defected = true; }
         const hq = hqOf(b, side) || { x: side ? b.W - 12 : 12, y: b.H / 2 };
         const ids = raise(b, side, b.getDef('militia') || engineerDef(b, side), gone.length, hq.x + (side ? -4 : 4), hq.y + 4, 'line', 'spotTheSpy').map((u) => u.id);
@@ -787,7 +790,7 @@ IMPL.spotTheSpy = {
     const k = b.rng.int(0, it.pavilions.length - 1), pv = it.pavilions[k];
     const ids = squadUnits(b, best).filter((u) => { const z = zoneAt(b, u.x, u.y); return z && z.n === it.zone && !u.def.leader && u.spec !== 'commander' && sz(u) === 1; }).slice(0, 5).map((u) => u.id);
     const front = freeTileNear(b, pv.x + 1, pv.y + pv.h, 1, -1) || [pv.x + 1, pv.y + pv.h];
-    const gr = captureSquad(b, ids, { id: `${it.id}:p${k}`, x: front[0], y: front[1] }, b.tick + 240);
+    const gr = captureSquad(b, ids, { id: `${it.id}:p${k}`, x: front[0], y: front[1] }, b.tick + 320);
     if (gr) ev(b, it, gr.side, 'pavilion', { ids: gr.ids, at: { x: front[0], y: front[1] } });
   },
 };
@@ -823,10 +826,10 @@ IMPL.schnapps.onEvent = function (b, e, it) {
   near(b, tx, ty, 2, (v) => { if (!tgt && v.alive && v.side === foe && v.aboard < 0 && cheb(v, tx, ty) <= 1) tgt = v; });
   if (!tgt) return;
   const sq = b.squads[tgt.squad];
-  if (!sq || (S.lit[sq.id] || -99) + 15 > b.tick) return;
+  if (!sq || (S.lit[sq.id] || -99) + 25 > b.tick) return;
   S.lit[sq.id] = b.tick;
   let n = 0;
-  for (const v of squadUnits(b, sq)) if (v.aboard < 0 && cheb(v, tx, ty) <= 4) { queueHit(b, { id: -1 }, v, b.rng.int(3, 9), 1, 'ranged', true, { x: tx, y: ty, blast: true }); n++; }
+  for (const v of squadUnits(b, sq)) if (v.aboard < 0 && cheb(v, tx, ty) <= 4) { queueHit(b, { id: -1 }, v, b.rng.int(2, 7), 1, 'ranged', true, { x: tx, y: ty, blast: true }); n++; }
   if (n) ev(b, it, fl.side, 'ignite', { n, x: tx, y: ty });
 };
 
@@ -1516,4 +1519,3 @@ export function gameLine(b, e) {
   const t = L[e.kind] && L[e.kind][e.outcome];
   return t ? { side, text: t } : null;
 }
-void captivesOf;
