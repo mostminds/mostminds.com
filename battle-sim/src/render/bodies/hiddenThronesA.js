@@ -740,6 +740,7 @@ function idolFace(head, cy, hs, yaw, mood, K) {
     p.push(S.box(0.086, mood === 'calm' ? 0.028 : mood === 'laugh' ? 0.034 : 0.05, 0.05, 0.008).at(sx * 0.08, cy + 0.04, z).cut(0.004).color(dark));
     const eye = H.sphere(0.021, 8).scale(1.25, mood === 'calm' || mood === 'laugh' ? 0.6 : 1, 0.6).at(sx * 0.08, cy + 0.04, z - 0.014);
     hard.push(mood === 'snarl' ? eye.color(glow).glow(1.9).pbr(0.4) : eye.color(pale).pbr(0.8).lod(2));
+    if (mood !== 'snarl') hard.push(box(0.075, 0.03, 0.012).at(sx * 0.08, cy + 0.04, z + 0.001).color(dark).pbr(0.95).from(3));
     if (mood === 'weep') { p.push(S.box(0.016, 0.15, 0.04, 0).at(sx * 0.082, cy - 0.05, z + 0.005).cut(0.003).color(dark)); p.push(S.ellipsoid(0.02, 0.06, 0.02).at(sx * 0.082, cy - 0.1, z + 0.006).color(moss).bump(0.004, 40, 'noise').paint(0.01, 0.003)); }
   }
   p.push(st(S.box(0.1, 0.1, 0.06, 0.016).at(0, cy - 0.005, z + 0.008)));
@@ -757,6 +758,7 @@ function idolFace(head, cy, hs, yaw, mood, K) {
     for (const sx of [1, -1]) hard.push(H.cone(0.014, 0.05, 4).rot(180, 0, 0).at(sx * 0.085, my + 0.012, mz - 0.008).color(pale).pbr(0.7), H.cone(0.012, 0.04, 4).at(sx * 0.06, my - 0.014, mz - 0.008).color(pale).pbr(0.7).lod(2));
   }
   if (mood === 'weep') p.push(S.ellipsoid(0.085, 0.04, 0.035).at(0, my, mz).cut(0.004).color(dark), st(S.ellipsoid(0.11, 0.04, 0.03).at(0, my - 0.036, mz - 0.01)));
+  hard.push(box(mood === 'snarl' ? 0.19 : 0.15, mood === 'calm' ? 0.016 : 0.05, 0.012).at(0, my, mz + 0.001).color(mood === 'snarl' ? pale : dark).pbr(0.95).from(3));
   for (const q of p) head.prims.push(q.rot(0, yaw, 0));
   for (const h of hard) head.hard.push(h.rot(0, yaw, 0));
 }
@@ -772,7 +774,7 @@ function templeIdol(def, o = {}) {
   const fern = (at, n = 3) => { const out = []; for (let i = 0; i < n; i++) { const a = rnd() * 6.28, d = norm3([Math.cos(a) * 0.7, 0.7, Math.sin(a) * 0.7]); out.push(orient(H.cone(0.012, 0.07 + rnd() * 0.04, 3).at(0, 0.04, 0).scale(1, 1, 0.3), at, d).color(tone(mossC, 0.03, 0.1, 0.1)).pbr(0.8).lod(1)); } return out; };
   const N = rigOf();
   N('root', null, [0, 0, 0]);
-  const torso = N('torso', 'root', [0, 0.4, 0], { rig: 'torso', detail: 0.5 });
+  const torso = N('torso', 'root', [0, 0.4, 0], { rig: 'torso', detail: 0.5, minRes: 20 });
   {
     const p = torso.prims;
     p.push(blk(0.5, 0.17, 0.3, [0, 0.44, 0]), blk(0.46, 0.2, 0.3, [0, 0.59, 0.01], stoneL), blk(0.62, 0.23, 0.34, [0, 0.77, 0]), blk(0.76, 0.1, 0.3, [0, 0.87, 0], stoneL), blk(0.22, 0.09, 0.22, [0, 0.93, 0]));
@@ -789,11 +791,10 @@ function templeIdol(def, o = {}) {
     p.push(groove(0.012, 0.3, 0.6, [0.12, 0.6, 0]), groove(0.012, 0.25, 0.6, [-0.16, 0.78, 0]), groove(0.012, 0.2, 0.6, [0.08, 0.45, 0]));
     // moss and small ferns where the blocks meet
     for (const at of [[0.3, 0.925, 0.04], [-0.28, 0.925, -0.06], [0.22, 0.69, 0.15], [-0.24, 0.52, 0.12], [0.1, 0.92, -0.1], [-0.2, 0.69, -0.16], [0.25, 0.53, -0.13]]) { p.push(moss(at, 0.05 + rnd() * 0.03)); torso.hard.push(...fern([at[0], at[1] + 0.01, at[2]], 2)); }
-    torso.hard.push(box(0.46, 0.5, 0.3).at(0, 0.62, 0).color(stone).pbr(0.92).far());
   }
   // the head: a four-sided block, a different carved face on every side, under a stepped crown
   const HY = 1.14, HS = 0.185;
-  const head = N('head', 'torso', [0, 0.97, 0], { rig: 'head', detail: 0.8 });
+  const head = N('head', 'torso', [0, 0.97, 0], { rig: 'head', detail: 0.8, minRes: 34 });
   {
     const p = head.prims;
     p.push(blk(HS * 2, 0.36, HS * 2, [0, HY, 0], stone, 0.02), blk(0.31, 0.05, 0.31, [0, HY + 0.2, 0], stoneL), blk(0.21, 0.05, 0.21, [0, HY + 0.245, 0]), blk(0.1, 0.04, 0.1, [0, HY + 0.285, 0], stoneL));
@@ -803,35 +804,31 @@ function templeIdol(def, o = {}) {
     idolFace(head, HY, HS, 0, 'calm', K); idolFace(head, HY, HS, 90, 'laugh', K); idolFace(head, HY, HS, 180, 'weep', K); idolFace(head, HY, HS, 270, 'snarl', K);
     p.push(moss([0.1, HY + 0.225, -0.08], 0.06), moss([-0.12, HY + 0.18, 0.1], 0.045));
     head.hard.push(...fern([0.1, HY + 0.24, -0.08], 3));
-    head.hard.push(box(HS * 2, 0.36, HS * 2).at(0, HY, 0).color(stone).pbr(0.92).far());
   }
   // arms longer than the legs, ending in open stone palms
   for (const sx of [1, -1]) {
     const sd = sx > 0 ? 'L' : 'R', x = sx * 0.4;
-    const arm = N(`arm${sd}`, 'torso', [x, 0.85, 0], { rig: 'arms', detail: 0.5 });
+    const arm = N(`arm${sd}`, 'torso', [x, 0.85, 0], { rig: 'arms', detail: 0.5, minRes: 17 });
     arm.prims.push(blk(0.2, 0.14, 0.24, [x, 0.84, 0], stoneL, 0.03), blk(0.17, 0.26, 0.2, [x, 0.67, 0]), groove(0.3, 0.01, 0.4, [x, 0.76, 0]));
     arm.prims.push(moss([x + sx * 0.02, 0.915, 0.02], 0.06));
-    arm.hard.push(...fern([x, 0.93, 0.02], 2), box(0.17, 0.4, 0.2).at(x, 0.72, 0).color(stone).pbr(0.92).far());
-    const fore = N(`fore${sd}`, `arm${sd}`, [x, 0.54, 0], { rig: 'forearms', detail: 0.55 });
+    arm.hard.push(...fern([x, 0.93, 0.02], 2));
+    const fore = N(`fore${sd}`, `arm${sd}`, [x, 0.54, 0], { rig: 'forearms', detail: 0.55, minRes: 19 });
     fore.prims.push(st(S.sphere(0.075).at(x, 0.54, 0), stoneD), blk(0.165, 0.27, 0.19, [x, 0.4, 0], stoneL), gold(S.box(0.18, 0.05, 0.205, 0.006).at(x, 0.295, 0).blend(0.003)));
     fore.prims.push(blk(0.18, 0.13, 0.08, [x, 0.2, 0.01], stone, 0.02));
     for (let i = 0; i < 4; i++) fore.prims.push(blk(0.037, 0.1, 0.06, [x + (i - 1.5) * 0.045, 0.095, 0.012], i % 2 ? stone : stoneL, 0.012));
     fore.prims.push(blk(0.045, 0.1, 0.05, [x - sx * 0.1, 0.17, 0.035], stoneL, 0.012));
     fore.prims.push(S.box(0.1, 0.012, 0.03, 0).at(x, 0.2, 0.052).color(stoneD).paint(0.003, -0.005), S.box(0.012, 0.09, 0.03, 0).at(x + sx * 0.02, 0.21, 0.052).color(stoneD).paint(0.003, -0.005));
     fore.prims.push(moss([x + sx * 0.03, 0.535, -0.05], 0.045));
-    fore.hard.push(box(0.165, 0.46, 0.19).at(x, 0.3, 0).color(stone).pbr(0.92).far());
   }
   // short thick legs on slab feet
   for (const sx of [1, -1]) {
     const sd = sx > 0 ? 'L' : 'R', x = sx * 0.15;
-    const leg = N(`leg${sd}`, 'root', [x, 0.4, 0], { rig: 'legs', detail: 0.5 });
+    const leg = N(`leg${sd}`, 'root', [x, 0.4, 0], { rig: 'legs', detail: 0.5, minRes: 17 });
     leg.prims.push(blk(0.22, 0.2, 0.25, [x, 0.3, 0.01]), groove(0.3, 0.01, 0.4, [x, 0.34, 0]), moss([x + sx * 0.06, 0.4, 0.09], 0.04));
-    leg.hard.push(box(0.2, 0.2, 0.22).at(x, 0.3, 0.01).color(stone).pbr(0.92).far());
-    const shin = N(`shin${sd}`, `leg${sd}`, [x, 0.2, 0.01], { rig: 'shins', detail: 0.5 });
+    const shin = N(`shin${sd}`, `leg${sd}`, [x, 0.2, 0.01], { rig: 'shins', detail: 0.5, minRes: 17 });
     shin.prims.push(st(S.sphere(0.08).at(x, 0.2, 0.01), stoneD), blk(0.19, 0.16, 0.2, [x, 0.12, 0.01], stoneL), blk(0.24, 0.07, 0.33, [x, 0.036, 0.06]));
     for (let i = -1; i <= 1; i++) shin.prims.push(S.box(0.01, 0.1, 0.1, 0).at(x + i * 0.06, 0.04, 0.21).color(stoneD).paint(0.003, -0.006));
     shin.prims.push(gold(S.box(0.2, 0.03, 0.21, 0.004).at(x, 0.19 - 0.115, 0.01).blend(0.003)), moss([x - sx * 0.07, 0.075, 0.12], 0.04));
-    shin.hard.push(box(0.2, 0.2, 0.26).at(x, 0.1, 0.04).color(stone).pbr(0.92).far());
   }
   // authored large: brought down to the height its scale expects
   const F = 0.8;
@@ -879,7 +876,7 @@ function capAncient(def, o = {}) {
     p.push(...S.limb([[0, 0.3, 0], [0.03, 0.56, 0.02], [0.0, 0.82, 0.05], [-0.01, 1.0, 0.055]], [0.2, 0.165, 0.145, 0.16]).map((q) => fl(q.blend(0.05))));
     p.push(S.ellipsoid(0.2, 0.12, 0.2).at(0, 0.3, 0).color(root).paint(0.06));
     // no true face: two dark hollows and a split under the brim
-    for (const sx of [1, -1]) { p.push(S.ellipsoid(0.036, 0.05, 0.05).rot(0, 0, sx * 12).at(sx * 0.062, 0.89, 0.185).cut(0.012).color(dark)); torso.hard.push(H.sphere(0.01, 6).at(sx * 0.06, 0.888, 0.158).color(glow).glow(1.6).lod(2)); }
+    for (const sx of [1, -1]) { p.push(S.ellipsoid(0.036, 0.05, 0.05).rot(0, 0, sx * 12).at(sx * 0.062, 0.89, 0.185).cut(0.012).color(dark)); torso.hard.push(octa().scale(0.006).at(sx * 0.06, 0.886, 0.15).color(glow).glow(1.2).lod(1)); }
     p.push(S.ellipsoid(0.085, 0.02, 0.06).rot(0, 0, -7).at(0.005, 0.795, 0.18).cut(0.008).color(dark));
     p.push(S.ellipsoid(0.03, 0.012, 0.05).rot(0, 0, 30).at(0.085, 0.805, 0.16).cut(0.006).color(dark));
     // the ragged skirt-ring halfway up the stem
@@ -1193,7 +1190,7 @@ function pixieParts(C, i, K) {
   h.push(sk(bar([0.011, 0.02, 0.002], [0.02, 0.006, -0.012], 0.0034, C.skin, 4)).lod(1));
   h.push(orient(H.cone(0.0026, 0.06, 4).at(0, 0.03, 0), [-0.011, 0.02, 0.036], [0.05, 0.1, 1]).color(i % 2 ? 0xd8d8e4 : 0x5a3a22).pbr(0.4, i % 2 ? 0.8 : 0).lod(1));
   // at distance: a mote of skin and petal
-  h.push(octa().scale(0.014, 0.034, 0.014).rot(20, 0, 0).at(0, 0.008, 0).color(mix(C.skin, cl, 0.5)).pbr(0.8).from(3));
+  h.push(octa().scale(0.018, 0.04, 0.018).rot(20, 0, 0).at(0, 0.004, 0).color(mix(C.skin, cl, 0.7)).pbr(0.8).from(3));
   for (const q of h) q.scale(K, K, K);
   return h;
 }
