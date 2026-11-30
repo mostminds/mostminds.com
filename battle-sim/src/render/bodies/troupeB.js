@@ -1336,7 +1336,7 @@ function hoopHurler(def, o = {}) {
   const tp = B.torso.prims, T = B.torso;
   // a waistcoat, an apron in green and yellow stripes with a coin pocket, stains
   tp.push(S.ellipsoid(0.135, 0.13, 0.095).at(0, 0.73, -0.005).color(0x5a2a3a).bump(0.0012, 60, 'weave').pbr(0.8).paint(0.006, 0.006));
-  tp.push(S.box(0.1, 0.24, 0.2, 0.01).at(0, 0.73, 0.09).color(0xd8d0b8).paint(0.004));
+  tp.push(S.box(0.1, 0.24, 0.2, 0.01).at(0, 0.73, 0.09).color(0x9a8a5a).tint(0.3, 8).paint(0.004));
   for (let i = 0; i < 3; i++) T.hard.push(H.sphere(0.006, 6).at(0.055, 0.68 + i * 0.05, 0.105).color(BRASS).pbr(0.3, 0.9).lod(1));
   const ap = (u, v) => [0, 0, Math.sin(u * Math.PI) * 0.04 + (1 - v) * 0.02];
   T.hard.push(H.sheet(0.24, 0.4, 8, 8, ap).at(0, 0.42, 0.12).color(apron).pbr(0.85).shade((x, y, z) => (Math.sin(x * 120) > 0.3 ? rgb(c2) : noise3(x * 30, y * 30, z * 30) > 0.62 ? rgb(0x5a4a2a) : null)));
@@ -1361,7 +1361,7 @@ function hoopHurler(def, o = {}) {
     const El = sx > 0 ? [0.2, 0.64, 0.06] : [-0.24, 0.86, 0.04], Wr = sx > 0 ? [0.18, 0.62, 0.24] : [-0.22, 1.04, 0.06];
     const A = humanArm(N, nm, 'torso', Sp, El, Wr, { sk, upC: clW, foC: sk, r: [0.032, 0.026, 0.02], axis: [0, 0, 1], open: sx < 0, curl: 0.6 });
     A.up.prims.push(cuff(lerp3(Sp, El, 0.6), sub3(El, Sp), 0.035, 0.008, RED, 0.004));
-    A.fo.prims.push(cuff(El, sub3(Wr, El), 0.034, 0.016, 0xd8d0b8, 0.006));
+    A.fo.prims.push(cuff(El, sub3(Wr, El), 0.034, 0.016, 0x9a8a5a, 0.006));
     if (sx > 0) { for (let k = 0; k < 6; k++) A.fo.hard.push(...hoopGeo(lerp3(El, Wr, 0.3 + k * 0.08), 0.1 - k * 0.002, norm3(add3(sub3(Wr, El), [0.2 * Math.sin(k), 0, 0])), hoopC)); A.fo.hard.forEach((h, i) => { if (i % 2) h.lod(1); }); }
     else {
       const fin = add3(Wr, [0.0, 0.07, 0.01]), hp = N('hoop', 'foreR', fin, { rig: 'hoop', detail: 1 });
@@ -1398,7 +1398,7 @@ function fortuneSeer(def, o = {}) {
   for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; root.hard.push(H.cyl(0.008, 0.008, 0.002, 7).rot(90, 0, 0).rot(0, a / DEG, 0).at(Math.sin(a) * 0.168, 0.34, Math.cos(a) * 0.166).color(GOLD).pbr(0.25, 0.95).lod(1)); }
   const tp = B.torso.prims, T = B.torso;
   // the shawls: a fringed purple wrap over the shoulders and a second, darker, knotted at the breast
-  tp.push(clP(S.ellipsoid(0.2, 0.09, 0.15).at(0, 0.8, -0.01).blend(0.03)));
+  tp.push(clP(S.ellipsoid(0.17, 0.075, 0.13).at(0, 0.8, -0.01).blend(0.03)));
   tp.push(clP2(S.ellipsoid(0.17, 0.14, 0.13).at(0, 0.7, 0.0).blend(0.03)));
   tp.push(clP2(S.sphere(0.03).at(0.0, 0.72, 0.13).blend(0.01)));
   tp.push(S.ellipsoid(0.12, 0.05, 0.14).at(0, 0.61, 0.0).color(c2).bump(0.001, 60, 'weave').pbr(0.8).paint(0.004, 0.004));
@@ -1413,13 +1413,9 @@ function fortuneSeer(def, o = {}) {
   T.hard.push(H.lathe([[0.001, -0.03], [0.03, -0.025], [0.038, 0.0], [0.03, 0.03], [0.02, 0.04], [0.001, 0.05]], 12).at(...ip).color(BRASS).pbr(0.35, 0.8).shade(rusty(0x5a9a7a, 0.4, 30)));
   const sm = puffNode(N, 'smoke', 'torso', add3(ip, [0, 0.07, 0]), 0.04, 6, 0x9aa88a, rnd, 'smoke');
   // the head: an old face, hooked nose, a wart, a scarf with a gold-coined band, big hoop earrings
-  const H0 = humanHead(N, 'torso', B.neck, { detail: 1.35, c: [0, 0.935, 0.03], s: 0.97, sk, skin, nose: 'hook', mouth: 'open', lips: 0x6a3a3a, hair: { style: 'cap', col: 0x8a8478 }, brow: 0x8a8478, eye: { iris: 0x8ab84a, white: 0xd8d0a0 }, kohl: 0x2a1a2a, earrings: GOLD });
+  const H0 = humanHead(N, 'torso', B.neck, { detail: 1.2, c: [0, 0.95, 0.03], s: 1.12, sk, skin, nose: 'hook', mouth: 'open', lips: 0x6a3a3a, hair: { style: 'cap', col: 0x8a8478 }, brow: 0x8a8478, eye: { iris: 0x8ab84a, white: 0xd8d0a0 }, kohl: 0x2a1a2a, earrings: GOLD });
   const L = H0.L;
-  H0.hd.prims.push(S.ellipsoid(0.07, 0.068, 0.072).at(...L(0, 0.022, -0.02)).color(c2).bump(0.0012, 80, 'weave').tint(0.2, 20).pbr(0.85).paint(0.005, 0.01));
-  H0.hd.prims.push(S.ellipsoid(0.05, 0.06, 0.03).at(...L(0, 0.0, -0.07)).color(c2).pbr(0.85).blend(0.01));
-  H0.hd.prims.push(S.torus(0.062, 0.005).rot(-8, 0, 0).at(...L(0, 0.03, -0.004)).color(RED).paint(0.003, 0.005));
-  for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.22; H0.hd.hard.push(H.cyl(0.006, 0.006, 0.0015, 7).rot(90, 0, 0).rot(0, a / DEG, 0).at(...L(Math.sin(a) * 0.066, 0.018, Math.cos(a) * 0.066 - 0.004)).color(GOLD).pbr(0.25, 0.95).lod(1)); }
-  H0.hd.hard.push(H.sheet(0.04, 0.1, 2, 4, (u, v) => [0, 0, (1 - v) * 0.02]).at(...L(0.02, -0.05, -0.08)).color(c2).pbr(0.85).lod(1));
+  jesterHood(H0, PURP, LIME, 3);
   H0.hd.prims.push(S.sphere(0.0045).at(...L(0.024, -0.026, 0.07)).color(0x6a5a3a).blend(0.002));
   faceBoils(H0, rnd, 4); badTeeth(H0, rnd, 3); sewnEye(H0, 1); browEye(H0, 0.016); headHorns(H0, -1, 0.9); lollTongue(H0, 0.7);
   plagueBody(N, B, H0, rnd, { boils: 6 });
@@ -2422,8 +2418,8 @@ function pikeAnim(rig, inner, c, base) {
   let tx = 0.02 * k + idle * 0.01, ax = Math.sin(t * 0.9 + ph) * 0.03, lz = 0;
   if (a >= 0) {
     tx = keys(a, [[0, 0], [0.35, -0.1], [0.55, 0.25], [1, 0]]);
-    ax = keys(a, [[0, 0], [0.35, 0.25], [0.55, -0.35], [1, 0]]);
-    lz = keys(a, [[0, 0], [0.35, -0.06], [0.55, 0.16], [1, 0]]);
+    ax = keys(a, [[0, 0], [0.35, 0.15], [0.55, -0.06], [1, 0]]);
+    lz = keys(a, [[0, 0], [0.35, -0.08], [0.55, 0.24], [1, 0]]);
   }
   R(A[0], ax, 0, 0); R(F[0], 0); R(A[1], ax, 0, 0); R(F[1], 0);
   R(rig.torso, tx, Math.sin(gait) * 0.05 * k, 0);
