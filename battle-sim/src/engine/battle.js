@@ -341,7 +341,7 @@ function buildSquads(b) {
       const members = list.slice(k, k + SQUAD_SIZE);
       const sq = {
         id: b.squads.length, side: members[0].side, role: members[0].def.role, members: members.map((u) => u.id),
-        initial: members.length, state: b.sides[members[0].side].posture === 'defend' ? 'hold' : 'advance',
+        initial: members.length, state: b.sides[members[0].side]?.posture === 'defend' ? 'hold' : 'advance',
         target: -1, focus: -1, waypoint: null, cx: 0, cy: 0, alive: members.length, flankUntil: 0,
       };
       for (const u of members) u.squad = sq.id;

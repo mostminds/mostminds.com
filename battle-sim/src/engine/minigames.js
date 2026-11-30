@@ -203,13 +203,14 @@ export function carnivalDuty(b, u) {
   }
   // the walk: towards a tile within reach of the node
   if (gap < d.bestD) { d.bestD = gap; d.bestAt = b.tick; } else if (b.tick - d.bestAt > 120) { endDuty(b, u); return false; }
-  const f = d.kind === 'crew' ? ringField(b, d) : nodeField(b, d.rect, reach);
+  // (one walk per node, whatever the reach: a shooter stops as soon as he is within his range of it)
+  const f = d.kind === 'crew' ? ringField(b, d) : nodeField(b, d.rect, 1);
   if (!f || f[u.y * b.W + u.x] >= INF) { endDuty(b, u); return false; }
-  walk(b, u, f, 1, 0);
+  walk(b, u, f, 1, Math.max(0, reach - 1));
   return true;
 }
 function nodeField(b, r, reach) {
-  return field(b, `cg:${r.x},${r.y},${r.w},${r.h}:${reach}`, 400, () => {
+  return field(b, `cg:${r.x},${r.y},${r.w},${r.h}:${reach}`, 600, () => {
     const out = [];
     for (let y = r.y - reach; y < r.y + r.h + reach; y++) for (let x = r.x - reach; x < r.x + r.w + reach; x++) {
       if (x < 0 || y < 0 || x >= b.W || y >= b.H) continue;
@@ -244,7 +245,8 @@ function catchStep(b, u, it, d, impl) {
     d.tgt = t.id;
   }
   if (unitDist(u, t) <= 1) { impl.work(b, u, it, d, t); return true; }
-  const f = field(b, `cgC:${t.id}:${t.x >> 1},${t.y >> 1}`, 3, () => [t.y * b.W + t.x], 60);
+  // the long way to the pen on one walk; only in the pen after the mite itself
+  const f = gapRect(u, d.rect) > 2 ? nodeField(b, d.rect, 1) : field(b, `cgC:${t.id}:${t.x},${t.y}`, 2, () => [t.y * b.W + t.x], 14);
   if (!f || f[u.y * b.W + u.x] >= INF) { endDuty(b, u); return false; }
   walk(b, u, f, 1, 1);
   return true;
@@ -1451,7 +1453,7 @@ IMPL.popcorn = opGame({
 let SEQ = 0;
 /** carnival.js calls this with registerGame */
 export function registerGames(register) {
-  if (typeof register !== 'function') return;
+  if (typeof register !== 'function' || globalThis.__noGames) return; // (test switch: the carnival without its games)
   for (const kind of Object.keys(IMPL)) {
     const impl = IMPL[kind];
     register(kind, {
