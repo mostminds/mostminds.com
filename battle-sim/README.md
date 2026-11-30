@@ -479,7 +479,7 @@ Every model also fits a strict size budget, so big plague armies stay light enou
   shards and glowing lava cracks in volcanic land; broad-leaved plants and ferns in the jungle; and boulders
   along every cliff line. Density follows the graphics setting. (`src/render/groundcover.js`.)
 
-## Rally points, generals and the wounded
+## Rally points and generals
 
 Land battles and island assaults are fought over **rally points at fixed places** (the tall banners, each with
 a ring marking the ground that must be held). Rules are in `src/engine/fronts.js`.
@@ -500,10 +500,7 @@ a ring marking the ground that must be held). Rules are in `src/engine/fronts.js
   headquarters and moves to another point if it falls.
 - **Winning.** Hold every rally point with the enemy general dead, or leave the enemy with nobody standing. At
   the time limit the side holding more points wins.
-- **The wounded.** A foot soldier struck down may be left alive on the field. A medic goes to him, takes him up
-  on a stretcher in his faction's colours and carries him to an aid tent, raising one at the nearest rally
-  point if there is none; after a while there he returns to the fight at half strength. Left too long, he
-  dies. Healers still heal in the field as before.
+- **Medics** heal in the field. They do not carry the fallen: a soldier struck down is dead.
 
 ### Supply, camps and fortification
 One resource, **Supply**, pays for everything:

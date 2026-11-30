@@ -251,7 +251,10 @@ export function frontsTick(b) {
 
 const CARRIED = new Set(['humanoid', 'rider', 'skeleton', undefined]);
 /** called when a soldier is struck down: true if he lies wounded rather than dead */
+// Medics no longer carry the fallen: a soldier struck down is dead. Set to true to bring the stretchers back.
+const STRETCHERS = false;
 export function maybeDown(b, t, style) {
+  if (!STRETCHERS) return false;
   const F = b.fronts;
   if (!F || t.def.fly || (t.def.size || 1) > 1 || t.def.leader || style === 'fall' || t.flag || !CARRIED.has(t.def.model?.body)) return false;
   if (F.down.length >= 40 || !b.units.some((m) => m.alive && m.side === t.side && m.spec === 'medic')) return false;
@@ -325,7 +328,7 @@ const toward = (b, p) => field(b, `fp${p.id}`, 400, () => [p.y * b.W + p.x]);
 export function frontDuty(b, u) {
   const F = b.fronts;
   if (!F || u.x < 0 || u.aboard >= 0 || u.def.fly) return false;
-  if (u.spec === 'medic' && stretcherDuty(b, u)) return true;
+  if (STRETCHERS && u.spec === 'medic' && stretcherDuty(b, u)) return true;
   if (u.spec === 'medic' && (b.tick + u.id) % 4 === 0 && rebuildDuty(b, u)) return true; // a burnt medical tent is put back
   const sq = b.squads[u.squad];
   // the garrison: posted to a point of ours, he keeps to it whatever his squad is doing
