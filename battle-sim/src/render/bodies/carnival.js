@@ -238,6 +238,7 @@ function addLeg(N, nm, parent, sx, pts, radii, sk, opt = {}) {
   const up = N(`leg${nm}`, parent, J, { rig: 'legs', detail: opt.detail ?? 0.7, minRes: opt.minRes ?? 24 });
   const lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: opt.detail ?? 0.7, minRes: opt.minRes ?? 24 });
   const m = opt.muscle ?? 1.1;
+  lo.ankle = A; lo.footPt = F;
   up.prims.push(sk(S.capsule(J, K, radii[0], radii[1])));
   up.prims.push(sk(S.ellipsoid(radii[0] * m, radii[0] * m * 1.2, radii[0] * m * 1.15).at(...lerp3(J, K, 0.3)).blend(0.04)));
   up.prims.push(sk(S.sphere(radii[1] * 1.08).at(...K).blend(0.02)));
@@ -325,6 +326,92 @@ function rotPass(nodes, rnd, k = 1.5, r = 0.026) {
 }
 
 // =====================================================================================
+//  PLAGUE FORM (the second correction): mercs stoop, their hides go lumpy and tumorous. mPlague(nodes, cfg, rnd) runs on
+//  the rest-pose nodes before finish(): skin relief is coarsened, tumours are blended onto the body parts, then the stoop
+//  (spine forward from the hips, head back toward level, arms back toward plumb, knees bent, feet put back on the ground).
+// =====================================================================================
+const _Mt = new THREE.Matrix4(), _Mr = new THREE.Matrix4(), _V = new THREE.Vector3();
+function rotX(p, deg) { return new THREE.Matrix4().makeTranslation(p[0], p[1], p[2]).multiply(_Mr.makeRotationX(deg * DEG)).multiply(_Mt.makeTranslation(-p[0], -p[1], -p[2])); }
+const xf = (M, p) => { _V.set(p[0], p[1], p[2]).applyMatrix4(M); return [_V.x, _V.y, _V.z]; };
+function pieceCentre(q) {
+  if (q.geo) { if (!q.geo.boundingSphere) q.geo.computeBoundingSphere(); return xf(q.m, q.geo.boundingSphere.center.toArray()); }
+  return xf(q.m, q.type === 2 ? lerp3(q.p.a, q.p.b, 0.5) : [0, 0, 0]);
+}
+function moveNode(n, M) {
+  n.o = xf(M, n.o);
+  for (const q of flat(n.prims)) q.m.premultiply(M);
+  for (const q of flat(n.hard)) q.m.premultiply(M);
+  if (n.ankle) n.ankle = xf(M, n.ankle);
+  if (n.footPt) n.footPt = xf(M, n.footPt);
+}
+function hunch(nodes, P) {
+  const by = new Map(nodes.map((n) => [n.name, n])), kids = new Map();
+  for (const n of nodes) if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+  const sub = (n, out = []) => { out.push(n); for (const k of kids.get(n.name) ?? []) sub(k, out); return out; };
+  const moveSub = (n, M) => { for (const m of sub(n)) moveNode(m, M); };
+  const torso = by.get('torso'), footRef = nodes.filter((n) => n.footPt).map((n) => n.footPt.slice());
+  const kn = P.knee ?? 0;
+  if (kn) for (const lg of nodes.filter((n) => n.rig === 'legs' && n.parent === 'root')) {
+    moveSub(lg, rotX(lg.o, -kn));
+    for (const sh of kids.get(lg.name) ?? []) {
+      if (sh.rig !== 'shins') continue;
+      const A0 = sh.ankle, pre = flat(sh.prims).concat(flat(sh.hard)).map((q) => [q, pieceCentre(q)[1]]);
+      moveSub(sh, rotX(sh.o, 2 * kn));
+      if (A0) { const Mf = rotX(sh.ankle, -kn); for (const [q, y] of pre) if (y < A0[1] + 0.03) q.m.premultiply(Mf); sh.footPt = xf(Mf, sh.footPt); }
+    }
+  }
+  if (torso && P.spine) {
+    const piv = [0, torso.o[1] - 0.02, torso.o[2]], a = P.spine;
+    for (const q of flat(torso.prims).concat(flat(torso.hard))) {
+      q.m.premultiply(rotX(piv, a));
+      if (q.hang && q.geo) { if (!q.geo.boundingBox) q.geo.computeBoundingBox(); const top = xf(q.m, [0, q.geo.boundingBox.max.y, 0]); q.m.premultiply(rotX(top, -a)); }
+    }
+    const ups = kids.get('torso') ?? [];
+    for (const ch of ups) {
+      moveSub(ch, rotX(piv, a));
+      const back = ch.rig === 'head' ? (P.headUp ?? 0.7) : ch.rig === 'arms' ? (P.arms ?? 0.85) : (P.keep?.[ch.name] ?? 0);
+      if (back) moveSub(ch, rotX(ch.o, -a * back));
+    }
+    if (P.back) { const M = new THREE.Matrix4().makeTranslation(0, 0, -P.back); for (const n of [torso, ...ups]) moveSub(n, M); }
+  }
+  const feet = nodes.filter((n) => n.footPt);
+  if (feet.length && footRef.length) {
+    let dy = 0, dz = 0;
+    feet.forEach((n, i) => { dy += n.footPt[1] - footRef[i][1]; dz += n.footPt[2] - footRef[i][2]; });
+    const M = new THREE.Matrix4().makeTranslation(0, -dy / feet.length, -dz / feet.length);
+    for (const n of nodes) if (n.name !== 'root') moveNode(n, M);
+  }
+}
+/** tumours on a node: blended lumps coloured like the solid prim nearest each one */
+function lumpsOn(n, k, r, rnd, opt = {}) {
+  const solid = flat(n.prims).filter((q) => q.op === 0 && !q.noLump);
+  if (!solid.length || !k) return;
+  const c = [0, 0, 0];
+  for (const q of solid) { const p = pieceCentre(q); c[0] += p[0] / solid.length; c[1] += p[1] / solid.length; c[2] += p[2] / solid.length; }
+  const surf = surfaceOf(solid), cents = solid.map((q) => [q, pieceCentre(q)]);
+  for (let i = 0; i < k; i++) {
+    const d = norm3([rnd() * 2 - 1, (rnd() * 2 - 1) * (opt.wy ?? 1) + (opt.by ?? 0), (rnd() * 2 - 1) + (opt.bz ?? 0)]), q = surf(c, d);
+    if (opt.keep && !opt.keep(q)) continue;
+    let best = cents[0], bd = 9; for (const e of cents) { const dd = len3(sub3(e[1], q)); if (dd < bd) { bd = dd; best = e; } }
+    const src = best[0], rr = r * (0.55 + rnd() * 0.8), nn = norm3(sub3(q, c));
+    const mk = (rad, at) => S.ellipsoid(rad, rad * (0.75 + rnd() * 0.5), rad).at(...at).color(src.col).bump(src.bAmp, src.bFreq, ['noise', 'scales', 'ridges', 'fur', 'rock', 'weave'][src.bKind] ?? 'noise').tint(src.tAmp, src.tFreq).pbr(src.rough, src.metal).blend(rad * 0.55);
+    n.prims.push(mk(rr, add3(q, mul3(nn, -rr * 0.3))));
+    if (rnd() < 0.5) n.prims.push(mk(rr * 0.45, add3(q, [(rnd() - 0.5) * rr * 2, (rnd() - 0.5) * rr * 2, (rnd() - 0.5) * rr * 2])));
+  }
+}
+const LUMPS = { torso: 7, legs: 2, shins: 1, arms: 2, forearms: 1, head: 3 };
+function mPlague(nodes, P, rnd) {
+  const skinRgb = P.skin != null ? rgb(P.skin) : null, near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 0.06;
+  for (const n of nodes) {
+    if (!LUMPS[n.rig] && !(P.lumpNodes ?? []).includes(n.name)) continue;
+    // coarser relief on the hide: rolling lumps instead of fine pores (cloth keeps its weave)
+    for (const q of flat(n.prims)) if (q.op === 0 && q.bKind === 0 && q.bAmp > 0 && (!skinRgb || near(q.col, skinRgb))) { q.bAmp = Math.max(q.bAmp * 2.6, 0.0075 * (P.lumpAmp ?? 1)); q.bFreq = Math.min(q.bFreq, 11); }
+    lumpsOn(n, Math.round((LUMPS[n.rig] ?? 3) * (P.lumps ?? 1)), (P.lumpR ?? 0.026) * (n.rig === 'torso' ? 1.2 : n.rig === 'head' ? 0.6 : 0.8), rnd, n.rig === 'head' ? { keep: (q) => q[2] < n.o[2] + 0.06 } : {});
+  }
+  if (P.spine || P.knee) hunch(nodes, P);
+}
+
+// =====================================================================================
 //  IMPS: small round grinning daemons in party hats, the carnival's rabble (the gang, the shoulder imp, the cannon crew)
 // =====================================================================================
 /**
@@ -334,7 +421,7 @@ function rotPass(nodes, rnd, k = 1.5, r = 0.026) {
  */
 function imp(rnd, r, C, opt = {}) {
   const prims = [], hard = [];
-  const sk = (q) => q.color(C.skin).bump(r * 0.018, 4.2 / r, 'noise').tint(0.24, 1.8 / r).pbr(0.5, 0.02);
+  const sk = (q) => q.color(C.skin).bump(r * 0.05, 3.2 / r, 'noise').tint(0.3, 1.8 / r).pbr(0.5, 0.02);
   const squat = 0.88 + rnd() * 0.1;
   prims.push(sk(S.ellipsoid(r, r * squat, r * 0.96)));
   prims.push(sk(S.ellipsoid(r * 0.8, r * 0.5, r * 0.75).at(0, -r * 0.42, r * 0.12).blend(r * 0.3)));                       // sagging paunch
@@ -556,6 +643,7 @@ function plagueJester(def, o = {}) {
   }
   flyCloud(N, 'torso', [0, 0.75, 0.05], 0.28, 8, rnd, 0.008, 0.35);
   rotPass(N.nodes, rng(hashStr((def.id || 'jester') + ':grime')));
+  mPlague(N.nodes, { skin, spine: 30, knee: 18, headUp: 0.65, back: 0.04 }, rng(hashStr((def.id || 'jester') + ':plague')));
   return { kind: 'carnival.jester', attack: 'swing', nodes: finish(N.nodes) };
 }
 
@@ -750,6 +838,7 @@ function ringmaster(def, o = {}) {
   }
   flyCloud(N, 'torso', [0, 0.78, 0.06], 0.3, 8, rnd, 0.008, 0.35);
   rotPass(N.nodes, rng(hashStr((def.id || 'ring') + ':grime')));
+  mPlague(N.nodes, { skin, spine: 26, knee: 14, headUp: 0.7, back: 0.035, keep: { tails: 1 } }, rng(hashStr((def.id || 'ring') + ':plague')));
   return { kind: 'carnival.ringmaster', attack: 'swing', nodes: finish(N.nodes) };
 }
 
@@ -855,6 +944,7 @@ function sideshowBrute(def, o = {}) {
     }
   }
   rotPass(N.nodes, rng(hashStr((def.id || 'brute') + ':grime')));
+  mPlague(N.nodes, { skin, spine: 28, knee: 16, headUp: 0.6, back: 0.04, lumps: 1.4, lumpR: 0.034 }, rng(hashStr((def.id || 'brute') + ':plague')));
   return { kind: 'carnival.brute', attack: 'slam', nodes: finish(N.nodes) };
 }
 
@@ -959,6 +1049,7 @@ function stiltWalker(def, o = {}) {
     } else hand(fo, Wr, g, 0.022, sk, { open: true, curl: -0.3, long: 1.6, nail: CLAWC });
   }
   rotPass(N.nodes, rng(hashStr((def.id || 'stilts') + ':grime')));
+  mPlague(N.nodes, { skin, spine: 34, knee: 0, headUp: 0.7, arms: 0.9, lumpR: 0.02 }, rng(hashStr((def.id || 'stilts') + ':plague')));
   return { kind: 'carnival.stilts', attack: 'swing', nodes: finish(N.nodes) };
 }
 
