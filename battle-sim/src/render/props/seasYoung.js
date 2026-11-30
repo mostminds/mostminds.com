@@ -794,7 +794,7 @@ function tideElderDesc(def) {
   const flipper = (sd, sp, ch) => [fin({ span: sp, chord: ch, peak: 0.35, root: 0.6, tip: 0.3, pw: 1.15, sweep: 0.5, curve: 1.4, thick: 0.13, rows: 9 }).shade((x, y) => mix(x * sd > 0 ? belly : mix(base, back, 0.4), back, clamp(y / sp, 0, 1) ** 2 * 0.5)).pbr(wet)];
   const fluke = (sd) => place([fin({ span: 0.14, chord: 0.11, peak: 0.3, root: 0.7, tip: 0.3, pw: 1.0, sweep: 0.6, curve: 1.5, thick: 0.12, rows: 6 }).shade((x, y) => mix(base, back, clamp(y / 0.14, 0, 1))).pbr(wet)], 0, 0, sd * -90, 0, at(-1.12).y, -1.1);
   hard.tail2.push(...fluke(1), ...fluke(-1));
-  const nodes = K.nodes({ detail: { default: 0.5, head: 1.05, body: 0.42, neck0: 0.7, neck1: 0.6 }, minRes: Object.fromEntries(Array.from({ length: NK }, (_, i) => [`neck${i}`, 40]).concat([['head', 44], ['tail1', 36], ['tail2', 44]])), rot: { neck6: [-17, 0, 0], neck5: [-16, 0, 0], neck4: [-15, 0, 0], neck3: [-13, 0, 0], neck2: [-10, 0, 0], neck1: [-7, 0, 0], neck0: [-4, 0, 0], head: [68, 0, 0] } });
+  const nodes = K.nodes({ detail: { default: 0.5, head: 1.05, body: 0.42, neck0: 0.7, neck1: 0.6 }, minRes: Object.fromEntries(Array.from({ length: NK }, (_, i) => [`neck${i}`, 26]).concat([['head', 30], ['tail1', 24], ['tail2', 30]])), rot: { neck6: [-17, 0, 0], neck5: [-16, 0, 0], neck4: [-15, 0, 0], neck3: [-13, 0, 0], neck2: [-10, 0, 0], neck1: [-7, 0, 0], neck0: [-4, 0, 0], head: [68, 0, 0] } });
   nodes.push(JW.node(jawHard, 4, 1.0));
   const fz = 0.2, fx = at(fz).w - 0.05, rz = -0.36, rx = at(rz).w - 0.05;
   nodes.push(

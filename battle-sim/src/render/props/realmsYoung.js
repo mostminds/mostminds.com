@@ -1251,7 +1251,7 @@ function rev(g, nu, nv, fn, col, a0 = 0, a1 = TAU) {
 /** a chamfered box centred on (x, y, z), turned about Y */
 function box(g, x, y, z, w, h, d, c, b = 0.012, ry = 0, rx = 0, rz = 0) { g.in(M(x, y, z, rx, ry, rz), () => g.cbox(w, h, d, b, c)); }
 /** a faceted ball (det 0) or a rounder one (det 1), squashed by sy */
-function orb(g, x, y, z, r, c, sy = 1, det = 1) { g.in(M(x, y, z), () => g.add(new THREE.IcosahedronGeometry(r, det).scale(1, sy, 1), c)); }
+function orb(g, x, y, z, r, c, sy = 1, det = 1) { g.in(M(x, y, z), () => g.add(new THREE.IcosahedronGeometry(r, qual() < 0.75 ? 0 : det).scale(1, sy, 1), c)); }
 /** the frame that stands on a drum of radius r at angle a and height y: local +Z points outward, +X runs round the drum */
 const onDrum = (a, r, y, tilt = 0) => M(Math.cos(a) * r, y, Math.sin(a) * r, tilt, 90 - a / DEG, 0);
 /** coursed stone wrapped right round a drum */
@@ -1268,7 +1268,7 @@ function leafClump(g, r, seed = 0, pal = [rgb(0x3a6a2a), rgb(0x4a7a32), rgb(0x2f
   g.surf(K_LEAF, 0.85, 0, o.glow || 0);
   for (let i = 0; i < n; i++) {
     const a = rnd() * TAU, d = r * 0.5 * Math.sqrt(rnd()), s = r * (0.4 + 0.35 * rnd()), c = pal[Math.floor(rnd() * pal.length)];
-    g.in(M(Math.cos(a) * d, (rnd() - 0.3) * r * 0.4, Math.sin(a) * d, rnd() * 60, rnd() * 360, 0), () => g.add(new THREE.IcosahedronGeometry(s, 1).scale(1, o.flat ?? 0.6, 1), (x, y, z, nx, ny) => {
+    g.in(M(Math.cos(a) * d, (rnd() - 0.3) * r * 0.4, Math.sin(a) * d, rnd() * 60, rnd() * 360, 0), () => g.add(new THREE.IcosahedronGeometry(s, qual() < 0.75 ? 0 : 1).scale(1, o.flat ?? 0.6, 1), (x, y, z, nx, ny) => {
       if (o.bloom && cells3(x * 5 / r + seed, y * 5 / r, z * 5 / r) < 0.16) return o.bloom;
       return mul(c, (0.6 + 0.4 * smooth(-0.6, 0.8, ny)) * (0.8 + 0.4 * noise3(x * 9 + seed, y * 9, z * 9)));
     }));
@@ -1290,7 +1290,7 @@ function smoke(g, s, h, seed = 0, c0 = [0.07, 0.07, 0.08], c1 = [0.36, 0.36, 0.3
   for (let i = 0; i < n; i++) {
     const t = n > 1 ? i / (n - 1) : 0, r = s * (0.55 + 0.95 * t), cc = mix(c0, c1, t);
     g.in(M(drift * h * t * t + Math.sin(seed + i * 1.7) * 0.25 * s, h * (0.04 + 0.96 * t), Math.cos(seed + i * 2.3) * 0.25 * s, seed * 40 + i * 70, i * 50, 0), () =>
-      g.add(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.82, 1), (x, y, z) => mul(cc, 0.75 + 0.4 * noise3(x * 3 / s + seed, y * 3 / s, z * 3 / s) + 0.15 * (y / r))));
+      g.add(new THREE.IcosahedronGeometry(r, qual() < 0.75 ? 0 : 1).scale(1, 0.82, 1), (x, y, z) => mul(cc, 0.75 + 0.4 * noise3(x * 3 / s + seed, y * 3 / s, z * 3 / s) + 0.15 * (y / r))));
   }
 }
 /** a rope slung from a to b with a sag */
@@ -1307,7 +1307,7 @@ function links(g, pts, s = 0.06, col = IRON, metal = 0.85) {
   for (let k = 0; k < pts.length - 1; k++) {
     const f = along(pts[k], pts[k + 1]), step = s * 1.4;
     let x = -f.L / 2 + acc;
-    for (; x <= f.L / 2; x += step, i++) g.in(f.m.clone().multiply(M(x, 0, 0, i % 2 ? 90 : 0, 0, 0)), () => g.add(new THREE.TorusGeometry(s * 0.5, s * 0.16, 4, 6).scale(1.4, 1, 1), col));
+    for (; x <= f.L / 2; x += step, i++) g.in(f.m.clone().multiply(M(x, 0, 0, i % 2 ? 90 : 0, 0, 0)), () => g.add(new THREE.TorusGeometry(s * 0.5, s * 0.16, qual() < 0.75 ? 3 : 4, qual() < 0.75 ? 4 : 6).scale(1.4, 1, 1), col));
     acc = x - f.L / 2;
   }
 }
@@ -1356,9 +1356,9 @@ function perchSpire(g) {
   rev(g, nq(28), nq(46), (a, t) => { const y = -0.1 + t * (H0 + 0.1); return [rad(a, y), y]; },
     (x, y, z) => mul(mix(WS.stoneDk, WS.stone, smooth(-0.7, 0.4, wave(Math.atan2(z, x), y))), 0.86 + 0.24 * fbm3(x * 3, y * 9, z * 3, 2)));
   // the perches: timber pegs driven in all the way up, a saffron streamer on every third
-  const rnd = rng(9120), tips = [];
-  for (let i = 0; i < 90; i++) {
-    const y = 1.45 + 2.85 * (i / 89) + (rnd() - 0.5) * 0.06, a = i * 2.39996 + rnd() * 0.3, L = 0.3 + 0.36 * rnd(), r0 = rad(a, y) - 0.07;
+  const rnd = rng(9120), tips = [], NP = nq(90);
+  for (let i = 0; i < NP; i++) {
+    const y = 1.45 + 2.85 * (i / (NP - 1)) + (rnd() - 0.5) * 0.06, a = i * 2.39996 + rnd() * 0.3, L = 0.3 + 0.36 * rnd(), r0 = rad(a, y) - 0.07;
     g.surf(K_WOOD, 0.9);
     g.in(M(Math.cos(a) * r0, y, Math.sin(a) * r0, 0, -a / DEG, 0), () => g.in(M(0, 0, 0, 0, 0, -82), () => g.cyl(0.024, 0.017, L + 0.07, 5, woodTint(mul(WS.wood, 0.7 + 0.5 * rnd()), i), false, true)));
     if (i % 3 === 0) tips.push([Math.cos(a) * (r0 + L), y + 0.05 + L * 0.13, Math.sin(a) * (r0 + L), i]);
@@ -1403,7 +1403,22 @@ function sunVane(g) {
   g.lathe([[0.3, 0.6], [0.3, 0.74], [0.24, 0.78], [0.12, 0.8]], nq(12), tintN(WS.stone, 6, 0.2));
   g.surf(K_PLAIN, 0.8);
   for (let k = 0; k < 16; k++) g.in(onDrum((k / 16) * TAU, 0.725, 0.2), () => g.poly([[-0.09, -0.07, 0], [0, 0.07, 0], [0.09, -0.07, 0], [0.06, -0.07, 0], [0, 0.02, 0], [-0.06, -0.07, 0]], 0, 0, 1, k % 2 ? WS.saffron : WS.turq));
-  g.surf(K_STONE, 0.9); box(g, 0, 0.06, 0.86, 0.6, 0.12, 0.26, tintN(WS.stone, 6, 0.2), 0.015);
+  g.surf(K_STONE, 0.9);
+  g.lathe([[0.93, -0.04], [0.93, 0.08], [0.84, 0.1], [0.84, 0.16], [0.78, 0.18]], nq(24), (x, y, z) => mul(WS.stone, (0.84 + 0.2 * noise3(x * 6, y * 6, z * 6)) * (tri1(Math.atan2(z, x) / TAU * 14) < 0.06 ? 0.6 : 1)));
+  const posts = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.52, px = Math.cos(a) * 0.88, pz = Math.sin(a) * 0.88, h = 0.95 + 0.25 * hash1(k, 3);
+    g.surf(K_WOOD, 0.9); g.in(M(px, 0.08, pz, (hash1(k, 4) - 0.5) * 8, 0, (hash1(k, 5) - 0.5) * 8), () => g.cyl(0.022, 0.015, h, 5, woodTint(WS.wood, k), false, true));
+    g.surf(K_PLAIN, 0.3, 0.9); orb(g, px, 0.1 + h, pz, 0.03, WS.sun, 1, 0);
+    posts.push([px, 0.06 + h, pz]);
+    g.in(M(px, 0.04 + h, pz, 0, k * 60, 0), () => ribbon(g, 0.34, 0.07, k % 2 ? WS.turq : WS.saffron, k, 0.3));
+  }
+  for (let k = 0; k < 6; k++) {
+    if (k === 0) continue;
+    const pts = slung(g, posts[k], posts[(k + 1) % 6], 0.16, 0.007, rgb(0xb89c68), 8);
+    g.surf(K_CLOTH, 0.9);
+    for (let i = 1; i < 8; i++) { const p = pts[i]; g.in(M(p[0], p[1], p[2], 0, 90 - Math.atan2(p[2], p[0]) / DEG, 0), () => g.poly([[-0.04, 0, 0], [0.04, 0, 0], [0.04, -0.1, 0.008], [-0.04, -0.1, 0.008]], 0, 0, 1, [WS.saffron, WS.turq, mul(WS.stone, 1.05)][(i + k) % 3])); }
+  }
   g.in(M(0.52, 0, 0.74), () => {
     g.surf(K_PLAIN, 0.35, 0.85); g.lathe([[0.08, 0], [0.03, 0.05], [0.03, 0.2], [0.16, 0.27], [0.19, 0.33], [0.17, 0.33], [0.14, 0.29], [0, 0.27]], nq(12), brassCol());
     g.surf(K_PLAIN, 0.15, 0.2, 0.5); g.in(M(0, 0.315, 0), () => g.cyl(0.165, 0.165, 0.001, nq(12), mix(WS.turq, WS.sun, 0.4), false, true));
@@ -1498,6 +1513,14 @@ function annealingKiln(g) {
   }
   keepGlow();
   for (const [x, z, r, sd] of [[-1.2, -0.9, 0.2, 1], [1.25, 0.1, 0.14, 2], [-0.75, 1.3, 0.12, 3]]) g.in(M(x, 0, z, 0, sd * 80, 0), () => boulder(g, r, r * 0.7, r * 0.9, 9320 + sd, rgb(0x2e2a30), 12));
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU + 0.1; if (Math.abs(a - Math.PI / 2) < 0.5) continue; g.in(M(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2, 0, k * 40, 0), () => boulder(g, 0.11, 0.09, 0.1, 9340 + k, rgb(0x34303a), 8)); }
+  // ingots of raw glass stacked to feed it, and a quench trough still alight
+  g.in(M(-1.05, 0.04, -0.2, 0, 20, 0), () => { for (let i = 0; i < 9; i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, n = [4, 3, 2][row], j = i - [0, 4, 7][row]; g.surf(K_PLAIN, 0.16, 0.35); g.in(M((j - (n - 1) / 2) * 0.13, 0.04 + row * 0.075, (row % 2) * 0.02, 0, (hash1(i, 3) - 0.5) * 14, 0), () => g.cbox(0.11, 0.07, 0.3, 0.015, glassCol(i))); } });
+  g.in(M(0.95, 0, -0.55, 0, -35, 0), () => {
+    g.surf(K_STONE, 0.9); g.in(M(0, 0.1, 0), () => g.cbox(0.62, 0.2, 0.3, 0.02, tintN(rgb(0x3a3640), 8, 0.3)));
+    g.surf(K_PLAIN, 0.5, 0, 1.2); g.in(M(0, 0.202, 0), () => g.cbox(0.52, 0.01, 0.2, 0.002, (x, y, z) => mix(EH.ember, EH.magma, smooth(0.4, 0.7, noise3(x * 14, 1, z * 14)))));
+    g.surf(K_PLAIN, 0.16, 0.35); g.in(M(0.1, 0.2, 0.02, 0, 0, -62), () => shard(g, 0.5, 0.05, 77));
+  });
 }
 function ventPillar(g, f) {
   g.moss = 0;
@@ -1508,7 +1531,7 @@ function ventPillar(g, f) {
   const hole = (a, y) => { let m = 9; for (const [ha, hy, hr] of HOLES) { const d = Math.hypot(Math.atan2(Math.sin(a - ha), Math.cos(a - ha)) * R(y), y - hy) / hr; if (d < m) m = d; } return m; };
   const N = 7, twist = (y) => y * 0.85;
   g.surf(K_PLAIN, 0.14, 0.35);
-  g.sheet(nq(35), nq(40), (u, v) => {
+  g.sheet(nq(49), nq(56), (u, v) => {
     const a = TAU - u * TAU, y = -0.08 + v * (PH + 0.08), w = TAU / N, b = a + twist(y), m = ((b % w) + w) % w - w / 2;
     let r = R(y) * (Math.cos(w / 2) / Math.cos(m)) * (1 + 0.1 * (noise3(Math.cos(a) * 2, y * 1.3, Math.sin(a) * 2) - 0.5));
     const h = hole(a, y);
@@ -1527,6 +1550,12 @@ function ventPillar(g, f) {
   // the fissure it stands in, the ring of offering shards set point-up round it, sparks and haze off the top
   g.in(M(0, 0.045, 0), () => pool(g, 0.78, EMBERS, 7, 1.1, [0.05, 0.035, 0.04]));
   for (let k = 0; k < 11; k++) { const a = (k / 11) * TAU + 0.2, r = 0.82 + 0.05 * hash1(k, 3); g.in(M(Math.cos(a) * r, 0, Math.sin(a) * r, (hash1(k, 4) - 0.5) * 14, k * 77, (hash1(k, 5) - 0.5) * 14), () => shard(g, 0.26 + 0.2 * hash1(k, 6), 0.055, k + 40)); }
+  for (const [x, z, h, r, sd] of [[0.6, -0.42, 1.7, 0.2, 1], [-0.55, 0.5, 1.15, 0.16, 2], [0.38, 0.62, 0.7, 0.12, 3]]) g.in(M(x, 0, z, 0, sd * 50, 0), () => {
+    g.surf(K_PLAIN, 0.14, 0.35);
+    limb(g, [[0, -0.08, 0], [0.05 * h, h * 0.4, 0.03 * h], [-0.03 * h, h * 0.75, 0.05 * h], [0.02 * h, h, 0]], [r, r * 0.8, r * 0.55, 0.01], { nu: 7, nv: nq(10), facets: 7, col: glassCol(sd + 5) });
+    g.surf(K_PLAIN, 0.5, 0, 1.4); g.in(M(0.04 * h, h * 0.45, r * 0.72, 0, 0, 0), () => g.add(new THREE.OctahedronGeometry(r * 0.3, 0).scale(0.6, 1.6, 0.3), EH.ember));
+  });
+  for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + 0.6, r = 0.93; g.surf(K_PLAIN, 0.5, 0, 1.2); orb(g, Math.cos(a) * r, 0.06, Math.sin(a) * r, 0.035, EH.ember, 0.7, 0); }
   const top = ax(PH);
   g.surf(K_PLAIN, 0.5, 0, 1.6);
   for (let i = 0; i < 9; i++) orb(g, top[0] + (hash1(i, 1) - 0.5) * 0.5, PH + 0.1 + i * 0.09, top[1] + (hash1(i, 2) - 0.5) * 0.5, 0.018 + 0.014 * hash1(i, 3), EH.ember, 1, 0);
@@ -1686,6 +1715,17 @@ function gliderMast(g) {
     for (const e of [-1, 1]) { g.beamTo([e * 0.2, 0, -0.14], [e * 0.2, 0.42, 0], 0.045, 0.045, 0.008, woodTint(NW.bark, e), 1); g.beamTo([e * 0.2, 0, 0.14], [e * 0.2, 0.42, 0], 0.045, 0.045, 0.008, woodTint(NW.bark, e + 2), 1); }
     g.in(M(-0.17, 0.4, 0, 0, 0, -90), () => g.cyl(0.07, 0.07, 0.34, nq(8), (x, y, z) => mul(rgb(0xb89c68), 0.7 + 0.4 * tri1(y * 40)), true, true));
     g.surf(K_PLAIN, 0.4, 0.85); g.tube([[0.2, 0.4, 0], [0.3, 0.4, 0], [0.3, 0.52, 0], [0.38, 0.52, 0]], 0.014, 4, NW.copper, true);
+  });
+  ladder(g, [-0.28, 0, 0.62], [-0.2, PY - 0.02, 0.5], 0.26, 9620, NW.barkLt);
+  g.in(M(0.55, 0, -0.55), () => {
+    g.surf(K_CLOTH, 0.95); g.lathe([[0.14, 0], [0.2, 0.06], [0.22, 0.2], [0.19, 0.22], [0.17, 0.08], [0, 0.05]], nq(10), (x, y, z) => mul(NW.paper, 0.6 + 0.6 * tri1(Math.atan2(z, x) * 4 + y * 50)));
+    g.surf(K_PLAIN, 0.7); for (let i = 0; i < 6; i++) orb(g, Math.cos(i * 1.05) * 0.09, 0.2 + (i % 2) * 0.05, Math.sin(i * 1.05) * 0.09, 0.055, i % 3 ? rgb(0x7a5a2a) : NW.leaf, 1.25, 0);
+  });
+  g.in(M(-0.1, 0.07, -0.78, 4, 12, 0), () => {
+    g.surf(K_CLOTH, 0.8);
+    g.sheet(nq(10), 3, (u, v) => { const w = 0.3 * Math.sin(Math.pow(u, 0.7) * Math.PI) * (1 - 0.3 * u) + 0.03; return [-0.6 + u * 1.25, 0.03 * Math.sin(u * 7), (v - 0.28) * w * 2]; },
+      (x, y, z, nx, ny, nz, u, v) => mul(Math.abs(v - 0.28) < 0.05 || tri1(u * 9 + Math.abs(v - 0.28) * 2.2) > 0.9 ? rgb(0x6a4a28) : mix(NW.paper, rgb(0xc89a4a), u), 0.85 + 0.25 * noise3(x * 12, 2, z * 12)));
+    g.surf(K_WOOD, 0.9); for (const x of [-0.35, 0.3]) g.in(M(x, -0.04, 0), () => g.cbox(0.05, 0.06, 0.5, 0.008, woodTint(NW.bark, x * 9)));
   });
   const LX = 0.62, LZ = 0.0;
   g.surf(K_WOOD, 0.9); g.beamTo([0.3, PY - 0.03, 0.0], [LX + 0.08, PY + 0.16, LZ], 0.04, 0.04, 0.006, NW.bark, 1);
@@ -2042,7 +2082,7 @@ function crownPyre(g) {
     P.push(S.ellipsoid(0.22, 0.2, 0.22).at(0, -0.98, -0.06).color(0x2a0c06).cut(0.03));
     P.push(S.ellipsoid(0.5, 0.3, 0.6).at(0, -0.85, -0.1).color(0x16100e).paint(0.2, 0));
     P.push(S.ellipsoid(0.26, 0.3, 0.26).at(-0.36, -0.2, 0.36).color(0x1c1614).paint(0.2, 0));
-    return buildPartGeometry({ prims: P }, { res: 27 * qual(), ao: 0.8 });
+    return buildPartGeometry({ prims: P }, { res: 27 * qual() * qual(), ao: 0.8 });
   });
   const HM = M(0.12, 0.74, 0.05, 0, -24, -113, 1.2);
   g.surf(K_STONE, 0.92); g.in(HM, () => g.add(head));

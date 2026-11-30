@@ -1243,7 +1243,7 @@ const COST = { aethel: 0.73, ashur: 0.82, aurelia: 0.80, caliphate: 0.94, cloven
   kharnak: 0.60, morbus: 0.60, velvet: 0.67, malvash: 0.79, ashhorde: 0.61, balor: 0.54, kurgan: 0.76, hearthmoot: 0.50, baobab: 0.76, nagavar: 0.73,
   pearlfleet: 0.80, glimmer: 0.97, khanate: 0.47, emerald: 0.82, deeproot: 0.42, goldsands: 0.91, labyrinth: 1.28,
   windsworn: 0.90, emberhollow: 1.14, nettlewick: 1.04, brinevigil: 0.80, concordat: 1.29, sundering: 1.13, equinox: 0.91,
-  silverthrone: 0.64, gossamer: 1.07, lowlight: 0.65, stonehide: 0.77, saltmere: 0.94, umbral: 1.13 };
+  silverthrone: 0.64, gossamer: 1.07, lowlight: 0.67, stonehide: 0.78, saltmere: 0.95, umbral: 1.10 };
 
 /** lays a realm's own design (src/data/fleets) over a working hull: name, looks, arts and what they need */
 function designed(out, id, f, D) {
