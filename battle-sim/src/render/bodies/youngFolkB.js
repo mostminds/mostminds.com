@@ -1112,7 +1112,7 @@ function riteborn(def, o = {}) {
   for (const sx of [1, -1]) {
     const nm = sx > 0 ? 'L' : 'R', X = sideX(sx), J = X([HX, HY, 0]), K = X([HX + 0.025, 0.225, 0.035]), A = X([HX + 0.02, 0.055, -0.01]);
     const { up, lo } = limb2(N, [`leg${nm}`, `shin${nm}`], 'root', [J, K, A], [0.095, 0.07, 0.055], sk, { rigU: 'legs', rigL: 'shins', muscle: 1.15, detail: 0.7 });
-    up.prims.push(...cuts(4, lerp3(J, K, 0.5), 0.16, 70 + sx));
+    up.prims.push(...cuts(7, lerp3(J, K, 0.5), 0.2, 70 + sx));
     lo.prims.push(sk(S.ellipsoid(0.066, 0.085, 0.07).at(K[0], K[1] - 0.075, K[2] - 0.035).blend(0.03)));
     lo.prims.push(sk(S.ellipsoid(0.072, 0.045, 0.11).at(A[0], 0.04, A[2] + 0.06).blend(0.03)));
     for (let i = -1; i <= 1; i++) { lo.prims.push(sk(S.sphere(0.03).at(A[0] + i * 0.042, 0.03, A[2] + 0.155 - Math.abs(i) * 0.015).blend(0.012))); lo.hard.push(spike([A[0] + i * 0.042, 0.03, A[2] + 0.175 - Math.abs(i) * 0.015], [i * 0.2, -0.15, 1], 0.04, 0.014, 0x2a1a16, 5).lod(1)); }
@@ -1132,7 +1132,7 @@ function riteborn(def, o = {}) {
   T.prims.push(sk(S.ellipsoid(0.13, 0.1, 0.12).at(-0.2, 0.8, 0.0).blend(0.05)), sk(S.ellipsoid(0.08, 0.07, 0.08).at(0.18, 0.775, 0.02).blend(0.04)));
   T.prims.push(sk(S.capsule([0, 0.8, 0.06], [0, 0.84, 0.13], 0.075, 0.065).blend(0.04)));
   // ritual scars cross-hatched over back and chest, and a stitched seam down the breast
-  T.prims.push(...cuts(12, [0, 0.72, -0.1], 0.3, 3), ...cuts(8, [0, 0.62, 0.13], 0.26, 9));
+  T.prims.push(...cuts(22, [0, 0.72, -0.08], 0.34, 3), ...cuts(14, [0, 0.64, 0.1], 0.3, 9));
   T.prims.push(S.capsule([0.015, 0.76, 0.2], [-0.01, 0.5, 0.15], 0.012).color(SCAR).paint(0.004, -0.004), S.capsule([-0.14, 0.86, -0.08], [-0.3, 0.74, 0.02], 0.012).color(SCAR).paint(0.004, -0.004));
   for (let i = 0; i < 9; i++) { const k = i / 8; T.hard.push(H.cyl(0.004, 0.004, 0.04, 4).rot(78, 0, 90).at(lerp(0.014, -0.008, k), lerp(0.75, 0.52, k), lerp(0.212, 0.172, k) - Math.sin(k * 3) * 0.006).color(0x2a2220).pbr(0.6, 0.6).lod(0)); }
   // bone spurs breaking through along the spine
@@ -1170,7 +1170,7 @@ function riteborn(def, o = {}) {
   {
     const Sh = [-0.27, 0.8, 0.02], El = [-0.33, 0.56, 0.03], Wr = [-0.33, 0.24, 0.1];
     const { up, lo } = limb2(N, ['armR', 'foreR'], 'torso', [Sh, El, Wr], [0.105, 0.085, 0.1], sk, { rigU: 'arms', rigL: 'forearms', muscle: 1.15, detail: 0.74 });
-    up.prims.push(...cuts(3, lerp3(Sh, El, 0.5), 0.18, 27), S.capsule(lerp3(Sh, El, 0.2), lerp3(Sh, El, 0.9), 0.016).at(-0.07, 0, 0.05).color(SCAR).pbr(0.3).paint(0.005, 0.005));
+    up.prims.push(...cuts(7, lerp3(Sh, El, 0.5), 0.22, 27), S.capsule(lerp3(Sh, El, 0.2), lerp3(Sh, El, 0.9), 0.016).at(-0.07, 0, 0.05).color(SCAR).pbr(0.3).paint(0.005, 0.005));
     lo.prims.push(sk(S.ellipsoid(0.1, 0.13, 0.1).at(...lerp3(El, Wr, 0.4)).blend(0.04)));
     lo.hard.push(shackle(lerp3(El, Wr, 0.12), sub3(El, Wr), 0.097, IRON));
     const W = N('clubR', 'foreR', lerp3(El, Wr, 0.5), { rig: 'weapon', detail: 0.76 });
