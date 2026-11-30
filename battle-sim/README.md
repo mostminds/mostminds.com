@@ -709,7 +709,7 @@ Each army also hires a small troupe of its own.
 
 ## The realms
 
-Forty-four further factions, in six groups, each with its own troops, beasts, ships, airship (where it
+Fifty-seven further factions, in eight groups, each with its own troops, beasts, ships, airship (where it
 flies one) and way of building. They are described in `src/data/realms.js`: one entry per realm, expanded
 into units, ship classes and map-generator factions. Pick them under *Generate a scenario* or add their
 troops from the army list.
@@ -769,6 +769,39 @@ after another game's gods or places, it was renamed:
 
 The Labyrinth's shard-horrors break into two smaller shardlings when they are slain (an ability any unit can
 have: `{ type: 'split', into, count }`).
+
+### The Younger Peoples, the Three Cults, the Hidden Thrones and the Last Leagues
+
+Thirteen more factions of our own design, in two groups in the faction lists. Each has a roster with a leader,
+signature sculpted units, a fleet, an air wing with a sky-behemoth, two landmark buildings, a town style, an
+emblem and a sea monster (its own where one is named below, otherwise one of the older ones).
+
+| Faction | What it is | Signature units | Sea monster |
+|---|---|---|---|
+| The Windsworn of the Thousand Eyries | winged sky-zealots | storm-roc, six-winged exemplar | - |
+| The Glassborn Castes of Emberhollow | living volcanic glass | magma salamander, obsidian colossus | pumice crab |
+| The Canopy League of Nettlewick | tree-gnomes | seed-glider, blade whirligig, war-tortoise | - |
+| The Wardens of the Brine Vigil | an order sworn against otherworldly vermin | collared rift-skitter and burrow-maw, seal-engine | - |
+| The Concordat of the Unbroken Law | the cult of Order | lampwing, marble arbiter, rolling tribunal | - |
+| The Sundering Rite of the Ember Vein | the cult of Chaos | riteborn, burning effigy | wreck-wyrm |
+| The Equinox Circle of the Even Scale | the cult of Balance | gloam-moth, scale guardian | tide elder |
+| The Silverback Throne of the Thousand Atolls | apes and monkeys | mandrill charger, silverback guard, temple idol | palm crab |
+| The Gossamer Court of the Ringed Glade | fairies | pixie swarm, cap ancient, thorn champion | - |
+| The Lantern Commons of the Lowlight Deeps | pale folk of a deep city | cricket rider, star-mole, tunnel wagon | glass angler |
+| The Stonehide Tribes of the Shattered Passes | rock-skinned trolls | scree-ram, boulder-hurler, avalanche elder | - |
+| The Saltmere League of the Four Houses | four rival guild-houses | walking orrery, quay-crane walker | - |
+| The Umbral Remnant of Vhal-Orrun | the last legions of a sunken empire | legion shade, relic-engine, hollow imperator | sunken titan |
+
+New peoples for foot figures: living glass, apes, monkeys, fey, lantern-folk and stone trolls.
+
+### Fighting animations
+
+Every soldier fights according to the weapon in hand. Blades stab or slash, hammers and clubs crush, and a
+shield-bearer sometimes leads with the shield. Each blow has a wind-up, a strike and a recovery, and no two
+soldiers swing in step. A soldier who is struck at blocks, parries, dodges, flinches or staggers. Crossbows
+are cranked, guns are rammed, and javelins, axes and knives leave the hand. Casters have gestures of their
+own, leaders and veterans have special blows, and troops fidget, cheer, taunt and cower. All of it is written
+for this game (`src/render/combat.js`).
 
 ### Adding units
 
