@@ -460,35 +460,33 @@ export function deathStyle(top, inner, c, d, rx) {
     shift(top, inner, 0, 0, 0, sg * (s & 2 ? 2 : 1) * Math.PI * tw);
     inner.rotation.x = -drop * Math.PI / 2;
     const up = Math.sin(Math.min(1, f * 1.7) * Math.PI);
-    if (A[0]) A[0].rotation.z += 0.5 * up; if (A[1]) A[1].rotation.z -= 0.5 * up;
-    if (L[1]) L[1].rotation.x -= 0.35 * up;
+    rot(top, A[0], 0, 0, 0.5 * up); rot(top, A[1], 0, 0, -0.5 * up);
+    rot(top, L[1], -0.35 * up, 0, 0);
     return true;
   }
   if (d.style === 'crumple') {
     // the knees go and he folds straight down, then tips over on his side with his legs still drawn up
     const k1 = ease(Math.min(1, f * 2.4)), k2 = ease(clamp((f - 0.42) / 0.58)), fold = k1 * (1 - 0.45 * k2);
     inner.rotation.x = 0; inner.rotation.z = sg * k2 * Math.PI / 2 * 0.97;
-    for (let i = 0; i < 2; i++) { if (L[i]) L[i].rotation.x -= (0.9 + 0.15 * i) * fold; if (S[i]) S[i].rotation.x += (1.75 - 0.2 * i) * fold; }
-    if (T) T.rotation.x += 0.5 * fold;
-    if (H) H.rotation.x += 0.35 * fold;
+    for (let i = 0; i < 2; i++) { rot(top, L[i], -(0.9 + 0.15 * i) * fold, 0, 0); rot(top, S[i], (1.75 - 0.2 * i) * fold, 0, 0); }
+    rot(top, T, 0.5 * fold, 0, 0);
+    rot(top, H, 0.35 * fold, 0, 0);
     // the arm that ends uppermost folds down across the chest instead of standing up from the body
-    const upArm = sg > 0 ? A[0] : A[1];
-    if (upArm) upArm.rotation.z -= sg * 0.75 * k2;
-    inner.position.y -= 0.3 * k1 * (1 - k2) * sc * (top.build || 1);
+    rot(top, sg > 0 ? A[0] : A[1], 0, 0, -sg * 0.75 * k2);
+    shift(top, inner, 0, -0.3 * k1 * (1 - k2) * sc * (top.build || 1), 0, 0);
     return true;
   }
   if (d.style === 'clutch') {
     // both hands go to the wound; he sways a moment, then pitches on his face with his arms under him
     const hold = ease(Math.min(1, f * 4)), k2 = ease(clamp((f - 0.5) / 0.5)), keep = hold * (1 - 0.75 * k2);
     inner.rotation.x = Math.abs(rx) > 1e-6 ? k2 * Math.PI / 2 * 0.97 : 0;
-    if (A[0]) { A[0].rotation.x -= 0.75 * keep; A[0].rotation.z -= 0.55 * keep; }
-    if (A[1]) { A[1].rotation.x -= 0.75 * keep; A[1].rotation.z += 0.55 * keep; }
-    if (F[0]) F[0].rotation.x -= 1.5 * keep; if (F[1]) F[1].rotation.x -= 1.5 * keep;
+    rot(top, A[0], -0.75 * keep, 0, -0.55 * keep); rot(top, A[1], -0.75 * keep, 0, 0.55 * keep);
+    rot(top, F[0], -1.5 * keep, 0, 0); rot(top, F[1], -1.5 * keep, 0, 0);
     const sway = hold * (1 - k2);
-    if (T) { T.rotation.x += 0.36 * sway; T.rotation.z += Math.sin(f * 9) * 0.07 * sway; }
-    if (H) H.rotation.x += 0.4 * hold;
-    for (let i = 0; i < 2; i++) { if (L[i]) L[i].rotation.x -= 0.3 * sway; if (S[i]) S[i].rotation.x += 0.7 * sway; }
-    inner.position.y -= 0.07 * sway * sc;
+    rot(top, T, 0.36 * sway, 0, Math.sin(f * 9) * 0.07 * sway);
+    rot(top, H, 0.4 * hold, 0, 0);
+    for (let i = 0; i < 2; i++) { rot(top, L[i], -0.3 * sway, 0, 0); rot(top, S[i], 0.7 * sway, 0, 0); }
+    shift(top, inner, 0, -0.07 * sway * sc, 0, 0);
     return true;
   }
   return false;

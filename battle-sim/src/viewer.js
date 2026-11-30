@@ -160,7 +160,7 @@ for (const spec of ids) {
   } catch (err) { stats.errors.push(`${id}: ${err.stack || err}`); }
   if (!m) continue;
   // wrap=<n> lays the models out n to a row, each row behind the last (pose sheets)
-  if (wrap && placed && placed % wrap === 0) { x = 0; rowZ -= view === 'sheet' ? 16 : rowDepth; rowDepth = 0; }
+  if (wrap && placed && placed % wrap === 0) { x = 0; rowZ -= view === 'sheet' ? 7 : rowDepth; rowDepth = 0; }
   rowDepth = Math.max(rowDepth, width * 2.4); placed++;
   m.position.x = x + width / 2; m.position.z = rowZ; x += width;
   m.userData.row = wrap ? Math.floor((placed - 1) / wrap) : 0;
@@ -215,7 +215,7 @@ if (view === 'sheet' && !free) {
     for (const m of items) if ((m.userData.row || 0) === r) bb.expandByObject(m);
     if (bb.isEmpty()) continue;
     const bc = bb.getCenter(new THREE.Vector3()), bs = bb.getSize(new THREE.Vector3());
-    strips.push(cam(az, el, Math.max((bs.y * 0.5 + 0.1) / tv, (bs.x * 0.5 + bs.z * 0.3 + 0.2) / (tv * aspect)) * 1.12, bc));
+    strips.push(Object.assign(cam(az, el, Math.max((bs.y * 0.5 + 0.15) / tv, (bs.x * 0.5 + bs.z * 0.5 + 0.5) / (tv * aspect)) * 1.16, bc), { row: r }));
   }
 }
 const cams = strips.length ? strips : free ? free : view === 'single'
@@ -231,6 +231,7 @@ function draw() {
     const vw = w / cols, vh = h / rows, vx = (i % cols) * vw, vy = (rows - 1 - Math.floor(i / cols)) * vh;
     r.setViewport(vx, vy, vw, vh); r.setScissor(vx, vy, vw, vh);
     k.aspect = vw / vh; k.updateProjectionMatrix();
+    if (k.row !== undefined) for (const m of items) m.visible = (m.userData.row || 0) === k.row;
     r.render(stage.scene, k);
   });
 }

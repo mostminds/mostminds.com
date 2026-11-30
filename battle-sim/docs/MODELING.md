@@ -248,5 +248,12 @@ model's bounds in the printed stats).
 - Most units are seen at level 2 or 3 most of the time: stand-in tiers deserve as much care as the close-up.
 - Preview: an id may carry its own pose and time (`--id knight@idle,knight@attack:0.38,knight@death`), so one
   sheet shows several poses. The default death frame is 0.5 (later frames have sunk into the ground).
+- Combat poses (`src/render/combat.js`): `attack-stab|slash|crush` or a named blow (`attack-cut`, `-rise`, `-smash`,
+  `-hook`, `-lunge`, `-overstab`, `-sweep`, `-bash`), `var-<n>` (the n-th blow the unit would throw), `throw`, `reload`,
+  `cast-channel|thrust|summon|heal`, `block`, `parry`, `dodge`, `flinch`, `stagger`, `special-spin|leap|flurry`,
+  `emote-cheer|taunt|fear|hammer|saw|bandage|heal|haul`, `fidget-0..4`, `death-spin|crumple|clutch` (and the older styles).
+  `--view sheet --wrap 4` lays the ids out four to a row, one strip per row: a contact sheet of one animation family.
+  A body gets all of this by calling `base.upperBody` (and `poseCarried` if it carries a humanoid's weapon): the blow is
+  chosen from the unit's weapon and varied from attack to attack; nothing in a body file needs to know about it.
 - `tools/smoke.cjs` reports every console warning except graphics-driver notices, and waits for the
   model-building progress card to finish.

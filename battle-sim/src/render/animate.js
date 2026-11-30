@@ -210,7 +210,7 @@ export const ANIM_BASE = BASE;
 /** run the animator registered for `kind` (biped if none) on a rig: lets one model drive another body's motion */
 export function runAnimator(kind, rig, inner, ctx) { (ANIMATORS[kind] || biped)(rig, inner, ctx, BASE); }
 
-/** ctx: { t (s), moving, atk (-1 or 0..1), dead (0 or 0..1.5), phase, flying } */
+/** ctx: { t (s), moving, atk (-1 or 0..1), dead (0 or 0..1.5), phase, flying, fx (optional: see applyFx and combat.js) } */
 export function animateRig(model, ctx) {
   const rig = model.userData.rig, inner = model.userData.inner, fx = ctx.fx || null;
   cur.fx = fx; cur.cp = rig.cp || null; cur.ub = null; cur.bp = null; cur.vr = null; cur.v = null;
@@ -221,7 +221,8 @@ export function animateRig(model, ctx) {
 }
 
 // Layered on top of every family's own animation:
-//  fx.death = { style: 'back' | 'front' | 'side' | 'kneel' | 'blast', seed }  how this one falls
+//  fx.death = { style: 'back' | 'front' | 'side' | 'kneel' | 'blast' | 'spin' | 'crumple' | 'clutch', seed }  how this one falls
+//  (and the fighting extras of combat.js: fx.id / n / special / re / react / emote / far, all optional)
 //  fx.duel  = { role: 'a' | 'd', kind: 'parry' | 'hit' | 'kill', k: 0..1 }     a matched exchange with an opponent
 const bell = (k) => Math.sin(Math.max(0, Math.min(1, k)) * Math.PI);
 function applyFx(rig, inner, c) {
