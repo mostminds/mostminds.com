@@ -19,7 +19,7 @@ import { planTransit, initTransit, transitTick, transitDuty } from './transit.js
 import { decodeMask, islands, planWaves, spreadDefenders, craftWave, wavesTick, reserveCount } from './waves.js';
 import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.js';
 import { burnSupply } from './supply.js';
-import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks } from './carnival.js'; // the Carnival of Chaos mode
+import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
 import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
@@ -1339,7 +1339,7 @@ function resolvePending(b) {
     damage(b, t, p.dmg, from, p.style, p.hit, p.src);
     if (from && p.dmg > 0 && t.alive) {
       const psn = ability(from, 'poison');
-      if (psn && !t.poison && b.rng.chance(psn.chance || 0.25)) t.poison = { dmg: psn.damage, left: 5, next: b.tick + 5 };
+      if (psn && !t.poison && b.rng.chance(psn.chance || 0.25)) t.poison = { dmg: b.carnival && from.side === 2 && t.side < 2 ? carnivalBite(b, psn.damage) : psn.damage, left: 5, next: b.tick + 5 }; // (the carnival's venom bites as its blows do)
     }
   }
   b.pending = keep;
@@ -1348,6 +1348,7 @@ function resolvePending(b) {
 export function damage(b, t, dmg, from, style, hit = true, src = null) {
   if (!t.alive) return;
   if (t.flag && dmg > 1) dmg = Math.ceil(dmg * 0.5); // the flag bearer runs on nerve: blows cost him half
+  if (b.carnival && from && from.side === 2 && t.side < 2 && dmg > 0) dmg = carnivalBite(b, dmg); // the carnival bites the armies, it does not devour them (carnival.js)
   dmg = Math.min(dmg, t.hp);
   t.hp -= dmg;
   if (from) from.dealt += dmg;

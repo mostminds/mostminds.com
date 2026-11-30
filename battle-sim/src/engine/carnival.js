@@ -17,7 +17,7 @@
 // dynamic import, so the mode runs before they exist; `carnivalReady` resolves once they have been tried.
 // A headless harness should `await carnivalReady` before its first createBattle.
 import { STRUCTURES } from '../data/structures.js';
-import { spawnUnit, near, field, walk, attack, unitDist, hostile, walkable, freeTileNear, addSquad, reviveUnit, occupy, losCheck } from './battle.js';
+import { spawnUnit, near, field, walk, attack, unitDist, hostile, walkable, freeTileNear, addSquad, reviveUnit, occupy, losCheck, stepAir } from './battle.js';
 import { frontsWinner } from './fronts.js';
 import { addSupply } from './supply.js';
 
@@ -365,13 +365,13 @@ function raise(b, it, z) {
 }
 
 // ---------- a denizen's turn (battle.js unitTick, side 2 with u.carn) ----------
-/** true when the turn is used; false hands the unit to the ordinary AI (roamers, fliers) */
+/** true when the turn is used (always: a denizen never falls through into the armies' squad AI) */
 export function carnivalUnit(b, u) {
   const C = b.carnival, c = u.carn;
   if (!C || !c) return false;
   const it = c.item ? C.items.get(c.item) : null, impl = it ? implOf(it) : null;
   if (impl && impl.unit && impl.unit(b, u, it, C.zones[it.zone - 1])) return true;
-  if (c.roam) return false;
+  if (c.roam) return roamTurn(b, u);
   const range = u.def.range || 1, sz = u.def.size || 1;
   // a foe in reach is fought where he stands
   let foe = null, fd = Infinity;
@@ -399,6 +399,35 @@ export function carnivalUnit(b, u) {
   return true;
 }
 
+// a roaming denizen (a flier, a spawn let loose, a rampaging beast): the carnival's own hunting turn, with no
+// squad and no posture. It fights what is in reach, hunts the nearest foe within `roam` tiles (24), and
+// otherwise drifts back to its post. (GAMES: added so roamers never enter the armies' squad code.)
+const ROAM_R = 24;
+export function roamTurn(b, u) {
+  const c = u.carn, range = u.def.range || 1, fly = !!u.def.fly;
+  if (u.landedUntil > b.tick && fly) return true;
+  let foe = null, fd = Infinity, prey = null, pd = Infinity;
+  near(b, u.x, u.y, ROAM_R, (v) => {
+    if (!v.alive || v.aboard >= 0 || !hostile(u, v)) return;
+    const d = unitDist(u, v);
+    if (d <= range && d < fd && (range <= 1 || d <= 1 || losCheck(b, u.x, u.y, v.x, v.y) > 0)) { fd = d; foe = v; }
+    if (d < pd && d <= ROAM_R && (fly || !v.def.fly)) { pd = d; prey = v; }
+  });
+  if (foe) { u.face = Math.atan2(foe.y - u.y, foe.x - u.x); if (u.cd <= 0) attack(b, u, foe); return true; }
+  if (prey) {
+    if (fly) { stepAir(b, u, prey); return true; }
+    const f = field(b, `cr:${prey.id}:${prey.x >> 2},${prey.y >> 2}`, 6, () => [prey.y * b.W + prey.x], ROAM_R * 2);
+    if (f && f[u.y * b.W + u.x] < 32767) { walk(b, u, f, range); return true; }
+  }
+  const post = c.post;
+  if (cheb(u.x, u.y, post.x, post.y) > 3) {
+    if (fly) { stepAir(b, u, post); return true; }
+    const f = field(b, `cp:${post.x},${post.y}`, 600, () => [post.y * b.W + post.x]);
+    if (f && f[u.y * b.W + u.x] < 32767) walk(b, u, f, 1, 2);
+  }
+  return true;
+}
+
 // ---------- deployment (battle.js createBattle): each army forms up in its own gate, the front ranks first ----------
 export function carnivalSpawnTiles(b, scn, side, open) {
   const g = (scn.carnival.gates || []).find((q) => q.side === side);
@@ -416,6 +445,16 @@ export function carnivalSpawnTiles(b, scn, side, open) {
 // ---------- the commander's fall (battle.js updateSquad) ----------
 /** a squad near a fallen commander breaks: in this mode it is a fixed flight to the banner */
 export function breakTicks(b) { return b.carnival ? BREAK_TICKS : 150; }
+
+// ---------- how hard the carnival bites (battle.js damage: a blow from side 2 on a soldier of the armies) ----------
+// GAMES (pacing): with its bosses, troupe, rides and games the carnival killed 50-90% of both armies, and battles
+// ended with them in single figures; at this rate the armies mostly fight each other and the carnival takes a
+// quarter or so of the dead. (globalThis.__carnBite overrides it, for tuning.)
+export const CARNIVAL_BITE = 0.25;
+export function carnivalBite(b, dmg) {
+  const k = globalThis.__carnBite ?? CARNIVAL_BITE;
+  return dmg <= 1 ? dmg : Math.max(1, Math.round(dmg * k));
+}
 
 // ---------- once a tick (battle.js stepBattle): carnivalTick after frontsTick, carnivalLate after the blows land ----------
 export function carnivalTick(b) {

@@ -81,6 +81,11 @@ export function initFronts(b, scn) {
   // the defenders' squads start as the guard of the post they were placed at
   const bySrc = new Map(F.points.map((id) => [b.cmd.points[id].src, id]));
   for (const sq of b.squads) { const u = b.units[sq.members[0]]; if (u && u.home !== undefined && bySrc.has(u.home)) sq.front = { kind: 'guard', point: bySrc.get(u.home) }; }
+  // the squads have not been walked yet, so their centres are still 0,0: work them out before telling anyone where to go
+  if (!globalThis.__noCentreFix) for (const sq of b.squads) {
+    const us = squadUnits(b, sq).filter((u) => u.alive && u.x >= 0);
+    if (us.length) { sq.cx = us.reduce((a, u) => a + u.x, 0) / us.length; sq.cy = us.reduce((a, u) => a + u.y, 0) / us.length; }
+  }
   assignTeams(b);
 }
 

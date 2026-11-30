@@ -295,6 +295,18 @@ function medicDef(b, side) {
   for (const u of b.units) if (u.side === side && u.spec === 'medic' && !u.def.fly) return u.baseDef || u.def;
   return b.getDef('warPriest') || b.getDef('cleric');
 }
+// the hostile spawns a game lets loose on one side (gut-bursters, rot-spawn, bog-crabs): they hunt that side's
+// men round where they came up (carnival.js roamTurn), and slink off again after FOE_LIFE ticks
+const FOE_LIFE = 240;
+function spawnFoes(b, it, id, n, x, y, side) {
+  const m = M(b), ids = [];
+  m.temp ||= [];
+  for (let k = 0; k < n; k++) {
+    const v = spawnDenizen(b, id, x + (k % 2), y + k - 1, { zone: zoneAt(b, x, y)?.n ?? 0, item: it.id, foes: [side === 0, side === 1], roam: true });
+    if (v) { ids.push(v.id); m.temp.push([v.id, b.tick + FOE_LIFE]); }
+  }
+  return ids;
+}
 // a carnival unit gone from the field without a death (ducked, vanished): the view hides it
 function vanish(b, u) { if (!u || !u.alive) return; occupy(b, u, 0); u.alive = false; u.hp = 0; }
 // an army squad breaks: it runs for its banner for `ticks` (as a fallen commander's squads do)
@@ -425,6 +437,11 @@ function pre(b) {
     m.turned.splice(i, 1);
   }
   if (F.aleFlood && F.aleFlood.until <= b.tick) F.aleFlood = null;
+  if (m.temp && m.temp.length && b.tick % 10 === 0) {
+    const gone = [];
+    m.temp = m.temp.filter(([id, until]) => { const u = b.units[id]; if (!u.alive) return false; if (b.tick < until) return true; vanish(b, u); gone.push(id); return false; });
+    if (gone.length) b.events.push({ type: 'game', kind: 'carnival', side: -1, outcome: 'slinkOff', gone, x: 0, y: 0 });
+  }
   if (b.tick % 10 === 0) rescueTick(b);
 }
 
@@ -499,7 +516,7 @@ export function assaultScore(b, s, q, load) {
     if (z.n !== 12) sc += hp / 120; // the easier bosses first: the army grows into the hard ones (tickets, games, the men it saves)
     const mass = z.n === 12 ? 80 : bosses ? (globalThis.__massA ?? 30) + bosses * (globalThis.__massB ?? 25) : 8;
     sc += load < mass ? -load * 0.35 : (load - mass) * 0.9 - mass * 0.35;
-    sc -= 12; // the carnival's banners: bosses to kill (score, tickets) and a perk to hold
+    sc -= 4; // the carnival's banners: bosses to kill (score, tickets) and a perk to hold (a small pull: the armies are mostly each other's business)
     let games = 0;
     for (const it of z.games) if (IMPL[it.kind] && !(it.state.cool && it.state.cool[s.side] > b.tick)) games++;
     sc -= Math.min(12, games * 4);
@@ -511,7 +528,7 @@ export function assaultScore(b, s, q, load) {
       // the finale is the exception: the Big Top, in the middle, pulls from the start (its opening act is soft),
       // and the more of the carnival lies dead, and the later the day, the harder it pulls
       sc -= 10 + Math.min(70, kills * 6 + Math.max(0, b.tick - 900) / 25);
-    } else if (own) sc -= 10;
+    } else if (own) sc -= 4;
     else if (far) sc += open ? 10 : 30;
     else if (!open) sc += 25;
   } else {
@@ -695,7 +712,7 @@ IMPL.mysteryMeat = opGame({
     // Gut-Burster Spawns, on top of the side's own supply train
     const wag = b.structures.find((s) => !s.destroyed && s.type === 'carnSupplyWagon' && s.side === side), at = wag || hqOf(b, side) || it;
     const ids = [];
-    for (let k = 0; k < 3; k++) { const v = spawnDenizen(b, 'carn_gutBurster', at.x + k, at.y + 2, { zone: zoneAt(b, at.x, at.y)?.n ?? 0, foes: [side === 0, side === 1], roam: true }); if (v) ids.push(v.id); }
+    ids.push(...spawnFoes(b, it, 'carn_gutBurster', 2, at.x, at.y + 2, side));
     ev(b, it, side, 'gutBursters', { ids, at: { x: at.x, y: at.y } });
   },
 });
@@ -729,7 +746,7 @@ IMPL.fortuneTent = opGame({
       // Tarot Ambush: elite rot-spawn behind the side's artillery
       const gun = b.units.find((u) => u.alive && u.side === side && (u.def.role === 'artillery' || u.spec === 'marksman') && u.x >= 0) || hqOf(b, side) || it;
       const ids = [];
-      for (let k = 0; k < 3; k++) { const v = spawnDenizen(b, 'carn_rotSpawn', gun.x + (side ? 3 : -3), gun.y + k - 1, { zone: zoneAt(b, gun.x, gun.y)?.n ?? 0, foes: [side === 0, side === 1], roam: true }); if (v) ids.push(v.id); }
+      ids.push(...spawnFoes(b, it, 'carn_rotSpawn', 2, gun.x + (side ? 3 : -3), gun.y, side));
       ev(b, it, side, 'tarotAmbush', { ids });
     } else {
       // Allegiance Scramble: a squad or two of each army fight for the other for 30 s
@@ -1183,7 +1200,7 @@ IMPL.goldfishToss = opGame({
       S.bowl = { kind: 'cracked', at: b.tick };
       // Bog-Crabs, behind the side's own guards
       const home = nearestHeld(b, side, it.x, it.y) || hqOf(b, side) || it, ids = [];
-      for (let k = 0; k < 3; k++) { const v = spawnDenizen(b, 'carn_bogCrab', home.x + (side ? 3 : -3), home.y + k - 1, { zone: zoneAt(b, home.x, home.y)?.n ?? 0, foes: [side === 0, side === 1], roam: true }); if (v) ids.push(v.id); }
+      ids.push(...spawnFoes(b, it, 'carn_bogCrab', 3, home.x + (side ? 3 : -3), home.y, side));
       ev(b, it, side, 'cracked', { ids });
     } else {
       S.bowl = { kind: 'deep', at: b.tick };
