@@ -643,6 +643,65 @@ faction's style (chosen under *Generate a scenario*, or any two), each with a fl
 
 The rules are in `src/engine/ctf.js`; the map comes from `generateScenario({ site: 'ctf' })`.
 
+## Carnival of Chaos
+
+A mode of its own (the "Carnival of Chaos" button, or the Carnival place in the generator). Two armies enter a plague carnival from opposite gates and fight each other, and the carnival, across twelve zones. The carnival is a third side, hostile to both.
+
+**The map.** It is square and mirrored, so neither army has the better ground.
+- **Centre line:** the Bell-Tower of Blight (a three-tier spiral), the Wheel of Misfortune plaza, the Grand Moldering Big Top, and the Sump-Swamp Boardwalk (narrow piers over swamp water).
+- **Mirrored pairs:** Midway and Marionette Theatre; Food Court and Brewery; Amphitheatre and Freakshow; Apothecary's Wagon-Slum and Petting Zoo.
+- **Soggy Turnstiles:** the two gates where the armies arrive.
+
+**Zones and bosses.** Each zone has a Carnival Banner (its rally point) guarded by a boss. The banner cannot be taken while the boss lives. The finale runs in phases: an opening act (Giggles the Bile-Piper and Bobo the Bloat-Clown), then Ringmaster Morbidus, then Festerglut the Leechlord, who rises from his cauldron and regenerates until his vats are broken.
+
+**Rides are moving terrain.**
+- Spinners (teacups, the Merry-Go-Maggot, the scrambler) shove troops about.
+- Turnstiles shut their lanes on a timer.
+- Grease speeds fast units and slows heavy foot.
+- Rapids carry troops downstream and pull medics off their squads.
+- The mirror hall blocks sight and makes illusion copies of skirmishers.
+- The rollercoaster, gondolas, tunnel, drop tower and human cannonball carry troops across the map.
+- The pendulum sweeps the pier; some of the men it knocks off drown.
+- The Ferris Wheel of Fortune rolls acid rain, healing mist or fog every 30 seconds.
+
+Squads path round the hazards: frontline troops anchor the doorways and skirmishers take the bumper tracks.
+
+**Mini-games.** Twenty-four booths reward the right troops for visiting, among them:
+- the Wheel of Misfortune;
+- the shooting gallery (with kidnapped soldiers on its conveyor);
+- the dunk tank;
+- Mystery-Meat Roulette;
+- the fortune tent;
+- the copper still;
+- the goldfish toss (its deep bowl swallows a whole squad until the glass is smashed);
+- the Pox-Striker bell.
+
+Engineers and commanders, raiders, shooters, medics, strong units and fliers each have their own errands. Captured squads must be rescued before they drown.
+
+**Rancid Tickets** come from games, boss kills and mite catches. They are spent automatically on extra engineers and supply wagons.
+
+**Carnival flavour of supply.** Crates are Bile-Kegs and Rancid Ration Crates. Field works are bone barricades, pus-mortars, harpoon guns, grease-tents and rickety watchtowers. Veterans take carnival trades: Greased Boots, Bile-Glands or Tent-Pole Reach. A commander's death sends squads within 14 tiles fleeing to the banner for 24 seconds.
+
+**The troupe.** Besides the bosses and their creatures, 33 carnival units fight here and in the carnival mercenary camp:
+- knife-throwers, fire-eaters, sword-swallowers and jugglers;
+- tightrope scouts and ribbon-pole pike-dancers;
+- the Iron-Lifter Strongman and the Two-Headed Tattooed Marvel;
+- carousel cavalry, a pox-elephant howdah and balloon fliers;
+- calliope, cannon and beast-cage wagons;
+- imp towers and maggot swarms;
+- Blunderbuss Barkers, Harpoon-Gunners and Tent-Pole Pikemen.
+
+Each army also hires a small troupe of its own.
+
+**Winning.** Win as in any land battle. If time runs out or the fighting dies away, the score decides: banners held, plus 2 for each boss slain and 6 for the Leechlord. Slaying the Leechlord also gives the killer's army a decisive boon.
+
+## Balance notes
+- **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.
+- **Mercenaries** cost more to hire, come in smaller companies, and draw wages. Unpaid, they desert.
+- **Lairs** hold at most 10 Supply. The rest spills out as crates, and a rich lair draws more hunters.
+- **Endings.** A side reduced below a quarter of the enemy's strength for a while is routed. A battle that has gone quiet is decided on ground held and strength left.
+- **Defenders** keep most of their squads on their points when outmatched, and the attacker's advantage in numbers is tuned per kind of place, so generated battles are won by either side.
+
 ## The realms
 
 Forty-four further factions, in six groups, each with its own troops, beasts, ships, airship (where it
