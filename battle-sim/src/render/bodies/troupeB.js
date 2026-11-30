@@ -812,11 +812,20 @@ function poxOver(part, rnd, c, n, r, w = [1, 1, 1], bias = [0, 0, 0], base = nul
   }
 }
 /** a hard piece shown on the close levels, with a cheap stand-in from level 2 on */
-const twoLv = (near, far) => [near.lod(1), far.from(2)];
+const twoLv = (near, far) => [near.lod(0), far.from(1)];
+/** two pieces driven as one: every chained call goes to both (a detailed piece and its cheap stand-in) */
+function pair(a, b) {
+  const p = [a, b];
+  for (const m of ['at', 'rot', 'scale', 'color', 'pbr', 'shade', 'glow']) p[m] = (...args) => { a[m](...args); b[m](...args); return p; };
+  p.lod = (n) => { b.lod(n); if (n < 1) b.from(99); return p; };
+  return p;
+}
+/** a bevelled box up close, a plain 12-triangle box from level 1 on */
+const bx = (w, h, d, b = 0.006) => pair(H.box(w, h, d, b).lod(0), slab(w, h, d).from(1));
 /** a bone from a to b (hard): a capsule up close, a five-sided rod beyond */
 const boneH = (a, b, r, c = BONE, dirt = 0x8a7a58) => {
   const L = len3(sub3(b, a)), sh = (x, y, z) => (noise3(x * 70 + 3, y * 70, z * 70) > 0.62 ? rgb(dirt) : null);
-  return twoLv(orient(H.capsule(r, Math.max(L, r * 2.05), 8).at(0, L / 2, 0), a, sub3(b, a)).color(c).pbr(0.55).shade(sh), rod(a, b, r, r, 5).color(c).pbr(0.55));
+  return twoLv(orient(H.cyl(r * 0.85, r, L, 8).at(0, L / 2, 0), a, sub3(b, a)).color(c).pbr(0.55).shade(sh), rod(a, b, r, r, 5).color(c).pbr(0.55));
 };
 /** rust and flaking paint over a colour: returns a shade fn */
 const rusty = (base, k = 0.6, f = 40) => { const B = rgb(base), R1 = rgb(RUST), R2 = rgb(0xa8642e); return (x, y, z) => { const n = noise3(x * f + 7, y * f, z * f); return n > k ? mixRgb(B, noise3(x * f * 3, y * f * 3, z * f * 3) > 0.5 ? R2 : R1, clamp((n - k) * 4)) : null; }; };
@@ -831,13 +840,13 @@ const xStripes = (a, b, n) => { const A = rgb(a), B = rgb(b); return (x) => (Mat
  */
 function wheelPieces(r, w, cA = RED, cB = YEL, hub = BRASS, n = 10) {
   const out = [], tyre = 0x3a3430;
-  out.push(...twoLv(H.torus(r, w * 0.3, 30, 6).rot(0, 90, 0).color(tyre).pbr(0.5, 0.6).shade(rusty(tyre, 0.5, 30)), H.torus(r, w * 0.32, 12, 3).rot(0, 90, 0).color(tyre).pbr(0.5, 0.6)));
-  out.push(H.torus(r * 0.9, w * 0.32, 26, 5).scale(1.6, 1, 1).rot(0, 90, 0).color(cA).pbr(0.6).shade(flaking(cA)).lod(1));
+  out.push(...twoLv(H.torus(r, w * 0.3, 26, 5).rot(0, 90, 0).color(tyre).pbr(0.5, 0.6).shade(rusty(tyre, 0.5, 30)), H.torus(r, w * 0.32, 12, 3).rot(0, 90, 0).color(tyre).pbr(0.5, 0.6)));
+  out.push(H.torus(r * 0.9, w * 0.32, 22, 4).scale(1, 1, 1.6).rot(0, 90, 0).color(cA).pbr(0.6).shade(flaking(cA)).lod(0));
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2, e = [0, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86];
-    out.push(rod([0, 0, 0], e, w * 0.16, w * 0.11, 6).color(i % 2 ? cA : cB).pbr(0.6).lod(1));
+    out.push(rod([0, 0, 0], e, w * 0.16, w * 0.11, 5).color(i % 2 ? cA : cB).pbr(0.6).lod(0));
   }
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.3; out.push(rod([0, 0, 0], [0, Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9], w * 0.2, w * 0.2, 4).color(cB).pbr(0.6).from(2)); }
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.3; out.push(rod([0, 0, 0], [0, Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9], w * 0.2, w * 0.2, 4).color(cB).pbr(0.6).from(1)); }
   out.push(H.cyl(r * 0.17, r * 0.2, w * 1.3, 12).rot(0, 0, 90).color(hub).pbr(0.35, 0.8));
   out.push(H.cyl(r * 0.07, r * 0.07, w * 1.8, 8).rot(0, 0, 90).color(IRON).pbr(0.5, 0.7).lod(1));
   return out;
@@ -857,12 +866,12 @@ function wheelNode(N, name, parent, c, r, w, cols = []) {
 function skelHorse(N, nm, parent, P, rnd, opt = {}) {
   const f = opt.f ?? 1, X = (p) => [P[0] + p[0] * f, P[1] + p[1] * f, P[2] + p[2] * f];
   const bone = opt.bone ?? 0xd8cdb0, boneD = tone(bone, 0, -0.05, -0.18), hide = 0x4a3a2a, flesh = 0x6a3a30;
-  const trunk = N(nm, parent, X([0, 0.66, 0]), { rig: 'teams', detail: 0.9, minRes: 20 });
+  const trunk = N(nm, parent, X([0, 0.66, 0]), { rig: 'teams', detail: 0.45, minRes: 16 });
   const tp = trunk.prims, th = trunk.hard;
   // the spine: a ridge of vertebrae from the croup to the withers
   const SP = [X([0, 0.64, -0.4]), X([0, 0.7, -0.2]), X([0, 0.71, 0.04]), X([0, 0.74, 0.24])];
   th.push(...twoLv(H.tube(SP, 0.022 * f, 24, 7).color(bone).pbr(0.55), H.tube(SP, 0.024 * f, 6, 4).color(bone).pbr(0.55)));
-  for (let i = 0; i < 12; i++) { const q = lerp3(SP[0], SP[3], i / 11); th.push(H.box(0.012 * f, 0.05 * f, 0.022 * f, 0.004).rot(-15, 0, 0).at(q[0], q[1] + 0.035 * f, q[2]).color(bone).pbr(0.55).lod(1)); }
+  for (let i = 0; i < 12; i++) { const q = lerp3(SP[0], SP[3], i / 11); th.push(slab(0.012 * f, 0.05 * f, 0.022 * f).rot(-15, 0, 0).at(q[0], q[1] + 0.035 * f, q[2]).color(bone).pbr(0.55).lod(1)); }
   // the ribs: hoops hanging from the spine, open below, a keel of breastbone
   for (let i = 0; i < 8; i++) {
     const t = i / 7, z = lerp(-0.14, 0.2, t), R0 = (0.15 + Math.sin(t * Math.PI) * 0.05) * f, cy = 0.71 - R0 / f * 1.0;
@@ -884,12 +893,12 @@ function skelHorse(N, nm, parent, P, rnd, opt = {}) {
   // the harness: a red girth strap with gold studs; a tattered blanket in purple and yellow
   const blanketC = opt.blanket ?? PURP, blanket2 = opt.blanket2 ?? YEL;
   th.push(H.torus(0.19 * f, 0.012 * f, 22, 4).scale(0.75, 1, 1).rot(0, 0, 0).at(...X([0, 0.54, 0.08])).color(RED).pbr(0.6));
-  const bl = (u, v) => { const a = (u - 0.5) * Math.PI * 0.9, R0 = 0.2; return [Math.sin(a) * R0 - (u - 0.5) * 0.34, Math.cos(a) * R0 - R0 + (v < 0.15 && u % 0.25 < 0.12 ? -0.02 : 0), 0]; };
-  th.push(H.sheet(0.34 * f, 0.26 * f, 10, 4, (u, v) => { const d = bl(u, v); return [d[0] * f, d[1] * f, (noise3(u * 5, v * 5, 1) - 0.5) * 0.02]; }).rot(-90, 0, 0).rot(0, 90, 0).at(...X([0, 0.74, -0.06]))
-    .color(blanketC).pbr(0.85).shade((x, y, z) => (Math.abs(Math.sin(z * 40)) > 0.85 ? rgb(blanket2) : noise3(x * 50, y * 50, z * 50) > 0.65 ? rgb(0x3a2a1a) : null)));
+  const bl = (u, v) => { const a = (u - 0.5) * 2.0, R0 = 0.17; return [(Math.sin(a) * R0 - (u - 0.5) * 0.34) * f, 0, (Math.cos(a) * R0 - R0 + (v < 0.12 && (u * 8) % 1 < 0.5 ? -0.02 : 0)) * f]; };
+  th.push(H.sheet(0.34 * f, 0.26 * f, 10, 4, bl).rot(-90, 0, 0).at(...X([0, 0.75, -0.06]))
+    .color(blanketC).pbr(0.85).shade((x, y, z) => (Math.abs(Math.sin(y * 40)) > 0.85 ? rgb(blanket2) : noise3(x * 50, y * 50, z * 50) > 0.65 ? rgb(0x3a2a1a) : null)));
   for (const sx of [1, -1]) th.push(H.sphere(0.012 * f, 6).at(...X([sx * 0.14, 0.56, 0.08])).color(GOLD).pbr(0.3, 0.9).lod(1));
   // neck and skull, one node: vertebrae, a black tattered mane, the plume
-  const NB = X([0, 0.74, 0.24]), nk = N(`${nm}N`, nm, NB, { rig: 'hnecks', detail: 1.1, minRes: 22 });
+  const NB = X([0, 0.74, 0.24]), nk = N(`${nm}N`, nm, NB, { rig: 'hnecks', detail: 0.55, minRes: 18 });
   const NK = [NB, X([0, 0.84, 0.36]), X([0, 0.95, 0.44])];
   nk.hard.push(...twoLv(H.tube(NK, [0.026 * f, 0.022 * f, 0.02 * f], 16, 7).color(bone).pbr(0.55), H.tube(NK, 0.024 * f, 4, 4).color(bone).pbr(0.55)));
   for (let i = 0; i < 6; i++) { const q = lerp3(NK[0], NK[2], i / 5); nk.hard.push(H.torus(0.026 * f, 0.008 * f, 8, 4).rot(55, 0, 0).at(...q).color(boneD).pbr(0.55).lod(1)); }
@@ -911,7 +920,7 @@ function skelHorse(N, nm, parent, P, rnd, opt = {}) {
     nk.hard.push(H.cone(0.014 * f, 0.05 * f, 6).rot(-25, 0, sx * -15).at(...X([sx * 0.032, 1.04, 0.44])).color(boneD).pbr(0.6).lod(1));
   }
   nk.prims.push(S.box(0.04 * f, 0.012 * f, 0.16 * f, 0.004 * f).rot(-30, 0, 0).at(...X([0, 0.865, 0.57])).color(0x1a1410).cut(0.003 * f));
-  for (let i = 0; i < 6; i++) for (const sx of [1, -1]) nk.hard.push(H.box(0.008 * f, 0.016 * f, 0.008 * f, 0.002).at(...X([sx * 0.02, 0.87 - i * 0.002, 0.6 - i * 0.022])).color(0xe0d6b8).pbr(0.4).lod(0));
+  for (let i = 0; i < 6; i++) for (const sx of [1, -1]) nk.hard.push(slab(0.008 * f, 0.016 * f, 0.008 * f).at(...X([sx * 0.02, 0.87 - i * 0.002, 0.6 - i * 0.022])).color(0xe0d6b8).pbr(0.4).lod(0));
   nk.prims.push(S.torus(0.05 * f, 0.006 * f).rot(0, 90, 0).rot(-40, 0, 0).at(...X([0, 0.92, 0.58])).color(RED).paint(0.002, 0.004));
   nk.hard.push(H.cyl(0.016 * f, 0.016 * f, 0.008 * f, 10).rot(0, 0, 90).at(...X([0.052, 0.95, 0.52])).color(GOLD).pbr(0.3, 0.9).lod(1));
   // the plume: red and white, nodding over the brow
@@ -941,7 +950,7 @@ function impNode(N, name, parent, c, r, rnd, opt = {}, rig = 'crew', C = IMPC) {
   const m = imp(rnd, r, { ...C, hat: opt.hatC ?? C.hat, hat2: opt.hatC2 ?? C.hat2 }, opt);
   const yaw = opt.yaw ?? 0, tilt = opt.tilt ?? 0, pitch = opt.pitch ?? 0;
   const pl = placeImp(m, c, yaw, tilt, pitch);
-  const node = N(name, parent, add3(c, [0, m.foot, 0]), { rig, detail: opt.detail ?? 1.4, minRes: 26 });
+  const node = N(name, parent, add3(c, [0, m.foot, 0]), { rig, detail: opt.detail ?? 0.72, minRes: 22 });
   node.prims.push(...pl.prims); node.hard.push(...pl.hard);
   return { node, hands: m.hands.map((h) => turnPt(h, c, yaw, tilt, pitch)), foot: add3(c, [0, m.foot, 0]), top: add3(c, [0, r, 0]) };
 }
@@ -977,7 +986,7 @@ function boater(H0, straw = 0xd8c078, band = RED, tilt = -8) {
 }
 /** rotten teeth: a few brown pegs in a grin */
 function badTeeth(H0, rnd, n = 4) {
-  for (let i = 0; i < n; i++) { const x = (rnd() - 0.5) * 0.03; H0.hd.hard.push(H.box(0.005, 0.006, 0.003, 0.001).at(...H0.L(x, -0.036, 0.0625 - Math.abs(x) * 0.3)).color(i % 2 ? 0x6a5a2a : 0x8a7a3a).pbr(0.5).lod(0)); }
+  for (let i = 0; i < n; i++) { const x = (rnd() - 0.5) * 0.03; H0.hd.hard.push(slab(0.005, 0.006, 0.003).at(...H0.L(x, -0.036, 0.0625 - Math.abs(x) * 0.3)).color(i % 2 ? 0x6a5a2a : 0x8a7a3a).pbr(0.5).lod(0)); }
 }
 /** a boil or two on the face */
 function faceBoils(H0, rnd, n = 2) {
@@ -1412,6 +1421,870 @@ function bladderClown(def, o = {}) {
 }
 
 // =====================================================================================
+//  WAGONS: the calliope, the Great Bombardo and the beast-cage
+// =====================================================================================
+/** a carved grinning mask in relief, facing along n (unit, horizontal), centre c, size r: gilt with a red mouth */
+function maskRelief(part, c, n, r, gilt = GOLD) {
+  const side = [n[2], 0, -n[0]], P = (u, v, w) => add3(add3(add3(c, mul3(side, u * r)), [0, v * r, 0]), mul3(n, w * r));
+  part.prims.push(S.ellipsoid(r * 0.8, r, r * 0.35).rot(0, Math.atan2(n[0], n[2]) / DEG, 0).at(...P(0, 0, 0.1)).color(gilt).pbr(0.35, 0.8).blend(r * 0.1));
+  for (const s of [1, -1]) {
+    part.prims.push(S.sphere(r * 0.2).at(...P(s * 0.32, 0.25, 0.42)).color(0x1a1410).cut(r * 0.05));
+    part.prims.push(S.sphere(r * 0.22).at(...P(s * 0.55, -0.25, 0.32)).color(gilt).pbr(0.35, 0.8).blend(r * 0.1));
+  }
+  part.prims.push(S.ellipsoid(r * 0.5, r * 0.16, r * 0.3).at(...P(0, -0.38, 0.4)).color(RED).cut(r * 0.04));
+  part.prims.push(S.sphere(r * 0.14).at(...P(0, 0.0, 0.48)).color(RED).pbr(0.4).blend(r * 0.05));
+}
+/** the running gear every wagon shares: bed, axles, four wheels, a perch pole; returns the wheel nodes */
+function runningGear(N, parent, o) {
+  const { z0, z1, tw, rF, rR, wood, gilt, bedY } = o, out = [];
+  const body = N.nodes.find((n) => n.name === parent);
+  body.hard.push(bx(tw * 1.7, 0.05, z1 - z0, 0.01).at(0, bedY, (z0 + z1) / 2).color(wood).pbr(0.6).shade(flaking(wood)));
+  body.hard.push(bx(0.05, 0.05, z1 - z0 + 0.25, 0.01).at(0, bedY - 0.06, (z0 + z1) / 2 + 0.05).color(0x3a2a1a).pbr(0.7));
+  for (const [z, r] of [[z1 - rF * 0.9, rF], [z0 + rR * 1.1, rR]]) {
+    body.hard.push(bx(tw * 2.2, 0.05, 0.06, 0.01).at(0, r, z).color(0x3a2a1a).pbr(0.7));
+    for (const sx of [1, -1]) out.push(wheelNode(N, `wheel${out.length}`, parent, [sx * tw, r, z], r, 0.05, [o.spokeA ?? RED, o.spokeB ?? YEL, gilt]));
+    for (const sx of [1, -1]) body.hard.push(...[0, 1, 2].map((k) => slab(0.012, 0.04 + k * 0.02, 0.012).at(sx * tw * 0.7, bedY - 0.05 - k * 0.02, z + (k - 1) * 0.06).color(IRON).pbr(0.5, 0.6).lod(1)));
+  }
+  return out;
+}
+/** the shafts and traces from the wagon front to a horse's breast */
+function shafts(part, zFront, zHorse, x, y, gilt) {
+  for (const sx of [1, -1]) {
+    part.hard.push(rod([sx * x, y, zFront], [sx * (x - 0.02), y + 0.1, zHorse], 0.016, 0.013, 6).color(0x5a3a22).pbr(0.6));
+    part.hard.push(H.sphere(0.02, 8).at(sx * (x - 0.02), y + 0.1, zHorse).color(gilt).pbr(0.3, 0.9).lod(1));
+  }
+}
+
+// ---------- the steam calliope ----------
+// rig: body, wheels[4], teams[1] / hnecks / hlegs[4] / hshins[4] (the skeletal horse), crew[1] (the organist imp),
+//      steam[3] (puffs over the pipes), smoke (from the stack), fire (the firebox glow)
+function calliopeWagon(def, o = {}) {
+  const wood = col(o.wood, RED), brass = col(o.brass, 0xc8a040), pipeC = col(o.pipes, 0xc8a040), gilt = GOLD;
+  const rnd = rng(hashStr((def.id || 'calliope') + ':calliope'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const body = N('body', 'root', [0, 0.4, -0.25], { rig: 'body', detail: 0.55, minRes: 16 });
+  const bh = body.hard, bp = body.prims;
+  const z0 = -0.95, z1 = 0.3, tw = 0.34, bedY = 0.42;
+  runningGear(N, 'body', { z0, z1, tw, rF: 0.22, rR: 0.29, wood, gilt, bedY });
+  // the case: red lacquer, gilt mouldings, mould in the corners, a grinning mask each side, posters peeling
+  const cs = [0.5, 0.48, 0.78], cc = [0, bedY + 0.28, -0.5];
+  bh.push(bx(...cs, 0.015).at(...cc).color(wood).pbr(0.35).shade(flaking(wood, 0x8a6a40, 0x5a7a3a, 14)));
+  for (const y of [bedY + 0.05, bedY + 0.5]) bh.push(bx(cs[0] + 0.03, 0.03, cs[2] + 0.03, 0.008).at(0, y, cc[2]).color(gilt).pbr(0.3, 0.85));
+  for (const sx of [1, -1]) for (const sz of [1, -1]) bh.push(H.cyl(0.02, 0.02, cs[1] + 0.04, 8).at(sx * cs[0] / 2, cc[1], cc[2] + sz * cs[2] / 2).color(gilt).pbr(0.3, 0.85).shade(stripes(gilt, RED, 1, 60)));
+  for (const sx of [1, -1]) {
+    bp.push(S.box(0.03, 0.24, 0.22, 0.008).at(sx * (cs[0] / 2 - 0.01), cc[1], cc[2]).color(wood).pbr(0.35));
+    maskRelief(body, [sx * (cs[0] / 2 + 0.005), cc[1], cc[2]], [sx, 0, 0], 0.09, gilt);
+    bh.push(bx(0.004, 0.16, 0.12, 0.001).rot(0, 0, sx * 3).at(sx * (cs[0] / 2 + 0.006), cc[1] + 0.05, cc[2] + 0.25).color(0xe0d0a0).pbr(0.9).shade((x, y, z) => (Math.abs(y - cc[1] - 0.08) < 0.02 ? rgb(RED) : noise3(x * 80, y * 80, z * 80) > 0.64 ? rgb(0x8a7a4a) : null)).lod(1));
+  }
+  // the pipes: a rising rank of twenty brass whistles, verdigris at the lips; a manifold below them
+  const nP = 20;
+  for (let i = 0; i < nP; i++) {
+    const row = i % 2, k = Math.floor(i / 2), x = (k - 4.5) * 0.045, z = cc[2] - 0.12 + row * 0.12, h = 0.18 + k * 0.045 + row * 0.03, y0 = cc[1] + cs[1] / 2;
+    bh.push(H.cyl(0.016, 0.018, h, 10).at(x, y0 + h / 2, z).color(pipeC).pbr(0.3, 0.85).shade(rusty(0x4a9a7a, 0.6, 30)));
+    bh.push(H.cyl(0.02, 0.02, 0.012, 10).at(x, y0 + h * 0.72, z).color(0x2a1a14).pbr(0.6).lod(1));
+    bh.push(H.cyl(0.022, 0.018, 0.02, 10).at(x, y0 + h, z).color(gilt).pbr(0.3, 0.9).lod(1));
+  }
+  bh.push(bx(0.5, 0.04, 0.26, 0.01).at(0, cc[1] + cs[1] / 2 + 0.02, cc[2] - 0.06).color(BRASS).pbr(0.35, 0.8));
+  // the boiler and firebox before the case, a tall stack with a crown cap
+  const bc = [0, bedY + 0.2, -0.0];
+  bh.push(H.cyl(0.15, 0.15, 0.34, 18).rot(90, 0, 0).at(...bc).color(0xb06a3a).pbr(0.35, 0.8).shade(rusty(0xb06a3a, 0.55, 25)));
+  for (const z of [-0.12, 0, 0.12]) bh.push(H.torus(0.152, 0.008, 22, 4).at(bc[0], bc[1], bc[2] + z).color(BRASS).pbr(0.3, 0.85).lod(1));
+  bh.push(bx(0.2, 0.12, 0.08, 0.01).at(0, bedY + 0.08, 0.16).color(IRON).pbr(0.5, 0.6));
+  const fire = N('fire', 'body', [0, bedY + 0.08, 0.205], { rig: 'fire', detail: 1 });
+  fire.hard.push(H.box(0.12, 0.06, 0.01, 0.002).at(0, bedY + 0.08, 0.205).color(0xffa030).glow(1.8));
+  const st0 = [0.0, bc[1] + 0.12, 0.06];
+  bh.push(H.cyl(0.035, 0.04, 0.6, 12).at(st0[0], st0[1] + 0.3, st0[2]).color(0x2a2624).pbr(0.5, 0.5).shade(rusty(0x2a2624, 0.5, 20)));
+  bh.push(H.lathe([[0.04, 0], [0.08, 0.06], [0.09, 0.1], [0.06, 0.1], [0.04, 0.04]], 14).at(st0[0], st0[1] + 0.6, st0[2]).color(0x2a2624).pbr(0.5, 0.5));
+  for (let k = 0; k < 6; k++) bh.push(H.cone(0.012, 0.04, 5).at(Math.sin(k) * 0.08, st0[1] + 0.72, st0[2] + Math.cos(k) * 0.08).color(gilt).pbr(0.3, 0.85).lod(1));
+  puffNode(N, 'smoke', 'body', [st0[0], st0[1] + 0.8, st0[2]], 0.08, 5, 0x4a4844, rnd, 'smoke');
+  for (let i = 0; i < 3; i++) puffNode(N, `steam${i}`, 'body', [(i - 1) * 0.15, cc[1] + cs[1] / 2 + 0.5 + i * 0.05, cc[2] - 0.05], 0.06, 4, 0xe8ecec, rnd, 'steam');
+  // the keyboard at the back, a stool, the organist imp in a top hat hunched over the keys
+  const kb = [0, cc[1] - 0.04, cc[2] - cs[2] / 2 - 0.06];
+  bh.push(bx(0.4, 0.04, 0.12, 0.008).at(...kb).color(0x2a1a14).pbr(0.5));
+  for (let i = 0; i < 14; i++) bh.push(slab(0.024, 0.012, 0.06).at(-0.17 + i * 0.026, kb[1] + 0.025, kb[2] - 0.02).color(i % 3 === 1 ? 0x1a1410 : 0xe8e0c8).pbr(0.4).lod(1));
+  bh.push(H.cyl(0.07, 0.07, 0.03, 12).at(0, bedY + 0.15, kb[2] - 0.2).color(PURP).pbr(0.8), H.cyl(0.015, 0.015, 0.12, 6).at(0, bedY + 0.08, kb[2] - 0.2).color(0x3a2a1a));
+  const org = impNode(N, 'organist', 'body', [0, bedY + 0.3, kb[2] - 0.2], 0.12, rnd, { hat: 'top', hatC: PURP, arms: ['fwd', 'fwd'], eyes: 1, yaw: 180, horns: 1 });
+  // the platform's red-and-white fringed canopy rail and two brass lamps
+  for (const sx of [1, -1]) bh.push(rod([sx * 0.27, bedY, z1 - 0.02], [sx * 0.27, bedY + 0.32, z1 - 0.02], 0.01, 0.01, 6).color(gilt).pbr(0.3, 0.85), H.sphere(0.035, 10).at(sx * 0.27, bedY + 0.36, z1 - 0.02).color(0xd8c040).glow(0.8).pbr(0.3));
+  bh.push(H.sheet(0.56, 0.08, 10, 1, (u) => [0, Math.abs(Math.sin(u * 31)) * -0.015, 0]).at(0, bedY + 0.58, cc[2] + cs[2] / 2 + 0.005).color(RED).pbr(0.85).shade((x) => (Math.sin(x * 60) > 0 ? rgb(RED) : rgb(CREAM))));
+  // slime from a split seam, dripping on the bed
+  bh.push(...drip([0.15, bc[1] - 0.12, bc[2] + 0.1], 0.08, SLIME, 0.008));
+  // the shafts and the skeletal horse
+  shafts(body, z1, 0.9, 0.17, bedY - 0.02, gilt);
+  skelHorse(N, 'horse', 'root', [0, 0, 0.95], rnd, { blanket: PURP, blanket2: YEL });
+  const horse = N.nodes.find((n) => n.name === 'horse');
+  horse.hard.push(trace([0.15, 0.55, 1.15], [0.17, 0.4, 0.3], 0.05), trace([-0.15, 0.55, 1.15], [-0.17, 0.4, 0.3], 0.05));
+  return { kind: 'troupeB.calliope', attack: 'cast', nodes: finish(N.nodes) };
+}
+
+// ---------- the Great Bombardo ----------
+// rig: body (the carriage), wheels[4], gun (the barrel: elevates and recoils), shot (the imp in the muzzle), puff, crank,
+//      crew[2] (the imps at the elevating wheel)
+function cannonWagon(def, o = {}) {
+  const wood = col(o.wood, PURP), barrel = col(o.barrel, 0x3a3a3a), stripe = col(o.stripe, RED), gilt = GOLD;
+  const rnd = rng(hashStr((def.id || 'cannon') + ':cannon'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const body = N('body', 'root', [0, 0.4, 0], { rig: 'body', detail: 0.8 });
+  const bh = body.hard, z0 = -0.75, z1 = 0.65, tw = 0.4, bedY = 0.44;
+  runningGear(N, 'body', { z0, z1, tw, rF: 0.27, rR: 0.32, wood, gilt, bedY, spokeA: wood, spokeB: gilt });
+  // the carriage cheeks: purple, gilt scrollwork, the trunnion blocks
+  for (const sx of [1, -1]) {
+    bh.push(H.extrude([[-0.5, 0], [0.45, 0], [0.4, 0.22], [0.1, 0.36], [-0.15, 0.3], [-0.5, 0.12]], 0.05, 0.008).rot(0, -90, 0).at(sx * 0.17, bedY + 0.02, -0.05).color(wood).pbr(0.45).shade(flaking(wood, 0x9a7a50, 0x5a7a3a, 16)));
+    for (let k = 0; k < 4; k++) bh.push(H.torus(0.04, 0.007, 12, 4, Math.PI * 1.5).rot(0, 90, k * 50).at(sx * 0.198, bedY + 0.12 + (k % 2) * 0.1, -0.35 + k * 0.18).color(gilt).pbr(0.3, 0.9).lod(1));
+  }
+  // a pyramid of iron balls, a powder keg striped red
+  for (let i = 0; i < 6; i++) { const lay = i < 3 ? 0 : i < 5 ? 1 : 2, k = i < 3 ? i : i < 5 ? i - 3 : 0; bh.push(H.sphere(0.05, 12).at(-0.05 * lay + (k - 1) * 0.1 + 0.05 * lay * 1, bedY + 0.08 + lay * 0.08, 0.42 + lay * 0.0).color(0x2a2a2a).pbr(0.5, 0.6).shade(rusty(0x2a2a2a, 0.55, 30))); }
+  bh.push(H.cyl(0.07, 0.07, 0.16, 14).at(0.12, bedY + 0.11, -0.6).color(0x6a4a2a).pbr(0.7).shade(stripes(RED, 0x6a4a2a, 3)));
+  // the banner on poles: "THE GREAT BOMBARDO" in yellow on red, sagging and stained
+  for (const sx of [1, -1]) bh.push(rod([sx * 0.33, bedY, -0.7], [sx * 0.33, bedY + 0.62, -0.7], 0.012, 0.01, 6).color(gilt).pbr(0.3, 0.85));
+  const letters = (x, y) => { const cx = Math.floor((x + 0.3) * 50), on = (cx % 3 !== 2) && Math.abs(y) < 0.04 && ((cx * 7 + Math.floor((y + 0.05) * 60)) % 4 !== 0); return on; };
+  bh.push(H.sheet(0.64, 0.16, 16, 3, (u, v) => [0, -Math.sin(u * Math.PI) * 0.03, Math.sin(u * 9) * 0.008]).rot(0, 180, 0).at(0, bedY + 0.52, -0.705).color(RED).pbr(0.85)
+    .shade((x, y, z) => (letters(x, y) ? rgb(YEL) : Math.abs(y) > 0.065 ? rgb(gilt) : noise3(x * 30, y * 30, 1) > 0.66 ? rgb(0x6a5a2a) : null)));
+  // the gun: a short fat mortar, painted in purple and red spirals, flared like a trumpet; pivots at the trunnions
+  const GP = [0, bedY + 0.28, -0.05], dirG = norm3([0, 0.62, 1]);
+  const gun = N('gun', 'body', GP, { rig: 'gun', detail: 1 });
+  const twist = (x, y, z) => (Math.sin(Math.atan2(z, x) * 2 + y * 22) > 0 ? rgb(wood) : rgb(stripe));
+  gun.hard.push(orient(H.lathe([[0.001, -0.18], [0.12, -0.18], [0.15, -0.12], [0.13, 0.0], [0.11, 0.25], [0.12, 0.38], [0.18, 0.5], [0.24, 0.56], [0.22, 0.58], [0.14, 0.5], [0.09, 0.3], [0.001, 0.3]], 32), GP, dirG).color(wood).pbr(0.35, 0.5).shade(twist));
+  for (const t of [-0.12, 0.1, 0.38]) gun.hard.push(orient(H.torus(t > 0.3 ? 0.13 : 0.14, 0.012, 24, 5).rot(90, 0, 0), add3(GP, mul3(dirG, t)), dirG).color(gilt).pbr(0.3, 0.9).lod(1));
+  gun.hard.push(orient(H.torus(0.235, 0.014, 28, 5).rot(90, 0, 0), add3(GP, mul3(dirG, 0.565)), dirG).color(gilt).pbr(0.3, 0.9));
+  gun.hard.push(H.cyl(0.04, 0.04, 0.42, 12).rot(0, 0, 90).at(...GP).color(barrel).pbr(0.45, 0.7));
+  gun.hard.push(orient(H.sphere(0.05, 10), add3(GP, mul3(dirG, -0.2)), dirG).color(gilt).pbr(0.3, 0.9));
+  // the helmeted imp waiting in the muzzle to be fired, grinning
+  const mz = add3(GP, mul3(dirG, 0.5));
+  const shot = impNode(N, 'shot', 'gun', add3(mz, mul3(dirG, 0.02)), 0.1, rnd, { hat: 'pot', arms: ['up', 'out'], eyes: 2, pitch: -40 }, 'shot');
+  const pf = N('puff', 'gun', add3(mz, mul3(dirG, 0.1)), { rig: 'puff', detail: 1 });
+  pf.hard.push(...flame(add3(mz, mul3(dirG, 0.05)), 0.3, dirG));
+  for (let i = 0; i < 7; i++) pf.hard.push(H.sphere(0.09 + rnd() * 0.06, 9).at(...add3(add3(mz, mul3(dirG, 0.15 + rnd() * 0.2)), [(rnd() - 0.5) * 0.24, (rnd() - 0.5) * 0.15, 0])).color(0x8a8a7a).pbr(1));
+  // the elevating wheel on the left cheek, and the two crew imps working it
+  const cw = [0.24, bedY + 0.26, -0.42], crank = N('crank', 'body', cw, { rig: 'crank', detail: 1 });
+  crank.hard.push(...wheelPieces(0.1, 0.02, gilt, RED, BRASS, 6).map((h) => h.at(...cw)));
+  impNode(N, 'crew0', 'body', [0.42, 0.13, -0.42], 0.12, rnd, { hat: 'cone', arms: ['fwd', 'up'], yaw: -90, eyes: 1 }, 'crew');
+  impNode(N, 'crew1', 'body', [-0.3, 0.13, -0.85], 0.11, rnd, { hat: 'jester', arms: ['fwd', 'fwd'], yaw: 20, eyes: 2 }, 'crew');
+  bh.push(rod([0.24, bedY + 0.26, -0.42], [0.34, bedY + 0.26, -0.42], 0.012, 0.012, 6).color(IRON).pbr(0.5, 0.6));
+  return { kind: 'troupeB.cannon', attack: 'shoot', nodes: finish(N.nodes) };
+}
+
+// ---------- the beast-cage wagon ----------
+// rig: body (the cage box), wheels[4], teams[2] / hnecks[2] / hlegs[8] / hshins[8] (two skeletal horses), crew[1] (the
+//      driver), whip (his whip arm), hounds[3] (rot-hound snouts and paws at the bars: they lunge), door
+function hound(part, c, n, r, rnd) {
+  const skin = 0x7a6a4a, raw = 0xa86a62, side = [n[2], 0, -n[0]], P = (u, v, w) => add3(add3(add3(c, mul3(side, u * r)), [0, v * r, 0]), mul3(n, w * r));
+  const sq = (q) => q.color(skin).bump(r * 0.03, 3 / r, 'noise').tint(0.3, 2 / r).pbr(0.6);
+  part.prims.push(sq(S.ellipsoid(r * 0.7, r * 0.6, r * 0.8).at(...P(0, 0, -0.3))));
+  part.prims.push(sq(S.capsule(P(0, -0.05, 0.2), P(0, -0.15, 1.1), r * 0.38, r * 0.24).blend(r * 0.2)));
+  part.prims.push(S.ellipsoid(r * 0.22, r * 0.12, r * 0.5).at(...P(0, -0.28, 0.8)).color(MAWD).cut(r * 0.05));
+  part.prims.push(S.sphere(r * 0.14).at(...P(0, 0.0, 1.17)).color(0x1a1210).pbr(0.3).blend(r * 0.05));
+  for (const s of [1, -1]) {
+    part.prims.push(S.sphere(r * 0.12).at(...P(s * 0.3, 0.32, 0.25)).color(0xd8e040).glow(0.7).pbr(0.2));
+    part.prims.push(sq(S.ellipsoid(r * 0.12, r * 0.35, r * 0.2).rot(-30, 0, s * 25).at(...P(s * 0.45, 0.55, -0.35)).blend(r * 0.1)));
+    part.prims.push(S.sphere(r * 0.18).at(...P(s * 0.4, -0.05, -0.1)).color(raw).paint(r * 0.08));
+  }
+  for (let i = 0; i < 5; i++) for (const s of [1, -1]) part.hard.push(spike(P(s * (0.08 + i * 0.03), s > 0 ? -0.2 : -0.36, 1.0 - i * 0.12), [0, s > 0 ? -1 : 1, 0.2], r * 0.15, r * 0.04, 0xe8dcb0, n, 0.1).lod(1));
+}
+function beastCageWagon(def, o = {}) {
+  const wood = col(o.wood, 0x5a3a5a), bars = col(o.bars, 0x3a3a3a), boneC = col(o.bone, 0xe8e0c8), gilt = GOLD;
+  const rnd = rng(hashStr((def.id || 'cage') + ':cage'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const body = N('body', 'root', [0, 0.4, -0.3], { rig: 'body', detail: 0.8, minRes: 18 });
+  const bh = body.hard, z0 = -1.0, z1 = 0.25, tw = 0.36, bedY = 0.42;
+  runningGear(N, 'body', { z0, z1, tw, rF: 0.22, rR: 0.3, wood, gilt, bedY, spokeA: RED, spokeB: YEL });
+  // the cage box: purple boards below and a roof, iron bars on the sides, gilt carved corner-posts
+  const cb = [0, bedY + 0.32, -0.42], W = 0.6, Hh = 0.56, D = 0.95;
+  bh.push(bx(W, 0.1, D, 0.01).at(cb[0], bedY + 0.06, cb[2]).color(wood).pbr(0.55).shade(flaking(wood, 0x8a6a4a, 0x5a7a3a, 14)));
+  bh.push(bx(W + 0.08, 0.05, D + 0.08, 0.012).at(cb[0], bedY + Hh + 0.04, cb[2]).color(wood).pbr(0.55).shade(flaking(wood, 0x8a6a4a, 0x5a7a3a, 14)));
+  bh.push(bx(W + 0.02, 0.02, D + 0.02, 0.006).at(cb[0], bedY + Hh + 0.075, cb[2]).color(0xc8a060).pbr(0.6).shade(xStripes(RED, CREAM, 18)));
+  for (const sx of [1, -1]) for (const sz of [1, -1]) {
+    const cp = [sx * W / 2, bedY + Hh / 2 + 0.05, cb[2] + sz * D / 2];
+    bh.push(H.cyl(0.03, 0.03, Hh + 0.02, 10).at(...cp).color(gilt).pbr(0.3, 0.85).shade(stripes(gilt, tone(gilt, 0, 0, -0.2), 3, 30)));
+    bh.push(H.sphere(0.04, 10).at(cp[0], bedY + Hh + 0.12, cp[2]).color(gilt).pbr(0.3, 0.9));
+  }
+  for (const sx of [1, -1]) for (let i = 0; i < 11; i++) bh.push(rod([sx * W / 2, bedY + 0.1, cb[2] - D / 2 + 0.06 + i * 0.083], [sx * W / 2, bedY + Hh, cb[2] - D / 2 + 0.06 + i * 0.083], 0.008, 0.008, 6).color(bars).pbr(0.45, 0.6).shade(rusty(bars, 0.5, 30)));
+  for (const sz of [1, -1]) for (let i = 0; i < 7; i++) bh.push(rod([-W / 2 + 0.06 + i * 0.08, bedY + 0.1, cb[2] + sz * D / 2], [-W / 2 + 0.06 + i * 0.08, bedY + Hh, cb[2] + sz * D / 2], 0.008, 0.008, 6).color(bars).pbr(0.45, 0.6).shade(rusty(bars, 0.5, 30)));
+  for (const sx of [1, -1]) bh.push(bx(0.02, 0.025, D, 0.005).at(sx * W / 2, bedY + Hh * 0.55, cb[2]).color(bars).pbr(0.45, 0.6));
+  // the straw, the bones and a dark heap inside
+  bh.push(bx(W - 0.04, 0.03, D - 0.04, 0.01).at(cb[0], bedY + 0.12, cb[2]).color(0xb89a50).pbr(0.95).shade((x, y, z) => (noise3(x * 60, y * 60, z * 60) > 0.6 ? rgb(0x6a5a2a) : null)));
+  for (let i = 0; i < 4; i++) bh.push(...boneH([(rnd() - 0.5) * 0.4, bedY + 0.14, cb[2] + (rnd() - 0.5) * 0.6], [(rnd() - 0.5) * 0.4, bedY + 0.15, cb[2] + (rnd() - 0.5) * 0.6], 0.012, boneC));
+  // the signboard on the roof: WILD BEASTS OF THE ROT, red with yellow lettering, gilt frame, a skull crest
+  const sb = [0, bedY + Hh + 0.24, cb[2] + 0.05];
+  const letters = (x, y) => { const cx = Math.floor((x + 0.4) * 55), cy = Math.floor((y + 0.1) * 40); return (cx % 3 !== 2) && Math.abs(y) < 0.05 && ((cx * 5 + cy * 3) % 5 !== 0); };
+  bh.push(bx(0.74, 0.18, 0.025, 0.006).at(...sb).color(RED).pbr(0.6).shade((x, y, z) => (Math.abs(y) > 0.07 ? rgb(gilt) : letters(x, y) ? rgb(YEL) : noise3(x * 30, y * 30, z * 30) > 0.68 ? rgb(0x5a6a2a) : null)));
+  for (const sx of [1, -1]) bh.push(rod([sx * 0.3, bedY + Hh + 0.06, sb[2]], [sx * 0.3, sb[1] - 0.08, sb[2]], 0.01, 0.01, 6).color(gilt).pbr(0.3, 0.85));
+  bh.push(H.sphere(0.06, 12).scale(1, 1.1, 0.9).at(0, sb[1] + 0.13, sb[2]).color(boneC).pbr(0.5));
+  for (const sx of [1, -1]) bh.push(H.sphere(0.016, 6).at(sx * 0.022, sb[1] + 0.14, sb[2] + 0.05).color(0x1a1410).pbr(0.5).lod(1));
+  // the rot-hounds thrusting at the bars: snouts out between them, paws hooked round
+  const HN = [[[W / 2 - 0.05, bedY + 0.32, cb[2] + 0.12], [1, 0, 0.15]], [[-W / 2 + 0.05, bedY + 0.3, cb[2] - 0.2], [-1, 0, -0.1]], [[0.05, bedY + 0.3, cb[2] - D / 2 + 0.05], [0.1, 0, -1]]];
+  HN.forEach(([c, n], i) => {
+    const hn = N(`hound${i}`, 'body', c, { rig: 'hounds', detail: 0.75, minRes: 18 });
+    hound(hn, add3(c, mul3(norm3(n), -0.09)), norm3(n), 0.1, rnd);
+    for (const s of [1, -1]) { const pq = add3(add3(c, [0, -0.12, 0]), mul3(norm3([n[2], 0, -n[0]]), s * 0.07)); hn.prims.push(S.capsule(add3(pq, mul3(norm3(n), -0.1)), add3(pq, mul3(norm3(n), 0.04)), 0.022, 0.018).color(0x7a6a4a).pbr(0.6)); for (let k = 0; k < 3; k++) hn.hard.push(spike(add3(add3(pq, mul3(norm3(n), 0.05)), [0, 0, (k - 1) * 0.015]), [n[0], -0.6, n[2]], 0.03, 0.008, CLAWC, [0, -1, 0], 0.4).lod(1)); }
+  });
+  // the box seat at the front, and the driver: bone-thin, a long coat, a top hat, cracking a whip
+  bh.push(bx(0.5, 0.05, 0.18, 0.01).at(0, bedY + 0.42, z1 - 0.12).color(wood).pbr(0.55), bx(0.5, 0.25, 0.03, 0.01).at(0, bedY + 0.2, z1 - 0.03).color(wood).pbr(0.55).shade(flaking(wood)));
+  const dv = N('driver', 'body', [0, bedY + 0.45, z1 - 0.12], { rig: 'crew', detail: 0.45, minRes: 16 });
+  const dq = (q) => q.color(0x2a2420).bump(0.0012, 60, 'weave').tint(0.25, 8).pbr(0.85), dsk = (q) => q.color(0xb8b088).bump(0.001, 40).tint(0.2, 10).pbr(0.6);
+  const DS = [0, bedY + 0.45, z1 - 0.12];
+  dv.prims.push(dq(S.capsule(add3(DS, [0, 0.05, 0]), add3(DS, [0, 0.38, 0.03]), 0.07, 0.06)));
+  dv.prims.push(dq(S.capsule(add3(DS, [0.04, 0.04, 0.02]), add3(DS, [0.05, 0.02, 0.2]), 0.035)), dq(S.capsule(add3(DS, [-0.04, 0.04, 0.02]), add3(DS, [-0.05, 0.02, 0.2]), 0.035)));
+  dv.prims.push(dq(S.capsule(add3(DS, [0.05, 0.02, 0.2]), add3(DS, [0.05, -0.25, 0.24]), 0.026)), dq(S.capsule(add3(DS, [-0.05, 0.02, 0.2]), add3(DS, [-0.05, -0.25, 0.24]), 0.026)));
+  dv.prims.push(dq(S.cone(0.11, 0.07, 0.2).at(...add3(DS, [0, 0.05, -0.02])).blend(0.02)));
+  dv.prims.push(dsk(S.ellipsoid(0.045, 0.06, 0.05).at(...add3(DS, [0, 0.46, 0.03]))), dsk(S.capsule(add3(DS, [0, 0.45, 0.04]), add3(DS, [0, 0.4, 0.08]), 0.02).blend(0.02)));
+  for (const s of [1, -1]) dv.prims.push(S.sphere(0.013).at(...add3(DS, [s * 0.018, 0.47, 0.075])).color(0x1a1410).cut(0.004));
+  dv.hard.push(H.sphere(0.005, 6).at(...add3(DS, [0.018, 0.468, 0.072])).color(0xb8e04a).glow(1.2).lod(1), H.sphere(0.005, 6).at(...add3(DS, [-0.018, 0.468, 0.072])).color(0xb8e04a).glow(1.2).lod(1));
+  dv.hard.push(H.lathe([[0.001, 0], [0.08, 0], [0.08, 0.008], [0.048, 0.01], [0.05, 0.13], [0.054, 0.14], [0.001, 0.14]], 16).rot(-8, 0, 6).at(...add3(DS, [0, 0.5, 0.02])).color(0x1a1614).pbr(0.85));
+  dv.hard.push(H.cyl(0.0505, 0.049, 0.025, 16, true).rot(-8, 0, 6).at(...add3(DS, [0, 0.525, 0.02])).color(PURP).pbr(0.8));
+  dv.hard.push(H.tube([add3(DS, [-0.06, 0.32, 0.05]), add3(DS, [-0.08, 0.2, 0.16]), add3(DS, [-0.05, 0.16, 0.26])], 0.018, 10, 6).color(0x2a2420).pbr(0.85));
+  dv.hard.push(trace(add3(DS, [-0.05, 0.16, 0.27]), [-0.1, 0.9, 0.95], 0.1, 0.004), trace(add3(DS, [-0.05, 0.16, 0.27]), [0.1, 0.9, 0.95], 0.1, 0.004));
+  const WA = add3(DS, [0.07, 0.34, 0.03]), whip = N('whip', 'driver', WA, { rig: 'whip', detail: 1 });
+  whip.hard.push(H.tube([WA, add3(WA, [0.05, 0.05, 0.08]), add3(WA, [0.07, 0.12, 0.14])], 0.016, 10, 6).color(0x2a2420).pbr(0.85));
+  whip.hard.push(rod(add3(WA, [0.07, 0.12, 0.14]), add3(WA, [0.1, 0.4, 0.26]), 0.008, 0.005, 6).color(0x5a3a22).pbr(0.7));
+  whip.hard.push(H.tube([add3(WA, [0.1, 0.4, 0.26]), add3(WA, [0.25, 0.48, 0.4]), add3(WA, [0.4, 0.38, 0.55]), add3(WA, [0.45, 0.2, 0.62])], [0.004, 0.003, 0.002, 0.001], 20, 4).color(0x3a2418).pbr(0.8));
+  // the door at the back, padlocked
+  const dr = N('door', 'body', [-W / 2 + 0.03, bedY + 0.3, cb[2] - D / 2 - 0.01], { rig: 'door', detail: 1 });
+  dr.hard.push(bx(0.36, 0.42, 0.025, 0.006).at(-W / 2 + 0.21, bedY + 0.34, cb[2] - D / 2 - 0.02).color(wood).pbr(0.55).shade(flaking(wood)));
+  dr.hard.push(bx(0.04, 0.05, 0.02, 0.004).at(0.0, bedY + 0.34, cb[2] - D / 2 - 0.04).color(BRASS).pbr(0.4, 0.8).lod(1));
+  // the pole and two skeletal horses side by side
+  body.hard.push(rod([0, bedY - 0.05, z1], [0, 0.5, 1.3], 0.02, 0.016, 6).color(0x5a3a22).pbr(0.6));
+  body.hard.push(bx(0.6, 0.03, 0.03, 0.008).at(0, 0.5, 1.0).color(0x5a3a22).pbr(0.6));
+  skelHorse(N, 'horseL', 'root', [0.22, 0, 0.75], rnd, { blanket: RED, blanket2: CREAM, f: 0.96 });
+  skelHorse(N, 'horseR', 'root', [-0.22, 0, 0.78], rnd, { blanket: PURP, blanket2: YEL, f: 0.96 });
+  return { kind: 'troupeB.cage', attack: 'slam', nodes: finish(N.nodes) };
+}
+
+// =====================================================================================
+//  FLIERS: the balloon-cluster imp and the hot-air gunship (authored aloft: the origin is the flying point)
+// =====================================================================================
+/** a party balloon at top t on a string from h, striped or patched or a bloated pustule */
+function partyBalloon(h, t, color, r, kind, rnd) {
+  const out = [], C = rgb(color), Cd = rgb(tone(color, 0, 0, -0.14)), Cl = rgb(tone(color, 0, -0.08, 0.14)), W = rgb(CREAM);
+  out.push(H.tube([h, add3(lerp3(h, t, 0.35), [0.015, 0, -0.01]), add3(lerp3(h, t, 0.7), [-0.01, 0, 0.008]), add3(t, [0, -r * 1.12, 0])], 0.0025, 12, 3).color(CREAM).pbr(0.8).lod(1));
+  const sh = (x, y, z) => {
+    const lit = clamp(0.5 + 0.5 * (x * 0.3 + y * 0.8 + z * 0.4) / r);
+    let c = mixRgb(Cd, Cl, lit);
+    if (kind === 'striped' && Math.sin(Math.atan2(z, x) * 4) > 0.3) c = mixRgb(W, c, 0.15);
+    if (kind === 'patched' && Math.abs(x - r * 0.3) < r * 0.28 && Math.abs(y - r * 0.2) < r * 0.3) c = Math.abs(x - r * 0.3) > r * 0.25 || Math.abs(y - r * 0.2) > r * 0.26 ? rgb(0x1a1410) : rgb(0x8a6a4a);
+    return c;
+  };
+  if (kind === 'pustule') {
+    out.push(H.sphere(r * 1.1, 16).scale(1, 1.05, 1).at(...t).color(0xb8c050).pbr(0.2).shade((x, y, z) => (noise3(x * 30 / r, y * 30 / r, z * 30 / r) > 0.6 ? rgb(0x8a4a2a) : mixRgb(rgb(0x8a9a3a), rgb(0xd8d070), clamp(0.5 + y / r * 0.5)))).lod(0));
+    for (let i = 0; i < 5; i++) { const d = rdir(rnd); out.push(H.sphere(r * 0.18, 7).at(...add3(t, mul3(d, r * 1.08))).color(0xd0c048).pbr(0.12).lod(0)); }
+    out.push(H.sphere(r * 1.1, 8).at(...t).color(0xa8b048).pbr(0.2).from(1));
+  } else {
+    out.push(H.sphere(r, 16).scale(0.92, 1.1, 0.92).at(...t).color(color).pbr(0.22).shade(sh).lod(0));
+    out.push(H.sphere(r, 8).scale(0.92, 1.1, 0.92).at(...t).color(color).pbr(0.22).shade(sh).from(1));
+  }
+  out.push(H.cone(r * 0.18, r * 0.22, 6).rot(180, 0, 0).at(t[0], t[1] - r * 1.12, t[2]).color(color).pbr(0.3).lod(1));
+  return out;
+}
+// rig: core (the imp), legs[2] (kicking), balloons[8] (each pivots at the fist), pail (tips on the attack), splash
+function balloonImp(def, o = {}) {
+  const skin = col(o.skin, 0x8aa04a), cols = Array.isArray(o.balloons) && o.balloons.length ? o.balloons : [RED, GOLD, BLUE, 0x4a8a3a, PURP];
+  const rnd = rng(hashStr((def.id || 'balloonImp') + ':bimp'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const C = { skin, belly: 0xc8c890, eye: 0xd8c040 };
+  const r = 0.17, ic = [0, 0.0, 0];
+  const im = impNode(N, 'core', 'root', ic, r, rnd, { hat: 'jester', hatC: RED, hatC2: YEL, arms: ['up', 'fwd'], eyes: 1, horns: 2, tongue: true, detail: 0.9 }, 'core', C);
+  // a quiver of darts on its back, a bandolier
+  im.node.hard.push(H.cyl(0.03, 0.025, 0.16, 10).rot(-20, 0, 15).at(0.02, 0.03, -0.17).color(0x5a3a22).pbr(0.7));
+  for (let i = 0; i < 4; i++) im.node.hard.push(rod([0.0 + i * 0.012, 0.1, -0.18], [0.03 + i * 0.012, 0.16, -0.2], 0.003, 0.003, 4).color(i % 2 ? RED : CREAM).pbr(0.6).lod(1));
+  im.node.prims.push(S.capsule([r * 0.8, r * 0.5, 0.05], [-r * 0.7, -r * 0.4, 0.12], 0.012).color(0x3a2418).paint(0.004, 0.006));
+  // the legs, kicking
+  for (const sx of [1, -1]) {
+    const hp = [sx * r * 0.45, -r * 0.75, 0.0], ft = [sx * r * 0.55, -r * 1.75, 0.06];
+    const lg = N(`leg${sx > 0 ? 'L' : 'R'}`, 'core', hp, { rig: 'legs', detail: 0.9, minRes: 20 });
+    const sk = (q) => q.color(skin).bump(0.002, 30, 'noise').tint(0.2, 10).pbr(0.5);
+    lg.prims.push(sk(S.capsule(hp, ft, 0.035, 0.026)), sk(S.ellipsoid(0.035, 0.025, 0.055).at(ft[0], ft[1] - 0.01, ft[2] + 0.03).blend(0.015)));
+    for (let k = 0; k < 3; k++) lg.prims.push(cuff(lerp3(hp, ft, 0.35 + k * 0.2), sub3(hp, ft), 0.034, 0.01, k % 2 ? RED : CREAM, 0.003));
+    for (let k = 0; k < 3; k++) lg.hard.push(spike([ft[0] + (k - 1) * 0.015, ft[1] - 0.01, ft[2] + 0.075], [0, -0.3, 1], 0.025, 0.006, CLAWC, [0, -1, 0], 0.3).lod(1));
+  }
+  // the balloons, fanned above the raised fist: some striped, one patched, one a bloated pustule
+  const fist = im.hands[0], kinds = ['striped', 'plain', 'striped', 'patched', 'plain', 'pustule', 'striped', 'plain'];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + rnd() * 0.4, rr = 0.14 + (i % 3) * 0.06, top = add3(fist, [Math.cos(a) * rr, 0.7 + (i % 3) * 0.12 + rnd() * 0.06, Math.sin(a) * rr]);
+    const b = N(`balloon${i}`, 'core', fist, { rig: 'balloons', detail: 1 });
+    b.hard.push(...partyBalloon(fist, top, cols[i % cols.length], 0.1 + rnd() * 0.02, kinds[i], rnd));
+  }
+  // the pail of bile in the other fist, a ladle in it; a splash shown as it is flung
+  const ph = im.hands[1], pl = N('pail', 'core', ph, { rig: 'pail', detail: 1 });
+  const pc = add3(ph, [0, -0.09, 0.03]);
+  pl.hard.push(H.lathe([[0.001, -0.06], [0.05, -0.06], [0.06, 0.04], [0.064, 0.05], [0.055, 0.05], [0.048, -0.05], [0.001, -0.05]], 14).at(...pc).color(0x6a6a5a).pbr(0.45, 0.6).shade(rusty(0x6a6a5a, 0.45, 40)));
+  pl.hard.push(H.cyl(0.054, 0.054, 0.004, 14).at(pc[0], pc[1] + 0.035, pc[2]).color(0xa8c040).glow(0.5).pbr(0.1));
+  pl.hard.push(H.torus(0.055, 0.004, 14, 4, Math.PI).at(pc[0], pc[1] + 0.05, pc[2]).color(IRON).pbr(0.5, 0.6));
+  pl.hard.push(rod(add3(pc, [0.02, 0.0, 0.0]), add3(pc, [0.06, 0.14, -0.02]), 0.004, 0.004, 5).color(0x8a8070).pbr(0.4, 0.7).lod(1));
+  pl.hard.push(...drip(add3(pc, [0.055, -0.04, 0.0]), 0.06, SLIME, 0.006));
+  const sp = puffNode(N, 'splash', 'pail', add3(pc, [0, 0.02, 0.14]), 0.06, 7, 0xa8d040, rnd, 'splash', 0.45);
+  return { kind: 'troupeB.balloonImp', attack: 'shoot', nodes: finish(N.nodes) };
+}
+
+// ---------- the hot-air gunship ----------
+// rig: body (the gondola), envelope (sways), brazier (flame flickers), gun (swivel cannon: recoils), puff, crew[2], keg
+function balloonGunship(def, o = {}) {
+  const env = col(o.envelope, RED), stripe = col(o.stripe, GOLD), basket = col(o.basket, 0x8a6a3a);
+  const rnd = rng(hashStr((def.id || 'gunship') + ':gunship'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  // the gondola: a deep wicker basket with a padded rail, sandbags and bunting
+  const body = N('body', 'root', [0, 0.2, 0], { rig: 'body', detail: 0.8 });
+  const bh = body.hard, BW = 0.62, BD = 0.62, BH = 0.36;
+  const weave = (x, y, z) => { const a = Math.sin(y * 160) > 0, b = Math.sin((x + z) * 160) > 0; return a !== b ? rgb(basket) : rgb(tone(basket, 0, 0, -0.12)); };
+  bh.push(H.cyl(BW * 0.72, BW * 0.66, BH, 8, false).rot(0, 22.5, 0).at(0, BH / 2, 0).color(basket).pbr(0.85).shade(weave));
+  bh.push(H.torus(BW * 0.72, 0.03, 8, 6).rot(90, 0, 0).rot(0, 22.5, 0).at(0, BH, 0).color(0x5a3a22).pbr(0.6));
+  bh.push(H.cyl(BW * 0.68, BW * 0.68, 0.02, 8).rot(0, 22.5, 0).at(0, BH - 0.06, 0).color(0x6a4a2a).pbr(0.8));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, q = [Math.sin(a) * BW * 0.74, BH * 0.55, Math.cos(a) * BW * 0.74];
+    if (i % 2) bh.push(H.sphere(0.07, 10).scale(0.8, 1.2, 0.7).at(q[0], q[1] - 0.05, q[2]).color(0xa89a70).pbr(0.95).shade((x, y, z) => (noise3(x * 40, y * 40, z * 40) > 0.6 ? rgb(0x6a5a3a) : null)));
+    bh.push(H.sheet(0.18, 0.09, 2, 2, (u, v) => [0, -Math.sin(u * Math.PI) * 0.03, 0]).rot(0, a / DEG + 90, 0).at(Math.sin(a + 0.39) * BW * 0.68, BH - 0.02, Math.cos(a + 0.39) * BW * 0.68).color([RED, YEL, CREAM, PURP][i % 4]).pbr(0.8).lod(1));
+  }
+  // the rigging: eight ropes from the rail to the envelope's load ring; the load ring; the brazier on its frame
+  const ringY = 0.95, ringR = 0.32;
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39; bh.push(rod([Math.sin(a) * BW * 0.7, BH, Math.cos(a) * BW * 0.7], [Math.sin(a) * ringR, ringY, Math.cos(a) * ringR], 0.006, 0.006, 4).color(0xc8b080).pbr(0.9)); }
+  bh.push(H.torus(ringR, 0.012, 24, 5).rot(90, 0, 0).at(0, ringY, 0).color(IRON).pbr(0.5, 0.6));
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; bh.push(rod([Math.sin(a) * ringR, ringY, Math.cos(a) * ringR], [Math.sin(a) * 0.08, ringY - 0.06, Math.cos(a) * 0.08], 0.008, 0.008, 4).color(IRON).pbr(0.5, 0.6)); }
+  bh.push(H.lathe([[0.001, -0.06], [0.08, -0.06], [0.11, 0.0], [0.1, 0.02], [0.06, 0.0], [0.001, 0.0]], 14).at(0, ringY - 0.03, 0).color(BRASS).pbr(0.35, 0.8).shade(rusty(BRASS, 0.5, 30)));
+  const br = N('brazier', 'body', [0, ringY, 0], { rig: 'brazier', detail: 1 });
+  br.hard.push(...flame([0, ringY - 0.02, 0], 0.32));
+  // the envelope: red and gold gores, patched with sewn hides, a band lettered round its waist, a scalloped fringe
+  const envN = N('envelope', 'root', [0, ringY + 0.1, 0], { rig: 'envelope', detail: 1 });
+  const EC = [0, 1.75, 0];
+  const prof = [[0.3, -0.72], [0.42, -0.62], [0.62, -0.35], [0.76, -0.05], [0.8, 0.15], [0.78, 0.35], [0.7, 0.55], [0.55, 0.72], [0.35, 0.83], [0.12, 0.88], [0.001, 0.885]];
+  // a smooth profile (sampled from the key points), with rows at the banner's edges so its colour stays crisp
+  const curve = new THREE.SplineCurve(prof.map(([rr, y]) => new THREE.Vector2(rr, y)));
+  const pts = curve.getSpacedPoints(26).filter((p) => Math.abs(p.y - 0.12) > 0.075);
+  for (const y of [0.045, 0.195]) { const q = curve.getSpacedPoints(400).reduce((m, p) => (Math.abs(p.y - y) < Math.abs(m.y - y) ? p : m)); pts.push(new THREE.Vector2(q.x, y)); }
+  pts.sort((p, q) => p.y - q.y);
+  const grime = (base) => { const B0 = rgb(base); return (x, y, z) => (noise3(x * 9, y * 9, z * 9) > 0.66 ? mixRgb(B0, rgb(0x6a7a3a), 0.45) : y < -0.55 ? mixRgb(B0, rgb(0x2a2018), 0.35) : null); };
+  for (let i = 0; i < 16; i++) {
+    const g = new THREE.LatheGeometry(pts, 4, (i / 16) * Math.PI * 2, Math.PI * 2 / 16);
+    envN.hard.push(H.geo(g).at(...EC).color(i % 2 ? env : CREAM).pbr(0.6).shade(grime(i % 2 ? env : CREAM)).lod(1));
+    const gf = new THREE.LatheGeometry(curve.getSpacedPoints(9), 1, (i / 16) * Math.PI * 2, Math.PI * 2 / 16);
+    envN.hard.push(H.geo(gf).at(...EC).color(i % 2 ? env : CREAM).pbr(0.6).from(2));
+  }
+  // the lettered band round its waist: GRAND AERIAL DISPLAY, red on gold
+  const bandG = new THREE.CylinderGeometry(0.812, 0.81, 0.15, 160, 6, true);
+  envN.hard.push(H.geo(bandG).at(EC[0], EC[1] + 0.12, EC[2]).color(stripe).pbr(0.6).shade((x, y, z) => {
+    if (Math.abs(y) > 0.05) return rgb(RED);
+    const k = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 160), j = Math.floor((y + 0.05) * 60);
+    return k % 4 !== 3 && ((k * 7 + j * 3) % 5 !== 0) && (k % 40) < 34 ? rgb(0x6a1a1a) : null;
+  }).lod(1));
+  envN.hard.push(H.cyl(0.812, 0.81, 0.15, 24, true).at(EC[0], EC[1] + 0.12, EC[2]).color(RED).pbr(0.6).from(2));
+  // patches of sewn hide over the rents, with dark stitching rims
+  for (let i = 0; i < 6; i++) {
+    const phi = rnd() * Math.PI * 2, y0 = -0.45 + rnd() * 0.5, sub = pts.filter((p) => p.y > y0 && p.y < y0 + 0.28);
+    if (sub.length < 2) continue;
+    const g = new THREE.LatheGeometry(sub.map((p) => new THREE.Vector2(p.x * 1.012, p.y)), 3, phi, 0.32);
+    envN.hard.push(H.geo(g).at(...EC).color(0x8a6a48).pbr(0.85).shade((x, y, z) => (noise3(x * 50, y * 50, z * 50) > 0.6 ? rgb(0x5a4028) : null)));
+  }
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; envN.hard.push(H.sheet(0.16, 0.08, 2, 2, (u, v) => [0, 0, -Math.sin(u * Math.PI) * 0.01]).rot(0, a / DEG, 0).at(Math.sin(a) * 0.34, EC[1] - 0.76, Math.cos(a) * 0.34).color(i % 2 ? stripe : RED).pbr(0.8).lod(1)); }
+  envN.hard.push(H.sphere(0.06, 10).at(EC[0], EC[1] + 0.9, EC[2]).color(GOLD).pbr(0.3, 0.9));
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; envN.hard.push(H.tube(prof.slice(2).map(([rr, y]) => [Math.cos(a) * rr * 1.005, EC[1] + y, Math.sin(a) * rr * 1.005]), 0.006, 16, 3).color(0xc8b080).pbr(0.9).lod(0)); }
+  // the swivel cannon at the front rail, and the crew: a goggled gunner and a bomber with a keg
+  const GP = [0, BH + 0.08, BW * 0.6], gun = N('gun', 'body', GP, { rig: 'gun', detail: 1 });
+  bh.push(rod([0, BH - 0.04, BW * 0.6], GP, 0.02, 0.02, 8).color(IRON).pbr(0.5, 0.6));
+  gun.hard.push(H.box(0.06, 0.04, 0.1, 0.008).at(...GP).color(IRON).pbr(0.5, 0.6));
+  gun.hard.push(orient(H.lathe([[0.04, -0.15], [0.045, -0.1], [0.035, 0.1], [0.032, 0.24], [0.042, 0.27], [0.03, 0.28], [0.022, 0.0], [0.001, -0.15]], 16), add3(GP, [0, 0.03, 0.08]), [0, 0.15, 1]).color(BRASS).pbr(0.3, 0.85).shade(rusty(BRASS, 0.6, 30)));
+  const pf = N('puff', 'gun', add3(GP, [0, 0.08, 0.42]), { rig: 'puff', detail: 1 });
+  pf.hard.push(...flame(add3(GP, [0, 0.07, 0.38]), 0.16, [0, 0.15, 1]));
+  for (let i = 0; i < 5; i++) pf.hard.push(H.sphere(0.06 + rnd() * 0.04, 8).at(...add3(GP, [(rnd() - 0.5) * 0.14, 0.08 + (rnd() - 0.5) * 0.1, 0.45 + rnd() * 0.15])).color(0x8a8a7a).pbr(1));
+  const goggle = (m, c, r) => { for (const s of [1, -1]) m.node.hard.push(H.torus(r * 0.2, r * 0.06, 12, 5).at(...add3(c, [s * r * 0.36, r * 0.42, r * 0.82])).color(BRASS).pbr(0.3, 0.85), H.cyl(r * 0.19, r * 0.19, r * 0.04, 12).rot(90, 0, 0).at(...add3(c, [s * r * 0.36, r * 0.42, r * 0.84])).color(0x6ab0a0).pbr(0.05, 0.3).glow(0.3)); m.node.prims.push(S.torus(r * 0.95, r * 0.06).rot(10, 0, 0).at(...add3(c, [0, r * 0.42, 0])).color(0x3a2418).paint(r * 0.04, r * 0.03)); };
+  const c0 = [0.12, BH + 0.06, 0.18], c1 = [-0.12, BH + 0.06, -0.12];
+  const g0 = impNode(N, 'crew0', 'body', c0, 0.12, rnd, { hat: 'none', arms: ['fwd', 'fwd'], eyes: 2, horns: 1, yaw: -10 }, 'crew'); goggle(g0, c0, 0.12);
+  const g1 = impNode(N, 'crew1', 'body', c1, 0.12, rnd, { hat: 'pot', arms: ['up', 'up'], eyes: 2, horns: 2, yaw: 150 }, 'crew'); goggle(g1, c1, 0.12);
+  const kc = add3(c1, [0.0, 0.22, -0.05]), keg = N('keg', 'body', kc, { rig: 'keg', detail: 1 });
+  keg.hard.push(H.lathe([[0.001, -0.07], [0.05, -0.07], [0.06, 0.0], [0.05, 0.07], [0.001, 0.07]], 12).at(...kc).color(0x6a4a2a).pbr(0.7).shade(stripes(RED, 0x6a4a2a, 3)));
+  keg.hard.push(rod(add3(kc, [0, 0.07, 0]), add3(kc, [0.02, 0.12, 0]), 0.004, 0.004, 4).color(0xc8b080).pbr(0.9), H.sphere(0.01, 6).at(...add3(kc, [0.02, 0.125, 0])).color(0xffb040).glow(1.6));
+  return { kind: 'troupeB.gunship', attack: 'shoot', nodes: finish(N.nodes) };
+}
+
+// =====================================================================================
+//  SWARMS, TOWERS AND THE SHRINE
+// =====================================================================================
+/** a lathe in alternating coloured gores, so stripes stay crisp: profile [[r, y]], n stripes, `seg` segments each */
+function stripedLathe(profile, n, cA, cB, seg = 2, shadeFn = null) {
+  const pts = profile.map(([r, y]) => new THREE.Vector2(r, y)), out = [];
+  for (let i = 0; i < n; i++) {
+    const c0 = i % 2 ? cB : cA, piece = H.geo(new THREE.LatheGeometry(pts, seg, (i / n) * Math.PI * 2, (Math.PI * 2) / n)).color(c0).pbr(0.85);
+    if (shadeFn) piece.shade(shadeFn(c0));
+    out.push(piece.lod(1));
+  }
+  out.push(H.lathe(profile, Math.max(8, n)).color(mix(cA, cB, 0.5)).pbr(0.85).from(2));
+  return out;
+}
+const grimeShade = (k = 0.64, f = 20, grime = 0x5a5a2a) => (c0) => { const B0 = rgb(c0), G = rgb(grime); return (x, y, z) => (noise3(x * f, y * f, z * f) > k ? mixRgb(B0, G, 0.5) : null); };
+
+// ---------- the maggot swarm ----------
+/** one fat maggot along the points pts (tail first), radius r: ringed, banded, the head end a round toothed mouth */
+function maggot(pts, r, skin, band, mouth, open, rnd) {
+  const out = [], n = 26, radii = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, env = Math.sin(Math.min(1, t * 1.15 + 0.05) * Math.PI) ** 0.5; radii.push(r * (0.25 + 0.75 * env) * (i % 2 ? 0.86 : 1)); }
+  if (open) radii[n] = r * 0.8;
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), L = curve.getLength();
+  const S0 = rgb(skin), B0 = rgb(band), D0 = rgb(tone(skin, 0, 0, -0.18));
+  const sh = (x, y, z) => { const q = new THREE.Vector3(x, y, z); let best = 0, bd = 9; for (let i = 0; i <= 20; i++) { const d = curve.getPoint(i / 20).distanceToSquared(q); if (d < bd) { bd = d; best = i / 20; } } return Math.sin(best * L * 55) > 0.35 ? B0 : noise3(x * 40, y * 40, z * 40) > 0.65 ? D0 : S0; };
+  out.push(H.tube(pts, radii, n * 2, 9).color(skin).pbr(0.25).shade(sh).lod(0));
+  out.push(H.tube(pts, radii.filter((x, i) => i % 2 === 0), n, 6).color(skin).pbr(0.25).shade(sh).from(1).lod(1));
+  out.push(H.tube(pts, r * 0.8, 6, 5).color(skin).pbr(0.25).from(2));
+  const head = pts[pts.length - 1], dir = norm3(sub3(head, pts[pts.length - 2]));
+  out.push(orient(H.cyl(r * (open ? 0.72 : 0.4), r * (open ? 0.72 : 0.4), r * 0.1, 14), add3(head, mul3(dir, r * 0.02)), dir).color(mouth).pbr(0.3));
+  if (open) {
+    out.push(orient(H.cyl(r * 0.55, r * 0.55, r * 0.12, 14), add3(head, mul3(dir, r * 0.04)), dir).color(MAWD).pbr(0.4));
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, side = norm3([dir[2] || 0.001, 0, -dir[0]]), up = norm3([dir[1] * -dir[0], 1 - dir[1] * dir[1], -dir[1] * dir[2]]); const q = add3(add3(head, mul3(side, Math.cos(a) * r * 0.62)), mul3(up, Math.sin(a) * r * 0.62)); out.push(spike(q, add3(mul3(sub3(head, q), 2.5), mul3(dir, 0.4)), r * 0.25, r * 0.06, 0xe8dcb0, dir, 0.1).lod(1)); }
+  }
+  return out;
+}
+// rig: worms[] (each writhes about its tail), flies, slime
+function maggotSwarm(def, o = {}) {
+  const skin = col(o.skin, 0xe8e0b0), slime = col(o.slime, SLIME), band = col(o.band, 0xc8843a), mouth = 0xc85a62;
+  const rnd = rng(hashStr((def.id || 'maggots') + ':maggots'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const sl = N('slime', 'root', [0, 0, 0], { rig: 'slime', detail: 0.3, minRes: 12 });
+  sl.prims.push(S.ellipsoid(0.55, 0.05, 0.5).at(0, 0.0, 0).color(slime).pbr(0.1).tint(0.2, 4), S.ellipsoid(0.28, 0.08, 0.25).at(0.05, 0.02, -0.05).color(tone(slime, 0, 0, -0.1)).pbr(0.12).blend(0.06));
+  for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2; sl.prims.push(S.ellipsoid(0.16, 0.03, 0.07).rot(0, a / DEG, 0).at(Math.cos(a) * 0.5, 0.0, Math.sin(a) * 0.45).color(slime).pbr(0.1).blend(0.04)); }
+  const W = 14, costume = ['hat', null, 'bell', null, 'ruff', null, null, 'hat', null, null, 'ruff', null, 'bell', null];
+  for (let i = 0; i < W; i++) {
+    const rear = i % 5 === 0, a = (i / W) * Math.PI * 2 + rnd() * 0.4, rr = rear ? 0.12 + rnd() * 0.14 : 0.18 + rnd() * 0.36;
+    const base = [Math.cos(a) * rr, 0.05 + (rear ? 0.02 : rnd() * 0.08), Math.sin(a) * rr], r = 0.065 + rnd() * 0.025, L = 0.36 + rnd() * 0.2;
+    const head = rear ? add3(base, [Math.cos(a) * 0.1, L * 0.95, Math.sin(a) * 0.1]) : add3(base, [Math.cos(a + 1.6) * L * 0.8, 0.06 + rnd() * 0.08, Math.sin(a + 1.6) * L * 0.8]);
+    const mid = add3(lerp3(base, head, 0.5), rear ? [Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06] : [(rnd() - 0.5) * 0.12, 0.06, (rnd() - 0.5) * 0.12]);
+    const w = N(`worm${i}`, 'root', base, { rig: 'worms', detail: 1 });
+    w.hard.push(...maggot([base, mid, head], r, skin, i % 3 ? band : tone(band, 0.95, 0, 0.05), mouth, rear || i % 4 === 1, rnd));
+    const dir = norm3(sub3(head, mid)), cz = costume[i];
+    if (cz === 'hat') w.hard.push(orient(H.cone(r * 0.7, r * 1.8, 10), add3(head, [0, r * 0.9, 0]), [dir[0] * 0.3, 1, dir[2] * 0.3]).color(RED).pbr(0.85).shade(stripes(RED, YEL, 0, 70)), H.sphere(r * 0.22, 6).at(...add3(head, [0, r * 2.7, 0])).color(CREAM).pbr(0.9).lod(1));
+    if (cz === 'bell') w.hard.push(...bell(add3(lerp3(mid, head, 0.6), [0, -r * 0.8, 0]), r * 0.35, BRASS, false));
+    if (cz === 'ruff') for (let k = 0; k < 8; k++) { const b = (k / 8) * Math.PI * 2; w.hard.push(H.sphere(r * 0.35, 6).scale(1, 0.5, 1).at(...add3(lerp3(mid, head, 0.7), [Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.0, 0])).color(k % 2 ? PINK : CREAM).pbr(0.85).lod(1)); }
+    w.hard.push(...drip(add3(mid, [0, -r * 0.8, 0]), 0.04, slime, 0.006).map((h) => h.lod(0)));
+  }
+  flyCloud(N, 'root', [0, 0.55, 0], 0.4, 26, rnd, 0.012, 0.35);
+  return { kind: 'troupeB.maggots', attack: 'bite', nodes: finish(N.nodes) };
+}
+
+// ---------- the bearded imp-tower ----------
+// rig: legs[2] (the boots), segs[3] (the coat, stacked: each sways on the one below; on death they topple apart),
+//      imps[5] (the heads that poke out), flail[3] (arms out of the coat with a club, a rattle, a mallet)
+function impTower(def, o = {}) {
+  const skin = col(o.skin, 0x8aa04a), beardC = col(o.beard, 0xd8d0c0), hatC = col(o.hat, RED);
+  const rnd = rng(hashStr((def.id || 'tower') + ':tower'));
+  const C = { skin, belly: 0xc8c890, eye: 0xd8c040 };
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  // the boots at the bottom: a pair of great cracked boots and stubby green shins
+  const boot = leatherF(0x2a1a12), sk = (q) => q.color(skin).bump(0.002, 30, 'noise').tint(0.25, 8).pbr(0.5);
+  for (const sx of [1, -1]) {
+    const hp = [sx * 0.12, 0.42, 0], an = [sx * 0.13, 0.1, 0.02];
+    const lg = N(`leg${sx > 0 ? 'L' : 'R'}`, 'root', hp, { rig: 'legs', detail: 0.5, minRes: 16 });
+    lg.prims.push(sk(S.capsule(hp, an, 0.06, 0.05)));
+    lg.prims.push(boot(S.capsule(an, [sx * 0.13, 0.18, 0.02], 0.07, 0.065).blend(0.02)), boot(S.ellipsoid(0.08, 0.07, 0.15).at(sx * 0.13, 0.06, 0.07).blend(0.03)), boot(S.box(0.16, 0.025, 0.28, 0.01).at(sx * 0.13, 0.012, 0.07).blend(0.01)).color(0x1a120c));
+    lg.prims.push(S.sphere(0.02).at(sx * 0.16, 0.08, 0.2).color(skin).pbr(0.5).blend(0.01));
+  }
+  // the coat in three stacked sections, red and cream stripes, gold buttons, patched; the imps poke out of it
+  const stripeShade = grimeShade(0.62, 14, 0x4a4a2a);
+  const segs = [[0.38, 0.92, 0.28, 0.24], [0.88, 1.36, 0.25, 0.22], [1.32, 1.72, 0.22, 0.17]];
+  const segN = [];
+  segs.forEach(([y0, y1, r0, r1], i) => {
+    const n = N(`seg${i}`, i ? `seg${i - 1}` : 'root', [0, y0 + 0.02, 0], { rig: 'segs', detail: 0.8, minRes: 18 });
+    const prof = [[r0 * 1.12, y0 - 0.04], [r0 * 1.05, y0], [lerp(r0, r1, 0.5) * 1.03, (y0 + y1) / 2], [r1, y1], [r1 * 0.5, y1 + 0.02]];
+    n.hard.push(...stripedLathe(prof, 14, hatC, CREAM, 2, stripeShade));
+    for (let k = 0; k < 3; k++) n.hard.push(H.sphere(0.018, 8).at(0, lerp(y0, y1, 0.25 + k * 0.25), lerp(r0, r1, 0.25 + k * 0.25) * 1.06 + 0.01).color(GOLD).pbr(0.3, 0.9).lod(1));
+    if (i === 0) n.hard.push(bx(0.1, 0.1, 0.01, 0.003).rot(0, 40, 6).at(0.2, 0.55, 0.16).color(0x6a5a3a).pbr(0.9));
+    segN.push(n);
+  });
+  // the imps: the bottom one's long white beard to the knees; every one a different hat; the top one crowned
+  const heads = [
+    { c: [0, 0.82, 0.2], r: 0.13, hat: 'cone', beard: true, seg: 0 },
+    { c: [0.2, 1.08, 0.08], r: 0.11, hat: 'pot', seg: 1, yaw: 40 },
+    { c: [-0.19, 1.27, 0.06], r: 0.11, hat: 'jester', seg: 1, yaw: -40 },
+    { c: [0.03, 1.55, 0.15], r: 0.115, hat: 'top', seg: 2 },
+    { c: [0, 1.88, 0.02], r: 0.15, hat: 'crown', seg: 2 },
+  ];
+  heads.forEach((h, i) => {
+    const m = impNode(N, `imp${i}`, `seg${h.seg}`, h.c, h.r, rnd, { hat: h.hat === 'crown' ? 'none' : h.hat, arms: ['down', 'down'], eyes: i % 2 ? 1 : 2, yaw: h.yaw ?? 0, tongue: i === 2, detail: 0.6 }, 'imps', C);
+    if (h.hat === 'crown') {
+      const cc = add3(h.c, [0, h.r * 0.85, -0.01]);
+      m.node.hard.push(H.cyl(h.r * 0.42, h.r * 0.38, h.r * 0.3, 12, true).at(...cc).color(GOLD).pbr(0.3, 0.9));
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; m.node.hard.push(H.cone(h.r * 0.08, h.r * 0.25, 5).at(cc[0] + Math.sin(a) * h.r * 0.4, cc[1] + h.r * 0.25, cc[2] + Math.cos(a) * h.r * 0.4).color(GOLD).pbr(0.3, 0.9), H.sphere(h.r * 0.05, 6).at(cc[0] + Math.sin(a) * h.r * 0.41, cc[1], cc[2] + Math.cos(a) * h.r * 0.41).color([RED, PURP, 0x3a8a5a][k % 3]).pbr(0.2, 0.3).lod(1)); }
+    }
+    if (h.beard) {
+      const bt = add3(h.c, [0, -h.r * 0.45, h.r * 0.55]);
+      for (let k = 0; k < 7; k++) m.node.hard.push(H.tube([add3(bt, [(k - 3) * 0.02, 0, 0]), add3(bt, [(k - 3) * 0.028, -0.18, 0.05]), add3(bt, [(k - 3) * 0.024 + Math.sin(k) * 0.02, -0.38, 0.04]), add3(bt, [(k - 3) * 0.015, -0.5, 0.02])], [0.022, 0.02, 0.014, 0.003], 14, 6).color(k % 2 ? beardC : tone(beardC, 0, 0, -0.08)).pbr(0.9));
+    }
+  });
+  // arms sticking out of the coat: a club, a rattle, a mallet
+  const ARMS = [[0, [0.24, 0.72, 0.05], [0.48, 0.82, 0.16], 'club'], [1, [-0.22, 1.12, 0.02], [-0.46, 1.3, 0.1], 'rattle'], [2, [0.19, 1.45, 0.02], [0.4, 1.66, 0.12], 'mallet']];
+  for (const [si, sh, hd, tool] of ARMS) {
+    const a = N(`flail${si}`, `seg${si}`, sh, { rig: 'flail', detail: 0.8, minRes: 18 });
+    a.prims.push(sk(S.capsule(sh, hd, 0.04, 0.032)), sk(S.sphere(0.042).at(...hd).blend(0.02)));
+    a.prims.push(orient(S.cyl(0.05, 0.08), lerp3(sh, hd, 0.15), sub3(hd, sh)).color(hatC).pbr(0.85).blend(0.02));
+    const d = norm3(sub3(hd, sh)), up = [0, 1, 0.1];
+    if (tool === 'club') { a.hard.push(orient(H.cyl(0.05, 0.022, 0.34, 10), add3(hd, [0, 0.16, 0]), up).color(0x6a4a2a).pbr(0.7)); for (let k = 0; k < 5; k++) a.hard.push(spike(add3(hd, [Math.sin(k * 1.3) * 0.045, 0.24 + k * 0.02, Math.cos(k * 1.3) * 0.045]), [Math.sin(k * 1.3), 0.2, Math.cos(k * 1.3)], 0.04, 0.01, IRON, [0, 1, 0], 0.1).lod(1)); }
+    if (tool === 'rattle') { a.hard.push(rod(hd, add3(hd, [0, 0.16, 0]), 0.01, 0.01, 6).color(0x6a4a2a).pbr(0.7), H.sphere(0.06, 12).at(...add3(hd, [0, 0.22, 0])).color(BONE).pbr(0.5)); for (const s2 of [1, -1]) a.hard.push(H.sphere(0.014, 6).at(...add3(hd, [s2 * 0.025, 0.24, 0.045])).color(0x1a1410).lod(1)); }
+    if (tool === 'mallet') { a.hard.push(rod(hd, add3(hd, [0, 0.26, 0]), 0.01, 0.01, 6).color(0x8a6a42).pbr(0.7), H.cyl(0.06, 0.06, 0.16, 12).rot(0, 0, 90).at(...add3(hd, [0, 0.28, 0])).color(RED).pbr(0.6).shade(stripes(RED, CREAM, 2))); }
+    void d;
+  }
+  return { kind: 'troupeB.tower', attack: 'swing', nodes: finish(N.nodes) };
+}
+
+// ---------- the pox-bell shrine ----------
+// rig: body (the belfry on its sledge), bell (swings from its beam), censer (swings from the eaves), smoke, monks[2],
+//      mlegs[4] (the monks' legs, two each, under the robes), flies
+function monk(N, name, c, rnd, robe) {
+  const m = N(name, 'body', add3(c, [0, 0.45, 0]), { rig: 'monks', detail: 0.45, minRes: 16 });
+  const rq = (q) => q.color(robe).bump(0.0018, 40, 'weave').tint(0.3, 6).pbr(0.95);
+  m.prims.push(rq(S.cone(0.16, 0.1, 0.5).at(...add3(c, [0, 0.38, 0]))));
+  m.prims.push(rq(S.ellipsoid(0.13, 0.16, 0.12).rot(25, 0, 0).at(...add3(c, [0, 0.66, 0.04])).blend(0.04)));
+  m.prims.push(rq(S.ellipsoid(0.085, 0.1, 0.1).rot(30, 0, 0).at(...add3(c, [0, 0.83, 0.1])).blend(0.03)));
+  m.prims.push(rq(S.cone(0.04, 0.01, 0.12).rot(-60, 0, 0).at(...add3(c, [0, 0.88, 0.0])).blend(0.02)));
+  m.prims.push(S.ellipsoid(0.06, 0.07, 0.06).at(...add3(c, [0, 0.8, 0.17])).color(0x0a0806).cut(0.01));
+  for (const s of [1, -1]) {
+    m.hard.push(H.sphere(0.011, 6).at(...add3(c, [s * 0.022, 0.81, 0.15])).color(0xb8e04a).glow(1.5));
+    const sh = add3(c, [s * 0.11, 0.68, 0.06]), hd = add3(c, [s * 0.1, 0.62, 0.32]);
+    m.prims.push(rq(S.capsule(sh, hd, 0.045, 0.04).blend(0.03)));
+    m.prims.push(S.sphere(0.03).at(...add3(hd, [0, 0, 0.03])).color(0x8a9a5a).pbr(0.55).blend(0.01));
+  }
+  m.prims.push(S.cyl(0.13, 0.018).at(...add3(c, [0, 0.52, 0.0])).color(0x3a2418).paint(0.004, 0.008));
+  m.hard.push(...bell(add3(c, [0.1, 0.48, 0.1]), 0.018, BRASS, false));
+  for (let i = 0; i < 3; i++) { const [q, n] = surfaceOf(m.prims.slice(0, 2))(add3(c, [0, 0.5, 0]), rdir(rnd, [1, 1, 1])); boil(m, q, n, 0.012); }
+  for (const s of [1, -1]) {
+    const hp = add3(c, [s * 0.06, 0.25, 0]), ft = add3(c, [s * 0.07, 0.0, 0.03]);
+    const lg = N(`${name}leg${s > 0 ? 'L' : 'R'}`, 'body', add3(hp, [0, 0.0, 0]), { rig: 'mlegs', detail: 0.7, minRes: 16 });
+    lg.prims.push(rq(S.capsule(hp, add3(ft, [0, 0.06, 0]), 0.04, 0.035)), S.ellipsoid(0.035, 0.025, 0.06).at(...add3(ft, [0, 0.02, 0.02])).color(0x6a7a3a).pbr(0.6).blend(0.02));
+  }
+  return m;
+}
+function poxBellShrine(def, o = {}) {
+  const wood = col(o.wood, 0x5a3a2a), bronze = col(o.bronze, 0xa07a3a), moss = col(o.moss, 0x6a8a3a);
+  const rnd = rng(hashStr((def.id || 'shrine') + ':shrine'));
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const body = N('body', 'root', [0, 0.1, 0], { rig: 'body', detail: 0.35, minRes: 14 });
+  const bh = body.hard, bp = body.prims;
+  const woodS = (x, y, z) => (noise3(x * 30, y * 6, z * 30) > 0.6 ? rgb(tone(wood, 0, 0, -0.1)) : noise3(x * 12, y * 12, z * 12) > 0.68 ? rgb(moss) : null);
+  // the sledge of bones: two great rib-runners curling up at the front, cross-bones lashed between, skulls at the ends
+  for (const sx of [1, -1]) {
+    bh.push(H.tube([[sx * 0.42, 0.06, -0.75], [sx * 0.44, 0.04, -0.2], [sx * 0.44, 0.05, 0.4], [sx * 0.42, 0.15, 0.68], [sx * 0.4, 0.3, 0.74]], 0.045, 30, 8).color(BONE).pbr(0.55).shade((x, y, z) => (noise3(x * 40, y * 40, z * 40) > 0.6 ? rgb(0x8a7a58) : null)));
+    bh.push(H.sphere(0.07, 12).scale(1, 1.1, 1.1).at(sx * 0.4, 0.36, 0.74).color(BONE).pbr(0.5));
+    for (const s2 of [1, -1]) bh.push(H.sphere(0.018, 6).at(sx * 0.4 + s2 * 0.025, 0.37, 0.8).color(0x1a1410).lod(1));
+  }
+  for (const z of [-0.6, -0.2, 0.2, 0.55]) bh.push(...boneH([-0.44, 0.1, z], [0.44, 0.1, z], 0.03, BONE));
+  bh.push(bx(0.86, 0.05, 1.3, 0.01).at(0, 0.16, 0).color(wood).pbr(0.75).shade(woodS));
+  // the belfry: four leaning posts, rails, a pitched roof thick with moss and fungus; ribbons, rattles, dolls hang from it
+  const PH = 1.35, BW = 0.7, BD = 0.7;
+  for (const sx of [1, -1]) for (const sz of [1, -1]) bh.push(rod([sx * BW / 2, 0.18, sz * BD / 2], [sx * (BW / 2 - 0.04), PH, sz * (BD / 2 - 0.04)], 0.035, 0.03, 7).color(wood).pbr(0.8).shade(woodS));
+  for (const y of [0.55, PH - 0.05]) for (const sz of [1, -1]) bh.push(bx(BW, 0.05, 0.05, 0.008).at(0, y, sz * (BD / 2 - 0.02)).color(wood).pbr(0.8).shade(woodS), bx(0.05, 0.05, BD, 0.008).at(sz * (BW / 2 - 0.02), y, 0).color(wood).pbr(0.8).shade(woodS));
+  bh.push(bx(0.08, 0.08, BD + 0.1, 0.01).at(0, PH - 0.02, 0).color(wood).pbr(0.8));
+  // the roof: a sculpted pitched roof so the moss, shelf-fungus and drips sit on it
+  for (const sx of [1, -1]) bp.push(S.box(0.56, 0.05, 1.0, 0.01).rot(0, 0, -sx * 38).at(sx * 0.22, PH + 0.2, 0).color(wood).bump(0.006, 8, 'noise').tint(0.3, 5).pbr(0.85));
+  for (let i = 0; i < 14; i++) { const sx = rnd() < 0.5 ? 1 : -1, z = (rnd() - 0.5) * 0.9, u = rnd() * 0.42; bp.push(S.ellipsoid(0.07 + rnd() * 0.05, 0.03, 0.08 + rnd() * 0.05).rot(0, 0, -sx * 38).at(sx * (0.05 + u * 0.79), PH + 0.36 - u * 0.62 + 0.03, z).color(i % 3 ? moss : tone(moss, 0.05, 0, 0.1)).bump(0.004, 40, 'noise').pbr(0.95).blend(0.02)); }
+  for (let i = 0; i < 6; i++) { const sx = i % 2 ? 1 : -1, z = -0.4 + i * 0.16; bh.push(H.cyl(0.06, 0.07, 0.025, 12).scale(1, 1, 0.6).rot(0, 0, sx * -15).at(sx * 0.44, PH + 0.02, z).color(i % 3 ? 0xc89a5a : 0xa8b04a).pbr(0.8).lod(1)); }
+  for (let i = 0; i < 5; i++) bh.push(...drip([(i % 2 ? 1 : -1) * 0.44, PH + 0.0, -0.35 + i * 0.18], 0.06 + rnd() * 0.08, SLIME, 0.006));
+  bh.push(H.cone(0.04, 0.16, 6).at(0, PH + 0.5, 0).color(BRASS).pbr(0.4, 0.8), H.sphere(0.045, 10).at(0, PH + 0.42, 0).color(bronze).pbr(0.4, 0.8));
+  for (let i = 0; i < 10; i++) { const sx = i % 2 ? 1 : -1, z = -0.42 + (i >> 1) * 0.2; bh.push(H.sheet(0.03, 0.22 + rnd() * 0.12, 1, 5, (u, v) => [0, 0, Math.sin(v * 5 + i) * 0.02]).rot(0, 90, 0).at(sx * 0.47, PH - 0.2, z).color([RED, YEL, PINK, PURP, CREAM][i % 5]).pbr(0.7).lod(1)); }
+  for (let i = 0; i < 3; i++) { const p = [i === 1 ? 0.48 : -0.48, PH - 0.32, -0.25 + i * 0.25]; bh.push(H.sphere(0.035, 8).at(...p).color(0xc8b090).pbr(0.9), H.sphere(0.025, 8).at(p[0], p[1] + 0.05, p[2]).color(0xc8b090).pbr(0.9), H.box(0.012, 0.03, 0.006, 0.002).at(p[0], p[1] + 0.05, p[2] + 0.024).color(RED).pbr(0.7).lod(1)); }
+  // the bell: cracked bronze green with verdigris, bile dripping from its lip; on its own swinging node
+  const BB = [0, PH - 0.06, 0], bl = N('bell', 'body', BB, { rig: 'bell', detail: 1 });
+  const verd = (x, y, z) => { const n = noise3(x * 12, y * 12, z * 12); return n > 0.55 ? mixRgb(rgb(bronze), rgb(VERD), clamp((n - 0.55) * 4)) : null; };
+  bl.hard.push(H.lathe([[0.001, 0.0], [0.08, -0.01], [0.14, -0.08], [0.17, -0.3], [0.24, -0.46], [0.23, -0.49], [0.16, -0.4], [0.12, -0.12], [0.001, -0.05]], 28).at(...BB).color(bronze).pbr(0.4, 0.75).shade(verd));
+  bl.hard.push(H.box(0.004, 0.18, 0.004, 0.001).rot(0, 0, 8).at(0.2, BB[1] - 0.36, 0.1).color(0x1a1410).lod(1));
+  bl.hard.push(H.sphere(0.05, 10).at(BB[0], BB[1] - 0.42, BB[2]).color(0x3a2a1a).pbr(0.6, 0.5), rod(BB, add3(BB, [0, -0.4, 0]), 0.008, 0.008, 5).color(IRON).pbr(0.5, 0.6));
+  for (let i = 0; i < 4; i++) { const a = i * 1.7; bl.hard.push(...drip([Math.sin(a) * 0.22, BB[1] - 0.48, Math.cos(a) * 0.22], 0.07, SLIME, 0.008)); }
+  // the censer swinging from the front eave, green smoke curling from it
+  const CE = [0, PH + 0.0, BD / 2 + 0.12], ce = N('censer', 'body', CE, { rig: 'censer', detail: 1 });
+  ce.hard.push(...chain(CE, add3(CE, [0, -0.3, 0]), 0.008, BRASS));
+  ce.hard.push(H.lathe([[0.001, -0.06], [0.05, -0.05], [0.06, 0.0], [0.04, 0.04], [0.001, 0.07]], 12).at(...add3(CE, [0, -0.36, 0])).color(BRASS).pbr(0.35, 0.8).shade(verd));
+  puffNode(N, 'smoke', 'censer', add3(CE, [0, -0.25, 0]), 0.07, 6, 0x8ac04a, rnd, 'smoke', 0.25);
+  // the two hooded plague-monks pushing from behind
+  monk(N, 'monkL', [0.24, 0.0, -0.95], rnd, 0x5a5a3a);
+  monk(N, 'monkR', [-0.24, 0.0, -0.95], rnd, 0x4a4434);
+  bh.push(rod([-0.4, 0.62, -0.7], [0.4, 0.62, -0.7], 0.025, 0.025, 7).color(wood).pbr(0.8));
+  flyCloud(N, 'body', [0, PH - 0.4, 0], 0.5, 20, rnd, 0.012, 0.4);
+  return { kind: 'troupeB.shrine', attack: 'cast', nodes: finish(N.nodes) };
+}
+
+// =====================================================================================
+//  MOUNTED ACTS: the carousel lancer, the gulper-fish rider, the pox-elephant
+// =====================================================================================
+/** push a hard piece into a seated rider's node, given in that node's own space */
+function riderAdd(nodes, name, pieces) { const n = nodes.find((x) => x.name === name); if (n) (n.hard ||= []).push(...pieces); }
+
+// ---------- the carousel lancer ----------
+// rig: body, mneck[2], mhead, legs[4] (FL FR BL BR), shins[4], tail[3]; the rider: torso, head, arms, forearms, hands, weapon
+function carouselLancer(def, o = {}) {
+  const paint = col(o.mount, 0x2a2a2a), saddle = col(o.saddle, GOLD), pole = col(o.pole, GOLD), coat = col(o.cloth, RED);
+  const rnd = rng(hashStr((def.id || 'lancer') + ':lancer'));
+  const grain = 0x9a7a50, gilt = 0xd8b04a, mould = 0x6a7a3a;
+  const chip = (x, y, z) => { const n = noise3(x * 14, y * 14, z * 14); return n > 0.7 ? rgb(grain) : n < 0.2 ? rgb(mix(paint, mould, 0.6)) : null; };
+  const wood = (q, c0 = paint) => q.color(c0).bump(0.0008, 40, 'noise').tint(0.12, 6).pbr(0.3, 0.02);
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const BO = [0, 0.76, 0], body = N('body', 'root', BO, { rig: 'body', detail: 0.5, minRes: 16 }), bp = body.prims;
+  // the barrel reared a little, front high; chipped to bare grain, mould in the cracks, worm-holes
+  bp.push(wood(S.ellipsoid(0.15, 0.16, 0.36).rot(-12, 0, 0).at(0, 0.78, 0.0)));
+  bp.push(wood(S.ellipsoid(0.15, 0.17, 0.16).at(0, 0.86, 0.24).blend(0.06)));
+  bp.push(wood(S.ellipsoid(0.16, 0.17, 0.18).at(0, 0.74, -0.24).blend(0.06)));
+  const surf = surfaceOf(bp.slice(0, 3));
+  for (let i = 0; i < 16; i++) { const [q] = surf([0, 0.78, 0], rdir(rnd, [1, 1, 1.6])); bp.push(S.sphere(0.014 + rnd() * 0.022).at(...q).color(i % 3 ? grain : mould).pbr(0.85).paint(0.004, -0.002)); }
+  for (let i = 0; i < 10; i++) { const [q] = surf([0, 0.78, 0], rdir(rnd, [1, 1, 1.6])); bp.push(S.sphere(0.006).at(...q).color(0x1a1008).cut(0.002)); }
+  // the painted barding: red with gold scallops and a diamond of purple
+  bp.push(S.ellipsoid(0.165, 0.09, 0.36).rot(-12, 0, 0).at(0, 0.73, 0.0).color(coat).pbr(0.4).paint(0.004, 0.004));
+  for (let i = 0; i < 12; i++) { const z = -0.3 + i * 0.055; for (const sx of [1, -1]) bp.push(S.sphere(0.022).at(sx * 0.15, 0.66 + z * 0.2, z).color(gilt).pbr(0.3, 0.8).paint(0.004, 0.003)); }
+  for (const sx of [1, -1]) bp.push(S.box(0.02, 0.06, 0.06, 0.005).rot(45, 0, 0).at(sx * 0.155, 0.76, 0.02).color(PURP).paint(0.004, 0.004));
+  // the saddle, gold and red; the stirrup leathers
+  bp.push(S.ellipsoid(0.18, 0.1, 0.16).at(0, 0.92, -0.03).color(saddle).pbr(0.35, 0.6).paint(0.004, 0.012));
+  body.hard.push(H.lathe([[0.001, 0.0], [0.11, 0.0], [0.12, 0.02], [0.1, 0.035], [0.001, 0.03]], 18).scale(0.85, 1, 1.15).at(0, 0.94, -0.04).color(coat).pbr(0.45));
+  body.hard.push(H.torus(0.04, 0.012, 10, 5, Math.PI).rot(90, 0, 0).at(0, 0.97, 0.08).color(gilt).pbr(0.3, 0.85));
+  // the brass barley-sugar pole, snapped off jagged above the saddle; a stump below the belly
+  const twist = (x, y, z) => (Math.sin(Math.atan2(z - 0.02, x) * 2 + y * 55) > 0 ? rgb(pole) : rgb(tone(pole, 0, 0, -0.18)));
+  body.hard.push(H.cyl(0.022, 0.022, 0.72, 12).at(0, 1.03, 0.02).color(pole).pbr(0.25, 0.9).shade(twist));
+  for (let k = 0; k < 5; k++) body.hard.push(H.cone(0.008, 0.03 + (k % 2) * 0.03, 4).rot(0, 0, (k - 2) * 12).at(Math.sin(k * 1.3) * 0.013, 1.4 + (k % 2) * 0.012, 0.02 + Math.cos(k * 1.3) * 0.013).color(pole).pbr(0.3, 0.85).shade(rusty(pole, 0.45, 60)));
+  body.hard.push(H.cone(0.022, 0.05, 7).rot(180, 0, 0).at(0, 0.65, 0.02).color(pole).pbr(0.25, 0.9));
+  // the neck, arched and straining; the gilt mane flying; the head with flaring nostrils and a rolling glass eye
+  const NK = [[0, 0.88, 0.3], [0, 1.08, 0.4], [0, 1.24, 0.43]];
+  const necks = addChain(N, 'mneck', 'body', NK, [0.1, 0.075, 0.06], (q) => wood(q), { rig: 'mneck', detail: 0.6, cap: false });
+  for (let i = 0; i < 9; i++) { const t = i / 8, q = lerp3(add3(NK[0], [0, 0.08, -0.05]), add3(NK[2], [0, 0.07, -0.04]), t); necks[t < 0.5 ? 0 : 1].hard.push(H.tube([q, add3(q, [0.05 * (i % 2 ? 1 : -1), 0.03, -0.06]), add3(q, [0.07 * (i % 2 ? 1 : -1), -0.02, -0.12]), add3(q, [0.05 * (i % 2 ? 1 : -1), -0.05, -0.14])], [0.022, 0.016, 0.01, 0.003], 10, 6).color(gilt).pbr(0.3, 0.85).shade(rusty(gilt, 0.6, 40))); }
+  const head = N('mhead', 'mneck1', NK[2], { rig: 'mhead', detail: 0.85, minRes: 20 }), hp = head.prims;
+  hp.push(wood(S.ellipsoid(0.06, 0.07, 0.08).at(0, 1.27, 0.47)));
+  hp.push(wood(bone([0, 1.25, 0.49], [0, 1.12, 0.64], 0.05, 0.042).blend(0.03)));
+  hp.push(wood(S.ellipsoid(0.045, 0.042, 0.046).at(0, 1.11, 0.66).blend(0.02)));
+  for (const sx of [1, -1]) {
+    hp.push(S.sphere(0.017).at(sx * 0.027, 1.12, 0.695).color(0x8a1a1a).cut(0.005));
+    hp.push(wood(S.sphere(0.02).at(sx * 0.032, 1.125, 0.685).blend(0.008)));
+    head.hard.push(eyeAt([sx * 0.048, 1.24, 0.52], [sx * 1, 0.1, 0.4], 0.015, { iris: 0xc83a2a, white: 0xf0e8c0, pupilR: 0.2 }, 12));
+    head.hard.push(H.cone(0.02, 0.07, 8).rot(-30, 0, sx * -12).at(sx * 0.03, 1.36, 0.43).color(paint).pbr(0.35));
+  }
+  hp.push(S.ellipsoid(0.03, 0.01, 0.034).at(0, 1.085, 0.67).color(0x6a1a1a).cut(0.005));
+  for (let i = 0; i < 4; i++) head.hard.push(slab(0.008, 0.012, 0.008).at((i - 1.5) * 0.012, 1.09, 0.7).color(BONE).pbr(0.4).lod(0));
+  hp.push(S.torus(0.05, 0.007).rot(0, 90, 0).at(0, 1.16, 0.6).color(coat).paint(0.002, 0.004));
+  head.hard.push(H.sphere(0.012, 7).at(0.055, 1.18, 0.58).color(gilt).pbr(0.3, 0.9).lod(1), H.sphere(0.012, 7).at(-0.055, 1.18, 0.58).color(gilt).pbr(0.3, 0.9).lod(1));
+  head.hard.push(H.tube([[0, 1.35, 0.44], [0, 1.4, 0.4], [0, 1.46, 0.3]], [0.024, 0.03, 0.004], 10, 7).color(RED).pbr(0.85).shade((x, y) => (y > 1.42 ? rgb(CREAM) : null)));
+  // legs: rearing, the forelegs pawing high, the hind legs planted; gilt hooves, one cracked
+  const LEGS = [
+    ['FL', 1, [[0.08, 0.76, 0.28], [0.1, 0.66, 0.46], [0.09, 0.48, 0.46], [0.09, 0.42, 0.52]]],
+    ['FR', -1, [[0.08, 0.76, 0.28], [0.09, 0.6, 0.44], [0.09, 0.42, 0.42], [0.09, 0.36, 0.48]]],
+    ['BL', 1, [[0.09, 0.72, -0.28], [0.1, 0.48, -0.2], [0.09, 0.26, -0.36], [0.09, 0.0, -0.3]]],
+    ['BR', -1, [[0.09, 0.72, -0.28], [0.1, 0.48, -0.24], [0.09, 0.24, -0.4], [0.09, 0.0, -0.36]]],
+  ];
+  for (const [nm, sx, pts] of LEGS) {
+    const X = sideX(sx), [J, K, A, F] = pts.map(X);
+    const up = N(`leg${nm}`, 'body', J, { rig: 'legs', detail: 0.55, minRes: 16 }), lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 0.55, minRes: 16 });
+    up.prims.push(wood(S.capsule(J, K, 0.062, 0.036)), wood(S.ellipsoid(0.062, 0.1, 0.07).at(...lerp3(J, K, 0.3)).blend(0.03)), wood(S.sphere(0.036).at(...K).blend(0.01)));
+    lo.prims.push(wood(S.sphere(0.034).at(...K)), wood(S.capsule(K, A, 0.03, 0.022).blend(0.01)), wood(S.sphere(0.027).at(...A).blend(0.008)), wood(S.capsule(A, F, 0.022, 0.02).blend(0.008)));
+    lo.hard.push(orient(H.cyl(0.026, 0.032, 0.04, 10), F, norm3(sub3(F, A))).color(gilt).pbr(0.3, 0.9).shade(rusty(gilt, 0.55, 50)));
+    up.hard.push(rod(J, K, 0.05, 0.034, 6).color(paint).pbr(0.35).far());
+    lo.hard.push(rod(K, A, 0.03, 0.022, 5).color(paint).pbr(0.35).far(), rod(A, F, 0.022, 0.02, 5).color(paint).pbr(0.35).far());
+    lo.hard.push(orient(H.torus(0.028, 0.006, 10, 4).rot(90, 0, 0), lerp3(A, F, 0.6), norm3(sub3(F, A))).color(gilt).pbr(0.3, 0.9).lod(1));
+  }
+  const TP = [[0, 0.84, -0.36], [0, 0.82, -0.48], [0, 0.66, -0.56], [0, 0.48, -0.56]];
+  const tail = addChain(N, 'tail', 'body', TP, [0.04, 0.05, 0.045, 0.02], (q) => wood(q, gilt).pbr(0.3, 0.8), { rig: 'tail', detail: 0.5 });
+  for (let k = 0; k < 4; k++) tail[1].hard.push(H.tube([add3(TP[1], [(k - 1.5) * 0.02, 0, 0]), add3(TP[2], [(k - 1.5) * 0.035, 0.02, -0.03]), add3(TP[3], [(k - 1.5) * 0.04, -0.02, -0.02])], [0.012, 0.01, 0.003], 10, 5).color(paint).pbr(0.35).lod(1));
+  // the rider: a tin breastplate over a ringmaster's red coat, a plumed helm, a lance
+  const nodes = finish(N.nodes);
+  const ro = o.rider && typeof o.rider === 'object' ? o.rider : { species: 'human', skin: sallow(PALE, 0.35), cloth: coat, cloth2: GOLD, armor: 0xa8a89a, trim: GOLD, outfit: 'lancer', weapon: o.weapon || 'lance' };
+  const R = makeRider(def, ro, 0.92);
+  const extra = seatRider(nodes, R, 'body', BO, [0, 0.95, -0.04], { legL: [-35, 0, 40], legR: [-35, 0, -40], shinL: [55, 0, -18], shinR: [55, 0, 18] });
+  coarseRider(nodes, 0.6);
+  return { ...extra, kind: 'troupeB.lancer', mounted: true, nodes };
+}
+
+// ---------- the gulper-fish rider ----------
+// rig: body (the fish), mhead (the upper head), mjaw (the vast underslung jaw), lure (the glowing angler on its stalk),
+//      legs[2] / shins[2] (the stubby fin-legs), tail[3]; the rider on the stock keys
+function fishRider(def, o = {}) {
+  const fishC = col(o.fish, 0x3a5a5a), belly = col(o.belly, 0xa8b8a0), lureC = col(o.lure, 0xb8e04a), coat = col(o.cloth, 0x3a6a5a);
+  const rnd = rng(hashStr((def.id || 'fish') + ':fish'));
+  const scales = (q, c0 = fishC) => q.color(c0).bump(0.004, 22, 'scales').tint(0.3, 5).pbr(0.25);
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const BO = [0, 0.5, 0], body = N('body', 'root', BO, { rig: 'body', detail: 0.42, minRes: 14 }), bp = body.prims;
+  bp.push(scales(S.ellipsoid(0.3, 0.3, 0.42).at(0, 0.52, -0.02)));
+  bp.push(scales(S.ellipsoid(0.2, 0.18, 0.2).at(0, 0.56, -0.38).blend(0.1)));
+  bp.push(S.ellipsoid(0.26, 0.2, 0.36).at(0, 0.36, 0.02).color(belly).tint(0.2, 6).pbr(0.3).paint(0.04));
+  for (let i = 0; i < 12; i++) { const [q, n] = surfaceOf(bp.slice(0, 2))([0, 0.52, -0.05], rdir(rnd, [1, 1, 1.2])); if (i % 2) boil(body, q, n, 0.018); else sore(body, q, 0.02); }
+  for (const sx of [1, -1]) {
+    for (let k = 0; k < 3; k++) bp.push(S.capsule([sx * 0.27, 0.62 - k * 0.04, 0.18 - k * 0.04], [sx * 0.27, 0.42 - k * 0.04, 0.2 - k * 0.04], 0.008).color(0x6a2a2a).cut(0.004));
+    body.hard.push(H.sheet(0.14, 0.12, 4, 3, (u, v) => [0, 0, Math.sin(u * 6) * 0.01]).rot(0, sx * 90, 30).at(sx * 0.2, 0.75, -0.2).color(tone(fishC, 0.02, 0.1, 0.1)).pbr(0.3));
+  }
+  // the dorsal crest: ragged spines with torn webbing
+  for (let i = 0; i < 6; i++) { const z = 0.05 - i * 0.07, p = [0, 0.8 - i * 0.01, z]; body.hard.push(spike(p, [0, 1, -0.4], 0.12 - i * 0.012, 0.01, 0xc8c0a0, [0, 0, 1], 0.2)); }
+  body.hard.push(H.sheet(0.4, 0.1, 6, 2, (u, v) => [0, Math.sin(u * 20) * 0.01 * v, 0]).rot(0, 90, 0).at(0, 0.86, -0.12).color(tone(fishC, 0, 0.1, 0.12)).pbr(0.3).lod(1));
+  // the saddle behind the gills; a goldfish bowl of water for the rider
+  body.hard.push(H.lathe([[0.001, 0.0], [0.12, 0.0], [0.13, 0.025], [0.1, 0.04], [0.001, 0.035]], 18).scale(0.9, 1, 1.1).at(0, 0.8, -0.12).color(0x5a3a22).pbr(0.6));
+  body.hard.push(H.torus(0.27, 0.012, 20, 4).scale(1, 1.15, 1.25).rot(90, 0, 0).rot(0, 0, 0).at(0, 0.56, -0.12).color(0x3a2418).pbr(0.7).lod(1));
+  // the head: the upper skull and its bulging eyes; the stalk and its lure
+  const head = N('mhead', 'body', [0, 0.6, 0.3], { rig: 'mhead', detail: 0.55, minRes: 16 }), hp = head.prims;
+  hp.push(scales(S.ellipsoid(0.24, 0.16, 0.22).at(0, 0.64, 0.36)));
+  for (const sx of [1, -1]) {
+    hp.push(scales(S.sphere(0.065).at(sx * 0.17, 0.72, 0.4).blend(0.04)));
+    head.hard.push(eyeAt([sx * 0.2, 0.73, 0.43], [sx * 0.8, 0.2, 0.6], 0.05, { iris: 0xd8c040, white: 0xb8c890, pupilR: 0.32 }, 14));
+  }
+  for (let i = 0; i < 9; i++) { const a = -1.1 + i * 0.275, q = [Math.sin(a) * 0.2, 0.54, 0.36 + Math.cos(a) * 0.2]; head.hard.push(spike(q, [Math.sin(a) * 0.2, -1, 0.2], 0.08 + (i % 2) * 0.04, 0.008, 0xe8e0c0, [0, 0, 1], 0.15)); }
+  const LS = [[0, 0.78, 0.42], [0, 0.95, 0.5], [0, 0.98, 0.68], [0, 0.88, 0.78]];
+  const lure = N('lure', 'mhead', LS[0], { rig: 'lure', detail: 1 });
+  lure.hard.push(H.tube(LS, [0.012, 0.01, 0.007, 0.005], 18, 6).color(tone(fishC, 0, 0, 0.05)).pbr(0.3));
+  lure.hard.push(H.sphere(0.04, 14).at(...add3(LS[3], [0, -0.03, 0])).color(lureC).glow(1.6).pbr(0.2));
+  lure.hard.push(H.sphere(0.06, 10).at(...add3(LS[3], [0, -0.03, 0])).color(lureC).glow(0.4).pbr(0.9).lod(1));
+  // the vast underslung jaw of needle teeth, hinged under the gills
+  const jaw = N('mjaw', 'body', [0, 0.42, 0.12], { rig: 'mjaw', detail: 0.55, minRes: 16 }), jp = jaw.prims;
+  jp.push(scales(S.ellipsoid(0.27, 0.1, 0.3).at(0, 0.4, 0.4)));
+  jp.push(S.ellipsoid(0.2, 0.06, 0.24).at(0, 0.46, 0.42).color(0x6a2a2a).cut(0.02));
+  jp.push(S.ellipsoid(0.24, 0.07, 0.26).at(0, 0.36, 0.4).color(belly).paint(0.02));
+  for (let i = 0; i < 13; i++) { const a = -1.25 + i * 0.21, q = [Math.sin(a) * 0.24, 0.47, 0.4 + Math.cos(a) * 0.26]; jaw.hard.push(spike(q, [Math.sin(a) * 0.15, 1, 0.15], 0.1 + (i % 3) * 0.04, 0.009, 0xe8e0c0, [0, 0, 1], 0.12)); }
+  jaw.hard.push(...drip([0.1, 0.36, 0.6], 0.1, SLIME, 0.008), ...drip([-0.14, 0.37, 0.55], 0.07, SLIME, 0.007));
+  // the fin-legs: two stubby pectoral fins it hops on
+  for (const sx of [1, -1]) {
+    const nm = sx > 0 ? 'L' : 'R', J = [sx * 0.24, 0.4, 0.12], K = [sx * 0.32, 0.18, 0.18], F = [sx * 0.33, 0.0, 0.24];
+    const up = N(`leg${nm}`, 'body', J, { rig: 'legs', detail: 0.6, minRes: 16 }), lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 0.6, minRes: 16 });
+    up.prims.push(scales(S.capsule(J, K, 0.07, 0.05)));
+    lo.prims.push(scales(S.capsule(K, F, 0.05, 0.04)), scales(S.ellipsoid(0.1, 0.03, 0.12).at(F[0], 0.02, F[2] + 0.04).blend(0.02)));
+    for (let k = 0; k < 4; k++) lo.hard.push(rod([F[0], 0.03, F[2]], [F[0] + sx * (k - 1.5) * 0.04, 0.01, F[2] + 0.12], 0.006, 0.003, 4).color(0xc8c0a0).pbr(0.4).lod(1));
+  }
+  // the tail: a ragged fan
+  const TP = [[0, 0.55, -0.52], [0, 0.56, -0.68], [0, 0.6, -0.82]];
+  const tail = addChain(N, 'tail', 'body', TP, [0.1, 0.07, 0.04], (q) => scales(q), { rig: 'tail', detail: 0.5 });
+  tail[1].hard.push(H.sheet(0.34, 0.3, 4, 4, (u, v) => [0, 0, (u - 0.5) ** 2 * -0.1 + Math.sin(v * 9) * 0.008]).rot(0, 90, 0).at(0, 0.6, -0.95).color(tone(fishC, 0, 0.1, 0.12)).pbr(0.3).shade((x, y, z) => (noise3(x * 30, y * 30, z * 30) > 0.62 ? rgb(0x2a1a14) : null)));
+  // the rider: a gill-scarred mariner in an oilskin, a boathook spear, a goldfish-bowl helmet of swamp water
+  const nodes = finish(N.nodes);
+  const ro = o.rider && typeof o.rider === 'object' ? o.rider : { species: 'human', skin: mix(PALE, 0x7a9a8a, 0.45), cloth: coat, cloth2: 0x2a3a3a, outfit: 'rags', weapon: o.weapon || 'spear' };
+  const R = makeRider(def, ro, 0.9);
+  const extra = seatRider(nodes, R, 'body', BO, [0, 0.84, -0.13], { legL: [-30, 0, 50], legR: [-30, 0, -50], shinL: [60, 0, -20], shinR: [60, 0, 20] });
+  riderAdd(nodes, 'r_head', [H.sphere(0.13, 22).at(0, 0.06, 0.0).color(0x9ac8b0).pbr(0.05, 0.2).shade((x, y) => (y < -0.04 ? rgb(0x5a8a6a) : null)), H.torus(0.08, 0.012, 16, 5).rot(90, 0, 0).at(0, -0.06, 0).color(BRASS).pbr(0.3, 0.85)]);
+  coarseRider(nodes, 0.6);
+  return { ...extra, kind: 'troupeB.fish', mounted: true, nodes };
+}
+
+// ---------- the pox-elephant howdah ----------
+// rig: body, mhead, trunk[4], ears[2], legs[4] (FL FR BL BR), shins[4], tail[2], imps[2] (the howdah crew), flag (the
+//      pennant an imp waves), drum (the drumstick arm)
+function poxElephant(def, o = {}) {
+  const hide = col(o.hide, 0x7a7a6a), howdahC = col(o.howdah, RED), tassel = col(o.tassels, GOLD), soreC = col(o.sores, 0xa86a72);
+  const rnd = rng(hashStr((def.id || 'elephant') + ':elephant'));
+  const sk = (q) => q.color(hide).bump(0.006, 10, 'rock').tint(0.18, 3).pbr(0.85);
+  const N = rigOf();
+  N('root', null, [0, 0, 0]);
+  const BO = [0, 1.2, 0], body = N('body', 'root', BO, { rig: 'body', detail: 0.17, minRes: 10 }), bp = body.prims;
+  bp.push(sk(S.ellipsoid(0.55, 0.55, 0.85).at(0, 1.25, -0.05)));
+  bp.push(sk(S.ellipsoid(0.5, 0.48, 0.42).at(0, 1.35, 0.45).blend(0.15)));
+  bp.push(sk(S.ellipsoid(0.48, 0.44, 0.4).at(0, 1.2, -0.6).blend(0.15)));
+  bp.push(sk(S.ellipsoid(0.42, 0.25, 0.6).at(0, 0.88, 0.0).blend(0.15)));
+  // sagging folds, blisters and sores, a raw patch
+  for (let i = 0; i < 6; i++) bp.push(S.torus(0.56 - Math.abs(i - 2.5) * 0.04, 0.015).rot(90, 0, 0).at(0, 1.18, -0.5 + i * 0.18).color(tone(hide, 0, 0, -0.1)).paint(0.012, -0.008));
+  const surf = surfaceOf(bp.slice(0, 4));
+  for (let i = 0; i < 22; i++) { const [q, n] = surf([0, 1.2, 0], rdir(rnd, [1, 0.8, 1.3])); if (i % 3 === 0) sore(body, q, 0.04, { ...BOILS, raw: soreC }); else boil(body, q, n, 0.03 + rnd() * 0.02); }
+  // the striped circus blanket, red and gold, a fringe; the howdah platform on it
+  const blanket = (u, v) => { const a = (u - 0.5) * 2.1; return [Math.sin(a) * 0.6 - (u - 0.5) * 1.3, 0, Math.cos(a) * 0.6 - 0.6]; };
+  body.hard.push(H.sheet(1.3, 0.9, 16, 6, blanket).rot(-90, 0, 0).at(0, 1.79, 0.0).color(howdahC).pbr(0.85).shade((x, y, z) => (Math.sin(y * 26) > 0.3 ? rgb(tassel) : noise3(x * 12, y * 12, z * 12) > 0.66 ? rgb(0x5a5a2a) : null)));
+  for (const sx of [1, -1]) for (let i = 0; i < 9; i++) body.hard.push(H.cone(0.02, 0.07, 5).rot(180, 0, 0).at(sx * 0.6, 1.17, -0.4 + i * 0.1).color(tassel).pbr(0.8).lod(1));
+  // the howdah: a little gilded bandstand, twisted posts, a scalloped striped canopy
+  const HY = 1.82, HW = 0.36;
+  body.hard.push(bx(HW * 2 + 0.08, 0.06, HW * 2 + 0.08, 0.01).at(0, HY, 0).color(0x8a5a2a).pbr(0.6));
+  for (const sx of [1, -1]) for (const sz of [1, -1]) body.hard.push(H.cyl(0.025, 0.025, 0.52, 8).at(sx * HW, HY + 0.29, sz * HW).color(GOLD).pbr(0.3, 0.85).shade(stripes(GOLD, howdahC, 1, 50)));
+  for (const sz of [1, -1]) body.hard.push(bx(HW * 2, 0.14, 0.02, 0.005).at(0, HY + 0.1, sz * HW).color(howdahC).pbr(0.5).shade(flaking(howdahC)), bx(0.02, 0.14, HW * 2, 0.005).at(sz * HW, HY + 0.1, 0).color(howdahC).pbr(0.5).shade(flaking(howdahC)));
+  body.hard.push(...stripedLathe([[0.001, HY + 0.82], [0.2, HY + 0.7], [0.45, HY + 0.55], [0.52, HY + 0.52]], 12, howdahC, CREAM, 2, grimeShade()));
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; body.hard.push(H.sphere(0.05, 8).scale(1, 0.6, 0.3).rot(0, a / DEG, 0).at(Math.sin(a) * 0.51, HY + 0.49, Math.cos(a) * 0.51).color(i % 2 ? tassel : howdahC).pbr(0.8).lod(1)); }
+  body.hard.push(H.sphere(0.04, 10).at(0, HY + 0.86, 0).color(GOLD).pbr(0.3, 0.9));
+  // the crew: one imp at a drum, one waving a pennant
+  const i0 = impNode(N, 'imp0', 'body', [0.14, HY + 0.17, -0.1], 0.12, rnd, { hat: 'cone', arms: ['fwd', 'up'], eyes: 1, yaw: 20, detail: 0.5 }, 'imps');
+  const i1 = impNode(N, 'imp1', 'body', [-0.14, HY + 0.17, 0.12], 0.12, rnd, { hat: 'jester', arms: ['up', 'down'], eyes: 2, yaw: -20, detail: 0.5 }, 'imps');
+  body.hard.push(H.cyl(0.09, 0.09, 0.1, 14).at(0.14, HY + 0.1, 0.12).color(howdahC).pbr(0.6).shade(stripes(howdahC, CREAM, 6)));
+  const fh = i1.hands[0], fl = N('flag', 'imp1', fh, { rig: 'flag', detail: 1 });
+  fl.hard.push(rod(add3(fh, [0, -0.1, 0]), add3(fh, [0, 0.4, 0]), 0.008, 0.006, 5).color(GOLD).pbr(0.3, 0.85));
+  fl.hard.push(H.sheet(0.24, 0.12, 6, 2, (u, v) => [0, 0, Math.sin(u * 5) * 0.03]).rot(0, 90, 0).at(fh[0], fh[1] + 0.32, fh[2] - 0.12).color(YEL).pbr(0.8).shade((x, y, z) => (Math.sin(z * 50) > 0 ? rgb(PURP) : null)));
+  // the head and its tasselled head-dress; one tusk whole, the other broken and capped in brass
+  const head = N('mhead', 'body', [0, 1.5, 0.75], { rig: 'mhead', detail: 0.27, minRes: 12 }), hp = head.prims;
+  hp.push(sk(S.ellipsoid(0.3, 0.34, 0.3).at(0, 1.55, 0.85)));
+  hp.push(sk(S.ellipsoid(0.2, 0.22, 0.2).at(0, 1.36, 1.0).blend(0.1)));
+  for (const sx of [1, -1]) {
+    hp.push(S.sphere(0.03).at(sx * 0.2, 1.55, 1.02).color(0x1a1410).cut(0.01));
+    head.hard.push(eyeAt([sx * 0.2, 1.55, 1.0], [sx, 0.1, 0.6], 0.022, { iris: 0xc8b040, white: 0xc8c088, pupilR: 0.3 }, 10));
+    const tb = [sx * 0.14, 1.28, 1.08];
+    if (sx > 0) head.hard.push(H.tube([tb, add3(tb, [0.04, -0.15, 0.15]), add3(tb, [0.02, -0.15, 0.35]), add3(tb, [-0.03, 0.0, 0.48])], [0.045, 0.04, 0.03, 0.008], 16, 8).color(BONE).pbr(0.45));
+    else { head.hard.push(H.tube([tb, add3(tb, [-0.03, -0.12, 0.13])], [0.045, 0.042], 6, 8).color(BONE).pbr(0.45), H.cyl(0.05, 0.05, 0.06, 12).rot(-40, 0, 0).at(...add3(tb, [-0.035, -0.135, 0.15])).color(BRASS).pbr(0.3, 0.85)); }
+  }
+  head.hard.push(H.sheet(0.4, 0.3, 6, 4, (u, v) => [0, 0, -Math.sin(u * Math.PI) * 0.08]).rot(-15, 0, 0).at(0, 1.66, 1.06).color(howdahC).pbr(0.8).shade((x, y) => (Math.abs(y + 0.0) < 0.04 ? rgb(tassel) : null)));
+  for (let i = 0; i < 7; i++) head.hard.push(H.cone(0.022, 0.08, 5).rot(180, 0, 0).at(-0.18 + i * 0.06, 1.48, 1.12).color(tassel).pbr(0.8).lod(1));
+  head.hard.push(H.sphere(0.06, 10).at(0, 1.86, 0.92).color(tassel).pbr(0.4, 0.7), H.cone(0.04, 0.2, 8).at(0, 1.98, 0.92).color(RED).pbr(0.8).shade((x, y) => (y > 0.03 ? rgb(CREAM) : null)));
+  // the ears: great tattered flaps, mottled pink inside, torn
+  for (const sx of [1, -1]) {
+    const ep = [sx * 0.24, 1.62, 0.8], ear = N(`ear${sx > 0 ? 'L' : 'R'}`, 'mhead', ep, { rig: 'ears', detail: 0.3, minRes: 12 });
+    const ec = [sx * 0.42, 1.48, 0.72];
+    ear.prims.push(sk(S.ellipsoid(0.035, 0.3, 0.24).rot(0, sx * -25, sx * 12).at(...ec)));
+    ear.prims.push(S.ellipsoid(0.03, 0.24, 0.19).rot(0, sx * -25, sx * 12).at(...add3(ec, [sx * -0.02, 0.02, 0.03])).color(0xa87a78).tint(0.3, 8).paint(0.01));
+    ear.prims.push(S.sphere(0.07).at(...add3(ec, [sx * 0.0, -0.26, -0.1])).color(hide).cut(0.02));
+    sore(ear, add3(ec, [sx * 0.03, 0.05, -0.05]), 0.03, { ...BOILS, raw: soreC });
+  }
+  // the trunk: four segments, mottled, its tip curled
+  const TK = [[0, 1.34, 1.05], [0, 1.12, 1.16], [0, 0.86, 1.18], [0, 0.62, 1.14], [0, 0.45, 1.2]];
+  addChain(N, 'trunk', 'mhead', TK, [0.12, 0.1, 0.08, 0.065, 0.05], sk, { rig: 'trunk', detail: 0.45, deco: (n, a, b, ra) => { for (let k = 0; k < 3; k++) n.prims.push(S.torus(ra * 0.95, ra * 0.08).rot(90, 0, 0).at(...lerp3(a, b, 0.2 + k * 0.3)).color(tone(hide, 0, 0, -0.12)).paint(0.008, -0.004)); } });
+  // the legs: columns with folds, ankle-chains with bells, toenails cracked
+  const LEGS = [['FL', 1, [0.3, 1.0, 0.45], [0.32, 0.55, 0.5], [0.32, 0.0, 0.5]], ['FR', -1, [0.3, 1.0, 0.45], [0.32, 0.55, 0.45], [0.32, 0.0, 0.42]],
+    ['BL', 1, [0.3, 1.0, -0.55], [0.32, 0.55, -0.58], [0.32, 0.0, -0.6]], ['BR', -1, [0.3, 1.0, -0.55], [0.32, 0.55, -0.55], [0.32, 0.0, -0.5]]];
+  for (const [nm, sx, a, b, c] of LEGS) {
+    const [J, K, F] = [a, b, c].map((p) => [p[0] * sx, p[1], p[2]]);
+    const up = N(`leg${nm}`, 'body', J, { rig: 'legs', detail: 0.2, minRes: 10 }), lo = N(`shin${nm}`, `leg${nm}`, K, { rig: 'shins', detail: 0.2, minRes: 10 });
+    up.prims.push(sk(S.capsule(J, K, 0.22, 0.17)));
+    lo.prims.push(sk(S.capsule(K, add3(F, [0, 0.1, 0]), 0.17, 0.17)), sk(S.cyl(0.18, 0.12, 0.02).at(F[0], 0.06, F[2]).blend(0.04)));
+    for (let k = 0; k < 3; k++) lo.prims.push(S.sphere(0.035).at(F[0] + (k - 1) * 0.08, 0.05, F[2] + 0.15).color(0xd8c8a0).pbr(0.4).blend(0.01));
+    lo.hard.push(H.torus(0.19, 0.012, 16, 4).rot(90, 0, 0).at(F[0], 0.2, F[2]).color(IRON).pbr(0.5, 0.6).lod(1));
+    for (let k = 0; k < 3; k++) { const an = k * 2.1; lo.hard.push(...bell([F[0] + Math.sin(an) * 0.2, 0.19, F[2] + Math.cos(an) * 0.2], 0.025, BRASS, false).map((h) => h.lod(1))); }
+  }
+  const TL = [[0, 1.3, -1.0], [0, 1.05, -1.1], [0, 0.8, -1.08]];
+  const tl = addChain(N, 'tail', 'body', TL, [0.04, 0.025, 0.02], sk, { rig: 'tail', detail: 0.5 });
+  tl[1].hard.push(H.cone(0.035, 0.12, 6).rot(180, 0, 0).at(0, 0.74, -1.08).color(0x2a2420).pbr(0.9));
+  flyCloud(N, 'body', [0, 1.3, -0.2], 0.8, 14, rnd, 0.016, 0.6);
+  return { kind: 'troupeB.elephant', attack: 'slam', mounted: true, nodes: finish(N.nodes) };
+}
+
+// =====================================================================================
+//  animation: fliers
+// =====================================================================================
+/** the balloon imp: it bobs and turns under its balloons, legs kicking; it flings bile from the pail; dying, the
+ *  balloons pop one by one and it drops */
+function balloonImpAnim(rig, inner, c, base) {
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, a = c.atk;
+  const core = rig.core, k = c.moving ? 1 : 0;
+  (rig.balloons || []).forEach((b, i) => {
+    R(b, Math.sin(t * 1.3 + i * 1.7 + ph) * 0.08 - k * 0.12, Math.sin(t * 0.7 + i) * 0.1, Math.cos(t * 1.1 + i * 2.3 + ph) * 0.08);
+    show(b, !(c.dead > 0.1 + i * 0.08));
+  });
+  (rig.legs || []).forEach((l, i) => R(l, Math.sin(t * 7 + i * Math.PI + ph) * 0.5, 0, (i ? -1 : 1) * Math.abs(Math.sin(t * 3.5 + i)) * 0.2));
+  let pail = Math.sin(t * 2 + ph) * 0.1, lean = k * 0.15;
+  if (a >= 0) { pail = keys(a, [[0, 0], [0.35, 0.6], [0.55, -1.4], [0.8, -1.2], [1, 0]]); lean = keys(a, [[0, 0], [0.55, 0.25], [1, 0]]); }
+  const pl = one(rig.pail); if (pl) R(pl, pail, 0, 0);
+  const sp = one(rig.splash); if (sp) { const on = a > 0.5 && a < 0.95, e = clamp((a - 0.5) / 0.4); show(sp, on, 0.5 + e * 1.6); P(sp, 0, -e * 0.3, e * 0.25); }
+  const R0 = core && core.userData.rest;
+  if (core && R0) { core.rotation.set(R0[0] + lean, R0[1] + Math.sin(t * 0.4 + ph) * 0.4, R0[2] + Math.sin(t * 1.7 + ph) * 0.06); }
+  if (c.dead > 0) { const f = Math.max(0, c.dead - 0.4); inner.position.y = -Math.min(2.4, f * f * 6) * s; inner.rotation.z = Math.min(1, c.dead) * 1.4; return; }
+  inner.rotation.z = 0;
+  inner.position.y = Math.sin(t * 2.2 + ph) * 0.06 * s;
+}
+
+/** the gunship: it rides the air, the envelope swaying a beat behind the gondola; the brazier roars; the swivel gun
+ *  kicks; the bomber heaves a keg over the side; shot down, it sags and falls, the envelope crumpling */
+function gunshipAnim(rig, inner, c, base) {
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, a = c.atk, k = c.moving ? 1 : 0, fire = 0.45;
+  const sway = Math.sin(t * 0.9 + ph) * 0.04, pitch = Math.sin(t * 0.7 + ph) * 0.03 + k * 0.05;
+  const env = one(rig.envelope), body = rig.body;
+  if (body) R(body, pitch, Math.sin(t * 0.3 + ph) * 0.1, sway);
+  if (env) { R(env, pitch * 0.5, 0, -sway * 0.5); env.scale.set(1, 1, 1); }
+  const br = one(rig.brazier); if (br) { const q = 1 + Math.sin(t * 15 + ph) * 0.12 + (a >= 0 ? 0.2 : 0); br.scale.set(1, q, 1); br.visible = !(c.dead > 0.3); }
+  let gy = Math.sin(t * 0.6 + ph) * 0.25, gx = 0, kick = 0;
+  if (a >= 0) { gy = 0; gx = keys(a, [[0, 0], [fire, -0.05], [fire + 0.05, -0.3], [0.85, -0.05], [1, 0]]); kick = keys(a, [[0, 0], [fire, 0], [fire + 0.04, -0.06], [1, 0]]); }
+  const g = one(rig.gun); if (g) { R(g, gx, gy, 0); P(g, 0, 0, kick); }
+  const pf = one(rig.puff); if (pf) { const on = a >= fire && a < 0.92, e = clamp((a - fire) / 0.4); show(pf, on, 0.4 + e * 1.3); }
+  const kg = one(rig.keg); if (kg) { const drop = a >= 0.5 ? clamp((a - 0.5) / 0.4) : 0; P(kg, drop * 0.3, -drop * drop * 0.9, 0); show(kg, drop < 0.98); }
+  (rig.crew || []).forEach((m, i) => R(m, Math.sin(t * 2.5 + i * 2 + ph) * 0.08 + (a >= 0 && i === 0 ? -0.15 : 0), Math.sin(t * 0.8 + i * 3) * 0.3, Math.sin(t * 3 + i) * 0.05));
+  if (c.dead > 0) {
+    const f = Math.min(1, c.dead), fall = Math.max(0, c.dead - 0.25);
+    if (env) { env.scale.set(1 - f * 0.35, 1 - f * 0.55, 1 - f * 0.35); env.rotation.z += f * 0.6; }
+    inner.position.y = -Math.min(2.6, fall * fall * 5) * s; inner.rotation.z = f * 0.5; inner.rotation.x = f * 0.3;
+    return;
+  }
+  inner.rotation.set(0, 0, 0);
+  inner.position.y = Math.sin(t * 1.1 + ph) * 0.08 * s;
+}
+
+// =====================================================================================
 //  animation: the foot
 // =====================================================================================
 /** a gun held at the ready: it sways at rest, steadies to aim, kicks on the shot (atk 0.45), the blast shows and fades */
@@ -1538,9 +2411,237 @@ function bladderAnim(rig, inner, c, base) {
 }
 
 // =====================================================================================
+//  animation: mounted acts
+// =====================================================================================
+/** the carousel lancer: the old merry-go-round bob, faster at the charge; on the attack the charger lunges and the
+ *  lance drives home; it crashes onto its side */
+function lancerAnim(rig, inner, c, base) {
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, k = c.moving ? 1 : 0, a = c.atk;
+  const rate = k ? 7 : 1.5, bob = Math.sin(t * rate + ph);
+  const L = rig.legs || [], Sh = rig.shins || [];
+  const lunge = a >= 0 ? keys(a, [[0, 0], [0.35, -0.12], [0.55, 0.22], [1, 0]]) : 0;
+  for (let i = 0; i < L.length; i++) { const fr = i < 2; R(L[i], (fr ? -1 : 1) * bob * (0.14 + 0.22 * k) + (fr ? -lunge * 1.5 : lunge * 0.5), 0, 0); R(Sh[i], (fr ? 0.18 : -0.1) * bob * k + (fr ? lunge : 0), 0, 0); }
+  R(rig.body, bob * (0.03 + 0.06 * k) - lunge * 0.5, 0, 0);
+  (rig.mneck || []).forEach((n) => R(n, -bob * 0.07 + lunge * 0.4, Math.sin(t * 0.5 + ph) * 0.08 * (1 - k)));
+  R(one(rig.mhead), bob * 0.08 + lunge * 0.2, 0);
+  (rig.tail || []).forEach((seg, i) => R(seg, bob * 0.1 * (i + 1) * 0.5 + k * 0.2, Math.sin(t * 1.3 + ph - i * 0.6) * 0.06));
+  const dead = dieSide(inner, c, base, 0.15);
+  poseRider(rig, c, base, dead, 0.12);
+  if (dead) return;
+  inner.position.y = (0.05 + bob * (0.05 + 0.05 * k)) * s;
+  inner.position.z = lunge * 0.6 * s;
+}
+
+/** the gulper-fish hops on its fin-legs, the lure bobbing; it lunges and the great jaw gapes and snaps; it rolls belly-up */
+function fishAnim(rig, inner, c, base) {
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, k = c.moving ? 1 : 0, a = c.atk;
+  const hop = (t * 4.2 + ph) % (Math.PI * 2), air = k * Math.max(0, Math.sin(hop));
+  let jaw = 0.08 + Math.max(0, Math.sin(t * 0.9 + ph)) ** 4 * 0.2, pz = 0, pitch = -air * 0.15 + Math.sin(t * 1.3 + ph) * 0.03;
+  if (a >= 0) { jaw = keys(a, [[0, 0.1], [0.35, 0.75], [0.55, 0.0], [1, 0.1]]); pz = keys(a, [[0, 0], [0.35, -0.05], [0.55, 0.22], [1, 0]]); pitch = keys(a, [[0, 0], [0.35, -0.2], [0.55, 0.15], [1, 0]]); }
+  R(rig.body, pitch, Math.sin(t * 0.8 + ph) * 0.05, Math.sin(hop) * 0.04 * k);
+  R(one(rig.mjaw), jaw, 0, 0);
+  const lu = one(rig.lure); if (lu) R(lu, Math.sin(t * 2.4 + ph) * 0.15 - air * 0.3, Math.sin(t * 1.7 + ph) * 0.2, 0);
+  (rig.legs || []).forEach((l, i) => R(l, -Math.cos(hop) * 0.6 * k, 0, (i ? -1 : 1) * Math.sin(t * 2 + ph) * 0.05));
+  (rig.shins || []).forEach((l) => R(l, air * 0.5, 0, 0));
+  (rig.tail || []).forEach((seg, i) => R(seg, Math.sin(hop) * 0.2 * k, Math.sin(t * (k ? 7 : 2.5) + ph - i * 0.8) * (0.25 + 0.15 * k), 0));
+  const dead = dieSide(inner, c, base, 0.25);
+  poseRider(rig, c, base, dead, 0.05);
+  if (dead) { R(one(rig.mjaw), 0.5, 0, 0); return; }
+  inner.position.y = air * 0.22 * s;
+  inner.position.z = pz * s;
+}
+
+/** the pox-elephant: a slow rolling walk, the trunk swinging, the ears flapping; it rears and stamps; the drummer
+ *  drums, the pennant waves; it goes over on its side */
+function elephantAnim(rig, inner, c, base) {
+  const { R, keys } = base, s = inner.scale.y || 1, t = c.t, ph = c.phase || 0, k = c.moving ? 1 : 0, a = c.atk;
+  const gait = walk4(rig, c, base, 3.6, 0.28, 0.4, -0.35);
+  const rear = a >= 0 ? keys(a, [[0, 0], [0.35, 1], [0.5, 1], [0.62, 0], [1, 0]]) : 0;
+  const L = rig.legs || [], Sh = rig.shins || [];
+  if (rear) { for (const i of [0, 1]) { R(L[i], -0.9 * rear, 0, 0); R(Sh[i], 0.6 * rear, 0, 0); } for (const i of [2, 3]) R(L[i], 0.3 * rear, 0, 0); }
+  R(rig.body, -rear * 0.32 + Math.sin(gait * 2) * 0.015 * k, 0, Math.sin(gait) * 0.03 * k);
+  R(one(rig.mhead), -rear * 0.3 + Math.sin(t * 0.9 + ph) * 0.04, Math.sin(t * 0.4 + ph) * 0.12 * (1 - k), 0);
+  (rig.trunk || []).forEach((n, i) => R(n, Math.sin(t * 1.4 + ph - i * 0.6) * 0.1 - rear * 0.35, Math.sin(t * (k ? 3.6 : 1.1) + ph - i * 0.7) * 0.18, 0));
+  (rig.ears || []).forEach((e, i) => R(e, 0, (i ? -1 : 1) * (Math.sin(t * 2.2 + ph + i) * 0.25 + 0.1), 0));
+  (rig.imps || []).forEach((m, i) => { R(m, Math.sin(t * 6 + i * 2 + ph) * 0.15, Math.sin(t * 1.2 + i) * 0.3, Math.sin(gait + i) * 0.1 * k); P(m, 0, Math.abs(Math.sin(t * 6 + i * 2 + ph)) * 0.03, 0); });
+  const fl = one(rig.flag); if (fl) R(fl, Math.sin(t * 4 + ph) * 0.3, Math.sin(t * 3 + ph) * 0.5, 0);
+  (rig.tail || []).forEach((seg, i) => R(seg, 0, Math.sin(t * 2 + ph - i) * 0.3, 0));
+  const fly = one(rig.flies); if (fly) R(fly, 0, t * 1.3 + ph, 0);
+  const dead = dieSide(inner, c, base, 0.35);
+  if (dead) { (rig.trunk || []).forEach((n) => R(n, 0.3, 0, 0)); return; }
+  inner.position.y = k * Math.abs(Math.sin(gait)) * 0.03 * s;
+  inner.position.z = (a >= 0 ? keys(a, [[0, 0], [0.5, 0.0], [0.62, 0.12], [1, 0]]) : 0) * s;
+}
+
+// =====================================================================================
+//  animation: swarm, tower, shrine
+// =====================================================================================
+/** the maggots writhe and heave; the rearing ones strike forward on the attack; dying, they curl and sink into slime */
+function maggotsAnim(rig, inner, c, base) {
+  const { R } = base, t = c.t, ph = c.phase || 0, a = c.atk, k = c.moving ? 1 : 0, s = inner.scale.y || 1;
+  const strike = a >= 0 ? bellK(a) : 0, dead = c.dead > 0 ? Math.min(1, c.dead * 1.4) : 0;
+  (rig.worms || []).forEach((w, i) => {
+    const q = t * (2.2 + (i % 4) * 0.4 + k * 2) + i * 1.9 + ph;
+    R(w, Math.sin(q) * 0.12 - (i % 5 === 0 ? strike * 0.6 : 0) + dead * 0.4, Math.sin(q * 0.7) * 0.35, Math.cos(q * 0.9) * 0.12);
+    w.scale.set(1, (1 + Math.sin(q * 1.6) * 0.08) * (1 - dead * 0.75), 1 + Math.sin(q * 1.6 + 1.5) * 0.06);
+  });
+  const sl = one(rig.slime); if (sl) sl.scale.set(1 + dead * 0.3, 1 - dead * 0.4, 1 + dead * 0.3);
+  const fl = one(rig.flies); if (fl) { fl.visible = !(c.dead > 1.1); R(fl, Math.sin(t * 2.3) * 0.08, t * 1.8 + ph, Math.cos(t * 1.7) * 0.08); }
+  inner.rotation.set(0, 0, 0);
+  inner.position.y = (k * Math.abs(Math.sin(t * 5 + ph)) * 0.02 - dead * 0.04) * s;
+}
+
+/** the imp-tower wobbles as it walks, each section swaying on the one below; the arms flail; on death it topples
+ *  apart, the sections thrown each its own way */
+function towerAnim(rig, inner, c, base) {
+  const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, s = inner.scale.y || 1;
+  const gait = walk2(rig, c, base, 5.2, 0.4, 0.5, 0.08), k = c.moving ? 1 : 0;
+  const lean = a >= 0 ? keys(a, [[0, 0], [0.35, -0.15], [0.55, 0.25], [1, 0]]) : 0;
+  (rig.segs || []).forEach((sg, i) => {
+    const w = Math.sin(t * 1.6 + ph - i * 0.9) * (0.05 + i * 0.015) + Math.sin(gait - i * 0.7) * 0.07 * k;
+    R(sg, lean * (i ? 0.4 : 0.6) + Math.cos(t * 1.1 + ph - i) * 0.03, Math.sin(t * 0.5 + i * 2) * 0.1, w);
+  });
+  (rig.flail || []).forEach((f, i) => R(f, a >= 0 && i === (Math.floor(a * 3) % 3) ? keys((a * 3) % 1, [[0, 0], [0.4, -1.4], [0.7, 0.6], [1, 0]]) : Math.sin(t * 3 + i * 2 + ph) * 0.3, 0, Math.sin(t * 2.5 + i + ph) * 0.4));
+  (rig.imps || []).forEach((m, i) => R(m, Math.sin(t * 2 + i * 1.3) * 0.1, Math.sin(t * 0.9 + i * 2.1 + ph) * 0.4, 0));
+  if (c.dead > 0) {
+    const e = smooth(c.dead * 1.5);
+    (rig.segs || []).forEach((sg, i) => { if (i) shed(sg, e, (i % 2 ? -1 : 1) * 0.35 * i, -0.4 * i, 0.2 * i, 0.8 * (i % 2 ? 1 : -1), 0, (i % 2 ? 1.4 : -1.4)); });
+    inner.rotation.x = -e * 1.4; inner.position.y = -Math.max(0, c.dead - 1) * 0.5 * s;
+    return;
+  }
+  inner.rotation.set(0, 0, 0);
+  inner.position.y = k * Math.abs(Math.sin(gait)) * 0.03 * s;
+}
+
+/** the shrine: dragged on, the bell swings and tolls, the censer swings and smokes, the monks heave behind it; it
+ *  topples on death, the bell crashing down */
+function shrineAnim(rig, inner, c, base) {
+  const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, k = c.moving ? 1 : 0, s = inner.scale.y || 1;
+  const toll = a >= 0 ? keys(a, [[0, 0], [0.3, 0.5], [0.55, -0.45], [0.8, 0.25], [1, 0]]) : 0;
+  const swing = Math.sin(t * 2.2 + ph) * (0.08 + 0.12 * k) + toll;
+  const bl = one(rig.bell); if (bl) R(bl, swing, 0, Math.sin(t * 1.3 + ph) * 0.05);
+  const ce = one(rig.censer); if (ce) R(ce, Math.sin(t * 2.6 + ph + 1) * 0.35, 0, Math.sin(t * 1.9 + ph) * 0.2);
+  const sm = one(rig.smoke); if (sm) { const q = (t * 0.7 + ph) % 1; show(sm, !(c.dead > 0.5), 0.6 + q * 1.0); P(sm, 0, q * 0.25, 0); }
+  (rig.monks || []).forEach((m, i) => { const g = t * 6 + i * Math.PI + ph; R(m, 0.12 * k + Math.sin(g) * 0.04 * k, 0, Math.sin(g) * 0.05 * k); P(m, 0, Math.abs(Math.sin(g)) * 0.02 * k, 0); });
+  (rig.mlegs || []).forEach((l, i) => R(l, Math.sin(t * 6 + Math.floor(i / 2) * Math.PI + (i % 2) * Math.PI + ph) * 0.4 * k, 0, 0));
+  const fl = one(rig.flies); if (fl) R(fl, 0, t * 1.4 + ph, 0);
+  const b = rig.body;
+  if (c.dead > 0) {
+    const e = smooth(c.dead * 1.4);
+    if (b) { b.rotation.z = e * 1.2; b.position.y = b.userData.rest[4] - e * 0.1; }
+    if (bl) bl.rotation.x = e * 1.1;
+    (rig.monks || []).forEach((m) => { m.rotation.x = -e * 1.3; });
+    inner.position.y = -Math.max(0, c.dead - 1) * 0.4 * s;
+    return;
+  }
+  if (b) R(b, Math.sin(t * 6 + ph) * 0.012 * k, 0, Math.sin(t * 3 + ph) * 0.015 * k);
+  inner.position.y = 0;
+}
+
+// =====================================================================================
+//  animation: wagons and their teams
+// =====================================================================================
+/** time since the last frame on this rig (the clock only runs forward while the unit moves) */
+function rigDt(rig, t) { const d = rig._t === undefined ? 0 : t - rig._t; rig._t = t; return d > 0 && d < 0.5 ? d : 0; }
+/** roll the wheels by the ground covered: each wheel keeps its own angle */
+function rollWheels(rig, c, base, dt, rate = 5) {
+  const k = c.moving && !(c.dead > 0) ? 1 : 0;
+  (rig.wheels || []).forEach((w) => { w.userData.ang = (w.userData.ang || 0) + dt * rate * k; base.R(w, w.userData.ang, 0, 0); });
+}
+/** the skeletal team: a jerky trot when moving, heads tossing; on `rear` the forelegs paw the air; dead, they fold */
+function teamAnim(rig, c, base, rear = 0) {
+  const { R } = base, t = c.t, ph = c.phase || 0, k = c.moving ? 1 : 0, L = rig.hlegs || [], Sh = rig.hshins || [];
+  const dead = c.dead > 0 ? Math.min(1, c.dead * 1.8) : 0;
+  for (let i = 0; i < L.length; i++) {
+    const h = Math.floor(i / 4), j = i % 4, fr = j < 2, sg = j === 0 || j === 3 ? 1 : -1, g = t * 8 + ph + h * 1.7;
+    const sw = Math.sin(g) * sg, lift = Math.max(0, Math.cos(g) * sg);
+    let lx = -sw * 0.45 * k, sx = k * lift * (fr ? -0.7 : 0.6);
+    if (fr && rear) { lx = lx * (1 - rear) - rear * (0.9 + Math.sin(t * 9 + j) * 0.3); sx = sx * (1 - rear) - rear * 1.0; }
+    if (dead) { lx = lx * (1 - dead) + dead * (fr ? -0.3 : 0.4); sx = sx * (1 - dead) + dead * (fr ? -1.6 : 1.4); }
+    R(L[i], lx, 0, 0); R(Sh[i], sx, 0, 0);
+  }
+  (rig.teams || []).forEach((b, h) => {
+    const g = t * 8 + ph + h * 1.7;
+    R(b, -rear * 0.35 + Math.sin(g * 2) * 0.02 * k, 0, Math.sin(g) * 0.02 * k);
+    if (dead) { b.rotation.z += dead * (h ? -1 : 1) * 0.5; b.position.y = b.userData.rest[4] - dead * 0.42; }
+    else b.position.y = b.userData.rest[4] + rear * 0.08;
+  });
+  (rig.hnecks || []).forEach((n, h) => R(n, Math.sin(t * (k ? 8 : 1.3) + ph + h * 2) * (k ? 0.08 : 0.05) - rear * 0.4 + dead * 0.7, Math.sin(t * 0.6 + h * 3 + ph) * 0.15 * (1 - k), 0));
+}
+/** a wagon dies: it lurches over onto one side and a wheel comes off */
+function wagonDeath(rig, inner, c, base, side = 1) {
+  if (c.dead <= 0) { inner.rotation.set(0, 0, 0); inner.position.y = 0; const w0 = (rig.wheels || [])[0]; if (w0 && w0.userData.rest) w0.position.set(w0.userData.rest[3], w0.userData.rest[4], w0.userData.rest[5]); return false; }
+  const e = smooth(c.dead * 1.6), s = inner.scale.y || 1;
+  const b = rig.body;
+  if (b) { b.rotation.z = side * e * 1.1; b.position.y = b.userData.rest[4] - e * 0.12; }
+  const w0 = (rig.wheels || [])[0];
+  if (w0) shed(w0, smooth(c.dead * 1.3), 0.5 * side, -0.25, 0.3, 0, 0, side * 1.5);
+  inner.position.y = -Math.max(0, c.dead - 1.0) * 0.4 * s;
+  return true;
+}
+
+/** the calliope: steam puffs rise from the pipes as it plays, the organist rocks over the keys, the fire flickers;
+ *  on its "attack" the whole rank blasts at once */
+function calliopeAnim(rig, inner, c, base) {
+  const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, k = c.moving ? 1 : 0, dt = rigDt(rig, t);
+  rollWheels(rig, c, base, dt, 4.5);
+  teamAnim(rig, c, base, 0);
+  const blast = a >= 0 ? bellK(a) : 0, alive = !(c.dead > 0);
+  (rig.steam || []).forEach((p, i) => {
+    const q = (t * 0.9 + ph + i * 0.37) % 1;
+    show(p, alive, (0.4 + q * 1.1) * (1 + blast * 0.8));
+    P(p, Math.sin(t + i) * 0.05, q * 0.35 + blast * 0.15, -q * 0.12 * (1 + k));
+  });
+  const sm = one(rig.smoke); if (sm) { const q = (t * 0.6 + ph) % 1; show(sm, alive, 0.6 + q * 0.9); P(sm, 0, q * 0.3, -q * 0.2 * (1 + k)); }
+  const f = one(rig.fire); if (f) f.scale.set(1, 1 + Math.sin(t * 13 + ph) * 0.15, 1);
+  (rig.crew || []).forEach((m) => R(m, Math.sin(t * 4.5 + ph) * 0.12 + blast * 0.2, Math.sin(t * 2.2 + ph) * 0.2, Math.sin(t * 3 + ph) * 0.08));
+  const b = rig.body; if (b && alive) R(b, Math.sin(t * 6 + ph) * 0.008 * (1 + k), 0, Math.sin(t * 3.1 + ph) * 0.01 * (1 + k));
+  wagonDeath(rig, inner, c, base, 1);
+}
+
+/** the Great Bombardo: the crew crank the barrel up, the gun kicks back on the shot, the imp is gone from the muzzle
+ *  (fired) and a fresh one is in by the next shot */
+function cannonAnim(rig, inner, c, base) {
+  const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, dt = rigDt(rig, t), fire = 0.5;
+  rollWheels(rig, c, base, dt, 4);
+  let el = Math.sin(t * 0.5 + ph) * 0.02, kick = 0;
+  if (a >= 0) {
+    el = keys(a, [[0, 0], [0.4, -0.12], [fire, -0.12], [fire + 0.05, -0.28], [0.85, -0.1], [1, 0]]);
+    kick = keys(a, [[0, 0], [fire, 0], [fire + 0.04, -0.12], [0.85, -0.02], [1, 0]]);
+  }
+  const g = one(rig.gun); if (g) { R(g, el, 0, 0); P(g, 0, kick * 0.3, kick); }
+  const cr = one(rig.crank); if (cr) R(cr, 0, 0, 0), cr.rotation.x = (cr.userData.rest?.[0] || 0) + (a >= 0 ? keys(a, [[0, 0], [0.4, 3.5], [1, 3.5]]) : 0);
+  const shot = one(rig.shot); if (shot) { show(shot, !(a > fire && a < 0.92) && !(c.dead > 0)); R(shot, Math.sin(t * 3 + ph) * 0.1, Math.sin(t * 1.7) * 0.2, 0); }
+  const pf = one(rig.puff); if (pf) { const on = a >= fire && a < 0.95, e = clamp((a - fire) / 0.4); show(pf, on, 0.4 + e * 1.4); }
+  (rig.crew || []).forEach((m, i) => { R(m, a >= 0 ? Math.sin(a * 20 + i) * 0.25 : Math.sin(t * 2 + i * 2 + ph) * 0.06, 0, Math.sin(t * 3 + i) * 0.06); P(m, 0, a >= 0 ? Math.abs(Math.sin(a * 20 + i)) * 0.03 : 0, 0); });
+  const b = rig.body; if (b && !(c.dead > 0)) { R(b, kick * 0.15, 0, 0); P(b, 0, 0, kick * 0.3); }
+  wagonDeath(rig, inner, c, base, -1);
+}
+
+/** the beast-cage: the hounds hurl themselves at the bars, the driver cracks his whip; on the charge the horses rear */
+function cageAnim(rig, inner, c, base) {
+  const { R, keys } = base, t = c.t, ph = c.phase || 0, a = c.atk, dt = rigDt(rig, t);
+  rollWheels(rig, c, base, dt, 4.5);
+  const rear = a >= 0 ? keys(a, [[0, 0], [0.3, 1], [0.55, 0.2], [1, 0]]) : 0;
+  teamAnim(rig, c, base, rear);
+  (rig.hounds || []).forEach((h, i) => {
+    const q = Math.max(0, Math.sin(t * (2.3 + i * 0.4) + ph + i * 2)) ** 4 + (a >= 0 ? bellK(a) * 0.5 : 0);
+    const r = h.userData.rest; if (!r) return;
+    h.position.set(r[3], r[4], r[5]); h.rotation.set(r[0] + q * 0.12, r[1] + Math.sin(t * 3 + i) * 0.08, r[2]);
+    h.scale.setScalar(1 + q * 0.12);
+  });
+  const crack = a >= 0 ? keys(a, [[0, 0], [0.2, 0.9], [0.35, -0.8], [0.6, 0], [1, 0]]) : Math.max(0, Math.sin(t * 0.9 + ph)) ** 12 * -0.8;
+  const w = one(rig.whip); if (w) R(w, crack, Math.sin(t * 2) * 0.1, 0);
+  (rig.crew || []).forEach((m) => R(m, Math.sin(t * 6 + ph) * 0.03 + crack * -0.1, 0, Math.sin(t * 3 + ph) * 0.03));
+  const d = one(rig.door); if (d) R(d, 0, c.dead > 0 ? -smooth(c.dead * 2) * 1.6 : Math.sin(t * 2.7 + ph) * 0.02, 0);
+  const b = rig.body; if (b && !(c.dead > 0)) R(b, Math.sin(t * 7 + ph) * 0.01 * (c.moving ? 1 : 0.3), 0, Math.sin(t * 5.3 + ph) * 0.015);
+  wagonDeath(rig, inner, c, base, 1);
+}
+
+// =====================================================================================
 //  exports
 // =====================================================================================
 const guard = (fn) => (def, o) => fn(def || {}, o && typeof o === 'object' ? o : {});
-const ALL = { blunderbussBarker, harpoonGunner, tentPolePike, ribbonPoleDancer, hoopHurler, fortuneSeer, bladderClown };
+const ALL = { blunderbussBarker, harpoonGunner, tentPolePike, ribbonPoleDancer, hoopHurler, fortuneSeer, bladderClown, calliopeWagon, cannonWagon, beastCageWagon, balloonImp, balloonGunship, maggotSwarm, impTower, poxBellShrine, carouselLancer, fishRider, poxElephant };
 export const bodies = Object.fromEntries(Object.entries(ALL).map(([k, f]) => [k, guard(f)]));
-export const animators = { 'troupeB.barker': barkerAnim, 'troupeB.harpoon': harpoonAnim, 'troupeB.tentpole': pikeAnim, 'troupeB.ribbon': pikeAnim, 'troupeB.hoop': hoopAnim, 'troupeB.seer': seerAnim, 'troupeB.bladder': bladderAnim };
+export const animators = { 'troupeB.barker': barkerAnim, 'troupeB.harpoon': harpoonAnim, 'troupeB.tentpole': pikeAnim, 'troupeB.ribbon': pikeAnim, 'troupeB.hoop': hoopAnim, 'troupeB.seer': seerAnim, 'troupeB.bladder': bladderAnim, 'troupeB.calliope': calliopeAnim, 'troupeB.cannon': cannonAnim, 'troupeB.cage': cageAnim, 'troupeB.balloonImp': balloonImpAnim, 'troupeB.gunship': gunshipAnim, 'troupeB.maggots': maggotsAnim, 'troupeB.tower': towerAnim, 'troupeB.shrine': shrineAnim, 'troupeB.lancer': lancerAnim, 'troupeB.fish': fishAnim, 'troupeB.elephant': elephantAnim };

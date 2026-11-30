@@ -140,7 +140,7 @@ export class LandView {
       // whatever wears the holder's colours is retinted when the work changes hands (see syncCamp)
       const colours = []; m.traverse((c) => { if (c.isMesh && c.name === 'colours') colours.push(c); });
       if (colours.length) { m.userData.colours = colours; m.userData.side = s.side ?? s.owner ?? null; (this.colourStructs ||= []).push(this.structModels.length - 1); }
-      if (def.instanced && this.instOpen && !s.destroyed && !colours.length && !m.userData.animated && !m.userData.turret) this.instanceStruct(m, this.structModels.length - 1);
+      if (def.instanced && this.instOpen && !s.destroyed && !colours.length && !m.userData.animated && !m.userData.noInstance && !m.userData.turret) this.instanceStruct(m, this.structModels.length - 1);
       this.structGroup.add(m);
       return m;
     }

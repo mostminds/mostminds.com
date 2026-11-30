@@ -2656,12 +2656,12 @@ function coasterCurve(it) {
 const COASTER_Y = 2 * LEVEL_H + 0.02;
 function coasterTrack(g, curve, cx, cz) {
   const n = curve.n, step = LV ? 0.5 : 0.25, N = Math.round(n / step), side = (s, e) => { const p = curve.at(s), q = curve.at(s + 0.2), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1; return [p[0] - cx - (dz / l) * e, p[1] - cz + (dx / l) * e]; };
-  for (const e of [-0.24, 0.24]) { const pts = []; for (let i = 0; i <= N; i++) { const [x, z] = side(i * step, e); pts.push([x, 0.15, z]); } g.surf(K_PLAIN, 0.4, 0.85); g.tube(pts, 0.025, LV > 1 ? 3 : 5, (x, y, z) => mix(IRON_L, RUST, 0.4 * noise3(x, 1, z)), false); }
+  for (const e of [-0.24, 0.24]) { const pts = []; for (let i = 0; i <= N; i++) { const [x, z] = side(i * step, e); pts.push([x, 0.15, z]); } g.surf(K_PLAIN, 0.4, 0.85); g.tube(pts, 0.04, LV > 1 ? 3 : 5, (x, y, z) => mix(IRON_L, RUST, 0.4 * noise3(x, 1, z)), false); }
   // sleepers, a spine of fleshy ribs (the whip-worm's), and bulbs every few tiles
   const sk = LV > 1 ? 4 : LV ? 2 : 1;
   for (let i = 0; i < N; i += sk * 2) {
     const [ax, az] = side(i * step, -0.36), [bx, bz] = side(i * step, 0.36);
-    g.surf(K_WOOD, 0.9); g.beamTo([ax, 0.08, az], [bx, 0.08, bz], 0.06, 0.1, 0.01, woodTint(WOOD_D, i));
+    g.surf(K_WOOD, 0.9); g.beamTo([ax, 0.08, az], [bx, 0.08, bz], 0.08, 0.16, 0.01, woodTint(WOOD_L, i));
     if (LV < 2 && i % (sk * 8) === 0) { const [rx, rz] = side(i * step, -0.42), [qx, qz] = side(i * step, 0.42); g.surf(K_PLAIN, 0.5, 0, 0.02); g.tube([[rx, 0.04, rz], [(rx + qx) / 2, 0.1, (rz + qz) / 2], [qx, 0.04, qz]], 0.05, 5, FLESH_D, true); g.in(M(qx, 0.1, qz), () => bulb(g, 0.035, i % 16 ? BULB : BULB_P)); }
   }
 }
