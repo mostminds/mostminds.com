@@ -3168,7 +3168,8 @@ Object.assign(STYLES, {
     pal: palOf({ stone: [0x7e8a78, 0x728070, 0x8a9684, 0x66725f], plaster: [0xb8a878, 0xac9c6c, 0xc4b484], timber: [0x6a4a2a, 0x5a3e22, 0x7a5632], roof: [0xb89a54, 0xa88a48, 0xc4a660], moss: [0x3f7a34, 0x34682c, 0x4c8a3c], gold: [0xe0a82a, 0xd09a22], iron: [0x8a6a3a, 0x7a5c30], other: [0xe0a82a, 0x1e5a5a, 0xe8dcc0] }),
     roof: { main: { kind: 'drape', thick: 0.2, over: 0.3, drop: 0.2, smooth: 2, col: thatchCol(HT_THATCH, 21, 0.7, 0.12), skirt: 0.3 }, cap: { kind: 'cap', shape: 'tent', hs: 1.5, rk: 1.14, drum: 0, col: (a, t, x, y, z) => thatchCol(HT_THATCH, 23, 0.7, 0.12)(x, y, z, 1, 0.5, 0), rough: 0.96, finial: 'bud', finS: 0.4, fin: rgb(0x1e5a5a) } },
     disp: shapeOf({ batter: 0.07, wob: 0.03 }),
-    fx(cls, x, y, z, ny, c, a, k) { // carved grey-green stone: a stepped fret in turmeric and teal round the waist, moss wherever it faces the sky
+    // carved grey-green stone: a stepped fret in turmeric and teal round the waist, moss wherever it faces the sky
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_STONE && !k.roof && ny < 0.4) {
         const hf = y / k.H, band = smooth(0.44, 0.452, hf) * smooth(0.58, 0.568, hf);
         if (band > 0) { const u = (x + z) * 3.2, st = Math.floor(tri1(u) * 3) / 3; tintTo(c, (hf - 0.44) / 0.14 < st + 0.34 ? [0.72, 0.38, 0.03] : [0.02, 0.1, 0.1], band * 0.9); }
@@ -3183,7 +3184,8 @@ Object.assign(STYLES, {
     roof: { main: { kind: 'drape', thick: 0.24, lump: 0.7, lumpF: 2.2, over: 0.28, drop: 0.2, smooth: 2, skirt: 0.26, surf: K_LEAF, rough: 0.7, col: leafCol(HT_PETAL, 6, rgb(0xf8f0f4)) },
       cap: { kind: 'cap', shape: 'bulb', rk: 1.3, hk: 0.9, drum: 0, rough: 0.5, col: (a, t, x, y, z) => (cells3(x * 5.5, y * 5.5, z * 5.5) < 0.2 ? [0.93, 0.9, 0.84] : mul([0.56, 0.04, 0.025], 0.8 + 0.4 * noise3(x * 6, y * 6, z * 6))), finial: null } },
     disp: shapeOf({ bulge: 0.1, wob: 0.08, pinch: 0.04 }),
-    fx(cls, x, y, z, ny, c, a, k) { // silver birch: pale bark barred with dark, moss at the foot, beads of fox-fire dew
+    // silver birch: pale bark barred with dark, moss at the foot, beads of fox-fire dew
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_STONE || cls === C_TIMBER || cls === C_PLASTER) {
         const bar = smooth(0.7, 0.8, noise3(x * 1.6 + k.s1, y * 9, z * 1.6 + k.s2)); c[0] *= 1 - 0.6 * bar; c[1] *= 1 - 0.6 * bar; c[2] *= 1 - 0.55 * bar;
         if (!k.roof && cells3(x * 5 + k.s1, y * 5, z * 5 + k.s2) < 0.05) { tintTo(c, [0.16, 1.0, 0.56], 0.85); a[2] = Math.max(a[2], 0.9); }
@@ -3197,7 +3199,8 @@ Object.assign(STYLES, {
     pal: palOf({ stone: [0x3e444e, 0x363c46, 0x484e58, 0x30363e, 0x3a4658], plaster: [0x5a626c, 0x505862], timber: [0x4a4038, 0x3e3630, 0x564a40], roof: [0x2e3440, 0x283038, 0x363c48, 0x3a4a6a], moss: [0x3a4a3a, 0x303e30], gold: [0xd8a03a, 0xc89030], iron: [0x7a8690, 0x6c7882], other: [0x3a4a6a, 0xd8d0b8, 0xffc04a] }),
     roof: { main: { kind: 'hip', hs: 0.62, curve: 1, ov: 0.16, pal: HT_LAMPSLATE, ridge: rgb(0x7a8690), ridgeMetal: 0.7, under: [0.1, 0.1, 0.12], plate: rgb(0x4a4038) }, cap: { kind: 'cap', shape: 'cone', hs: 0.9, out: 0.08, drum: 0.34, drumCol: [1.0, 0.45, 0.05], col: (a) => mul([0.42, 0.47, 0.52], Math.floor((a / TAU) * 12 + 12) % 2 ? 1 : 0.7), rough: 0.45, metal: 0.7, finial: 'ball', finS: 0.4, fin: rgb(0x7a8690) } },
     disp: shapeOf({ squat: 0.06, batter: 0.04 }),
-    fx(cls, x, y, z, ny, c, a, k) { // fitted dark stone hooped with riveted pewter at every storey
+    // fitted dark stone hooped with riveted pewter at every storey
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_STONE && !k.roof && ny < 0.4) { const f = ((y + 0.03) / 0.8) % 1; if (f < 0.09 && y > 0.4) { const rv = tri1((x + z) * 5) > 0.82 ? 1.5 : 1; tintTo(c, mul([0.3, 0.34, 0.38], rv), 0.9); a[0] = 0.45; a[1] = 0.75; } }
       if (cls === C_IRON || cls === C_GOLD || k.roof) { a[0] = 0.45; a[1] = 0.65; }
     },
@@ -3207,7 +3210,8 @@ Object.assign(STYLES, {
     pal: palOf({ stone: [0x7a8288, 0x6c747a, 0x868e94, 0x5e666c, 0x8a8a80, 0x8a7a5a], plaster: [0x9a8a6a, 0x8c7c5e, 0xa6966e], timber: [0xd8ccb0, 0xc8bc9c, 0xb8ac8c], roof: [0x7a5a3a, 0x6a4c30, 0x8a6844], moss: [0x8a8a4a, 0x7a7a40], gold: [0xd8ccb0, 0xc8bc9c], iron: [0x4a4e56, 0x3e424a], other: [0xb8a03a, 0x8a3a22, 0xd8ccb0] }),
     roof: { main: { kind: 'drape', thick: 0.09, sag: 0.08, over: 0.22, drop: 0.14, smooth: 2, surf: K_CLOTH, col: hidePatch(HT_HIDE, 15), skirt: 0.1 }, cap: { kind: 'cap', shape: 'tent', hs: 0.8, rk: 1.08, drum: 0, col: (a, t, x, y, z) => hidePatch(HT_HIDE, 17)(x, y, z), rough: 0.95, finial: null } },
     disp: shapeOf({ bulge: 0.09, wob: 0.06, squat: 0.05, sag: 0.03 }),
-    fx(cls, x, y, z, ny, c, a, k) { // boulders: a chevron of ochre and rust-red hand-daubs low on the walls, snow on everything that faces the sky
+    // boulders: a chevron of ochre and rust-red hand-daubs low on the walls, snow on everything that faces the sky
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_GLOW || cls === C_GLASS) return;
       if (cls === C_STONE && !k.roof && ny < 0.4) {
         const hf = y / k.H, band = smooth(0.3, 0.315, hf) * smooth(0.44, 0.425, hf);
@@ -3222,7 +3226,8 @@ Object.assign(STYLES, {
     glow: [1.0, 0.72, 0.35], window: 0.6, trim: [rgb(0xe8e0c8)], joint: [0.72, 0.68, 0.6, 0.55],
     pal: palOf({ stone: [0xa8583a, 0x9a4e32, 0xb46242, 0x8c4630, 0xa25438], plaster: [0xe8e0c8, 0xdcd4bc], timber: [0x5a4030, 0x4c3426, 0x2a5a66], roof: [0x3a4a58, 0x324250, 0x445462, 0x2f6a78], moss: [0x4a6a3a, 0x3c5a30], gold: [0xd8b04a, 0xc8a03e], iron: [0x3a3e44, 0x2e3238], other: [0x2a7a8a, 0xe8e0c8, 0xd8b04a] }),
     roof: { main: { kind: 'hip', hs: 1.0, curve: 1.1, lift: 0.06, ov: 0.22, pal: HT_SALTSLATE, ridge: rgb(0xd8b04a), ridgeMetal: 0.8, under: [0.3, 0.26, 0.2], plate: rgb(0xe8e0c8) }, cap: { kind: 'cap', shape: 'bell', hs: 1.5, drum: 0.3, drumCol: rgb(0xe8e0c8), col: (a, t, x, y, z) => mul([0.07, 0.32, 0.25], 0.72 + 0.45 * noise3(x * 9, y * 9, z * 9)), rough: 0.5, metal: 0.5, finial: 'ball', finS: 0.5, fin: rgb(0xd8b04a) } },
-    fx(cls, x, y, z, ny, c, a, k) { // brick on a plinth of pale stone, the league's checkers in teal and salt-white under the eaves
+    // brick on a plinth of pale stone, the league's checkers in teal and salt-white under the eaves
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_STONE && !k.roof && ny < 0.4) {
         if (y < 0.34) tintTo(c, [0.7, 0.64, 0.5], 0.9);
         const hf = y / k.H, band = smooth(0.82, 0.83, hf) * smooth(0.95, 0.94, hf);
@@ -3236,7 +3241,8 @@ Object.assign(STYLES, {
     pal: palOf({ stone: [0x2c2834, 0x242030, 0x34303c, 0x1e1a26, 0x3a2836], plaster: [0x3e3a48, 0x34303e], timber: [0x1e1a22, 0x26222c, 0x161218], roof: [0x4a6a62, 0x40605a, 0x54806e, 0x3a5650], moss: [0x2a3a34, 0x223028], gold: [0xe8c86a, 0xd8b85c], iron: [0x4a6a62, 0x3e5a54], other: [0x6a2a4a, 0xe8c86a, 0x1e1a2e] }),
     roof: { main: { kind: 'hip', hs: 0.6, curve: 1, ov: 0.14, pal: HT_VERDIGRIS, ridge: rgb(0xe8c86a), ridgeMetal: 0.9, under: [0.05, 0.05, 0.06], plate: rgb(0x2c2834), rough: 0.5 }, cap: { kind: 'cap', shape: 'low', hk: 1.1, drum: 0.4, drumCol: rgb(0x2c2834), col: domeBands(rgb(0x4a6a62), rgb(0xe8c86a), 4, 0.1), rough: 0.45, metal: 0.6, finial: 'disc', finS: 0.6, fin: rgb(0x0c0a10) } },
     disp: shapeOf({ crumble: 0.08, pinch: 0.02 }),
-    fx(cls, x, y, z, ny, c, a, k) { // black stone, slick; a hair of gilt along the foot and the head of every wall; bronze gone green
+    // black stone, slick; a hair of gilt along the foot and the head of every wall; bronze gone green
+    fx(cls, x, y, z, ny, c, a, k) {
       if (cls === C_STONE && !k.roof && ny < 0.4) {
         a[0] = 0.55; const hf = y / k.H;
         if ((hf > 0.9 && hf < 0.925) || (y > 0.3 && y < 0.335)) { tintTo(c, [0.82, 0.56, 0.14], 0.92); a[0] = 0.3; a[1] = 0.9; a[2] = Math.max(a[2], 0.3); }

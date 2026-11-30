@@ -215,6 +215,7 @@ const PREFER = { // where the roster's own choice is plain
   aurelia: ['aurelia_halberd', 'aurelia_handgunner', 'aurelia_leader'], principalities: ['principalities_legion', 'principalities_xbowT', 'principalities_duellist'],
   sunkings: ['sunkings_rodelero', 'sunkings_arquebus', 'sunkings_leader'], thousandgods: ['thousandgods_sepoy', 'thousandgods_chakram', 'thousandgods_rajput'],
   screaming: ['screaming_brass', null, 'screaming_leader'], caliphate: ['caliphate_spearA', 'caliphate_archerA', 'caliphate_guardA'],
+  gossamer: ['gossamer_ringWarden', 'gossamer_dewArcher', 'gossamer_bramblePike'],
 };
 const crewPick = new Map();
 /** [{ id, role }] for a realm or original faction id */

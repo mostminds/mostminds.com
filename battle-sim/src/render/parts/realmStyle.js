@@ -224,10 +224,12 @@ Object.assign(DEVICES, {
 // the devices of the hidden thrones and the last leagues
 Object.assign(DEVICES, {
   // an open hand: a broad palm, four fingers and a thumb set low
-  openPalm: () => [{ tone: 1, polys: [P1(circ(0, -0.16, 0.25, 18)), ...[-0.2, -0.07, 0.07, 0.2].map((x, i) => P1(stroke([[x * 0.8, 0], [x * 1.25, i === 0 || i === 3 ? 0.32 : 0.44]], 0.085, 0.07))), P1(stroke([[-0.2, -0.2], [-0.42, -0.02]], 0.1, 0.07))] },
-    { tone: 0, polys: [P1(circ(0, -0.16, 0.09, 12))] }],
+  openPalm: () => [{ tone: 1, polys: [P1([[-0.2, -0.45], [0.2, -0.45], [0.27, -0.3], [0.26, 0], [-0.26, 0], [-0.27, -0.3]]), ...[[-0.2, 0.3], [-0.068, 0.45], [0.068, 0.42], [0.2, 0.26]].map(([x, top]) => P1([[x - 0.054, -0.02], [x + 0.054, -0.02], [x * 1.2 + 0.05, top], [x * 1.2 - 0.05, top]])), P1([[-0.24, -0.3], [-0.25, -0.12], [-0.46, 0.05], [-0.49, -0.1]])] }],
   // four narrow wings set crosswise about a small body
-  fourwing: () => [{ tone: 1, polys: [P1(mirror([[0.04, 0.02], [0.3, 0.1], [0.48, 0.4], [0.2, 0.34]])), P1(mirror([[0.2, -0.24], [0.48, -0.3], [0.3, -0.1], [0.04, -0.02]])), P1([[0, 0.3], [-0.05, 0.1], [-0.04, -0.36], [0, -0.46], [0.04, -0.36], [0.05, 0.1]])] }],
+  fourwing: () => {
+    const wing = (a, L, w, flip) => { const c = Math.cos(a), s = Math.sin(a), q = (u, v) => [c * u - s * v, s * u + c * v], pts = [q(0.07, 0), q(L * 0.4, w), q(L * 0.8, w * 0.8), q(L, 0), q(L * 0.75, -w * 0.7), q(L * 0.35, -w * 0.55)]; return P1(flip ? pts.map(([x, y]) => [-x, y]).reverse() : pts); };
+    return [{ tone: 1, polys: [wing(0.72, 0.52, 0.115), wing(0.72, 0.52, 0.115, true), wing(-0.42, 0.42, 0.095), wing(-0.42, 0.42, 0.095, true), P1([[0, 0.13], [-0.045, 0.04], [-0.03, -0.3], [0, -0.45], [0.03, -0.3], [0.045, 0.04]]), P1(circ(0, 0.2, 0.068, 10))] }];
+  },
   // a lamp under an arch of rock: the cave mouth and the light kept in it
   lamparch: () => [{ tone: 1, polys: [P1([...arc(0, -0.05, 0.46, 0, PI, 18), [-0.46, -0.46], [-0.33, -0.46], ...arc(0, -0.05, 0.33, PI, 0, 16), [0.33, -0.46], [0.46, -0.46]]), P1([[0, 0.14], [-0.11, -0.08], [-0.07, -0.3], [0.07, -0.3], [0.11, -0.08]])] },
     { tone: 0, polys: [P1([[0, 0.02], [-0.04, -0.1], [0, -0.22], [0.04, -0.1]])] }],
@@ -236,7 +238,7 @@ Object.assign(DEVICES, {
   // a square banner quartered, two quarters full and two open
   quartered: () => [{ tone: 1, polys: [P1(rect(-0.44, -0.44, 0.44, 0.44), [rev(rect(-0.37, -0.37, 0.37, 0.37))]), P1(rect(-0.37, 0.03, -0.03, 0.37)), P1(rect(0.03, -0.37, 0.37, -0.03)), P1(circ(0.2, 0.2, 0.08, 10)), P1(circ(-0.2, -0.2, 0.08, 10))] }],
   // a dark disc ringed by a corona of rays
-  eclipse: () => [{ tone: 1, polys: [P1(star(0, 0, 0.5, 0.38, 12), [rev(circ(0, 0, 0.3, 22))]), P1(circ(0, 0, 0.2, 18), [rev(circ(0.05, 0.05, 0.12, 14))])] }],
+  eclipse: () => [{ tone: 1, polys: [P1(circ(0, 0, 0.3, 26), [rev(circ(0, 0, 0.22, 24))]), ...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * PI * 2 + PI / 2, c = Math.cos(a), s = Math.sin(a), r1 = i % 2 ? 0.43 : 0.5, w = 0.042; return P1([[c * 0.345 + s * w, s * 0.345 - c * w], [c * r1, s * r1], [c * 0.345 - s * w, s * 0.345 + c * w]]); })] }],
 });
 export function emblemPolys(name) { return (DEVICES[name] || DEVICES.sun)(); }
 

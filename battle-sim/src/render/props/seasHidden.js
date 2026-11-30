@@ -948,7 +948,7 @@ function animSunkenTitan(model, ctx) {
 }
 
 export const creatures = {
-  palmCrab: (def) => rigged(def, palmCrabDesc),
+  palmCrab: (def) => rigged(def, palmCrabDesc, 1.3),
   glassAngler: (def) => rigged(def, glassAnglerDesc),
   sunkenTitan: (def) => rigged(def, sunkenTitanDesc),
 };

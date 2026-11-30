@@ -1917,9 +1917,9 @@ function trollGate(g) {
   // the lintel: one slab, far too heavy; snow lying on it, icicles under its lip
   const LY = tops[0][1] + 0.2;
   g.in(M(0, LY, 0, 0, 3, 2.5), () => {
-    rock(g, 1.22, 0.27, 0.5, 12830, rgb(0x6a7078), { nu: 26, top: 0.62, bot: 0.7, snow: 0.7 });
+    rock(g, 1.22, 0.27, 0.5, 12830, rgb(0x6a7078), { nu: 26, top: 0.62, bot: 0.7, snow: 0.5 });
     g.surf(K_PLAIN, 0.6);
-    g.in(M(0.05, 0.16, -0.03), () => g.add(new THREE.IcosahedronGeometry(1, 1).scale(0.86, 0.07, 0.3), (x, y, z) => mul([0.88, 0.92, 0.97], 0.9 + 0.12 * noise3(x * 4, y * 4, z * 4))));
+    g.in(M(0.05, 0.16, -0.03), () => g.add(new THREE.IcosahedronGeometry(1, 1).scale(0.62, 0.06, 0.22), (x, y, z) => mul([0.88, 0.92, 0.97], 0.9 + 0.12 * noise3(x * 4, y * 4, z * 4))));
     g.surf(K_PLAIN, 0.2, 0, 0.25);
     for (let k = 0; k < 9; k++) { const x = -0.9 + k * 0.225 + 0.05 * hash1(k, 2); g.in(M(x, -0.14, 0.4 - 0.03 * hash1(k, 3), 180, 0, 0), () => g.cyl(0.022, 0, 0.12 + 0.16 * hash1(k, 5), 4, SH.frost, false, false)); }
     // ram skulls lashed along it
