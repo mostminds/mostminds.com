@@ -1070,18 +1070,18 @@ export const REALMS = [
   // Six more peoples of our own invention. Signature units, landmarks and sea beasts name models that are
   // sculpted later; each carries an `alt` that is drawn until then.
   { id: 'silverthrone', name: 'The Silverback Throne of the Thousand Atolls', adj: 'Silverback', group: 7, town: 'tribal', look: 'xibalba', biomes: ['jungle', 'jungle', 'swamp'],
-    P: { species: 'orc', skin: 0x3a2c26, cloth: 0xe0a82a, cloth2: 0x1e5a5a, armor: 0x8a6a3a, trim: 0xe8dcc0 },
+    P: { species: 'ape', skin: 0x3a2c26, cloth: 0xe0a82a, cloth2: 0x1e5a5a, armor: 0x8a6a3a, trim: 0xe8dcc0 },
     over: { homes: 'hut', small: 'hut', guns: ['ballista'], trees: ['tree', 'tree', 'tree'], civic: ['temple', 'temple', 'shrine', 'totem', 'totem', 'warDrum', 'garden', 'stall', 'barracks', 'fountain'] },
     places: { village: 'canopy village', fort: 'stake-wall kraal', castle: 'throne-rock', city: 'temple-city of the hundred faces', coast: 'mangrove landing', harbor: 'outrigger lagoon', island: 'crown atoll' },
     sea: 'palmCrab',
     roster: (m) => [
       ['brawler', 'Knuckle-Walk Brawler', 'hobgoblin', m.h('loincloth', 'club', { build: 'heavy' }), { w: 0.18 }],
       ['stakeApe', 'Stake-Wall Spear-Ape', 'pikeman', m.h('hides', 'pike'), { k: 1.1, w: 0.12 }],
-      ['canopyArcher', 'Canopy Archer', 'longbow', m.h('loincloth', 'longbow', { species: 'rat', skin: 0x8a6a4a, scale: 0.75 }), { k: 0.8, w: 0.16 }],
-      ['huskHurler', 'Husk-Bomb Hurler', 'grenadier', m.h('loincloth', 'sling', { species: 'rat', skin: 0x9a7a52, scale: 0.75, cloth: 0x1e5a5a }), { k: 0.9, w: 0.06, projectile: 'rock' }],
-      ['treetopScout', 'Treetop Scout', 'scout', m.h('loincloth', 'dagger', { species: 'rat', skin: 0x6a5240, scale: 0.75 }), { k: 0.9, w: 0.06 }],
+      ['canopyArcher', 'Canopy Archer', 'longbow', m.h('loincloth', 'longbow', { species: 'monkey', skin: 0x8a6a4a, scale: 0.75 }), { k: 0.8, w: 0.16 }],
+      ['huskHurler', 'Husk-Bomb Hurler', 'grenadier', m.h('loincloth', 'sling', { species: 'monkey', skin: 0x9a7a52, scale: 0.75, cloth: 0x1e5a5a }), { k: 0.9, w: 0.06, projectile: 'rock' }],
+      ['treetopScout', 'Treetop Scout', 'scout', m.h('loincloth', 'dagger', { species: 'monkey', skin: 0x6a5240, scale: 0.75 }), { k: 0.9, w: 0.06 }],
       ['fangHunter', 'Fang-Spear Hunter', 'footman', m.h('hides', 'javelin'), { k: 1.3, w: 0.06 }],
-      ['tuskRider', 'Tusker Dart-Rider', 'wolfRider', m.r('loincloth', 'boar', 'javelin', 0x4a3a2e, { species: 'rat', skin: 0x8a6a4a, scale: 0.85 }), { k: 1.5, w: 0.06 }],
+      ['tuskRider', 'Tusker Dart-Rider', 'wolfRider', m.r('loincloth', 'boar', 'javelin', 0x4a3a2e, { species: 'monkey', skin: 0x8a6a4a, scale: 0.85 }), { k: 1.5, w: 0.06 }],
       ['maskDancer', 'Mask-Dancer of the Hundred Faces', 'cleric', m.h('shaman', 'staff', { cloth: 0x1e5a5a }), { k: 1.1, w: 0.05 }],
       ['vineWright', 'Rope-Bridge Wright', 'engineer', m.h('hides', 'warhammer'), { w: 0.03 }],
       ['mandrill', 'Painted Mandrill Charger', 'alphaWolf', m.b('mandrillCharger', { fur: 0x5a4a36, face: 0xc8342a, ridge: 0x3a7ad8, rump: 0xb86ac8, trim: 0xe0a82a, scale: 1.2 }, { body: 'quadruped', kind: 'hound', fur: 0x5a4a36, scale: 1.3 }), { w: 0.08 }],
@@ -1092,7 +1092,7 @@ export const REALMS = [
     air: { name: 'Sky-Vine Gondola', style: 'goblin', color: 0x6a4a2a, envelope: 0xe0a82a, pods: 'brawler' } },
 
   { id: 'gossamer', name: 'The Gossamer Court of the Ringed Glade', adj: 'Gossamer', group: 7, town: 'wild', look: 'verdant', biomes: ['temperate', 'swamp', 'jungle'],
-    P: { species: 'harpy', skin: 0xe8dce6, cloth: 0xd85a9a, cloth2: 0x2a2a5a, armor: 0x3a8a7a, trim: 0xe8e8f0 },
+    P: { species: 'fey', skin: 0xe8dce6, cloth: 0xd85a9a, cloth2: 0x2a2a5a, armor: 0x3a8a7a, trim: 0xe8e8f0 },
     over: { homes: 'hut', small: 'tent', guns: ['ballista'], civic: ['garden', 'garden', 'stoneRing', 'stoneRing', 'shrine', 'fountain', 'crystalSpire', 'inn', 'palace'] },
     places: { village: 'toadstool ring', fort: 'bramble pale', castle: 'hollow hill', city: "queen's glade", coast: 'reed-bank revel', harbor: 'lily-leaf moorings', island: 'isle of the long dance' },
     roster: (m) => [
@@ -1114,7 +1114,7 @@ export const REALMS = [
     air: { name: "Queen's Dandelion Barge", style: 'elemental', color: 0xe8dcc0, envelope: 0xd85a9a, pods: 'ringWarden', hangar: 'thistleLance' } },
 
   { id: 'lowlight', name: 'The Lantern Commons of the Lowlight Deeps', adj: 'Lowlight', group: 7, town: 'civ', look: 'grom', biomes: ['temperate', 'snow', 'swamp'],
-    P: { species: 'human', skin: 0xdcdcd4, cloth: 0x3a4a6a, cloth2: 0xd8d0b8, armor: 0x7a8690, trim: 0xffc04a },
+    P: { species: 'lantern', skin: 0xdcdcd4, cloth: 0x3a4a6a, cloth2: 0xd8d0b8, armor: 0x7a8690, trim: 0xffc04a },
     over: { lookout: 'pillar', deco: ['crates', 'pillar', 'crates'], guns: ['ballista', 'ballista', 'mortar'], shoreGun: 'harpoon', civic: ['workshop', 'workshop', 'marketHall', 'stall', 'inn', 'alchemist', 'forge', 'crystalSpire', 'fountain', 'barracks', 'shrine'] },
     places: { village: 'lamp-shaft hamlet', fort: 'gallery redoubt', castle: 'great winding-house', city: 'city under the lamps', coast: 'sea-cave landing', harbor: 'grotto docks', island: 'sinkhole isle' },
     sea: 'glassAngler',

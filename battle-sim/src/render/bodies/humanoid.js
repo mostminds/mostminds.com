@@ -208,6 +208,11 @@ const SPECIES = {
   goat: { muscle: 0.85, fingers: 4, feet: 'hoof', claws: 0.2, det: 1, armOut: 9, tint: [0.13, 16], hide: ['fur', 0.0035, 42], tail: 'goat' },
   tiger: { muscle: 0.85, fingers: 4, feet: 'bare', toes: 4, claws: 0.42, det: 1.02, armOut: 7, tint: [0.07, 18], hide: ['fur', 0.003, 44], tail: 'tiger' },
   mummy: { muscle: 0.15, fingers: 4, feet: 'bare', toes: 4, claws: 0.2, det: 1, armOut: 5, tint: [0.13, 30], gaunt: 1, noWrap: 1, hide: ['ridges', 0.0026, 27] },
+  // the hidden thrones: apes and monkeys of the atolls, the winged small folk of the fairy court, the pale lantern-folk of the deep city
+  ape: { muscle: 0.9, gut: 0.42, fingers: 4, feet: 'bare', toes: 4, claws: 0.12, det: 0.95, armOut: 13, tint: [0.14, 18], hide: ['fur', 0.0045, 40] },
+  monkey: { muscle: 0.3, fingers: 4, feet: 'bare', toes: 4, claws: 0.12, det: 1, armOut: 6, tint: [0.14, 20], hide: ['fur', 0.004, 44], tail: 'monkey' },
+  fey: { muscle: 0.25, fingers: 4, feet: 'bare', toes: 4, claws: 0.1, det: 1, armOut: 4, tint: [0.04, 26], wings: 'fey' },
+  lantern: { muscle: 0.25, fingers: 4, feet: 'shoe', det: 1, armOut: 4, tint: [0.05, 24] },
 };
 /** skin colour when the descriptor gives none */
 const DEFAULT_SKIN = { elf: 0xe8cdb0, dwarf: 0xd09a74, orc: 0x5f7a3a, lizard: 0x4f7a4a, rat: 0x6a5a4a, goat: 0x6a5238, tiger: 0xd9822a, mummy: 0x3a2e24 };
@@ -243,6 +248,12 @@ function palette(def, o, sp) {
   if (sp === 'goat') Object.assign(C, { light: tone(skin, 0.02, -0.08, 0.2), lip: 0x2a1c18, nail: 0x1c1614, claw: 0x1c1614, linen: 0x2c2018, fur: tone(skin, -0.01, -0.03, -0.06), hornA: 0x3a3028, horn: 0xbfb294 });
   if (sp === 'tiger') Object.assign(C, { pale: 0xf0e8d8, light: 0xf0e8d8, stripe: 0x1a1410, lip: 0x1a1410, nail: 0xe2d8c0, claw: 0xe2d8c0, tooth: 0xf2ead4, mouth: 0x3a1614, linen: mix(o.cloth ?? 0x6a2a22, 0x2a1c18, 0.35) });
   if (sp === 'mummy') Object.assign(C, { flesh: tone(flesh, 0, 0, -0.02), lip: flesh, blush: skin, nail: tone(flesh, 0, -0.05, 0.1), claw: tone(flesh, 0, -0.05, 0.1), tooth: 0xcfc59e, mouth: 0x140e0c, light: tone(skin, 0, -0.02, 0.07) });
+  if (sp === 'ape' || sp === 'monkey') {
+    const bare = sp === 'ape' ? tone(mix(skin, 0x5a4c4a, 0.6), 0, -0.04, 0.03) : mix(tone(skin, 0.01, 0, 0.16), 0xd8a890, 0.5);
+    Object.assign(C, { bare, pink: bare, light: tone(skin, 0.01, -0.04, 0.1), lip: tone(bare, 0, 0, -0.08), nail: 0x1c1816, claw: 0x1c1816, linen: mix(o.cloth ?? 0x6a5a3a, 0x2a2018, 0.3), tooth: 0xeee4c8, mouth: 0x2a1210, fur: tone(skin, 0, 0, -0.035) });
+  }
+  if (sp === 'fey') Object.assign(C, { blush: mix(skin, 0xd86a9a, 0.3), lip: mix(skin, 0xc0507a, 0.45), wing: o.wing ?? 0xc8f0ff, linen: mix(o.cloth ?? 0xd85a9a, 0xf0e8f0, 0.35) });
+  if (sp === 'lantern') Object.assign(C, { blush: mix(skin, 0x9aa8c0, 0.3), lip: mix(skin, 0x8a7a8a, 0.4), lamp: mix(o.glow ?? o.trim ?? 0xffc04a, 0xff8a1a, 0.35), shoe: 0x3a3430, linen: 0xb8b0a0 });
   C.fur ??= tone(skin, 0, -0.05, -0.12);
   C.horn ??= 0xd8cba6;
   C.plume ??= o.plume ?? o.cloth ?? 0x6a5a8a;
@@ -468,6 +479,22 @@ function buildTorso(B) {
     p.push(...S.mirrorX([fur(S.ellipsoid(0.04 * k, 0.03 * k, 0.045 * k).at(sx - 0.03, T - 0.004, -0.016).blend(0.022), 0.01)]));
     for (let i = 0; i < 3; i++) { const a = rr() * 6.28; p.push(S.sphere(0.014 + rr() * 0.012).at(Math.cos(a) * cw * 0.9, T * (0.3 + rr() * 0.5), Math.sin(a) * cd * 0.9).color(mix(C.skin, C.pink, 0.55)).paint(0.008, -0.0015)); }   // mange
   }
+  if (sp === 'ape' || sp === 'monkey') {
+    // a bare leathery chest framed in fur, a shaggy mantle over the shoulders and a ridge of it down the spine
+    const fur = B.fur, ape = sp === 'ape';
+    p.push(S.ellipsoid(cw * (ape ? 0.74 : 0.6), T * (ape ? 0.3 : 0.4), 0.07).at(0, T * (ape ? 0.64 : 0.5), cd * 0.98).color(ape ? C.bare : C.light).pbr(ape ? 0.5 : 0.8).paint(0.035, 0));
+    p.push(...S.mirrorX([fur(S.ellipsoid(0.066 * k, 0.046 * k, 0.07 * k).at(sx - 0.03, T + 0.002, -0.014).blend(0.03), 0.012)]));
+    for (let i = 0; i < 5; i++) p.push(fur(bone([0, T + 0.02 - i * 0.05 * k, backZ(T - i * 0.05 * k) + 0.012], [0, T - 0.04 - i * 0.05 * k, backZ(T - 0.06 - i * 0.05 * k) - 0.01], 0.034 * k, 0.014 * k).blend(0.016), 0.011));
+  }
+  if (sp === 'lantern') {
+    // the lamp every one of them carries: a hooded lantern hung from a crook that rises behind the left shoulder
+    const brass = 0x8a6a2a, x = cw * 0.72, top = [cw * 1.02, T + 0.27 * k, 0.03], ly = T + 0.185 * k;
+    hard.push(H.tube([[x, T * 0.42, -cd - 0.012], [x, T * 0.9, -cd - 0.026], [x + 0.012, T + 0.2 * k, -cd * 0.9], [cw * 0.94, T + 0.285 * k, -cd * 0.3], top], 0.0075, 14, 5).color(0x4a3a2a).pbr(0.8));
+    hard.push(H.cyl(0.022, 0.026, 0.05, 8).at(top[0], ly, top[2]).color(C.lamp).glow(1.7).pbr(0.4));
+    hard.push(H.cone(0.034, 0.03, 8).at(top[0], ly + 0.038, top[2]).color(brass).pbr(0.4, 0.8), H.cyl(0.029, 0.029, 0.008, 8).at(top[0], ly - 0.029, top[2]).color(brass).pbr(0.4, 0.8).lod(2));
+    hard.push(H.cyl(0.003, 0.003, 0.034, 4).at(top[0], ly + 0.066, top[2]).color(brass).pbr(0.4, 0.8).lod(1));
+    for (const y of [T * 0.5, T * 0.84]) hard.push(H.torus(0.012, 0.004, 6, 8).rot(90, 0, 0).at(x, y, -cd - 0.02).color(brass).pbr(0.4, 0.8).lod(1));
+  }
   if (sp === 'goat') {
     // a filthy matted pelt: mane over the neck and shoulders, a mat of it on the chest, shaggy hips
     const fur = B.fur, filth = mix(C.fur, 0x2a2418, 0.5);
@@ -524,6 +551,12 @@ function buildTorso(B) {
 /** what a species wears on its own hide along a limb (stripes, bandage edges, bands of darker scale): `part` is arm | fore | leg | shin */
 function limbDeco(B, part, p, hard, L, r) {
   const { sp, C, def } = B;
+  if (sp === 'ape') {
+    // long shag down the backs of the arms
+    if (part === 'arm') p.push(B.fur(bone([r * 0.2, -r * 0.3, -r * 0.5], [r * 0.3, -L * 0.8, -r * 0.8], r * 0.74, r * 0.3).blend(0.02), 0.012));
+    if (part === 'fore') p.push(B.fur(bone([r * 0.3, -L * 0.04, -r * 0.5], [r * 0.2, -L * 0.7, -r * 0.6], r * 0.66, r * 0.2).blend(0.016), 0.012));
+    return;
+  }
   if (sp === 'tiger') {
     const n = part === 'leg' ? 4 : 3;
     for (let i = 0; i < n; i++) p.push(S.ellipsoid(r * 1.5, Math.max(0.006, r * 0.13), r * 1.8).rot(i % 2 ? 12 : -10, 0, i % 2 ? -9 : 10).at(r * 0.55, -L * (0.16 + (0.76 / n) * i), -r * 0.2).color(C.stripe).pbr(0.85).paint(0.0035, 0));
@@ -834,6 +867,11 @@ const EYE_COLS = [0x4a6a8a, 0x5a7a4a, 0x5a4a2e, 0x4a3a2a, 0x6a7a8a];
 function faceFor(def, sp) {
   const id = def.id || 'unit';
   if (sp === 'harpy') return FACES.harpy;
+  if (sp === 'fey' || sp === 'lantern') {
+    const r = rng(hashStr(id + ':' + sp)), pick = (list) => list[Math.floor(r() * list.length)];
+    if (sp === 'fey') return { hair: pick(['long', 'swept', 'bowl', 'long']), hairCol: pick([0xe8e0f0, 0xd8b8e0, 0xb8e0d0, 0xf0e0a0, 0x8a5ab0]), beard: 'none', jaw: 0.82 + r() * 0.06, nose: 0.8 + r() * 0.08, brow: 0.74 + r() * 0.1, eye: pick([0x7a5ac8, 0x3aa890, 0xc85a9a, 0x5a9ac8]), female: r() > 0.5 ? 1 : 0 };
+    return { hair: pick(['bald', 'crop', 'tonsure', 'swept']), hairCol: pick([0xe8e6dc, 0xc8c8c0, 0xa8a8a8]), beard: 'none', jaw: 0.86, nose: 0.78, brow: 0.7, eye: pick([0x2a3a5a, 0x3a3046, 0x24403e]), bigEyes: 1 };
+  }
   if (sp === 'elf' || sp === 'dwarf' || sp === 'orc') {
     const r = rng(hashStr(id + ':' + sp)), pick = (list) => list[Math.floor(r() * list.length)];
     if (sp === 'elf') return { hair: 'long', hairCol: pick([0xd9c48a, 0xe6dfc6, 0x2a2018, 0x8a4a22, 0xb9b4a8]), beard: 'none', jaw: 0.84 + r() * 0.06, nose: 0.86 + r() * 0.1, brow: 0.78 + r() * 0.1, eye: pick([0x5a9ac8, 0x6ab07a, 0xb89a3a, 0x8a7ac8]) };
@@ -853,7 +891,7 @@ function humanHead(B) {
   const R = P.headR, L = P.headLen / 1.12, f = B.face;
   const p = [], hard = [];
   const jw = f.jaw ?? 1, nl = f.nose ?? 1, bh = f.brow ?? 1, gauntF = f.gauntFace || 0, old = f.old || 0, fem = f.female || 0;
-  const elf = B.sp === 'elf', dwarf = B.sp === 'dwarf';
+  const elf = B.sp === 'elf' || B.sp === 'fey', dwarf = B.sp === 'dwarf';
   // skull, face mass
   p.push(sk(S.ellipsoid(R * 0.86, R * 0.92 * L, R * 0.98).at(0, R * 0.2, -R * 0.08)));
   p.push(sk(S.ellipsoid(R * 0.68, R * 0.85, R * 0.6).at(0, -R * 0.3, R * 0.3).blend(0.02)));
@@ -899,8 +937,8 @@ function humanHead(B) {
     p.push(...S.mirrorX([sk(S.ellipsoid(R * 0.16, R * 0.08, R * 0.12).rot(0, 0, -20).at(R * 0.5, R * 0.3, R * 0.66).blend(0.012))]));   // a fiercer, swept brow
   }
   // eyes
-  const er = R * (fem || elf ? 0.185 : dwarf ? 0.15 : 0.168);
-  eyeSet(p, hard, C, { x: R * 0.38, y: 0, r: er, z0: R * 2, look: { iris: f.eye, glow: f.glowEyes, ring: harpy ? 0x3a2408 : undefined, pupilSize: harpy ? 0.8 : 1 }, lash: fem ? 0x1c1014 : 0x2a1c14,
+  const er = R * (f.bigEyes ? 0.212 : fem || elf ? 0.185 : dwarf ? 0.15 : 0.168);
+  eyeSet(p, hard, C, { x: R * 0.38, y: 0, r: er, z0: R * 2, look: { iris: f.eye, glow: f.glowEyes, ring: harpy ? 0x3a2408 : undefined, pupilSize: harpy ? 0.8 : f.bigEyes ? 1.35 : 1 }, lash: fem ? 0x1c1014 : 0x2a1c14,
     lidCol: harpy ? tone(mask, 0, 0, -0.04) : tone(C.skin, -0.005, -0.08, gauntF ? -0.26 : -0.2), socket: gauntF ? C.deep : undefined, lid: { upper: old ? 44 : harpy ? 44 : dwarf ? 42 : 37, roll: harpy ? -16 : elf ? -11 : -4 * (bh - 0.9) * 2.5, lower: harpy ? 14 : 0 } });
   if (harpy) p.push(...S.mirrorX([
     S.ellipsoid(R * 0.27, R * 0.17, R * 0.22).rot(0, 0, -16).at(R * 0.42, R * 0.04, R * 0.74).color(mask).pbr(0.85).paint(0.018, 0),
@@ -932,6 +970,7 @@ function humanHair(B, f, hc) {
   const p = [], hard = [];
   const hair = (x, amp = 0.0065) => x.color(hc).tint(0.24, 22).pbr(0.7).bump(amp, 56, 'fur');
   const covered = !!(o.helm || o.hood);
+  if (B.sp === 'lantern' && !covered) return lanternHat(B, hc);
   const style = covered ? 'none' : f.hair;
   const cap = (grow, y = 0.2, z = -0.08) => hair(S.ellipsoid(R * (0.86 + grow), R * (0.92 * L + grow), R * (0.98 + grow)).at(0, R * y, R * z));
   // the hairline: square across the brow, straight down in front of the ears
@@ -1093,6 +1132,26 @@ base(0.8);
     default:
   }
   return p.length || hard.length ? { prims: p, hard } : null;
+}
+
+/** the lantern-folk's wide flat hat with its lamp on the brim (worn whenever no helm or hood covers the head) */
+function lanternHat(B, hc) {
+  const { P, o, C } = B, R = P.headR, felt = tone(o.cloth ?? 0x3a4a6a, 0, -0.06, -0.1), band = o.trim ?? 0xffc04a, brass = 0x8a6a2a;
+  const cl = (x, c = felt) => x.color(c).tint(0.1, 40).pbr(0.9);
+  const p = [
+    cl(S.cyl(R * 1.72, R * 0.07, R * 0.03).rot(-5, 0, 0).at(0, R * 0.66, R * 0.02)),
+    cl(S.cone(R * 0.86, R * 0.74, R * 0.62, R * 0.12).at(0, R * 0.98, -R * 0.04).blend(0.012)),
+    S.cyl(R * 0.9, R * 0.12, 0).at(0, R * 0.78, -R * 0.03).color(band).pbr(0.6).paint(0.003, 0.003),
+    S.ellipsoid(R * 0.82, R * 0.5, R * 0.6).at(0, R * 0.1, -R * 0.5).color(hc).tint(0.2, 24).pbr(0.75).bump(0.005, 56, 'fur'),
+  ];
+  const lz = R * 1.5, ly = R * 0.86;
+  const hard = [
+    H.cyl(R * 0.15, R * 0.17, R * 0.3, 8).at(0, ly, lz).color(C.lamp).glow(1.6).pbr(0.4),
+    H.cone(R * 0.23, R * 0.17, 8).at(0, ly + R * 0.23, lz).color(brass).pbr(0.4, 0.8).lod(2),
+    H.cyl(R * 0.19, R * 0.19, R * 0.05, 8).at(0, ly - R * 0.17, lz).color(brass).pbr(0.4, 0.8).lod(2),
+    H.cyl(R * 1.7, R * 1.72, R * 0.07, 10).at(0, R * 0.66, R * 0.02).color(felt).pbr(0.9).far(),
+  ];
+  return { prims: p, hard };
 }
 
 /** a flat pointed ear blade from `root` along `dir`, with a hollowed inner face (adds three prims: mirror the last three) */
@@ -1913,6 +1972,40 @@ function featherWing(B, size, spread) {
   return { prims: p, hard };
 }
 
+/** a clear veined insect wing: unit length along +Y, widest two thirds out, faintly cupped (detail > 0 = the close version) */
+function feyWingGeo(detail) {
+  return cached(`feyWing${detail}`, () => {
+    const n = detail ? 14 : 3, m = detail ? 6 : 2, pos = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, w = 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.75) + (t < 1 ? 0.03 : 0);
+      for (let j = 0; j <= m; j++) { const u = j / m - 0.5; pos.push(u * 2 * w + 0.1 * Math.sin(t * Math.PI), t, 0.05 * Math.sin(t * Math.PI) - 0.2 * u * u * w); }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  });
+}
+/** the fey's wings on one side, hinged at the origin: two blades, spread with a blur of after-images in flight, folded flat down the back on foot */
+function feyWing(B, size, flying) {
+  const { C } = B, wc = C.wing ?? 0xc8f0ff, vein = mix(wc, 0x3a5a8a, 0.6), ghost = mix(wc, 0xffffff, 0.4), hard = [];
+  const blade = (dir, len, wid, face, kind) => {
+    const fine = H.geo(feyWingGeo(1)).color(kind ? ghost : wc).pbr(0.12, 0.15).glow(kind ? 0.38 : 0.2).scale(wid, len, wid);
+    if (!kind) fine.shade((x, y, z, nx, ny, nz, i) => { const cj = i % 7, ri = Math.floor(i / 7); return cj === 0 || cj === 3 || (ri % 3 === 2 && cj < 6) ? vein : null; });
+    hard.push(orient(kind ? fine.lod(1) : fine.near(), [0.004 * size, 0, -0.03 * size], dir, face));
+    if (!kind) hard.push(orient(H.geo(feyWingGeo(0)).color(wc).pbr(0.12, 0.15).glow(0.2).scale(wid, len, wid).far(), [0.004 * size, 0, -0.03 * size], dir, face));
+  };
+  if (flying) {
+    blade([1, 0.52, -0.22], size, size * 0.36, [0, 0, 1], 0); blade([1, -0.34, -0.26], size * 0.74, size * 0.32, [0, 0, 1], 0);
+    blade([1, 0.9, -0.22], size * 0.96, size * 0.34, [0, 0, 1], 1); blade([1, 0.16, -0.22], size * 0.96, size * 0.34, [0, 0, 1], 1);
+    blade([1, -0.7, -0.26], size * 0.7, size * 0.3, [0, 0, 1], 1);
+  } else {
+    blade([0.2, -1, -0.34], size * 0.98, size * 0.34, [0.3, 0.3, -1], 0); blade([0.07, -1, -0.24], size * 0.76, size * 0.3, [0.2, 0.25, -1], 0);
+  }
+  return { prims: [], hard };
+}
+
 /** tail segments, each in its own node's space running back along -Z from the origin */
 function buildTail(B, kind) {
   const { P, C, sk, st } = B;
@@ -1930,9 +2023,10 @@ function buildTail(B, kind) {
     lizard: { l: 0.165 * k, r: [0.066 * k, 0.05 * k, 0.032 * k, 0.011 * k], rot: [[-50, 0, 0], [16, 0, 0], [22, 0, 0]] },
     rat: { l: 0.19, r: [0.018, 0.014, 0.0095, 0.0045], rot: [[-60, 0, 0], [24, 0, 0], [34, 0, 0]] },
     goat: { l: 0.026 * k, r: [0.02 * k, 0.019 * k, 0.015 * k, 0.007 * k], rot: [[20, 0, 0], [16, 0, 0], [12, 0, 0]] },
-    tiger: { l: 0.15 * k, r: [0.026 * k, 0.023 * k, 0.021 * k, 0.02 * k], rot: [[-68, 0, 0], [22, 0, 0], [42, 0, 0]] } }[kind];
+    tiger: { l: 0.15 * k, r: [0.026 * k, 0.023 * k, 0.021 * k, 0.02 * k], rot: [[-68, 0, 0], [22, 0, 0], [42, 0, 0]] },
+    monkey: { l: 0.15, r: [0.021, 0.018, 0.015, 0.012], rot: [[24, 0, 0], [46, 0, 0], [72, 0, 0]] } }[kind];
   if (!spec) return segs;
-  if (kind === 'lizard' || kind === 'rat' || kind === 'goat' || kind === 'tiger') {
+  if (kind === 'lizard' || kind === 'rat' || kind === 'goat' || kind === 'tiger' || kind === 'monkey') {
     const skin = kind === 'rat' ? (x) => x.color(C.pink).tint(0.14, 30).pbr(0.6) : kind === 'goat' ? (x) => B.fur(x, 0.008) : sk;
     const col = kind === 'rat' ? C.pink : kind === 'goat' ? C.fur : C.skin, l = spec.l;
     const ring = (z, w, c) => S.cyl(0.2, w, 0).rot(90, 0, 0).at(0, 0, z).color(c).pbr(0.85).paint(0.0035, 0);
@@ -1977,8 +2071,54 @@ function buildTail(B, kind) {
 //  Assembly
 // =====================================================================================
 
+/** apes and monkeys: a bare leathery face in a frame of fur. The ape has a crested dome, a shelf of brow and a broad muzzle; the monkey a round head, a pale heart of a face, big eyes and ears that stand out. */
+function apeHead(B) {
+  const { P, C, sk, def } = B;
+  const R = P.headR, p = [], hard = [], ape = B.sp === 'ape';
+  const r = rng(hashStr((def.id || B.sp) + ':face'));
+  const bare = (x) => x.color(C.bare).tint(0.1, 22).pbr(0.5), fur = B.fur;
+  const dark = tone(C.bare, 0, 0, -0.07);
+  if (ape) {
+    p.push(sk(S.ellipsoid(R * 0.9, R * 0.96, R * 1.0).at(0, R * 0.28, -R * 0.16)));
+    p.push(sk(S.capsule([0, R * 0.96, R * 0.3], [0, R * 1.1, -R * 0.6], R * 0.32, R * 0.25).blend(0.05)));
+    p.push(bare(S.ellipsoid(R * 0.7, R * 0.6, R * 0.5).at(0, -R * 0.1, R * 0.42).blend(0.03)));
+    p.push(bare(S.capsule([-R * 0.46, R * 0.34, R * 0.76], [R * 0.46, R * 0.34, R * 0.76], R * 0.18).blend(0.02)));
+    p.push(bare(S.ellipsoid(R * 0.58, R * 0.44, R * 0.46).at(0, -R * 0.5, R * 0.74).blend(0.04)));
+    p.push(bare(S.ellipsoid(R * 0.5, R * 0.25, R * 0.42).at(0, -R * 0.86, R * 0.56).blend(0.03)));
+    p.push(...S.mirrorX([sk(S.ellipsoid(R * 0.32, R * 0.46, R * 0.4).at(R * 0.62, -R * 0.36, R * 0.04).blend(0.035))]));
+    p.push(bare(S.ellipsoid(R * 0.27, R * 0.16, R * 0.15).at(0, -R * 0.2, R * 1.1).blend(0.02)));
+    p.push(...S.mirrorX([bare(S.sphere(R * 0.125).at(R * 0.17, -R * 0.26, R * 1.07).blend(0.014)), S.sphere(R * 0.07).at(R * 0.125, -R * 0.3, R * 1.2).cut(0.004).color(C.mouth)]));
+    p.push(neckStub(B, R, 1.1, -0.2));
+    p.push(...S.mirrorX(roundEar(B, [R * 0.9, R * 0.12, -R * 0.2], R * 0.17, R * 0.22, R * 0.06, [-6, -30, -8], C.bare, dark)));
+    p.push(stroke(0, -R * 0.66, R * 1.12, R * 0.46, R * 0.022, R * 0.3).color(C.mouth).paint(0.003, -0.004));
+    p.push(...S.mirrorX([S.capsule([R * 0.2, -R * 0.36, R * 1.08], [R * 0.44, -R * 0.62, R * 0.9], R * 0.022).color(dark).paint(0.004, -0.003)]));
+    p.push(fur(S.ellipsoid(R * 0.86, R * 0.7, R * 0.5).at(0, R * 0.2, -R * 0.74).blend(0.03), 0.012));
+    p.push(...S.mirrorX([fur(S.ellipsoid(R * 0.24, R * 0.4, R * 0.36).rot(0, 0, 10).at(R * 0.74, -R * 0.5, -R * 0.02).blend(0.03), 0.012)]));
+    eyeSet(p, hard, C, { x: R * 0.3, y: R * 0.08, r: R * 0.11, z0: R * 2, sink: 0.3, look: { iris: [0x8a4a1a, 0x6a3a14, 0xa86a22][Math.floor(r() * 3)], white: 0x2a1c16, pupilSize: 0.9 }, lash: 0x0e0a08,
+      lidCol: dark, socket: tone(C.bare, 0, 0, -0.1), lid: { upper: 46, roll: -10, lower: 18 } });
+  } else {
+    const pale = (x) => bare(x);
+    p.push(sk(S.ellipsoid(R * 0.94, R * 0.92, R * 0.96).at(0, R * 0.16, -R * 0.1)));
+    p.push(pale(S.ellipsoid(R * 0.4, R * 0.44, R * 0.3).at(R * 0.24, R * 0.06, R * 0.62).blend(0.03)), pale(S.ellipsoid(R * 0.4, R * 0.44, R * 0.3).at(-R * 0.24, R * 0.06, R * 0.62).blend(0.03)));
+    p.push(pale(S.ellipsoid(R * 0.42, R * 0.34, R * 0.4).at(0, -R * 0.46, R * 0.78).blend(0.04)));
+    p.push(pale(S.ellipsoid(R * 0.34, R * 0.2, R * 0.3).at(0, -R * 0.72, R * 0.62).blend(0.03)));
+    p.push(pale(S.capsule([-R * 0.4, R * 0.36, R * 0.8], [R * 0.4, R * 0.36, R * 0.8], R * 0.1).blend(0.02)));
+    p.push(pale(S.ellipsoid(R * 0.13, R * 0.1, R * 0.1).at(0, -R * 0.3, R * 1.13).blend(0.016)));
+    p.push(...S.mirrorX([S.sphere(R * 0.04).at(R * 0.06, -R * 0.32, R * 1.2).cut(0.003).color(C.mouth)]));
+    p.push(neckStub(B, R, 1.04, -0.16));
+    p.push(...S.mirrorX(roundEar(B, [R * 0.96, R * 0.14, -R * 0.08], R * 0.3, R * 0.34, R * 0.07, [-6, -34, -14], C.skin, C.bare)));
+    p.push(stroke(0, -R * 0.56, R * 1.12, R * 0.3, R * 0.02, R * 0.26).color(C.mouth).paint(0.003, -0.0035));
+    p.push(fur(S.ellipsoid(R * 0.36, R * 0.26, R * 0.46).at(0, R * 0.96, R * 0.06).blend(0.03), 0.012));
+    p.push(...S.mirrorX([fur(S.ellipsoid(R * 0.24, R * 0.36, R * 0.3).rot(0, 0, 24).at(R * 0.74, -R * 0.42, R * 0.2).blend(0.028), 0.012)]));
+    p.push(fur(S.ellipsoid(R * 0.8, R * 0.66, R * 0.44).at(0, R * 0.06, -R * 0.68).blend(0.03), 0.01));
+    eyeSet(p, hard, C, { x: R * 0.27, y: R * 0.1, r: R * 0.16, z0: R * 2, sink: 0.12, look: { iris: [0x8a5a1a, 0x5a3a14, 0xb07a22][Math.floor(r() * 3)], white: 0x3a2618, pupilSize: 1.25 }, lash: 0x100a08,
+      lidCol: tone(C.bare, 0, 0, -0.12), socket: tone(C.bare, 0, 0, -0.08), lid: { upper: 32, roll: -2, lower: 8 } });
+  }
+  return { prims: p, hard, hair: null };
+}
+
 const HEADS = { human: humanHead, harpy: humanHead, goblin: goblinHead, hobgoblin: goblinHead, ghoul: ghoulHead, troll: giantHead, ogre: giantHead, cyclops: giantHead, minotaur: bullHead, demon: fiendHead, imp: fiendHead,
-  elf: humanHead, dwarf: humanHead, orc: orcHead, lizard: lizardHead, rat: ratHead, goat: goatHead, tiger: tigerHead, mummy: mummyHead };
+  elf: humanHead, dwarf: humanHead, orc: orcHead, lizard: lizardHead, rat: ratHead, goat: goatHead, tiger: tigerHead, mummy: mummyHead, ape: apeHead, monkey: apeHead, fey: humanHead, lantern: humanHead };
 const SHIELD_SHAPE = { footman: 'round', knight: 'kite', paladin: 'tower', skeleton: 'round' };
 /** how each kind of weapon sits in the hand at rest: elevation of the business end above straight ahead, and lean toward the body */
 const HOLD = { one: { up: 24, lean: 0 }, two: { up: 46, lean: 10 }, pole: { up: 62, lean: 3 }, staff: { up: 82, lean: 0 }, bow: { up: 0, lean: 0 } };
@@ -2054,6 +2194,8 @@ export function humanoid(def = {}, o = {}) {
   let face = faceFor(def, sp);
   if (o.male && face.female) face = { ...face, female: 0, jaw: 0.97, brow: 1.05, nose: 0.98 };
   if (glass != null) face = { ...face, hair: 'bald', beard: 'none', eye: glass, glowEyes: 1.4 };
+  // the court folk are of either sex
+  if (sp === 'fey') st.female = face.female ? 1 : 0;
   if (typeof o.hair === 'string' || typeof o.beard === 'string' || typeof o.hairColor === 'number') {
     face = { ...face };
     if (typeof o.hair === 'string') face.hair = o.hair;
@@ -2113,8 +2255,8 @@ export function humanoid(def = {}, o = {}) {
   if (wingKind) {
     // wingSize scales the pair; wings: 'bound' = a novice's, strapped shut against the back until the air is earned
     const flying = !!def.fly, bound = o.wings === 'bound' && !flying, wsz = (typeof o.wingSize === 'number' ? o.wingSize : 1) * (bound ? 0.72 : 1);
-    const size = (wingKind === 'feather' ? 0.62 : sp === 'imp' ? 0.5 : 0.78 * k * (o.build === 'heavy' ? 1.08 : 1)) * wsz;
-    const wing = wingKind === 'feather' ? featherWing(B, size, flying ? 1 : bound ? 0.02 : 0.35) : batWing(B, size, flying ? 1 : 0.12);
+    const size = (wingKind === 'fey' ? 0.56 : wingKind === 'feather' ? 0.62 : sp === 'imp' ? 0.5 : 0.78 * k * (o.build === 'heavy' ? 1.08 : 1)) * wsz;
+    const wing = wingKind === 'fey' ? feyWing(B, size, flying) : wingKind === 'feather' ? featherWing(B, size, flying ? 1 : bound ? 0.02 : 0.35) : batWing(B, size, flying ? 1 : 0.12);
     if (bound) wing.hard.push(H.torus(size * 0.15, size * 0.014, 12, 5).rot(0, 0, 60).at(size * 0.24, size * 0.26, -size * 0.2).color(o.trim ?? 0x4ad0c8).pbr(0.8).lod(2));
     const at = [0.06 * k, P.torso - 0.075 * k, -cd * 0.82];
     node('wingL', 'torso', 'wings', at, wing, (wingKind === 'feather' ? 1.0 : 0.8) * det, [0, flying ? -12 : -6, 0]);
