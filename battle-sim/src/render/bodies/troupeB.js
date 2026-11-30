@@ -1413,7 +1413,7 @@ function fortuneSeer(def, o = {}) {
   T.hard.push(H.lathe([[0.001, -0.03], [0.03, -0.025], [0.038, 0.0], [0.03, 0.03], [0.02, 0.04], [0.001, 0.05]], 12).at(...ip).color(BRASS).pbr(0.35, 0.8).shade(rusty(0x5a9a7a, 0.4, 30)));
   const sm = puffNode(N, 'smoke', 'torso', add3(ip, [0, 0.07, 0]), 0.04, 6, 0x9aa88a, rnd, 'smoke');
   // the head: an old face, hooked nose, a wart, a scarf with a gold-coined band, big hoop earrings
-  const H0 = humanHead(N, 'torso', B.neck, { detail: 1.2, c: [0, 0.95, 0.03], s: 1.12, sk, skin, nose: 'hook', mouth: 'open', lips: 0x6a3a3a, hair: { style: 'cap', col: 0x8a8478 }, brow: 0x8a8478, eye: { iris: 0x8ab84a, white: 0xd8d0a0 }, kohl: 0x2a1a2a, earrings: GOLD });
+  const H0 = humanHead(N, 'torso', B.neck, { detail: 1.1, c: [0, 0.95, 0.03], s: 1.12, sk, skin, nose: 'hook', mouth: 'open', lips: 0x6a3a3a, hair: { style: 'cap', col: 0x8a8478 }, brow: 0x8a8478, eye: { iris: 0x8ab84a, white: 0xd8d0a0 }, kohl: 0x2a1a2a, earrings: GOLD });
   const L = H0.L;
   jesterHood(H0, PURP, LIME, 3);
   H0.hd.prims.push(S.sphere(0.0045).at(...L(0.024, -0.026, 0.07)).color(0x6a5a3a).blend(0.002));
@@ -2494,7 +2494,7 @@ function bladderAnim(rig, inner, c, base) {
   if (c.dead > 0) {
     const sw = smooth(c.dead / 0.22), burst = c.dead > 0.22;
     if (bl) { bl.visible = !burst; bl.scale.setScalar(1 + sw * 0.45); }
-    if (sp) { const e = clamp((c.dead - 0.2) / 0.5); show(sp, burst && c.dead < 1.2, 0.5 + e * 2.2); }
+    if (sp) { const e = clamp((c.dead - 0.2) / 0.5); show(sp, burst && c.dead < 1.2, 0.5 + e * 1.0); }
   } else {
     if (bl) { bl.visible = true; bl.scale.set(wob, 2 - wob, wob); }
     if (sp) show(sp, false);

@@ -45,7 +45,7 @@
 //   body       cannon: the carriage;  gun: the barrel (recoil);  shot: the imp in the muzzle (fired on the attack);
 //              puff: smoke and confetti at the muzzle (hidden unless firing);  wheels[2];  crew[2] (the gunner imps)
 import * as THREE from 'three';
-import { S, H, rgb, noise3 } from '../sculpt.js';
+import { S, H, rgb, noise3, distanceField } from '../sculpt.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -78,7 +78,7 @@ function mix(a, b, t) { return _c.set(a).lerp(_c2.set(b), t).getHex(); }
 const mixRgb = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // the carnival palette: sickly skin, red / white / yellow / purple motley, brass bells, rust
-const BRASS = 0x9a7430, GOLD = 0xc8a040, CREAM = 0xe4dcc0, RED = 0xb02a26, YEL = 0xd8b030, PURP = 0x6a2a6a, RUST = 0x6e4428, IRON = 0x3a3430,
+const BRASS = 0x7e6a32, GOLD = 0xa8862e, CREAM = 0xc8bb94, RED = 0x9a3426, YEL = 0xc8a032, PURP = 0x5e2864, RUST = 0x6e4428, IRON = 0x3a3430,
   BONE = 0xd8cdb0, MAWD = 0x2a0a08, GUT = 0xb05a5e, LEATHER = 0x3a2616, CLAWC = 0x2a2014;
 const BOILS = { boilR: 0x8a3a28, pus: 0xd0c048, raw: 0x8a3a30, pit: 0x2a100c };
 
@@ -290,6 +290,37 @@ function hand(part, Wr, g, r, sk, opt = {}) {
       if (opt.nail) part.hard.push(spike(add3(q, mul3(d, r * 0.25)), add3(mul3(d, -0.3), [0, -0.6, 0]), r * 0.45, r * 0.12, opt.nail, [0, -1, 0], 0.3).lod(1));
     }
     part.prims.push(sk(S.ellipsoid(r * 0.32, r * 0.32, r * 0.55).at(...add3(palm, mul3(side, r * 0.7))).blend(r * 0.25)));
+  }
+}
+
+// =====================================================================================
+//  ROT: every merc is filthy. A pass over the finished rest-pose nodes (before finish()) lays grime, bile and rust-red
+//  stains and dark moth-holes onto each body part's own surface (paint only: no geometry, no triangles).
+// =====================================================================================
+const GRIME = [0x4a3c22, 0x5a5a28, 0x3a2a1a, 0x6a3a26];
+function surfaceOf(prims) {
+  const df = distanceField(flat(prims)), at = (c, d, t) => df(c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t);
+  return (c, d) => {
+    d = norm3(d);
+    let lo = 0, hi = 0.02;
+    while (at(c, d, hi) < 0 && hi < 4) { lo = hi; hi *= 1.4; }
+    for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (at(c, d, m) < 0) lo = m; else hi = m; }
+    return add3(c, mul3(d, hi));
+  };
+}
+const RIGS_DIRTY = { torso: 12, legs: 4, shins: 4, arms: 3, forearms: 2, imps: 3 };
+function rotPass(nodes, rnd, k = 1.5, r = 0.026) {
+  for (const n of nodes) {
+    const cnt = Math.round((RIGS_DIRTY[n.rig] ?? 0) * k), solid = flat(n.prims).filter((q) => q.op === 0);
+    if (!cnt || !solid.length) continue;
+    const c = [0, 0, 0];
+    for (const q of solid) { c[0] += q.m.elements[12] / solid.length; c[1] += q.m.elements[13] / solid.length; c[2] += q.m.elements[14] / solid.length; }
+    const surf = surfaceOf(solid);
+    for (let i = 0; i < cnt; i++) {
+      const q = surf(c, [rnd() * 2 - 1, rnd() * 2 - 1.2, rnd() * 2 - 1]), rr = r * (0.5 + rnd());
+      n.prims.push(S.ellipsoid(rr, rr * (1.2 + rnd() * 0.8), rr).at(q[0], q[1] - rr * 0.4, q[2]).color(GRIME[i % GRIME.length]).paint(rr * 0.5));
+      if (i % 2 === 0) { const h = surf(c, [rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1]), hr = r * (0.16 + rnd() * 0.12); n.prims.push(S.sphere(hr).at(...h).color(0x1a120c).paint(hr * 0.3, -hr * 0.4)); }
+    }
   }
 }
 
@@ -524,6 +555,7 @@ function plagueJester(def, o = {}) {
     }
   }
   flyCloud(N, 'torso', [0, 0.75, 0.05], 0.28, 8, rnd, 0.008, 0.35);
+  rotPass(N.nodes, rng(hashStr((def.id || 'jester') + ':grime')));
   return { kind: 'carnival.jester', attack: 'swing', nodes: finish(N.nodes) };
 }
 
@@ -577,6 +609,7 @@ function carnivalImp(def, o = {}) {
       bn.hard.push(...balloon(h, toy === 'balloon' ? 0.36 : 0.28, toy === 'balloon' ? RED : YEL, toy === 'balloon' ? 0.08 : 0.065, [(rnd() - 0.5) * 0.06, 0, -0.03]));
     }
   }
+  rotPass(N.nodes, rng(hashStr((def.id || 'imps') + ':grime')));
   return { kind: 'carnival.imps', attack: 'bite', count: n, nodes: finish(N.nodes) };
 }
 
@@ -716,6 +749,7 @@ function ringmaster(def, o = {}) {
     nd.prims = pl.prims; nd.hard = pl.hard;
   }
   flyCloud(N, 'torso', [0, 0.78, 0.06], 0.3, 8, rnd, 0.008, 0.35);
+  rotPass(N.nodes, rng(hashStr((def.id || 'ring') + ':grime')));
   return { kind: 'carnival.ringmaster', attack: 'swing', nodes: finish(N.nodes) };
 }
 
@@ -808,7 +842,7 @@ function sideshowBrute(def, o = {}) {
       wn.hard.push(rod(add3(g, mul3(ax, -0.16)), add3(g, mul3(ax, 0.16)), 0.018, 0.018, 9).color(iron).pbr(0.45, 0.6));
       for (const e of [-1, 1]) {
         const c = add3(g, mul3(ax, e * 0.2));
-        wn.hard.push(H.sphere(0.1, 16).at(...c).color(iron).pbr(0.5, 0.55).shade((x, y, z) => { const n = noise3(x * 30, y * 30, z * 30); return Math.abs(x) < 0.02 && Math.abs(y) < 0.1 ? rgb(stripe) : n > 0.62 ? rgb(RUST) : null; }));
+        wn.hard.push(H.sphere(0.1, 16).at(...c).color(iron).pbr(0.75, 0.45).shade((x, y, z) => { const n = noise3(x * 30, y * 30, z * 30), m = noise3(x * 90, y * 90, z * 90); return Math.abs(x) < 0.02 && Math.abs(y) < 0.1 ? rgb(stripe) : n > 0.45 ? rgb(m > 0.5 ? 0x7a4426 : 0x4a2a1a) : m > 0.8 ? rgb(0x5a6a3a) : null; }));
         wn.hard.push(rod(add3(g, mul3(ax, e * 0.1)), add3(g, mul3(ax, e * 0.12)), 0.03, 0.03, 9).color(BRASS).pbr(0.4, 0.75).lod(1));
       }
     } else if (chainOn) {
@@ -820,6 +854,7 @@ function sideshowBrute(def, o = {}) {
       for (let i = 0; i < 6; i++) { const a = i * 1.05; ch.hard.push(spike([end[0] + Math.cos(a) * 0.045, end[1] - 0.05 + (i % 2 ? 0.02 : -0.02), end[2] + Math.sin(a) * 0.045], [Math.cos(a), i % 2 ? 0.3 : -0.3, Math.sin(a)], 0.03, 0.01, iron, [0, 1, 0], 0).lod(1)); }
     }
   }
+  rotPass(N.nodes, rng(hashStr((def.id || 'brute') + ':grime')));
   return { kind: 'carnival.brute', attack: 'slam', nodes: finish(N.nodes) };
 }
 
@@ -923,6 +958,7 @@ function stiltWalker(def, o = {}) {
       wn.hard.push(H.sheet(0.04, 0.1, 1, 4, (u, v) => [Math.sin(v * 5) * 0.01, 0, (1 - v) * 0.02]).at(...add3(lerp3(lo, tp, 0.7), [0.02, -0.05, 0])).color(PURP).pbr(0.9).lod(1));   // a streamer
     } else hand(fo, Wr, g, 0.022, sk, { open: true, curl: -0.3, long: 1.6, nail: CLAWC });
   }
+  rotPass(N.nodes, rng(hashStr((def.id || 'stilts') + ':grime')));
   return { kind: 'carnival.stilts', attack: 'swing', nodes: finish(N.nodes) };
 }
 
@@ -985,11 +1021,13 @@ function jesterCannon(def, o = {}) {
   {
     const prof = [[0.001, -0.44], [0.03, -0.43], [0.035, -0.4], [0.02, -0.38], [0.09, -0.37], [0.125, -0.34], [0.135, -0.25], [0.13, 0.0], [0.122, 0.3], [0.13, 0.44], [0.16, 0.55], [0.2, 0.6], [0.205, 0.625], [0.175, 0.63], [0.13, 0.6], [0.11, 0.5], [0.105, 0.3], [0.001, 0.3]];
     const S0 = rgb(stripe), S1 = rgb(CREAM), G = rgb(trim);
-    const sh = (x, y, z) => {
+    const R1 = rgb(0x6a3a22), R2 = rgb(0x3a2418), V = rgb(0x5a6a3a);
+    const sh0 = (x, y, z) => {
       if (y > 0.52 && y < 0.64 && Math.hypot(x, z) > 0.14) return G;
       if (y < -0.36) return G;
       return Math.sin(Math.atan2(z, x) * 3 + y * 14) > 0 ? S0 : S1;
     };
+    const sh = (x, y, z) => { const c = sh0(x, y, z), n = noise3(x * 16 + 5, y * 16, z * 16), m = noise3(x * 60, y * 60, z * 60); let o = n > 0.4 ? mixRgb(c, m > 0.5 ? R1 : R2, clamp((n - 0.4) * 2.6)) : c; if (m > 0.8) o = mixRgb(o, V, 0.5); return o; };
     const place = (q) => orient(q, TR, D, [0, 1, 0]);
     gun.hard.push(place(H.lathe(prof, 28).shade(sh)).color(stripe).pbr(0.45, 0.25).lod(0));
     gun.hard.push(place(H.lathe(prof, 12).shade(sh)).color(stripe).pbr(0.45, 0.25).from(1));

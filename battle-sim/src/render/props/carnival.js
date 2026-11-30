@@ -459,6 +459,7 @@ class Geo {
         const f = 1 - s[6] * w;
         r *= f; g *= f; b *= f;
       }
+      if (this.plague && this.A[o + 2] < 0.05) [r, g, b] = plagueRot(r, g, b, x, y, z, ny, k, this.A[o + 1]);
       C[o] = r; C[o + 1] = g; C[o + 2] = b;
     }
   }
@@ -1111,7 +1112,7 @@ function garland(g, w, sag, c1, c2, o = {}) {
 // =====================================================================================================
 // The carnival's palette, its canvas and its paint
 // =====================================================================================================
-const RED = rgb(0xb02a2a), CREAM = rgb(0xe0d4b4), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x5a2a5e), YEL = rgb(0xd8ae3a), PINK = rgb(0xcc5e8e);
+const RED = rgb(0x9a3426), CREAM = rgb(0xcabd96), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x58285e), YEL = rgb(0xc8a032), PINK = rgb(0xcc5e8e);
 const WOOD = rgb(0x6a4630), WOOD_L = rgb(0x9a6a42), WOOD_D = rgb(0x3e2a1c), OCHRE = rgb(0xc89838), TEAL = rgb(0x3e8a86), INK = [0.07, 0.045, 0.04];
 const VOID = [0.016, 0.013, 0.015], GLASS = rgb(0x9ab86a);
 const STRIPES = [RED, CREAM];
@@ -2013,11 +2014,62 @@ function lairBones(g) {
 }
 
 // =====================================================================================================
+// The carnival of rot: the plague carnival's own pieces (not the other camps') are stained, faded, mouldy, rusted and
+// slimed. A colour pass at weather time (no triangles) and a little dressing: slime drips, pustule-bulbs, bile pools.
+// =====================================================================================================
+const ROT_KEYS = new Set(['strongbox', 'cageWagon', 'bigTop', 'circusTent', 'sideshowBooth', 'ticketBooth', 'wheelFrame', 'wheel', 'gondola', 'strengthBell', 'balloonMoor', 'balloon', 'jesterCannon']);
+const ROT_BARE = new Set(['wheel', 'gondola', 'balloon']);   // moving parts: colour rot only, nothing hanging off them
+const R_GRIME = [0.05, 0.038, 0.018], R_MOULD = [0.1, 0.16, 0.025], R_BILE = [0.2, 0.3, 0.02], R_RUST = [0.2, 0.065, 0.025], R_RUST2 = [0.08, 0.03, 0.015], R_DAMP = [0.05, 0.07, 0.015];
+/** one vertex of the carnival gone to rot (linear rgb in, linear rgb out) */
+function plagueRot(r, g, b, x, y, z, ny, kind, metal) {
+  let c = [r, g, b];
+  const lum = (r + g + b) / 3;
+  c = mix(c, [lum, lum, lum], 0.28);                                   // faded paint and canvas
+  c = [c[0] * 0.97, c[1] * 0.93, c[2] * 0.74];                         // yellowed with age
+  if (metal > 0.4) { const n = fbm3(x * 9 + 2, y * 9, z * 9, 2); c = mix(c, n > 0.55 ? R_RUST : R_RUST2, smooth(0.3, 0.6, n) * 0.85); }
+  const st = fbm3(x * 2.4 + 11, y * 2.4, z * 2.4 + 3, 3);
+  c = mix(c, R_GRIME, smooth(0.56, 0.74, st) * 0.65);                  // grime stains
+  const mo = noise3(x * 4.3 + 3, y * 4.3 + 7, z * 4.3);
+  c = mix(c, mo > 0.84 ? R_BILE : R_MOULD, smooth(0.7, 0.84, mo) * 0.75); // mould and bile blooms
+  const dr = noise3(x * 17 + 1, y * 0.9, z * 17 + 4);
+  c = mix(c, R_DAMP, smooth(0.66, 0.85, dr) * 0.7);                    // slime streaks running down
+  const damp = smooth(0.75, 0.0, y) * (0.5 + 0.5 * noise3(x * 3 + 5, 1.3, z * 3));
+  c = mix(c, R_DAMP, damp * 0.6);                                     // rot creeping up from the ground
+  if (kind === K_CLOTH && cells3(x * 9, y * 9, z * 9) < 0.12) c = [0.02, 0.015, 0.012];   // moth-holes and rips
+  return c;
+}
+/** slime drips under the eaves, pustule-bulbs on the high places, a glowing bile pool or two at the foot */
+function rotDress(g, key) {
+  const rnd = rng(Array.from(key).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)), P = g.P, Nn = g.N, n = g.n;
+  if (!n) return;
+  let y1 = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < n; i++) { y1 = Math.max(y1, P[i * 3 + 1]); x0 = Math.min(x0, P[i * 3]); x1 = Math.max(x1, P[i * 3]); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); }
+  const pick = (test, k) => { const out = []; for (let t = 0; t < k * 60 && out.length < k; t++) { const i = Math.floor(rnd() * n); if (test(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], Nn[i * 3 + 1])) out.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); } return out; };
+  const slime = rgb(0x9ab83a), slimeD = rgb(0x5a7a1a), pus = rgb(0xd8c850), boilC = rgb(0x8a3a28);
+  g.surf(K_PLAIN, 0.15, 0, 0.15);
+  for (const [x, y, z] of pick((x, y, z, ny) => ny < -0.4 && y > 0.3, nq(14))) {
+    const L = 0.05 + rnd() * 0.12;
+    g.tube([[x, y, z], [x + 0.003, y - L * 0.6, z], [x, y - L, z]], [0.012, 0.007, 0.01], 5, (xx, yy, zz, nx, nny, nz, t) => mix(slime, slimeD, t));
+  }
+  g.surf(K_PLAIN, 0.3, 0, 0);
+  for (const [x, y, z] of pick((x, y, z, ny) => ny > 0.5 && y > y1 * 0.35, nq(10))) {
+    const r = 0.018 + rnd() * 0.022;
+    g.in(M(x, y - r * 0.3, z), () => { g.lathe([[0.001, 0], [r * 1.5, 0.002], [r * 1.1, r * 0.5], [0.001, r * 0.6]], 7, boilC); g.surf(K_PLAIN, 0.1, 0, 0.9); g.lathe([[0.001, r * 0.2], [r * 0.85, r * 0.7], [r * 0.6, r * 1.4], [0.001, r * 1.7]], 7, pus); g.surf(K_PLAIN, 0.3, 0, 0); });
+  }
+  g.surf(K_PLAIN, 0.08, 0, 0.55);
+  for (let k = 0; k < 2; k++) {
+    const x = lerp(x0, x1, 0.2 + rnd() * 0.6), z = k ? z1 + 0.05 : lerp(z0, z1, rnd()), R = 0.12 + rnd() * 0.12;
+    g.in(M(x, 0.006, z), () => g.lathe([[0.001, 0.004], [R * 0.7, 0.004], [R, 0.0], [R * 1.08, -0.004]], nq(12), (xx, yy, zz) => mix(R_BILE, slimeD, noise3(xx * 20, 0, zz * 20))));
+  }
+  g.surf(K_PLAIN, 0.9, 0, 0);
+}
+
+// =====================================================================================================
 // exports
 // =====================================================================================================
 /** one geometry per key and detail preset; `turn` gives the quarter-turned copy (a long piece placed h > w) */
 function geo(key, make, turn = false) {
-  const g = geoOnce(`carnival:${key}`, () => { const a = new Geo(); make(a); return a.build(); });
+  const g = geoOnce(`carnival:${key}`, () => { const a = new Geo(); a.plague = ROT_KEYS.has(key); make(a); if (a.plague && !ROT_BARE.has(key)) rotDress(a, key); return a.build(); });
   return turn ? geoOnce(`carnival:${key}|turned`, () => g.clone().rotateY(Math.PI / 2)) : g;
 }
 const NOW = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;

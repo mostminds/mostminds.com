@@ -1156,8 +1156,8 @@ function drum(g, n, prof, cols, seed, o = {}) {
     if ((o.kind ?? K_CLOTH) === K_CLOTH && LV < 2 && !o.clean) {
       const h = hash1(seed * 7 + i, 13);
       const P = (u, v) => { const a = a0 + ((i + u) / n) * span, [r, y] = prof(v), rr = r * (1 - sag * Math.sin(u * Math.PI) * (o.sagV ? o.sagV(v) : 1)); return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
-      if (h < 0.3) decal(g, P, 0.2, 0.25 + 0.4 * hash1(i, seed), 0.55, 0.22, [mul(STAIN, 1.6), mul(PURP, 1.2), mul(YEL, 0.8), mul(ROT_D, 1.3)][Math.floor(hash1(i, seed + 2) * 4)], 0.006, true);
-      else if (h < 0.45) decal(g, P, 0.35, 0.3 + 0.3 * hash1(i, seed), 0.3, 0.16, VOID, 0.004, false);
+      if (h < 0.4) decal(g, P, 0.2, 0.25 + 0.4 * hash1(i, seed), 0.55, 0.22, [mul(STAIN, 1.6), mul(PURP, 1.2), mul(YEL, 0.8), mul(ROT_D, 1.3)][Math.floor(hash1(i, seed + 2) * 4)], 0.006, true);
+      else if (h < 0.6) decal(g, P, 0.35, 0.3 + 0.3 * hash1(i, seed), 0.3, 0.16, VOID, 0.004, false);
     }
   }
 }
@@ -1675,7 +1675,7 @@ function maggotRotor(g) {
   drum(g, 16, (v) => [1.62 * (1 - v), armY + 0.36 + Math.pow(v, 1.6) * 1.45], [RED, CREAM], 70, { nv: nq(6), sag: 0.04, sagV: (v) => 1 - v, rot: 0.6 });
   valance(g, 16, 1.63, armY + 0.37, 0.16, [CREAM, RED], 72);
   g.surf(K_PLAIN, 0.35, 0.9);
-  g.in(M(0, armY + 1.72, 0), () => { daemonHead(g, 0.62, 1); g.in(M(0, 1.0, 0), () => pennon(g, 0.45, 0.4, PURP, YEL, { knob: GOLD })); });
+  g.in(M(0, armY + 1.72, 0), () => { daemonHead(g, 0.93, 1); g.in(M(0, 1.50, 0), () => pennon(g, 0.45, 0.4, PURP, YEL, { knob: GOLD })); });
   g.in(M(0, armY + 2.4, 0), () => flies(g, 16, 0.6, 9));
   // four sweeping arms, tie rods from the mast head, and a maggot slung from each tip on a barley-sugar pole
   for (let k = 0; k < 4; k++) {
@@ -1720,7 +1720,7 @@ function scramblerRotor(g) {
   const { arm } = SCR;
   g.surf(K_PLAIN, 0.5, 0.7);
   g.in(M(0, 0.44, 0), () => g.cyl(0.24, 0.2, 1.25, nq(10), paintCol(PURP, 4, 0.6)));
-  g.in(M(0, 1.69, 0), () => { drum(g, 12, profAt([[0.42, 0], [0.45, 0.06], [0.3, 0.18], [0.08, 0.36], [0, 0.42]]), [RED, YEL], 13, { nv: nq(5), kind: K_PLAIN, rot: 0.7 }); bulbRing(g, 0.44, 0.03, 12, 0.03); g.in(M(0, 0.3, 0), () => daemonHead(g, 0.45, 2)); });
+  g.in(M(0, 1.69, 0), () => { drum(g, 12, profAt([[0.42, 0], [0.45, 0.06], [0.3, 0.18], [0.08, 0.36], [0, 0.42]]), [RED, YEL], 13, { nv: nq(5), kind: K_PLAIN, rot: 0.7 }); bulbRing(g, 0.44, 0.03, 12, 0.03); g.in(M(0, 0.3, 0), () => daemonHead(g, 0.65, 2)); });
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * TAU, c = Math.cos(a), s = Math.sin(a);
     rod(g, [c * 0.2, 1.55, s * 0.2], [c * arm, 1.05, s * arm], 0.07, rustCol(k), 8, 0.6);
@@ -1759,7 +1759,7 @@ function tiltBase(g) {
   valance(g, 8, 1.09, 0.65, 0.12, [RED, YEL], 35, Math.PI / 8);
   g.in(M(0, 0.64, 0), () => bulbRing(g, 1.1, 0, 16, 0.03));
   g.in(M(0, 0, 0.94), () => { g.surf(K_PLAIN, 1); g.flat([[-0.18, 0.01, 0.01], [0.18, 0.01, 0.01], [0.18, 0.45, 0.01], [-0.18, 0.45, 0.01]], VOID); });
-  g.in(M(0, 1.3, 0), () => { daemonHead(g, 0.5, 3); g.in(M(0, 0.75, 0), () => pennon(g, 0.4, 0.34, RED, CREAM)); });
+  g.in(M(0, 1.3, 0), () => { daemonHead(g, 0.75, 3); g.in(M(0, 1.12, 0), () => pennon(g, 0.4, 0.34, RED, CREAM)); });
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + 1; g.in(M(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15), () => fungus(g, 4, 0.2, i + 7)); }
 }
 function tiltRotor(g) {
@@ -1870,7 +1870,7 @@ function rideBoneGrinder() {
 /** Turnstile Turnpike, 6 x 1 (1 x 6 turned): an arch of striped pylons over a spiked revolving bar that lies across the gap when shut */
 function turnBase(g) {
   const L = 3.0;
-  for (const e of [-1, 1]) g.in(M(e * L, 0, 0), () => { barber(g, 0.14, 2.25, RED, CREAM, 4, e + 2); g.in(M(0, 2.28, 0), () => daemonHead(g, 0.38, e > 0 ? 5 : 6)); g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.24, 0.2, 0.12, nq(10), rustCol(e)); });
+  for (const e of [-1, 1]) g.in(M(e * L, 0, 0), () => { barber(g, 0.14, 2.25, RED, CREAM, 4, e + 2); g.in(M(0, 2.28, 0), () => daemonHead(g, 0.5, e > 0 ? 5 : 6)); g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.24, 0.2, 0.12, nq(10), rustCol(e)); });
   // the arch and its sign
   const pts = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push([(t - 0.5) * 2 * L, 2.1 + Math.sin(t * Math.PI) * 0.5, 0]); }
@@ -1953,7 +1953,7 @@ function fwWheel(g) {
   for (let k = 0; k < n; k++) { const a = rim(k, R + 0.04, 0); g.surf(K_PLAIN, 0.45, 0.85); g.in(M(a[0], a[1], -zf - 0.07, 90, 0, 0), () => g.cyl(0.03, 0.03, zf * 2 + 0.14, 6, IRON, true, true)); }
   g.surf(K_PLAIN, 0.4, 0.85);
   g.in(M(0, 0, -zf - 0.06, 90, 0, 0), () => g.cyl(0.18, 0.18, zf * 2 + 0.12, nq(12), rustCol(2), true, true));
-  for (const s of [-1, 1]) g.in(M(0, 0, s * (zf + 0.07)), () => { g.add(new THREE.SphereGeometry(0.11, nq(10), nq(6), 0, TAU, 0, Math.PI / 2).rotateX(s * Math.PI / 2), GOLD); if (s > 0) g.in(M(0, -0.28, 0.0), () => daemonHead(g, 0.55, 7)); });
+  for (const s of [-1, 1]) g.in(M(0, 0, s * (zf + 0.07)), () => { g.add(new THREE.SphereGeometry(0.11, nq(10), nq(6), 0, TAU, 0, Math.PI / 2).rotateX(s * Math.PI / 2), GOLD); if (s > 0) g.in(M(0, -0.4, 0.0), () => daemonHead(g, 0.8, 7)); });
 }
 /** one car of the wheel, hung from its pivot at the origin: a rough open box with a rider or two */
 function fwCar(g, seed) {
@@ -2029,7 +2029,7 @@ function cannonBarrel(g) {
     g.surf(K_PLAIN, 0.45, 0.5);
     g.lathe([[0.3, -0.42], [0.36, -0.3]], nq(22), mix(IRON, RUST, 0.4));
     helix(g, profAt([[0.36, -0.3], [0.37, 0.2], [0.33, 0.8]]), 8, 0.6, [RED, CREAM], 5, { rows: 8 });
-    g.lathe([[0.33, 0.8], [0.36, 0.86], [0.42, 0.92], [0.4, 1.02], [0.3, 1.02], [0.26, 0.9]], nq(22), (x, y, z) => rotten(YEL, x, y, z, 6, 0.3));
+    g.lathe([[0.33, 0.8], [0.36, 0.86], [0.42, 0.92], [0.4, 1.02], [0.3, 1.02], [0.26, 0.9]], nq(22), (x, y, z) => mix(rotten(YEL, x, y, z, 6, 0.6), rustCol(6)(x, y, z), 0.45 * smooth(0.4, 0.7, noise3(x * 6, y * 6, z * 6))));
     g.in(M(0, 1.0, 0), () => { g.surf(K_PLAIN, 1); g.add(new THREE.CircleGeometry(0.27, nq(14)).rotateX(-Math.PI / 2), VOID); });
     g.in(M(0, 0.78, 0, -90 + CANNON_EL, 0, 0), () => imp(g, 0.45, 0, { wave: true, hat: YEL }));
     g.in(M(0, -0.42, 0), () => g.lathe([[0.3, 0], [0.22, -0.12], [0, -0.18]], nq(16), mix(IRON, RUST, 0.4)));
@@ -2289,7 +2289,7 @@ function dropTowerFrame(g) {
     g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.6, 0.55, 0.18, nq(12), rustCol(8), true, true);
     drum(g, 10, (v) => [0.62 * (1 - v), 0.18 + v * 0.75], [RED, CREAM], 231, { nv: 2 });
     for (let q = 0; q < 4; q++) g.in(M(0, 0.05, 0, 0, q * 90, 0), () => g.in(M(0, 0, 0.62), () => signboard(g, 0.9, 0.26, 241 + q, { col: YEL, edge: RED, ink: [INK, RED] })));
-    g.in(M(0, 0.85, 0), () => { daemonHead(g, 0.5, 11); g.in(M(0, 0.75, 0), () => pennon(g, 0.4, 0.4, RED, null)); });
+    g.in(M(0, 0.85, 0), () => { daemonHead(g, 0.75, 11); g.in(M(0, 1.12, 0), () => pennon(g, 0.4, 0.4, RED, null)); });
   });
   // the winch house at the foot
   g.in(M(0.55, 0.16, 0.6), () => { g.surf(K_WOOD, 0.85); g.in(M(0, 0.28, 0), () => g.cbox(0.5, 0.56, 0.4, 0.02, (x, y, z) => rotten(Math.floor((x + 2) * 10) % 2 ? PURP : CREAM, x, y, z, 2, 0.5))); g.in(M(0, 0.6, 0), () => g.cbox(0.6, 0.06, 0.5, 0.01, woodTint(WOOD_D, 1))); });
@@ -2435,7 +2435,7 @@ function carouselRotor(g) {
   g.in(M(0, cY - 0.04, 0), () => bulbRing(g, R + 0.09, 0, 32, 0.03, [BULB, BULB_R]));
   drum(g, 20, (v) => [(R + 0.18) * (1 - v), cY + 0.2 + Math.pow(v, 1.5) * 1.05], [RED, YEL], 271, { nv: nq(6), sag: 0.04, sagV: (v) => 1 - v, rot: 0.5 });
   valance(g, 20, R + 0.19, cY + 0.21, 0.17, [YEL, RED], 272);
-  g.in(M(0, cY + 1.15, 0), () => { daemonHead(g, 0.6, 13); g.in(M(0, 0.95, 0), () => pennon(g, 0.4, 0.4, RED, YEL)); });
+  g.in(M(0, cY + 1.15, 0), () => { daemonHead(g, 0.90, 13); g.in(M(0, 1.42, 0), () => pennon(g, 0.4, 0.4, RED, YEL)); });
 }
 function carouselBeasts(g, ring) {
   const [r, n, off] = ring ? [0.95, 5, 0.5] : [1.45, 6, 0];
@@ -2472,7 +2472,7 @@ function swingRotor(g) {
     valance(g, 12, cr * 1.13, 0.09, 0.15, [CREAM, RED], 282);
     bulbRing(g, cr * 1.15, 0.05, 24, 0.03);
     if (LV < 2) { g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) g.in(M(e * 0.2, 0.42, cr * 0.62, -32, e * 16, 0), () => { g.add(new THREE.CircleGeometry(0.1, 8), YEL); g.in(M(0, 0, 0.004), () => g.add(new THREE.CircleGeometry(0.045, 6), INK)); }); g.in(M(0, 0.22, cr * 0.82, -40, 0, 0), () => g.sheet(nq(10), 1, (u, v) => [(u - 0.5) * 0.5, -0.07 * Math.sin(u * Math.PI) + v * 0.06, 0], RED)); }
-    g.in(M(0, 0.76, 0), () => { daemonHead(g, 0.5, 14, { oneHorn: true }); g.in(M(0, 0.85, 0), () => pennon(g, 0.45, 0.4, YEL, PURP, { bars: 3 })); });
+    g.in(M(0, 0.76, 0), () => { daemonHead(g, 0.75, 14, { oneHorn: true }); g.in(M(0, 1.27, 0), () => pennon(g, 0.45, 0.4, YEL, PURP, { bars: 3 })); });
   });
   // the chains and seats, flung out
   for (let i = 0; i < n; i++) {
@@ -2584,7 +2584,7 @@ function plummetFrame(g) {
   g.surf(K_STONE, 0.9); g.in(M(0, 0.06, 0), () => g.cbox(1.6, 0.12, 1.6, 0.03, (x, y, z) => mul(rgb(0x5a5248), 0.75 + 0.35 * noise3(x * 5, y * 5, z * 5))));
   g.in(M(0, 0.12, 0), () => lattice(g, 0.7, 5.6, 0.5, rustCol(9, rgb(0x3a4a6a)), 3, 0.033));
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bulbsAlong(g, [x * 0.37, 0.3, z * 0.37], [x * 0.3, 5.6, z * 0.3], 14, 0.028, [BULB, BULB_G]);
-  g.in(M(0, 5.7, 0), () => { drum(g, 8, (v) => [0.55 * (1 - v), v * 0.7], [PURP, CREAM], 301, { nv: 2 }); g.in(M(0, 0.55, 0), () => { daemonHead(g, 0.45, 16); g.in(M(0, 0.75, 0), () => pennon(g, 0.45, 0.4, YEL, PURP)); }); });
+  g.in(M(0, 5.7, 0), () => { drum(g, 8, (v) => [0.55 * (1 - v), v * 0.7], [PURP, CREAM], 301, { nv: 2 }); g.in(M(0, 0.55, 0), () => { daemonHead(g, 0.68, 16); g.in(M(0, 1.12, 0), () => pennon(g, 0.45, 0.4, YEL, PURP)); }); });
   // the striped sign, hung across one face
   g.in(M(0, 4.4, 0.42), () => { signboard(g, 0.95, 0.42, 311, { col: CREAM, edge: RED, ink: [RED, INK] }); bulbsAlong(g, [-0.45, 0.24, 0.03], [0.45, 0.24, 0.03], 6, 0.025, BULB_R); });
   // the little cabin at the base
@@ -2664,7 +2664,7 @@ function helterSkelter(g) {
   const tr = profAt([[0.55, -0.05], [0.52, 1], [0.46, 2.5], [0.42, H]]), nb = 10;
   for (let i = 0; i < nb; i++) { const a = tr(i / nb), b = tr((i + 1) / nb); g.lathe([a, b], nq(18), (x, y, z) => rotten(i % 2 ? RED : CREAM, x, y, z, i, 0.45)); }
   // the lookout hut and its cone
-  g.in(M(0, H, 0), () => { g.cyl(0.5, 0.5, 0.06, nq(14), woodTint(WOOD_D, 1), true, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; timber(g, [Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42], [Math.cos(a) * 0.42, 0.55, Math.sin(a) * 0.42], 0.04, WOOD, i); } drum(g, 12, (v) => [0.62 * (1 - v), 0.55 + v * 0.65], [RED, CREAM], 361, { nv: 2 }); valance(g, 12, 0.63, 0.56, 0.1, [CREAM, RED], 362); g.in(M(0, 1.05, 0), () => { daemonHead(g, 0.42, 17, { oneHorn: true }); g.in(M(0, 0.7, 0), () => pennon(g, 0.5, 0.42, RED, CREAM, { knob: GOLD })); }); bulbRing(g, 0.64, 0.55, 12, 0.03); });
+  g.in(M(0, H, 0), () => { g.cyl(0.5, 0.5, 0.06, nq(14), woodTint(WOOD_D, 1), true, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; timber(g, [Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42], [Math.cos(a) * 0.42, 0.55, Math.sin(a) * 0.42], 0.04, WOOD, i); } drum(g, 12, (v) => [0.62 * (1 - v), 0.55 + v * 0.65], [RED, CREAM], 361, { nv: 2 }); valance(g, 12, 0.63, 0.56, 0.1, [CREAM, RED], 362); g.in(M(0, 1.05, 0), () => { daemonHead(g, 0.63, 17, { oneHorn: true }); g.in(M(0, 1.05, 0), () => pennon(g, 0.5, 0.42, RED, CREAM, { knob: GOLD })); }); bulbRing(g, 0.64, 0.55, 12, 0.03); });
   // the slide: 2.6 turns down from the hut to the mats, a chute with raised lips on posts
   const turns = 2.6, N = nq(140), slide = (t, r) => { const a = t * turns * TAU, y = lerp(H - 0.05, 0.12, t), R = lerp(0.6, 0.98, t) + r; return [Math.cos(a) * R, y, Math.sin(a) * R]; };
   g.surf(K_WOOD, 0.4);
@@ -2690,7 +2690,7 @@ function copRotor(g) {
   g.in(M(0, COP.top, 0), () => {
     drum(g, 8, (v) => [0.32, v * 0.14], [BLUE, CREAM], 8, { nv: 1, kind: K_PLAIN }); g.surf(K_PLAIN, 0.4); g.in(M(0, 0.14, 0), () => g.cyl(0.32, 0.32, 0.001, nq(14), CREAM, false, true));
     drum(g, 8, (v) => [0.5 * (1 - v), 0.14 + v * 0.4], [BLUE, CREAM], 371, { nv: 2 });
-    g.in(M(0, 0.5, 0), () => { daemonHead(g, 0.42, 18); g.in(M(0, 0.7, 0), () => pennon(g, 0.4, 0.34, PURP, CREAM, { knob: GOLD })); });
+    g.in(M(0, 0.5, 0), () => { daemonHead(g, 0.63, 18); g.in(M(0, 1.05, 0), () => pennon(g, 0.4, 0.34, PURP, CREAM, { knob: GOLD })); });
     for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU; rod(g, [Math.cos(a) * 0.25, 0.07, Math.sin(a) * 0.25], [Math.cos(a) * COP.R, 0.07, Math.sin(a) * COP.R], 0.03, BLUE); g.in(M(Math.cos(a) * COP.R, 0.07, Math.sin(a) * COP.R), () => bulb(g, 0.035)); }
   });
 }
