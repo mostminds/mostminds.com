@@ -88,7 +88,7 @@ const BOSSES = [
       alt: ALT('ringmaster', { skin: MORBUS_SKIN, coat: 0x7a1a24, hat: 0x1a1a1a, whip: true, scale: 1.8 }) },
     { armour: [60, 70, 60], k: 3, hp: 2400, size: 2, maxHit: 22, abilities: [{ type: 'aura', effect: 'inspire', radius: 10, every: 4 }, { type: 'cleave', radius: 1, mult: 0.6 }, { type: 'regen', amount: 4, every: 5 }, { type: 'protect', style: 'ranged', reduction: 0.25 }] }],
   ['carn_festerglut', 'Festerglut the Leechlord', 'morbus_grandsire',
-    { body: 'festerglut', skin: 0x7a8a4a, belly: 0xc8b870, leeches: true, cauldron: true, scale: 1.3,
+    { body: 'festerglut', skin: 0x7a8a4a, belly: 0xc8b870, leeches: true, cauldron: true, scale: 1.5,
       alt: ALT('rotGrandsire', { skin: 0x6a7a3a, belly: 0xc8b870, scale: 1.3 }) },
     { armour: [65, 80, 70], k: 1.3, hp: 2500, def: 105, maxHit: 30, bonus: { att: 120, str: 130, defMelee: 80, defRanged: 70, defMagic: 60 }, abilities: [{ type: 'poison', damage: 5, chance: 0.5 }, { type: 'cleave', radius: 1, mult: 0.5 }, { type: 'aura', effect: 'miasma', radius: 3, dmg: 3, every: 4 }, { type: 'protect', style: 'ranged', reduction: 0.3 }] }],
 ];
@@ -117,7 +117,7 @@ const DENIZENS = [
     { body: 'ventDummy', wood: 0xa07a48, cloth: 0xb02a26, grin: true, scale: 0.75, alt: ALT('humanoid', { species: 'goblin', skin: 0xc8a070, cloth: 0xb02a26, outfit: 'peasant', weapon: 'club', scale: 0.75 }) },
     { k: 2, move: 2, role: 'skirmisher' }],
   ['carn_mite', 'Loose Mite', 'morbus_mites',
-    { body: 'looseMite', skin: 0x8aa04a, scale: 0.85, alt: ALT('miteSwarm', { skin: 0x8aa04a, scale: 0.85 }) },
+    { body: 'miteSwarm', skin: 0x8aa04a, scale: 0.85, alt: ALT('miteSwarm', { skin: 0x8aa04a, scale: 0.85 }) },
     { k: 0.7, abilities: [{ type: 'poison', damage: 2, chance: 0.35 }] }],
   ['carn_bogBeast', 'Bog-Beast', 'morbus_bogHound',
     { body: 'bogBeast', skin: 0xb4bc5c, spots: 0x5a3a3a, slime: true, scale: 1.9, alt: ALT('bogHound', { skin: 0xb4bc5c, spots: 0x5a3a3a, pod: 0xe8761c, scale: 1.9 }) },

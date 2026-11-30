@@ -1737,6 +1737,8 @@ function carouselArcher(def, o = {}) {
     up.prims.push(wood(S.capsule(J, K, 0.06, 0.035)), wood(S.ellipsoid(0.06, 0.1, 0.07).at(...lerp3(J, K, 0.3)).blend(0.03)), wood(S.sphere(0.036).at(...K).blend(0.01)));
     lo.prims.push(wood(S.sphere(0.034).at(...K)), wood(S.capsule(K, A, 0.03, 0.022).blend(0.01)), wood(S.sphere(0.027).at(...A).blend(0.008)), wood(S.capsule(A, F, 0.022, 0.02).blend(0.008)));
     lo.hard.push(orient(H.cyl(0.026, 0.032, 0.04, 10), F, norm3(sub3(F, A))).color(gilt).pbr(0.3, 0.9));
+    up.hard.push(rod(J, K, 0.05, 0.034, 6).color(paint).pbr(0.35).far());
+    lo.hard.push(rod(K, A, 0.03, 0.022, 5).color(paint).pbr(0.35).far(), rod(A, F, 0.022, 0.02, 5).color(paint).pbr(0.35).far());
     lo.hard.push(orient(H.torus(0.028, 0.006, 10, 4).rot(90, 0, 0), lerp3(A, F, 0.6), norm3(sub3(F, A))).color(gilt).pbr(0.3, 0.9).lod(1));
   }
   // the carved tail, flowing in gilt and white

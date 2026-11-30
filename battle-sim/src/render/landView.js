@@ -1125,6 +1125,12 @@ export class LandView {
       } else if (BOSS_EVENTS.has(e.type)) { // carnival bosses (bosses.js): the vats and tent-poles they raise, and a ticker line
         while (this.structModels.length < b.structures.length) this.makeStruct(b.structures[this.structModels.length]);
         if (e.x !== undefined && (e.type === 'bossDown' || e.type === 'bossPhase' || e.type === 'bloatBurst' || e.type === 'bellToll')) { const at = new THREE.Vector3(e.x + 0.5, 0.08, e.y + 0.5); for (let k = 0; k < 3; k++) st.ring(at.clone(), 1.5 + k * (e.radius || 1.5), k === 1 ? 0x9ab04a : 0xffd24a, 0.8 + k * 0.3); }
+        // the boss plays its signature action (carnivalBosses.js reads rig.sig and stamps rig.sigAt with its own clock)
+        if (e.type !== 'bossDown' && e.type !== 'miteRout' && e.type !== 'poleWall') {
+          const recs = (b.bosses && b.bosses.list) || [], cand = [e.by, e.id, ...recs.filter((r) => r.zone === e.zone && r.kind === e.kind).map((r) => r.unit)];
+          const bid = cand.find((i) => typeof i === 'number' && i >= 0 && b.units[i] && b.units[i].def.boss), bm = bid !== undefined ? this.models[bid] : null;
+          if (bm && bm.userData.rig) { bm.userData.rig.sig = e.type; bm.userData.rig.sigAt = null; }
+        }
         const line = bossLine(b, e); if (line) msgs.push(line);
       } else if (e.type === 'hero') { // waves.js: a hero or champion comes with a wave
         const m = this.models[e.id], u = b.units[e.id];
