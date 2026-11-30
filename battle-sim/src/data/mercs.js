@@ -75,9 +75,10 @@ export function mercUnits(BASE) {
 export const CAMP_TYPES = {
   carnival: {
     name: 'The Festering Carnival', realm: 'morbus', hire: 5, hoard: 6, cap: 5,
-    guards: [['merc_ringmaster', 1], ['merc_sideshowBrute', 2], ['merc_plagueJester', 2], ['merc_stiltWalker', 2], ['merc_carnivalImp', 4], ['merc_cannonAct', 1]],
-    company: [['merc_sideshowBrute', 1], ['merc_plagueJester', 1], ['merc_carnivalImp', 2]],
-    reinforce: ['merc_carnivalImp', 'merc_plagueJester', 'merc_stiltWalker', 'merc_sideshowBrute', 'merc_cannonAct'],
+    // TROUPE: two of the imps are now troupe acts (src/data/carnivalTroupe.js), one-for-one, so the camp is no stronger
+    guards: [['merc_ringmaster', 1], ['merc_sideshowBrute', 2], ['merc_plagueJester', 2], ['merc_stiltWalker', 2], ['merc_carnivalImp', 2], ['troupe_knifeThrower', 1], ['troupe_fireEater', 1], ['merc_cannonAct', 1]],
+    company: [['merc_sideshowBrute', 1], ['merc_plagueJester', 1], ['merc_carnivalImp', 1], ['troupe_fireEater', 1]],
+    reinforce: ['merc_carnivalImp', 'troupe_fireEater', 'merc_plagueJester', 'troupe_knifeThrower', 'merc_stiltWalker', 'troupe_swordSwallower', 'merc_sideshowBrute', 'troupe_ironLifter', 'merc_cannonAct'],
     pieces: { hoard: 'carnivalHoard', ring: 'cageWagon', bigTop: 'carnivalBigTop', tent: 'carnivalTent', booth: 'sideshowBooth', tribute: 'ticketBooth',
       tall: 'ferrisWheel', mast: 'carnivalBalloon', bell: 'strengthBell', gun: 'jesterCannon' },
   },

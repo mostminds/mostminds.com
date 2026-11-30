@@ -22,6 +22,7 @@
 import { realmUnits, realmAirwings } from './realms.js';
 import { mercUnits } from './mercs.js';
 import { carnivalUnits } from './carnivalUnits.js';
+import { troupeUnits } from './carnivalTroupe.js';
 
 const H = (o) => ({ body: 'humanoid', ...o });
 
@@ -294,6 +295,8 @@ Object.assign(UNITS, realmAirwings(UNITS));
 Object.assign(UNITS, mercUnits(UNITS));
 // the Carnival of Chaos: its bosses, denizens and hireable carnival troops (see carnivalUnits.js)
 Object.assign(UNITS, carnivalUnits(UNITS));
+// the Carnival of Chaos troupe: performers, animal and mounted acts, fliers, wagons, swarms, shrines (see carnivalTroupe.js)
+Object.assign(UNITS, troupeUnits(UNITS));
 
 // ---- Generals. Every faction has one: a king, warlord or high priest who stands no taller than the troops of
 // his kind but is worth a company of them. He keeps to his headquarters; to win, the enemy must kill him and

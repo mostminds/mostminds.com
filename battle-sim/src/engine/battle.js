@@ -21,6 +21,7 @@ import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.
 import { burnSupply } from './supply.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
+import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
 const INF = 32767;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -532,6 +533,7 @@ function bfs(b, sources, side, maxD = INF) {
     b.passCache.set(side, pc);
   }
   const { open, brk } = pc, level = b.level, ladder = b.ladder;
+  const pcost = b.pathCost || null; // the carnival's ride hazards cost extra steps to cross (rides.js)
   const dist = new Int16Array(N).fill(INF);
   const buckets = [[]];
   for (const s of sources) if (dist[s] === INF) { dist[s] = 0; buckets[0].push(s); }
@@ -553,7 +555,7 @@ function bfs(b, sources, side, maxD = INF) {
         let cost;
         if (iOpen && (Math.abs(level[n] - li) <= 1 || lad || ladder[n])) {
           if (dx && dy && (open[y * W + nx] !== 1 || open[ny * W + x] !== 1)) continue;
-          cost = 1;
+          cost = pcost ? 1 + pcost[n] : 1;
         } else {
           if (dx && dy) continue;
           const si = brk[i] || (iOpen ? 0 : 0);
@@ -916,6 +918,7 @@ function auraPulse(b, u, au) {
     else if (au.effect === 'spores' && foe) { v.blindUntil = Math.max(v.blindUntil || 0, b.tick + au.every + 2); n++; }
     else if (au.effect === 'frenzy' && !foe) { v.frenzyUntil = b.tick + au.every + 1; n++; }
     else if (au.effect === 'inspire' && !foe) { v.inspiredUntil = b.tick + au.every + 1; n++; }
+    else if (au.effect === 'steady' && !foe && b.squads[v.squad]) { const sq = b.squads[v.squad]; sq.steadyUntil = Math.max(sq.steadyUntil || 0, b.tick + au.every + 2); n++; } // the troupe's calliope: squads in earshot do not break (carnivalTroupe.js)
     else if (au.effect === 'mend' && !foe && v.hp < v.def.hp) { v.hp = Math.min(v.def.hp, v.hp + (au.amount || 3)); n++; }
   });
   if (n) b.events.push({ type: 'ability', id: u.id, name: au.effect, radius: r });
@@ -1038,6 +1041,8 @@ function unitTick(b, u) {
   if (u.def.airRole && airwingDuty(b, u)) return; // an aircraft's role: bomb, strafe, intercept, drop troops (airwing.js)
   if (u.side === 2 ? (u.carn ? carnivalUnit(b, u) : neutralUnit(b, u)) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
   if (u.bossDuty && bossDuty(b, u)) return; // carnival bosses: lured by Giggles, sent to break Festerglut's vats (bosses.js)
+  if (u.rideTask && b.rideDuty && b.rideDuty(u)) return; // the carnival: off to board a ride (rides.js)
+  if (u.cgame && carnivalDuty(b, u)) return; // the carnival: an errand to a mini-game, a rescue (minigames.js)
   if ((u.spec !== 'line' || u.ammo !== undefined) && specDuty(b, u)) return;
   const mend = ability(u, 'repair') || (u.spec === 'engineer' ? { amount: 22 } : null);
   if (mend && repairDuty(b, u, mend)) return;
@@ -1090,7 +1095,7 @@ function unitTick(b, u) {
   }
 
   // Defending shooters man the walls and towers and stay up there
-  if (b.sides[u.side].posture === 'defend' && u.def.style !== 'melee' && !u.def.fly && b.hasRamparts) {
+  if (b.sides[u.side]?.posture === 'defend' && u.def.style !== 'melee' && !u.def.fly && b.hasRamparts) {
     const hi = u.y * b.W + u.x, lv = b.level[hi];
     const stair = (i) => b.sid[i] && STRUCTURES[b.structures[b.sid[i] - 1].type].model === 'stairs';
     const nearStair = (i) => { const x = i % b.W, y = (i / b.W) | 0; for (const [dx, dy] of DIRS) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < b.W && yy < b.H && stair(yy * b.W + xx)) return true; } return stair(i); };
@@ -1166,6 +1171,8 @@ function face(u, tx, ty) {
 export function walk(b, u, f, range, stop = null) {
   if (u.pinUntil > b.tick && (b.tick & 1)) return; // pinned by strafing or a harpoon: half pace
   const steps = b.carnival ? carnivalSteps(b, u) : u.def.move; // grease, buffs and curses (carnival.js)
+  const rb = b.rideSteer ? b.rideSteer(u) : null; // the carnival's rides: a nudge round the hazards, or hold an anchored choke (rides.js)
+  if (rb === false) return;
   for (let s = 0; s < steps; s++) {
     const hi = u.y * b.W + u.x;
     const here = f[hi];
@@ -1177,7 +1184,7 @@ export function walk(b, u, f, range, stop = null) {
       const n = ny * b.W + nx;
       if (dx && dy && (!passable(b, u.y * b.W + nx, u.side) || !passable(b, ny * b.W + u.x, u.side))) continue;
       if (!stepOk(b, hi, n)) continue;
-      const v = f[n] + (b.rng.next() * 0.5);
+      const v = f[n] + (b.rng.next() * 0.5) + (rb ? rb[n] : 0);
       if (v < bv && canStand(b, nx, ny, u.def.size, u.id, u.side)) { bv = v; best = 1; bx = nx; by = ny; }
       else if (best < 0 && f[n] === here && !side && canStand(b, nx, ny, u.def.size, u.id, u.side)) side = [nx, ny];
     }
@@ -1361,7 +1368,8 @@ export function damage(b, t, dmg, from, style, hit = true, src = null) {
       t.split = true;
       const def = b.getDef(sp.into), fresh = [];
       for (let k = 0; k < (sp.count || 2); k++) { const p = freeTileNear(b, t.x, t.y, def.size || 1, t.side); if (p) fresh.push(spawnUnit(b, def, t.side, p[0], p[1])); }
-      if (fresh.length) { const ps = b.squads[t.squad]?.state, sq = addSquad(b, fresh, ps === 'hold' ? 'hold' : 'advance'); if (sq && b.squads[t.squad]?.front) sq.front = b.squads[t.squad].front; b.events.push({ type: 'reinforce', side: t.side, ids: fresh.map((u) => u.id), split: true }); }
+      if (fresh.length && t.side === 2) { for (const v of fresh) { v.foes = t.foes; v.rank = 0; v.spec = t.spec; if (t.carn) v.carn = { ...t.carn, post: { x: v.x, y: v.y } }; } b.events.push({ type: 'reinforce', side: 2, ids: fresh.map((u) => u.id), split: true }); } // a carnival or camp unit breaks into more of the same side, with no squad (carnivalTroupe.js)
+      else if (fresh.length) { const ps = b.squads[t.squad]?.state, sq = addSquad(b, fresh, ps === 'hold' ? 'hold' : 'advance'); if (sq && b.squads[t.squad]?.front) sq.front = b.squads[t.squad].front; b.events.push({ type: 'reinforce', side: t.side, ids: fresh.map((u) => u.id), split: true }); }
     }
   }
 }

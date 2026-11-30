@@ -132,6 +132,9 @@ function initItems(b) {
     it.impl = impl ? (impl === STAND_IN ? 'standIn' : 'registered') : 'none';
     if (impl && impl.init) impl.init(b, it, z);
   }
+  // the troupe's garrisons (src/data/carnivalTroupe.js, posted by the map generator): guards of their zone
+  // (a flier among them keeps to its post too: side 2 has no army for the ordinary AI to march it with)
+  for (const z of C.zones) for (const g of z.troupe || []) { const u = spawnDenizen(b, g.unit, g.x, g.y, { zone: z.n, leash: g.leash ?? 9 }); if (u) { u.carn.roam = false; u.spec = 'carnival'; (z.troupeIds ||= []).push(u.id); } }
 }
 const implOf = (it) => carnivalImpl(it.list, it.kind) || (it.list === 'bosses' && it.impl === 'standIn' ? STAND_IN : null);
 

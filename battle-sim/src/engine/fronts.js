@@ -29,7 +29,7 @@ const MEND = 50;        // ticks in the tent before he is fit again
 // the open in front of its own walls. Now a defender that is outmatched in the field (its hit points under
 // SALLY_AT times the enemy's) keeps DEF_HOLD of its squads on its points, less DEF_QUIET for each round the
 // battle has gone quiet; one that is not outmatched behaves as before (DEF_SHARE, less its garrison).
-const ROUT_RATIO = 0.15, ROUT_TICKS = 200; // BALANCE: see frontsWinner (the rout)
+const ROUT_RATIO = 0.25, ROUT_TICKS = 150; // BALANCE: see frontsWinner (the rout)
 // BALANCE (battle length): late in the day (LATE_DAY of the time limit, at least LATE_MIN ticks; it was a
 // flat 2000) every garrison goes out and points turn at the plain rate; a quiet battle sends its garrison out
 // from the GARRISON_QUIET-th quiet round, half of it a round (was a third); a commander's tent makes a point
@@ -37,7 +37,7 @@ const ROUT_RATIO = 0.15, ROUT_TICKS = 200; // BALANCE: see frontsWinner (the rou
 // camps easier to take shortened nothing and handed the attackers five more wins in 32)
 const LATE_DAY = 0.22, LATE_MIN = 1200, GARRISON_QUIET = 2, CMD_TAKE = 1.4, TIER_TAKE = 4;
 const lateDay = (b) => Math.max(LATE_MIN, (b.maxTicks || 3000) * LATE_DAY);
-const STALL_MIN = 900, STALL_TICKS = 600, STALL_LOSS = 0.03; // BALANCE: see frontsWinner (the lull); STALL_MIN is at least a quarter of the time limit, STALL_TICKS scales with maps over 128 tiles
+const STALL_MIN = 800, STALL_TICKS = 450, STALL_LOSS = 0.04; // BALANCE: see frontsWinner (the lull); STALL_MIN is at least a quarter of the time limit, STALL_TICKS scales with maps over 128 tiles
 const SCORE_POINTS = 0.5, SCORE_GENERAL = 0.1; // BALANCE: the score at the time limit or a lull: weight of ground held (the rest is strength left) and of a living general
 const SALLY_AT = 1.1, DEF_HOLD = 0.75, DEF_QUIET = 0.08, DEF_SHARE = 0.42;
 
@@ -176,7 +176,8 @@ function assignTeams(b) {
         s.front = { kind: 'guard', point: p.id }; held += s.alive; load.set(p.id, (load.get(p.id) || 0) + s.alive);
       } else if (foe.length) {
         // the enemy's landings and depots come first: take them and his boats are yours
-        const score = (q) => Math.hypot(q.x - s.cx, q.y - s.cy) + (load.get(q.id) || 0) * 0.6 - (q.hub ? 30 : 0);
+        // (the Carnival of Chaos weighs its own banners: minigames.js assaultScore, set as b.carnival.assault)
+        const score = b.carnival && b.carnival.assault ? (q) => b.carnival.assault(b, s, q, load.get(q.id) || 0) : (q) => Math.hypot(q.x - s.cx, q.y - s.cy) + (load.get(q.id) || 0) * 0.6 - (q.hub ? 30 : 0);
         const p = foe.slice().sort((a, c) => score(a) - score(c))[0];
         s.front = { kind: 'assault', point: p.id }; load.set(p.id, (load.get(p.id) || 0) + s.alive);
       } else s.front = { kind: 'hunt', point: -1 }; // every point is ours: find their general

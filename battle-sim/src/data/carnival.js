@@ -26,8 +26,10 @@
 // them. The geometry does not depend on the seed (the terrain is worked out from the size alone, so a saved
 // scenario redraws exactly); the seed only varies the scenery.
 //
-// This module imports nothing: src/engine/terrain.js calls carnivalTerrain, and worldgen.js passes in what the
-// generator needs (footprints, muster, leaders, the road mask encoder).
+// This module imports only the troupe's data (src/data/carnivalTroupe.js, which imports nothing): src/engine/terrain.js
+// calls carnivalTerrain, and worldgen.js passes in what the generator needs (footprints, muster, leaders, the road
+// mask encoder).
+import { TROUPE_GARRISONS, TROUPE_HIRE, TROUPE_HIRE_SHARE } from './carnivalTroupe.js';
 
 const GRASS = 0, SAND = 1, SHALLOW = 2, DEEP = 3, FORD = 4;
 export const CARNIVAL_SIZE = 192;
@@ -533,6 +535,235 @@ export function generateCarnival(ctx) {
     Z(z).point = point(z, 95, 106, 2, 'post', 3);
   }
 
+  // ---- the troupe's scenery: crowd every zone with rides, attractions, stalls and dressing (src/data/carnivalTroupe.js) ----
+  // Pieces only go on free ground (never on the lanes, the door aprons, the deployment ground or the rides' own
+  // lanes kept below), each with a ring of free tiles round it, so every zone stays open and reachable.
+  {
+    // the rides' working ground stays clear: the grease, the flume, the rapids and the swirl, the rings, the pit
+    for (const rr of [R(46, 69, 15, 15), R(64, 69, 5, 52), R(123, 66, 7, 58), R(141, 75, 11, 11), R(42, 147, 26, 26), R(87, 73, 18, 16), R(87, 90, 18, 18), R(87, 108, 18, 16)]) keep(rr);
+    const D = (type, rr, n, gap = 1, ex) => scatter(type, rr, n, gap, ex || (() => ({})));
+    const rot = () => ({ rot: r.int(0, 1) });
+    // an arch over a lane: walk-through, so it may stand on the kept ground, never on anything built
+    const arch = (type, x, y, ro) => {
+      const [w, h] = fp(type, ro);
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i < 0 || j < 0 || i >= S || j >= S || occ[j * S + i] === 1) return false;
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) occ[j * S + i] = 1;
+      out.push({ type, x, y, rot: ro });
+      return true;
+    };
+    // zone 1: the gates' back rows (wagons, cages, the calliope), arches at the ways out, the lanes and the plaza
+    for (const east of [false, true]) {
+      const X = (x, w = 1) => (east ? mx(x, w) : x), G = slotRect('gate', east), back = R(east ? G.x + G.w - 6 : G.x, G.y + 1, 6, G.h - 2);
+      D('troupeCaravan', back, 4, 1, () => ({ rot: 1 })); D('menagerieCage', back, 2, 1, () => ({ rot: 1 })); D('calliopeOrgan', back, 1, 1);
+      D('carnBarrels', back, 6, 1); D('carnCrates', back, 5, 1); D('lightPole', back, 6, 2); D('pennantMast', back, 4, 2); D('balloonSeller', back, 1, 1);
+      arch('entranceArch', X(35, 2), 54, 1); arch('entranceArch', X(35, 2), 93, 1); arch('ticketArch', X(10, 4), 43, 0); arch('ticketArch', X(10, 4), 141, 0);
+      const lane = slotRect('lane', east);
+      for (const ry of [lane.y + 3, lane.y + 12]) { const band = R(lane.x + 1, ry, lane.w - 2, 3); D('popcornCart', band, 1, 1); D('candyFlossStall', band, 1, 1); D('lightPole', band, 3, 2); D('pennantMast', band, 2, 2); }
+    }
+    for (const q of [R(77, 47, 16, 8), R(99, 47, 16, 8), R(77, 59, 16, 8), R(99, 59, 16, 8)]) { D('candyFlossStall', q, 1, 1); D('toffeeAppleStall', q, 1, 1); D('pennantMast', q, 2, 2); D('lightPole', q, 2, 2); D('carnBarrels', q, 1, 1); }
+    // zone 2, the Midway: a swing ride, a haunted house, a chair-o-plane and the game booths among the back alleys
+    {
+      const back = R(3, 3, 72, 18), front = R(3, 40, 72, 5);
+      D('swingRide', back, 1, 2); D('hauntedHouse', back, 1, 2); D('chairOPlane', back, 1, 2); D('teacupSpinner', back, 1, 2); D('bumperTubs', back, 1, 2); D('freakTent', back, 2, 2);
+      D('ringToss', back, 3, 1); D('coconutShy', back, 2, 1); D('duckPond', back, 2, 1); D('popGunGallery', back, 2, 1);
+      D('sausageStall', back, 2, 1); D('toffeeAppleStall', back, 1, 1); D('lightPole', back, 6, 2); D('pennantMast', back, 4, 2); D('trashHeap', back, 2, 1); D('carnBarrels', back, 4, 1);
+      D('ringToss', front, 2, 1); D('popcornCart', front, 2, 1); D('lightPole', front, 4, 2); D('balloonSeller', front, 2, 1);
+    }
+    // zone 7, the Marionette Theatre: a carousel and the sideshow stage before the benches, caravans and tents behind
+    {
+      const M = MR(L.midway), w1 = R(M.x + 1, 3, 26, 24), e1 = R(M.x + M.w - 28, 3, 27, 24), front = R(M.x + 1, 37, M.w - 2, 8);
+      D('carousel', front, 1, 2); D('sideStage', w1, 1, 2); D('mirrorBooth', w1, 1, 2); D('freakTent', w1, 1, 2); D('fortuneBooth', w1, 1, 1); D('calliopeOrgan', e1, 1, 1);
+      D('troupeCaravan', e1, 3, 1, rot); D('menagerieCage', e1, 1, 1, rot); D('freakTent', e1, 1, 2);
+      for (const q of [w1, e1]) { D('lightPole', q, 3, 2); D('pennantMast', q, 2, 2); D('carnBarrels', q, 3, 1); D('carnCrates', q, 2, 1); D('trashHeap', q, 1, 1); }
+      D('popcornCart', front, 2, 1); D('candyFlossStall', front, 1, 1); D('lightPole', front, 4, 2); D('balloonSeller', front, 2, 1);
+    }
+    // zone 3, the Food Court: every kind of stall, the trestle benches, bumper tubs by the south door
+    {
+      const C = L.food, n = R(C.x + 2, C.y + 1, 30, 20), mid = R(C.x + 1, C.y + 20, 28, 20), s = R(C.x + 1, C.y + 40, C.w - 2, 16);
+      for (const q of [n, mid, s]) { D('sausageStall', q, 1, 1); D('toffeeAppleStall', q, 1, 1); D('candyFlossStall', q, 1, 1); D('popcornCart', q, 1, 1); D('trestleBenches', q, 3, 1); D('lightPole', q, 2, 2); D('carnBarrels', q, 2, 1); }
+      D('bumperTubs', s, 1, 2); D('trashHeap', mid, 2, 1); D('trashHeap', s, 1, 1); D('pennantMast', n, 3, 2);
+    }
+    // zone 5, the Brewery: barrel stacks and crates in rows, caravans, a helter-skelter, benches by the taps
+    {
+      const C = MR(L.food), w = R(C.x + 1, C.y + 1, 7, C.h - 2), e = R(C.x + 15, C.y + 20, C.w - 16, 16), s = R(C.x + 13, C.y + 44, C.w - 14, 12);
+      D('carnBarrels', w, 5, 1); D('carnCrates', w, 3, 1); D('carnBarrels', e, 6, 1); D('carnCrates', e, 3, 1); D('trestleBenches', e, 3, 1);
+      D('troupeCaravan', s, 2, 1, rot); D('helterSkelter', e, 1, 2); D('sausageStall', e, 1, 1); D('trashHeap', s, 2, 1); D('lightPole', e, 3, 2); D('lightPole', s, 2, 2); D('pennantMast', w, 2, 2);
+    }
+    // zone 9, the Apothecary's wagon-slum: more caravans and cages, heaps of rubbish, a fortune booth
+    {
+      const A9 = L.apoth, q = R(A9.x + 1, A9.y + 1, A9.w - 2, A9.h - 2);
+      D('troupeCaravan', q, 3, 1, rot); D('menagerieCage', q, 2, 1, rot); D('trashHeap', q, 3, 1); D('carnCrates', q, 4, 1); D('carnBarrels', q, 4, 1);
+      D('fortuneBooth', q, 1, 1); D('lightPole', q, 3, 2); D('balloonSeller', q, 1, 1);
+    }
+    // zone 8, the Petting Zoo: menagerie cages, a pony carousel, the duck pond
+    {
+      const A8 = MR(L.apoth), q = R(A8.x + 1, A8.y + 1, A8.w - 2, A8.h - 2);
+      D('carousel', q, 1, 2); D('teacupSpinner', q, 1, 2); D('menagerieCage', q, 4, 1, rot); D('duckPond', q, 1, 1); D('candyFlossStall', q, 1, 1); D('trashHeap', q, 2, 1);
+      D('carnBarrels', q, 3, 1); D('lightPole', q, 3, 2); D('pennantMast', q, 2, 2);
+    }
+    // zone 6, the Amphitheatre: round the rim, the coaster's trestles, a plummet tower, a helter-skelter, fight-night stalls
+    {
+      const nb = R(36, 126, 39, 17), sb = R(36, 176, 39, 13), wb = R(35, 143, 4, 33), eb = R(71, 143, 5, 33);
+      for (const x0 of [40, 50, 60]) put('coasterTrack', x0, 143, { len: 4 });
+      for (const x0 of [40, 50, 60]) put('coasterTrack', x0, 175, { len: 4 });
+      D('plummetTower', nb, 1, 2); D('helterSkelter', sb, 1, 2); D('weightRack', nb, 2, 1); D('sausageStall', nb, 1, 1); D('popcornCart', sb, 1, 1);
+      D('trestleBenches', nb, 2, 1); D('trestleBenches', sb, 2, 1); D('pennantMast', nb, 2, 2); D('pennantMast', sb, 2, 2);
+      D('lightPole', wb, 2, 2); D('lightPole', eb, 2, 2); D('trashHeap', sb, 1, 1); D('carnBarrels', nb, 2, 1);
+    }
+    // zone 11, the Bell-Tower: stalls and pennants round the foot of the ziggurat
+    {
+      const s = R(81, 36, 30, 10), wb = R(77, 2, 4, 44), eb = R(111, 2, 4, 44);
+      D('popcornCart', s, 1, 1); D('candyFlossStall', s, 1, 1); D('ringToss', s, 1, 1); D('pennantMast', s, 3, 2); D('lightPole', s, 2, 2);
+      D('lightPole', wb, 3, 2); D('lightPole', eb, 3, 2); D('carnBarrels', wb, 2, 1); D('carnCrates', eb, 2, 1);
+    }
+    // zone 12, the Big Top: ring-side benches, a calliope, the strongman's weights, pennants along the canvas
+    {
+      const inner = R(81, 72, 30, 54);
+      D('trestleBenches', inner, 6, 1); D('calliopeOrgan', inner, 1, 1); D('weightRack', inner, 1, 1); D('popcornCart', inner, 1, 1);
+      D('pennantMast', inner, 4, 2); D('carnBarrels', inner, 3, 1);
+      for (const q of [R(77, 68, 3, 62), R(112, 68, 3, 62)]) D('lightPole', q, 4, 2);
+    }
+    // zone 4, the Freakshow: mirror booths and fortune kiosks at the maze's edges
+    {
+      const F4 = MR(L.amph), edge = R(F4.x + 1, F4.y + F4.h - 5, F4.w - 2, 4);
+      D('mirrorBooth', R(F4.x + 1, 126, F4.w - 2, 16), 1, 1); D('fortuneBooth', edge, 1, 1); D('pennantMast', edge, 3, 2); D('lightPole', edge, 3, 2);
+    }
+    // zone 10, the Boardwalk: lamp posts on the firm rim
+    for (const q of [R(77, 131, 38, 2), R(77, 188, 38, 2)]) D('lightPole', q, 4, 3);
+    // then crowd each zone's free ground with its own kind of clutter, up to a share of what was free: every piece
+    // keeps two clear tiles round it (room for the big beasts to pass), the banners and the items keep their ground
+    const PAL = {
+      turnstiles: [['popcornCart', 2], ['candyFlossStall', 2], ['toffeeAppleStall', 1], ['lightPole', 2], ['pennantMast', 2], ['carnBarrels', 1], ['balloonSeller', 1]],
+      midway: [['ringToss', 3], ['coconutShy', 2], ['duckPond', 1], ['popGunGallery', 2], ['freakTent', 1], ['sausageStall', 1], ['toffeeAppleStall', 1], ['popcornCart', 1], ['lightPole', 2], ['pennantMast', 2], ['balloonSeller', 1], ['trashHeap', 1]],
+      marionette: [['freakTent', 1], ['troupeCaravan', 2], ['carnCrates', 2], ['carnBarrels', 2], ['theatreBench', 1], ['lightPole', 2], ['pennantMast', 2], ['calliopeOrgan', 1], ['trashHeap', 1], ['fortuneBooth', 1]],
+      foodCourt: [['sausageStall', 3], ['toffeeAppleStall', 2], ['candyFlossStall', 2], ['popcornCart', 2], ['trestleBenches', 4], ['carnBarrels', 2], ['trashHeap', 1], ['lightPole', 2]],
+      brewery: [['carnBarrels', 5], ['carnCrates', 3], ['troupeCaravan', 1], ['trestleBenches', 2], ['trashHeap', 1], ['lightPole', 1], ['sausageStall', 1]],
+      amphitheatre: [['weightRack', 1], ['sausageStall', 1], ['trestleBenches', 2], ['pennantMast', 2], ['trashHeap', 1], ['carnBarrels', 2], ['lightPole', 2], ['popcornCart', 1]],
+      pettingZoo: [['menagerieCage', 3], ['duckPond', 1], ['trashHeap', 2], ['carnBarrels', 1], ['candyFlossStall', 1], ['balloonSeller', 1], ['lightPole', 1]],
+      apothecary: [['troupeCaravan', 3], ['menagerieCage', 1], ['carnCrates', 2], ['trashHeap', 2], ['carnBarrels', 1], ['fortuneBooth', 1], ['lightPole', 1]],
+      bellTower: [['pennantMast', 2], ['lightPole', 2], ['carnBarrels', 1], ['carnCrates', 1], ['popcornCart', 1]],
+      bigTop: [['trestleBenches', 3], ['carnBarrels', 1], ['pennantMast', 1], ['popcornCart', 1]],
+    };
+    const SHARE = { turnstiles: 0.07, midway: 0.16, marionette: 0.15, foodCourt: 0.18, brewery: 0.18, amphitheatre: 0.14, pettingZoo: 0.14, apothecary: 0.15, bellTower: 0.1, bigTop: 0.08 };
+    // the lanes are lined first: stalls, booths and stacks with their fronts on the painted lanes (a lane stays its
+    // full width, and two clear tiles part each piece from the next)
+    const FRONT = {
+      turnstiles: ['popcornCart', 'candyFlossStall', 'toffeeAppleStall', 'pennantMast', 'lightPole'],
+      midway: ['ringToss', 'coconutShy', 'popGunGallery', 'sausageStall', 'toffeeAppleStall', 'popcornCart', 'lightPole', 'pennantMast'],
+      marionette: ['lightPole', 'pennantMast', 'troupeCaravan', 'carnCrates', 'popcornCart', 'candyFlossStall'],
+      foodCourt: ['sausageStall', 'toffeeAppleStall', 'candyFlossStall', 'popcornCart', 'trestleBenches', 'lightPole'],
+      brewery: ['carnBarrels', 'carnBarrels', 'carnCrates', 'trestleBenches', 'lightPole'],
+      amphitheatre: ['sausageStall', 'popcornCart', 'weightRack', 'pennantMast', 'lightPole'],
+      pettingZoo: ['menagerieCage', 'lightPole', 'candyFlossStall', 'pennantMast'],
+      apothecary: ['troupeCaravan', 'carnCrates', 'lightPole', 'trashHeap'],
+      bellTower: ['pennantMast', 'lightPole', 'popcornCart'],
+      bigTop: ['trestleBenches', 'pennantMast'],
+    };
+    for (const z of zones) {
+      const pal = FRONT[z.key];
+      if (!pal) continue;
+      const rects = z.n === 1 ? [L.lane, L.plaza, MR(L.lane)] : z.rects, bp = points[z.point];
+      const items = [...z.rides, ...z.games, ...z.bosses], cand = [];
+      for (const rr of rects) for (let y = rr.y + 1; y < rr.y + rr.h - 1; y++) for (let x = rr.x + 1; x < rr.x + rr.w - 1; x++) {
+        const i = y * S + x;
+        if (occ[i] || paths[i]) continue;
+        if (paths[i - 1] || paths[i + 1] || paths[i - S] || paths[i + S]) cand.push([x, y]);
+      }
+      for (let i = cand.length - 1; i > 0; i--) { const j = r.int(0, i); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+      for (const [x0, y0] of cand) {
+        const type = pal[r.int(0, pal.length - 1)];
+        // turn a long piece to run along the lane
+        const alongX = paths[(y0 - 1) * S + x0] || paths[(y0 + 1) * S + x0];
+        const ro = (type === 'troupeCaravan' || type === 'trestleBenches' || type === 'menagerieCage' || type === 'sausageStall' || type === 'toffeeAppleStall' || type === 'candyFlossStall' || type === 'popcornCart' || type === 'ringToss' || type === 'coconutShy' || type === 'popGunGallery') && !alongX ? 1 : 0;
+        const [w, h] = fp(type, ro);
+        // the piece grows away from the lane
+        const x = paths[y0 * S + x0 - 1] || alongX ? x0 : x0 - w + 1, y = paths[(y0 - 1) * S + x0] ? y0 : paths[(y0 + 1) * S + x0] ? y0 - h + 1 : y0;
+        const cx = x + w / 2, cy = y + h / 2;
+        if (Math.hypot(cx - bp.x, cy - bp.y) < 7 || items.some((it) => Math.hypot(cx - it.x, cy - it.y) < 3.5)) continue;
+        if (!rects.some((rr) => x >= rr.x && y >= rr.y && x + w <= rr.x + rr.w && y + h <= rr.y + rr.h)) continue;
+        let clear = true;
+        for (let j = y - 2; j < y + h + 2 && clear; j++) for (let i = x - 2; i < x + w + 2; i++) { if (i < 0 || j < 0 || i >= S || j >= S || occ[j * S + i] === 1) { clear = false; break; } }
+        for (let j = y; j < y + h && clear; j++) for (let i = x; i < x + w; i++) if (paths[j * S + i]) { clear = false; break; }
+        if (clear) put(type, x, y, { rot: ro });
+      }
+    }
+    for (const z of zones) {
+      const pal = PAL[z.key];
+      if (!pal) continue;
+      const rects = z.n === 1 ? [L.lane, L.plaza, MR(L.lane)] : z.rects, bp = points[z.point];
+      const items = [...z.rides, ...z.games, ...z.bosses];
+      let free = 0;
+      for (const rr of rects) for (let y = rr.y; y < rr.y + rr.h; y++) for (let x = rr.x; x < rr.x + rr.w; x++) if (!occ[y * S + x] && okGround(x, y, false)) free++;
+      const total = pal.reduce((a, p) => a + p[1], 0), want = free * SHARE[z.key];
+      let built = 0;
+      for (let k = 0; k < 6000 && built < want; k++) {
+        let pick = r() * total, type = pal[0][0];
+        for (const [t, w] of pal) { pick -= w; if (pick <= 0) { type = t; break; } }
+        const ro = type === 'troupeCaravan' || type === 'menagerieCage' || type === 'trestleBenches' ? r.int(0, 1) : 0;
+        const [w, h] = fp(type, ro), rr = rects[r.int(0, rects.length - 1)];
+        // a block of one to three of a kind side by side (a row of stalls, a stack of barrels), parted from the
+        // next block by two clear tiles
+        const n = w * h <= 2 ? r.int(1, 3) : w * h <= 4 ? r.int(1, 2) : 1, alongX = w >= h;
+        const bw = alongX ? w * n : w, bh = alongX ? h : h * n;
+        const x = r.int(rr.x + 1, Math.max(rr.x + 1, rr.x + rr.w - bw - 1)), y = r.int(rr.y + 1, Math.max(rr.y + 1, rr.y + rr.h - bh - 1));
+        const cx = x + bw / 2, cy = y + bh / 2;
+        if (Math.hypot(cx - bp.x, cy - bp.y) < 7 || items.some((it) => Math.hypot(cx - it.x, cy - it.y) < 3.5)) continue;
+        let clear = true;
+        for (let j = y - 2; j < y + bh + 2 && clear; j++) for (let i = x - 2; i < x + bw + 2; i++) { if (i < 0 || j < 0 || i >= S || j >= S || occ[j * S + i] === 1) { clear = false; break; } }
+        for (let j = y; j < y + bh && clear; j++) for (let i = x; i < x + bw; i++) if (occ[j * S + i] || !okGround(i, j, false)) { clear = false; break; }
+        if (clear) for (let m = 0; m < n; m++) if (put(type, alongX ? x + m * w : x, alongX ? y : y + m * h, { rot: ro })) built += w * h;
+      }
+    }
+  }
+
+  // ---- the troupe's garrisons: denizens posted about each zone, clear of its banner, doors and items ----
+  {
+    const used = [];
+    const spots = (zn, rects) => {
+      const z = Z(zn), bp = points[z.point], c = [];
+      const items = [...z.rides, ...z.games, ...z.bosses];
+      for (const rr of rects) for (let y = rr.y + 2; y < rr.y + rr.h - 2; y++) for (let x = rr.x + 2; x < rr.x + rr.w - 2; x++) {
+        let ok = true;
+        for (let j = y - 1; j <= y + 1 && ok; j++) for (let i = x - 1; i <= x + 1; i++) if (occ[j * S + i] === 1 || !okGround(i, j, false)) { ok = false; break; }
+        if (!ok || Math.hypot(x - bp.x, y - bp.y) < 6) continue;
+        if (doorRects.some((dr) => x >= dr.x - 3 && x < dr.x + dr.w + 3 && y >= dr.y - 3 && y < dr.y + dr.h + 3)) continue;
+        if (z.bosses.some((it) => Math.hypot(x - it.x, y - it.y) < 4) || items.some((it) => Math.hypot(x - it.x, y - it.y) < 2)) continue;
+        c.push([x, y]);
+      }
+      return c;
+    };
+    const post = (zn, rects, list) => {
+      const z = Z(zn), cand = spots(zn, rects), mine = [];
+      z.troupe = [];
+      if (!cand.length) return;
+      for (const [unit, n] of list) {
+        // the farthest of a few random picks from the posts already taken: the garrison spreads over the zone
+        let best = null, bd = -1;
+        for (let k = 0; k < 24; k++) {
+          const p = cand[r.int(0, cand.length - 1)];
+          const d = Math.min(Infinity, ...mine.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])), ...used.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) + 4));
+          if (d > bd) { bd = d; best = p; }
+        }
+        mine.push(best); used.push(best);
+        for (let k = 0; k < n; k++) z.troupe.push({ unit, x: best[0] + (k % 2) * 2, y: best[1] + (k >> 1) * 2, leash: 7 });
+      }
+    };
+    const slot = (zn) => Z(zn).rects;
+    for (const z of zones) {
+      const list = TROUPE_GARRISONS[z.key];
+      if (!list) continue;
+      if (z.n === 1) post(1, [L.lane, L.plaza, MR(L.lane)], list);
+      else if (z.n === 10) {
+        // the boardwalk is a mere: its guards stand on the decks
+        z.troupe = [];
+        for (const [unit, n] of list) for (let k = 0; k < n; k++) {
+          const at = unit === 'troupe_fishRider' ? [90 + k * 2, 177] : [k % 2 ? mx(84) : 84, 141];
+          z.troupe.push({ unit, x: at[0], y: at[1], leash: 7 });
+        }
+      } else post(z.n, slot(z.n), list);
+    }
+  }
+
   // every banner a zone holds, by index; the gates' too
   Z(1).gates = gates.map((g) => g.point);
 
@@ -543,9 +774,12 @@ export function generateCarnival(ctx) {
     for (let k = 0; k < 4; k++) { const n = groups.reduce((a, g) => a + g.count, 0); if (n <= CAP) break; pts *= CAP / n; groups = muster(F.army, pts, r); }
     return groups;
   };
+  // a hired troupe for each army (carnivalTroupe.js): the same acts for both, from the same share of the points
+  const hired = muster(TROUPE_HIRE, BUDGET * TROUPE_HIRE_SHARE, r);
+  const withTroupe = (groups) => [...groups, ...hired.map((g) => ({ ...g }))];
   const sides = [
-    { name: `${A.adj} host`, posture: 'attack', groups: army(A), placed: [], leader: leaderOf(attId), faction: attId },
-    { name: `${D.adj} host`, posture: 'attack', groups: army(D), placed: [], leader: leaderOf(defId), faction: defId },
+    { name: `${A.adj} host`, posture: 'attack', groups: withTroupe(army(A)), placed: [], leader: leaderOf(attId), faction: attId },
+    { name: `${D.adj} host`, posture: 'attack', groups: withTroupe(army(D)), placed: [], leader: leaderOf(defId), faction: defId },
   ];
   const carnival = {
     zones, gates: gates.map((g) => ({ side: g.side, x: g.x, y: g.y, point: g.point, rect: g.rect })),

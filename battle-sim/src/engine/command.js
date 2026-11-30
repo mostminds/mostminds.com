@@ -237,7 +237,7 @@ export function commandTick(b) {
   const foe = [[], []];
   for (const u of b.units) if (u.alive && u.aboard < 0 && u.side < 2) foe[1 - u.side].push(u); // (side 2, the neutrals, is no one's foe here)
   for (const sq of b.squads) {
-    if (sq.alive < 2 || sq.role === 'support' || sq.role === 'air' || sq.role === 'siege') continue;
+    if (sq.alive < 2 || sq.side > 1 || sq.role === 'support' || sq.role === 'air' || sq.role === 'siege') continue; // (side 2: a carnival unit that split into a squad)
     const us = squadUnits(b, sq).filter((u) => u.aboard < 0 && !u.def.fly);
     if (us.length < 2 || !foe[sq.side].length) continue;
     const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cy = us.reduce((a, u) => a + u.y, 0) / us.length;
