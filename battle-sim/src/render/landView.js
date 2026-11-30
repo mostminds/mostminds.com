@@ -1782,7 +1782,14 @@ export class LandView {
     const dd = m.userData.death;
     const key = `${u.def.id}:${dd ? `${dd.style}:${dd.seed & 7}` : ''}`; // a few shared poses per kind of fall
     if (m.userData.lod && m.userData.rig?.v2) {
-      if (!this.corpseGeo.has(key)) { setLod(m, 0); setLod(m, 2); this.corpseGeo.set(key, bakePose(m, 2)); }
+      if (!this.corpseGeo.has(key)) {
+        setLod(m, 0); setLod(m, 2);
+        let baked = bakePose(m, 2);
+        // a pose that came out with broken numbers is not kept: the body simply stays as the model left it
+        const pa = baked && baked.attributes.position.array;
+        if (pa) for (let i = 0; i < pa.length; i++) if (pa[i] !== pa[i]) { console.info('corpse pose skipped (bad numbers):', key); baked.dispose(); baked = null; break; }
+        this.corpseGeo.set(key, baked);
+      }
       const geo = this.corpseGeo.get(key);
       if (geo) {
         const body = new THREE.Mesh(geo, sculptMaterial());
