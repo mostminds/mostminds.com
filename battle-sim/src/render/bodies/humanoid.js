@@ -253,7 +253,7 @@ function palette(def, o, sp) {
     Object.assign(C, { bare, pink: bare, light: tone(skin, 0.01, -0.04, 0.1), lip: tone(bare, 0, 0, -0.08), nail: 0x1c1816, claw: 0x1c1816, linen: mix(o.cloth ?? 0x6a5a3a, 0x2a2018, 0.3), tooth: 0xeee4c8, mouth: 0x2a1210, fur: tone(skin, 0, 0, -0.035) });
   }
   if (sp === 'fey') Object.assign(C, { blush: mix(skin, 0xd86a9a, 0.3), lip: mix(skin, 0xc0507a, 0.45), wing: o.wing ?? 0xc8f0ff, linen: mix(o.cloth ?? 0xd85a9a, 0xf0e8f0, 0.35) });
-  if (sp === 'lantern') Object.assign(C, { blush: mix(skin, 0x9aa8c0, 0.3), lip: mix(skin, 0x8a7a8a, 0.4), lamp: mix(o.glow ?? o.trim ?? 0xffc04a, 0xff8a1a, 0.35), shoe: 0x3a3430, linen: 0xb8b0a0 });
+  if (sp === 'lantern') Object.assign(C, { blush: mix(skin, 0x9aa8c0, 0.3), lip: mix(skin, 0x8a7a8a, 0.4), lamp: mix(o.glow ?? o.trim ?? 0xffc04a, 0xff7a10, 0.5), shoe: 0x3a3430, linen: 0xb8b0a0 });
   C.fur ??= tone(skin, 0, -0.05, -0.12);
   C.horn ??= 0xd8cba6;
   C.plume ??= o.plume ?? o.cloth ?? 0x6a5a8a;
@@ -490,9 +490,9 @@ function buildTorso(B) {
     // the lamp every one of them carries: a hooded lantern hung from a crook that rises behind the left shoulder
     const brass = 0x8a6a2a, x = cw * 0.72, top = [cw * 1.02, T + 0.27 * k, 0.03], ly = T + 0.185 * k;
     hard.push(H.tube([[x, T * 0.42, -cd - 0.012], [x, T * 0.9, -cd - 0.026], [x + 0.012, T + 0.2 * k, -cd * 0.9], [cw * 0.94, T + 0.285 * k, -cd * 0.3], top], 0.0075, 14, 5).color(0x4a3a2a).pbr(0.8));
-    hard.push(H.cyl(0.022, 0.026, 0.05, 8).at(top[0], ly, top[2]).color(C.lamp).glow(1.7).pbr(0.4));
-    hard.push(H.cone(0.034, 0.03, 8).at(top[0], ly + 0.038, top[2]).color(brass).pbr(0.4, 0.8), H.cyl(0.029, 0.029, 0.008, 8).at(top[0], ly - 0.029, top[2]).color(brass).pbr(0.4, 0.8).lod(2));
-    hard.push(H.cyl(0.003, 0.003, 0.034, 4).at(top[0], ly + 0.066, top[2]).color(brass).pbr(0.4, 0.8).lod(1));
+    hard.push(H.cyl(0.027, 0.032, 0.06, 8).at(top[0], ly, top[2]).color(C.lamp).glow(1.8).pbr(0.4));
+    hard.push(H.cone(0.04, 0.034, 8).at(top[0], ly + 0.046, top[2]).color(brass).pbr(0.4, 0.8), H.cyl(0.035, 0.035, 0.008, 8).at(top[0], ly - 0.034, top[2]).color(brass).pbr(0.4, 0.8).lod(2));
+    hard.push(H.cyl(0.003, 0.003, 0.03, 4).at(top[0], ly + 0.074, top[2]).color(brass).pbr(0.4, 0.8).lod(1));
     for (const y of [T * 0.5, T * 0.84]) hard.push(H.torus(0.012, 0.004, 6, 8).rot(90, 0, 0).at(x, y, -cd - 0.02).color(brass).pbr(0.4, 0.8).lod(1));
   }
   if (sp === 'goat') {
@@ -2167,7 +2167,63 @@ function knapGlass(B, glow, torso, head, arm, fore, leg, shin) {
   seam(head, [R * 1.3, R * 2.6], [0, 0, -52], [R * 0.62, R * 0.5, 0], 0.005);
 }
 
+/**
+ * The stone rind of the Stonehide trolls (o.stonehide; species 'stoneTroll' sets it): slabs of cracked slate over the
+ * shoulders, spine, forearms, knees, shins and skull, moss in the cracks, lichen on the slabs, and a jaw like a shovel.
+ * A number for o.stonehide is the lichen's colour. Parts are in their own node spaces; limbs are mirrored afterwards.
+ */
+function stoneRind(B, torso, head, arm, fore, leg, shin) {
+  const { P, C, o, sk } = B, T = P.torso, R = P.headR, cd = P.chestD / 2, wd = P.waistD / 2;
+  const plate = tone(mix(C.skin, typeof o.armor === 'number' ? o.armor : 0x4a4e56, 0.85), 0, 0, -0.04), moss = 0x4a5a34, lich = typeof o.stonehide === 'number' ? o.stonehide : 0xb8a03a;
+  const slab = (w, h, d, rot, at, k = 0) => S.box(w, h, d, Math.min(w, h, d) * 0.28).rot(...rot).at(...at).color(k ? tone(plate, 0, 0, 0.05) : plate).pbr(0.92).tint(0.16, 13).bump(Math.min(0.008, Math.min(w, h, d) * 0.14), 26, 'rock').blend(0.005);
+  const crack = (len, rot, at) => S.box(0.006, len, 0.07, 0.002).rot(...rot).at(...at).color(moss).cut(0.003);
+  const patch = (r, at, c = lich) => S.ellipsoid(r, r * 0.7, r * 0.8).rot(at[0] * 400, at[1] * 300, 0).at(...at).color(mix(c, plate, 0.25)).tint(0.35, 70).paint(r * 0.25, 0.0015);
+  for (const sx of [1, -1]) {
+    torso.prims.push(slab(0.15, 0.05, 0.16, [0, sx * 10, sx * -20], [sx * P.shoulderX * 0.9, T + 0.018, -0.012]), slab(0.09, 0.04, 0.1, [-22, sx * 18, sx * -10], [sx * P.shoulderX * 0.55, T + 0.02, -cd * 0.6], 1));
+    torso.prims.push(crack(0.1, [90, sx * 28, 0], [sx * P.shoulderX * 0.9, T + 0.035, 0]), patch(0.024, [sx * P.shoulderX * 0.98, T + 0.03, 0.04]));
+  }
+  [[0.86, cd * 0.98, 0.12], [0.62, cd * 0.95, 0.105], [0.38, wd * 0.98, 0.09]].forEach(([f, z, w], i) => torso.prims.push(slab(w, 0.085, 0.04, [-6 + i * 5, 0, i % 2 ? 4 : -4], [0, T * f, -z], i % 2)));
+  torso.prims.push(patch(0.026, [0.03, T * 0.74, -cd], moss), patch(0.022, [-P.chestW * 0.3, T * 0.7, cd * 0.85]), patch(0.02, [P.chestW * 0.2, T * 0.4, wd * 0.95], moss));
+  arm.prims.push(slab(0.055, 0.12, 0.115, [0, 0, -8], [P.rUpper * 0.95, -P.upper * 0.3, 0]), patch(0.02, [P.rUpper * 1.2, -P.upper * 0.22, 0.03]));
+  fore.prims.push(slab(0.05, 0.14, 0.095, [0, 0, -3], [P.rFore * 0.95, -P.fore * 0.45, 0]), slab(0.07, 0.11, 0.04, [-3, 0, 0], [0, -P.fore * 0.42, -P.rFore * 0.85], 1), crack(0.09, [0, 90, 16], [P.rFore * 1.25, -P.fore * 0.45, 0]));
+  leg.prims.push(slab(0.085, 0.07, 0.045, [8, 0, 0], [0, -P.thigh + 0.03, P.rThigh * 0.7], 1));
+  shin.prims.push(slab(0.07, 0.125, 0.036, [3, 0, 0], [0, -P.shin * 0.45, P.rCalf * 0.9]), crack(0.08, [0, 0, 22], [0, -P.shin * 0.45, P.rCalf * 1.25]), patch(0.018, [0.02, -P.shin * 0.3, P.rCalf * 1.3]));
+  if (!o.helm && !o.hood) head.prims.push(slab(R * 1.45, R * 0.45, R * 1.5, [-10, 0, 0], [0, R * 0.8, -R * 0.12]), crack(R, [78, 0, 14], [R * 0.2, R * 1.0, 0]), patch(R * 0.26, [-R * 0.45, R * 1.0, R * 0.1]));
+  head.prims.push(slab(R * 1.5, R * 0.28, R * 0.5, [12, 0, 0], [0, R * 0.5, R * 0.74], 1));
+  // the shovel jaw: a broad shelf under the mouth
+  head.prims.push(sk(S.box(R * 1.6, R * 0.4, R * 1.0, R * 0.14).rot(8, 0, 0).at(0, -R * 0.78, R * 0.52).blend(0.02)));
+}
+
+/**
+ * The Umbral Remnant's look (o.mask: true, or the mask's colour): a smooth full-face bronze mask with no mouth and
+ * two narrow lit eye-slits, laid over whatever head and helm the outfit gave, and curls of shadow coming off the
+ * shoulders and back (o.wreath: false leaves those off). Added after the gear so it sits on top of it.
+ */
+function legionLook(B, nodes) {
+  const { P, o } = B, R = P.headR, T = P.torso;
+  const col = typeof o.mask === 'number' ? o.mask : mix(typeof o.armor === 'number' ? o.armor : 0x4a6a62, 0xc4dcd0, 0.68);
+  const rim = tone(col, 0, 0, -0.16), verd = mix(col, 0x5aa890, 0.45), lit = typeof o.glow === 'number' ? o.glow : 0xffe0a0, r = R * 1.02;
+  const c = [0, -R * 0.2, R * 0.56], hd = nodes.head.hard;
+  hd.push(H.sphere(1, 16).scale(r * 0.84, r * 1.16, r * 0.62).at(...c).color(col).pbr(0.38, 0.85).shade((x, y, z) => { const n = Math.sin(x * 9.1 + y * 5.3) * Math.sin(y * 7.7 + z * 4.1 + x * 3.3); return n > 0.5 ? verd : n < -0.55 ? rim : null; }));
+  hd.push(H.torus(r * 0.84, r * 0.05, 20, 5).scale(1, 1.16 / 0.84, 1).at(c[0], c[1], c[2] + r * 0.02).color(rim).pbr(0.35, 0.9).lod(1));
+  hd.push(H.box(r * 0.09, r * 0.66, r * 0.1, 0.002).rot(-8, 0, 0).at(c[0], c[1] - r * 0.1, c[2] + r * 0.595).color(col).pbr(0.38, 0.85).lod(1));
+  for (const sx of [1, -1]) {
+    hd.push(H.box(r * 0.4, r * 0.065, r * 0.06, 0.001).rot(0, sx * 26, sx * -4).at(c[0] + sx * r * 0.36, c[1] + r * 0.26, c[2] + r * 0.53).color(0x06050a).pbr(0.9, 0));
+    hd.push(H.box(r * 0.18, r * 0.03, r * 0.06, 0.001).rot(0, sx * 26, sx * -4).at(c[0] + sx * r * 0.36, c[1] + r * 0.26, c[2] + r * 0.54).color(lit).glow(1.3).lod(2));
+  }
+  if (o.wreath === false) return;
+  const dark = typeof o.wreath === 'number' ? o.wreath : 0x14101e, cd = P.chestD / 2;
+  const curl = (pts, rad) => S.limb(pts, rad).map((x) => x.color(dark).pbr(1).tint(0.5, 12).bump(0.006, 30, 'noise').blend(0.006));
+  const tp = nodes.torso.prims, sx0 = P.shoulderX;
+  tp.push(...curl([[sx0 * 0.8, T - 0.01, -cd * 0.8], [sx0 * 1.15, T + 0.07, -cd * 1.5], [sx0 * 1.0, T + 0.15, -cd * 1.9]], [0.028, 0.017, 0.004]));
+  tp.push(...curl([[-sx0 * 0.7, T - 0.02, -cd * 0.8], [-sx0 * 1.0, T + 0.09, -cd * 1.6], [-sx0 * 1.25, T + 0.12, -cd * 1.4]], [0.028, 0.016, 0.004]));
+  tp.push(...curl([[0, T * 0.7, -cd * 0.9], [0.03, T * 0.86, -cd * 1.8], [-0.02, T + 0.06, -cd * 2.2]], [0.04, 0.022, 0.004]));
+  tp.push(...curl([[sx0 * 0.4, T * 0.3, -cd * 0.8], [sx0 * 0.6, T * 0.36, -cd * 1.7], [sx0 * 0.5, T * 0.52, -cd * 2.1]], [0.032, 0.018, 0.004]));
+}
+
 export function humanoid(def = {}, o = {}) {
+  // the Stonehide Tribes: species 'stoneTroll' is the troll frame under a rind of slate (see stoneRind)
+  if (o.species === 'stoneTroll') o = { ...o, species: 'troll', stonehide: o.stonehide ?? true };
   if (!o.helm && !o.hood && headCover(def, o)) o = { ...o, helm: true };   // the outfit brings its own headgear (gear.js): no scalp hair under it
   const P = proportions(o);
   const sp = o.cyclops ? 'cyclops' : SPECIES[P.species] ? P.species : 'human';
@@ -2217,6 +2273,7 @@ export function humanoid(def = {}, o = {}) {
   // ---- sculpt ----
   const torso = buildTorso(B), head = (HEADS[sp] || humanHead)(B), arm = buildArm(B), fore = buildForearm(B), leg = buildLeg(B), shin = buildShin(B);
   if (glass != null) knapGlass(B, glass, torso, head, arm, fore, leg, shin);
+  if (o.stonehide) stoneRind(B, torso, head, arm, fore, leg, shin);
   if (B.farHard) { head.hard.push(...B.farHard); B.farHard = null; }
   if (typeof o.paint === 'number' && Number.isFinite(o.paint)) warPaint(B, o.paint, torso, head, arm, fore);
   const handR = held ? gripHand(B, gr, gripRot, gripAt) : openHand(B);
@@ -2298,6 +2355,8 @@ export function humanoid(def = {}, o = {}) {
     route(name, view[name].prims.slice(counts[name][0]), 'prims');
     route(name, view[name].hard.slice(counts[name][1]), 'hard');
   }
+
+  if (o.mask != null && o.mask !== false) legionLook(B, nodes);
 
   // ---- far level: hands and feet get stand-ins the colour of whatever now covers them (glove, gauntlet, boot, shoe, skin) ----
   const coverAt = (n, pt, rad) => {

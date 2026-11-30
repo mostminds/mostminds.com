@@ -65,3 +65,5 @@ export function proportions(o = {}) {
   return p;
 }
 export const SPECIES_NAMES = Object.keys(SPECIES);
+// the Stonehide trolls stand on the troll frame (humanoid.js lays their stone rind over it)
+SPECIES.stoneTroll = SPECIES.troll;

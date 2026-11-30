@@ -100,7 +100,7 @@ const OLD = {
 };
 const OLD_METAL = { kingdom: 0xd4a83a, goblin: 0x6a5a48, undead: 0x8a8a78, infernal: 0xd8762a, beasts: 0xd8cfb4, elemental: 0x9ad8ff, dragons: 0xd8a03a };
 // realms whose own folk are a kind the palette does not name
-const FOLK = { hearthmoot: 'halfling', glimmer: 'gnome', nettlewick: 'gnome' };
+const FOLK = { hearthmoot: 'halfling', glimmer: 'gnome', nettlewick: 'gnome', stonehide: 'troll' };
 const REALM = new Map(REALMS.map((r) => [r.id, { ...r.P, species: FOLK[r.id] || r.P.species }]));
 const OLD_IDS = Object.keys(OLD);
 

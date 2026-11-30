@@ -1136,7 +1136,7 @@ export const REALMS = [
     air: { name: 'Shaft-Lift Lamp-Balloon', style: 'kingdom', color: 0x4a4038, envelope: 0xd8d0b8, pods: 'lampWarden', hangar: 'lampBat' } },
 
   { id: 'stonehide', name: 'The Stonehide Tribes of the Shattered Passes', adj: 'Stonehide', group: 7, town: 'wild', look: 'gorge', biomes: ['snow', 'snow', 'temperate', 'volcanic'],
-    P: { species: 'troll', skin: 0x7a8288, cloth: 0xb8a03a, cloth2: 0x8a3a22, armor: 0x4a4e56, trim: 0xd8ccb0 },
+    P: { species: 'stoneTroll', skin: 0x7a8288, cloth: 0xb8a03a, cloth2: 0x8a3a22, armor: 0x4a4e56, trim: 0xd8ccb0 },
     over: { wall: 'palisade', homes: 'hut', small: 'tent', deco: ['rock', 'rock', 'barricade'], guns: ['mortar'], civic: ['monolith', 'monolith', 'stoneRing', 'totem', 'shrine', 'bonePit', 'warDrum'] },
     places: { village: 'scree camp', fort: 'boulder wall', castle: 'moot-rock', city: 'great moot under the peaks', coast: 'fjord-foot camp', harbor: 'log-raft beach', island: 'stack isle' },
     roster: (m) => [
@@ -1177,7 +1177,7 @@ export const REALMS = [
     air: { name: "Star-Reader's Observatory Ship", style: 'kingdom', color: 0x5a4632, envelope: 0x26264a, pods: 'leagueGuard' } },
 
   { id: 'umbral', name: 'The Umbral Remnant of Vhal-Orrun', adj: 'Umbral', group: 7, town: 'dark', look: 'kaelneth', biomes: ['swamp', 'desert', 'temperate', 'snow'],
-    P: { species: 'human', skin: 0xa8a0a8, cloth: 0x1e1a2e, cloth2: 0x6a2a4a, armor: 0x4a6a62, trim: 0xe8c86a },
+    P: { species: 'human', skin: 0xa8a0a8, cloth: 0x1e1a2e, cloth2: 0x6a2a4a, armor: 0x4a6a62, trim: 0xe8c86a, look: { mask: true } },
     over: { wall: 'ruin', deco: ['pillar', 'statue', 'pillar'], civic: ['temple', 'obelisk', 'obelisk', 'crypt', 'graveyard', 'palace', 'barracks', 'shrine', 'monolith'] },
     places: { village: 'ruin-camp', fort: 'broken limes-fort', castle: 'last praetorium', city: 'half-drowned capital', coast: 'tide-swallowed forum', harbor: 'sunken mole', island: 'isle of the last standard' },
     sea: 'sunkenTitan',
@@ -1185,7 +1185,7 @@ export const REALMS = [
       ['cohort', 'Ashen Cohort Legionary', 'footman', m.h('lamellar', 'sword', { shield: true, helm: true }), { k: 1.1, w: 0.2 }],
       ['sarissa', 'Penumbra Pikeman', 'pikeman', m.h('lamellar', 'pike', { helm: true }), { w: 0.12 }],
       ['duskBolt', 'Dusk-Bolt Arbalester', 'crossbow', m.h('arbalist', 'crossbow', { hood: true }), { w: 0.12 }],
-      ['eclipseGuard', 'Mask-Sworn Eclipse Guard', 'knight', m.h('dreadPlate', 'greatsword', { helm: true, cloth: 0x6a2a4a, glow: 0xffe0a0 }), { k: 1.2, w: 0.08 }],
+      ['eclipseGuard', 'Mask-Sworn Eclipse Guard', 'knight', m.h('dreadPlate', 'greatsword', { helm: true, cloth: 0x6a2a4a, glow: 0xffe0a0, mask: 0xe8c86a }), { k: 1.2, w: 0.08 }],
       ['cataphract', 'Tarnished Cataphract', 'lancer', m.r('dreadPlate', 'horse', 'lance', 0x1e1a22, { barding: true }), { k: 1.15, w: 0.07 }],
       ['duskRider', 'Limes Bow-Rider', 'wolfRider', m.r('lamellar', 'horse', 'bow', 0x3a3038), { k: 1.6, w: 0.05 }],
       ['shadeMagus', 'Shade-Magus', 'battlemage', m.h('darkHood', 'staff', { robe: true, hood: true, glow: 0xffe0a0 }), { k: 1.1, w: 0.08, projectile: 'shadow' }],

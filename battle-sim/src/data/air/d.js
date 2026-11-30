@@ -18,7 +18,7 @@ const P = {
   silverthrone: { species: 'ape', skin: 0x3a2c26, cloth: 0xe0a82a, cloth2: 0x1e5a5a, armor: 0x8a6a3a, trim: 0xe8dcc0 },
   gossamer: { species: 'fey', skin: 0xe8dce6, cloth: 0xd85a9a, cloth2: 0x2a2a5a, armor: 0x3a8a7a, trim: 0xe8e8f0 },
   lowlight: { species: 'lantern', skin: 0xdcdcd4, cloth: 0x3a4a6a, cloth2: 0xd8d0b8, armor: 0x7a8690, trim: 0xffc04a },
-  stonehide: { species: 'troll', skin: 0x7a8288, cloth: 0xb8a03a, cloth2: 0x8a3a22, armor: 0x4a4e56, trim: 0xd8ccb0 },
+  stonehide: { species: 'stoneTroll', skin: 0x7a8288, cloth: 0xb8a03a, cloth2: 0x8a3a22, armor: 0x4a4e56, trim: 0xd8ccb0 },
   saltmere: { species: 'human', skin: 0xd9a77c, cloth: 0x2a7a8a, cloth2: 0xe8e0c8, armor: 0xa8b0b8, trim: 0xd8b04a },
   umbral: { species: 'human', skin: 0xa8a0a8, cloth: 0x1e1a2e, cloth2: 0x6a2a4a, armor: 0x4a6a62, trim: 0xe8c86a },
 };
