@@ -257,3 +257,12 @@ model's bounds in the printed stats).
   chosen from the unit's weapon and varied from attack to attack; nothing in a body file needs to know about it.
 - `tools/smoke.cjs` reports every console warning except graphics-driver notices, and waits for the
   model-building progress card to finish.
+
+### Younger Peoples (bodies/youngFolkA.js and three humanoid options)
+
+- Humanoid options: `glass: <hex>` makes the body living volcanic glass (knapped facets, glowing fracture seams, lit eyes, no
+  hair); `male: true` gives a harpy the male build and face; `plume: <hex>` sets a harpy's plumage apart from its cloth;
+  `wingSize: <n>` scales the wing pair and `wings: 'bound'` straps a harpy's wings shut. A realm palette may carry
+  `look: { ... }`: options every `m.h` / `m.r` figure of that realm receives (Emberhollow sets `glass` there).
+- Crews of several: `makeCrew` / `seatCrew` / `crewRig` / `poseCrew` in `youngFolkA.js` seat any number of stock humanoids on
+  a model (nodes `<tag>_<node>`, rig keys `<tag>_<key>`) and pose each through the shared `upperBody` and `poseCarried`.

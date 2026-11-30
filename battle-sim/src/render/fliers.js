@@ -160,6 +160,7 @@ const WEAPON = {
   ashhorde: 'axe', balor: 'spear', kurgan: 'bow', hearthmoot: 'bow', baobab: 'spear', nagavar: 'trident', pearlfleet: 'trident', glimmer: 'musket',
   khanate: 'bow', emerald: 'spear', deeproot: 'spear', goldsands: 'sword',
   windsworn: 'spear', emberhollow: 'glaive', nettlewick: 'bow', brinevigil: 'musket', concordat: 'lance', sundering: 'axe', equinox: 'bow',
+  silverthrone: 'spear', gossamer: 'spear', lowlight: 'musket', stonehide: 'axe', saltmere: 'lance', umbral: 'glaive',
   kingdom: 'lance', goblin: 'spear', undead: 'glaive', infernal: 'axe', beasts: 'axe', elemental: 'staff', dragons: 'spear',
 };
 

@@ -161,8 +161,8 @@ function saddleFor(m, L) {
 import * as SC from '../sculpt.js';
 
 // ---------- machines and conveyances ----------
-const PULLER = { aethel: 'pegasus', graal: 'pegasus', aurelia: 'griffon', tianlong: 'longma', khemet: 'sphinx', infernal: 'drake', dragons: 'drake', ashur: 'drake', malvash: 'drake', crimson: 'bat', undead: 'bat', kaelneth: 'bat', drowned: 'bat', velvet: 'pegasus', labyrinth: 'eagle', thousandgods: 'swan', nagavar: 'eagle', emerald: 'pterosaur', xibalba: 'pterosaur', caliphate: 'roc', goldsands: 'roc', windsworn: 'eagle', concordat: 'pegasus', sundering: 'vulture', equinox: 'swan' };
-const SWARM_OF = { crimson: 'bat', undead: 'bat', drowned: 'bat', kaelneth: 'bat', khemet: 'bat', morbus: 'wasp', skar: 'wasp', deeproot: 'wasp', verdant: 'wasp', baobab: 'wasp', screaming: 'harpy', beasts: 'harpy', labyrinth: 'harpy', ashhorde: 'crow', ironbound: 'crow', cloven: 'crow', kharnak: 'crow', mistisles: 'crow', windsworn: 'harpy', nettlewick: 'wasp', sundering: 'bat', equinox: 'wasp' };
+const PULLER = { aethel: 'pegasus', graal: 'pegasus', aurelia: 'griffon', tianlong: 'longma', khemet: 'sphinx', infernal: 'drake', dragons: 'drake', ashur: 'drake', malvash: 'drake', crimson: 'bat', undead: 'bat', kaelneth: 'bat', drowned: 'bat', velvet: 'pegasus', labyrinth: 'eagle', thousandgods: 'swan', nagavar: 'eagle', emerald: 'pterosaur', xibalba: 'pterosaur', caliphate: 'roc', goldsands: 'roc', windsworn: 'eagle', concordat: 'pegasus', sundering: 'vulture', equinox: 'swan', gossamer: 'moth', saltmere: 'pegasus', umbral: 'bat', stonehide: 'roc' };
+const SWARM_OF = { crimson: 'bat', undead: 'bat', drowned: 'bat', kaelneth: 'bat', khemet: 'bat', morbus: 'wasp', skar: 'wasp', deeproot: 'wasp', verdant: 'wasp', baobab: 'wasp', screaming: 'harpy', beasts: 'harpy', labyrinth: 'harpy', ashhorde: 'crow', ironbound: 'crow', cloven: 'crow', kharnak: 'crow', mistisles: 'crow', windsworn: 'harpy', nettlewick: 'wasp', sundering: 'bat', equinox: 'wasp', silverthrone: 'bat', gossamer: 'wasp', lowlight: 'bat', stonehide: 'crow', umbral: 'bat' };
 
 function craftTemplate(def, o, L) {
   const kind = o.kind;

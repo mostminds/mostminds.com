@@ -139,6 +139,13 @@ export const CREATURES = {
                       abilities: [{ type: 'breath', every: 14, range: 9, maxHit: 28, burn: 16, burnDmg: 8 }, { type: 'shear', below: 0.5, mult: 1.7 }, { type: 'overboard', chance: 0.4, crew: 4 }] },
   tideElder:        { name: 'Tide-Elder',           level: 90, hp: 900,  armour: 36, speed: 0.5,  size: 6,   attack: { range: 3.5, maxHit: 32, speed: 5, acc: 0.66 }, model: 'tideElder', alt: 'coilSerpent', color: 0x5a7a6a, realm: 'equinox',
                       abilities: [{ type: 'wave', every: 22, range: 12, radius: 5, maxHit: 28, push: 5 }, { type: 'snare', every: 16, range: 9, duration: 12, slow: 0.5 }, { type: 'submerge', every: 24, duration: 7 }] },
+  // the hidden thrones and the last leagues (models to be sculpted: each is drawn as its `alt` until then)
+  palmCrab:         { name: 'Palm-Thief Crab',      level: 80, hp: 700,  armour: 64, speed: 0.5,  size: 4.5, attack: { range: 2.5, maxHit: 38, speed: 5, acc: 0.66 }, model: 'palmCrab', alt: 'crab', color: 0x7a4a3a, shrugs: 0.3, realm: 'silverthrone', waters: 'jungle',
+                      abilities: [{ type: 'grapple', slow: 0.4, duration: 8 }, { type: 'overboard', chance: 0.5, crew: 4 }, { type: 'shear', below: 0.5, mult: 1.8 }] },
+  glassAngler:      { name: 'Blind Lamp-Angler',    level: 86, hp: 740,  armour: 26, speed: 0.6,  size: 5,   attack: { range: 2.5, maxHit: 40, speed: 5, acc: 0.66 }, model: 'glassAngler', alt: 'dunkleosteus', color: 0xd8d8d0, realm: 'lowlight',
+                      abilities: [{ type: 'charm', every: 12, duration: 8 }, { type: 'submerge', every: 18, duration: 7 }, { type: 'shear', below: 0.5, mult: 1.6 }] },
+  sunkenTitan:      { name: 'Sunken Bronze Titan',  level: 94, hp: 980,  armour: 80, speed: 0.4,  size: 5.5, attack: { range: 3.5, maxHit: 44, speed: 6, acc: 0.66 }, model: 'sunkenTitan', alt: 'bergTitan', color: 0x4a6a62, shrugs: 0.45, realm: 'umbral',
+                      abilities: [{ type: 'ram', damage: 90, cooldown: 26 }, { type: 'wave', every: 24, range: 10, radius: 5, maxHit: 28, push: 4 }, { type: 'crush', duration: 10, dmg: 10, drag: 0.15 }] },
   // ---- Beasts of the ancient seas: prehistoric hunters broken to war ----
   //  pierce {plate, mult}   armour does not count against its bite; against plate of `plate` or more it bites harder still
   //  ram {.., perTile, max, through}   builds damage over a straight run; `through` ignores armour     jet {cycle, burst, speed}   moves in straight bursts

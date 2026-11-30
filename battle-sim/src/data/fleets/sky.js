@@ -1,5 +1,7 @@
 // Each realm's power in the sky: a true airship or a great flying beast that takes its place.
 // Schema, envelopes, creatures, parts and arts: see ./skyschema.js.
+import { SKY as SKY2 } from './sky2.js';
+
 export const SKY = {
   // ---- Order / kingdoms ----
   graal: {
@@ -387,3 +389,5 @@ export const SKY = {
     note: 'A moth as broad as a barn, one pair of wings pale as dawn and the other dark as dusk. It flies in a haze of its own dust, mends as it goes, and the dust turns what strikes it to lichened stone.',
   },
 };
+// the hidden thrones and the last leagues: designed in ./sky2.js
+Object.assign(SKY, SKY2);

@@ -104,6 +104,7 @@ import { DESIGNS as C } from './dark.js';
 import { DESIGNS as D } from './east.js';
 import { DESIGNS as E } from './extra.js';
 import { DESIGNS as F } from './cults.js';
+import { DESIGNS as G } from './batch2.js';
 
-export const FLEET_DESIGNS = { ...A, ...B, ...C, ...D, ...E, ...F };
+export const FLEET_DESIGNS = { ...A, ...B, ...C, ...D, ...E, ...F, ...G };
 export const DESIGN_ROLES = ['line', 'hunter', 'siege', 'carrier', 'flak', 'troop', 'landing'];

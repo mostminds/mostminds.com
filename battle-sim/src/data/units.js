@@ -319,6 +319,9 @@ export const LEADERS = {
   windsworn: ['Sky-Hierarch', 'windsworn_wingGuard'], emberhollow: ['Caldera-Speaker', 'emberhollow_warden'], nettlewick: ['High Boughmaster', 'nettlewick_bark'],
   brinevigil: ['Grand Warden of the Vigil', 'brinevigil_knight'], concordat: ['High Arbiter of the Unbroken Law', 'concordat_paladin'],
   sundering: ['Hierophant of the Sundering', 'sundering_ruinBearer'], equinox: ['Keeper of the Even Scale', 'equinox_warden'],
+  silverthrone: ['Silverback King of the Thousand Atolls', 'silverthrone_silverback'], gossamer: ['Queen of the Gossamer Court', 'gossamer_thornChampion'],
+  lowlight: ['First Lamplighter of the Commons', 'lowlight_lampWarden'], stonehide: ['Moot-Father of the Passes', 'stonehide_brute'],
+  saltmere: ['Speaker of the Four Houses', 'saltmere_leagueGuard'], umbral: ['Regent of the Empty Throne', 'umbral_eclipseGuard'],
 };
 /** the unit id of a faction's general */
 export const leaderOf = (faction) => (LEADERS[faction] ? `${faction}_leader` : null);

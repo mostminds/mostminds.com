@@ -104,6 +104,12 @@ const STY = {
   concordat: ['gilt', 'pale', 'white', 'dome', 'orb', 'star', 0xfff2b0],
   sundering: ['rust', 'ash', 'ash', 'spire', 'flame', 'skull', 0xff5a2a, 1],
   equinox: ['bronze', 'living', 'grey', 'thatch', 'spiral', 'spiral', 0xc8a8ff],
+  silverthrone: ['bronze', 'teak', 'clay', 'thatch', 'sun', 'sun', 0xffd24a, 1],
+  gossamer: ['silver', 'living', 'green', 'leaf', 'pearl', 'leaf', 0xa8ffe0],
+  lowlight: ['brass', 'dark', 'grey', 'flat', 'orb', 'gear', 0xffd27a],
+  stonehide: ['bronze', 'hide', 'grey', 'hide', 'horn', 'horn', 0x9ad8ff, 1],
+  saltmere: ['brass', 'oak', 'white', 'gable', 'orb', 'star', 0xffd27a],
+  umbral: ['black', 'black', 'dark', 'flat', 'eye', 'eye', 0xffe0a0],
   _: ['iron', 'oak', 'grey', 'gable', 'orb', 'star', null],
 };
 const REALM = Object.fromEntries(REALMS.map((r) => [r.id, r]));

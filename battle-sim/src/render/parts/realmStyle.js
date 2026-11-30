@@ -70,6 +70,12 @@ const T = {
   concordat:  { metal: 0xe8c040, metalM: 0.6, carve: 0xf0ead8, motif: 'arch', emblem: 'plumb', figure: 'eagle', lantern: 'oil', finial: 'ball', banner: 'gonfalon', trim: 'band', glow: 0xfff2b0 },
   sundering:  { metal: 0x5a3a2a, metalM: 0.4, carve: 0x9a1414, motif: 'thorn', emblem: 'brokenRing', figure: 'skull', lantern: 'brazier', finial: 'flame', banner: 'pennon', trim: 'teeth', glow: 0xff5a2a, tone: 1 },
   equinox:    { metal: 0xd8d0b8, metalM: 0.2, carve: 0x5a7a52, motif: 'knot', emblem: 'halved', figure: 'fish', lantern: 'wisp', finial: 'antler', banner: 'pennon', trim: 'band', glow: 0xc8a8ff },
+  silverthrone: { metal: 0xe0a82a, metalM: 0.3, carve: 0x1e5a5a, motif: 'step', emblem: 'openPalm', figure: 'tiger', lantern: 'brazier', finial: 'feathers', banner: 'totem', trim: 'teeth', glow: 0xffd24a, tone: 0.4 },
+  gossamer:   { metal: 0xe8e8f0, metalM: 0.45, carve: 0xd85a9a, motif: 'leaf', emblem: 'fourwing', figure: 'swan', lantern: 'wisp', finial: 'mushroom', banner: 'pennon', trim: 'dots', glow: 0xa8ffe0 },
+  lowlight:   { metal: 0xffc04a, metalM: 0.5, carve: 0x7a8690, motif: 'rivet', emblem: 'lamparch', figure: 'fish', lantern: 'lantern', finial: 'ball', banner: 'square', trim: 'band', glow: 0xffd27a, tone: 0.5 },
+  stonehide:  { metal: 0xd8ccb0, metalM: 0.1, carve: 0x4a4e56, motif: 'chevron', emblem: 'cairn', figure: 'boar', lantern: 'brazier', finial: 'antler', banner: 'totem', trim: 'chevron', tone: 0.7 },
+  saltmere:   { metal: 0xd8b04a, metalM: 0.55, carve: 0xe8e0c8, motif: 'scroll', emblem: 'quartered', figure: 'fish', lantern: 'lantern', finial: 'ball', banner: 'swallow', trim: 'checker' },
+  umbral:     { metal: 0xe8c86a, metalM: 0.5, carve: 0x4a6a62, motif: 'arch', emblem: 'eclipse', figure: 'eye', lantern: 'witchlight', finial: 'spike', banner: 'gonfalon', trim: 'band', glow: 0xffe0a0, tone: 0.9 },
 };
 const DEFAULT = { metal: 0xd4a83a, metalM: 0.5, carve: 0xd4a83a, motif: 'scroll', emblem: 'sun', figure: 'horse', lantern: 'lantern', finial: 'ball', banner: 'square', trim: 'band' };
 export const REALM_STYLE = T;
@@ -212,6 +218,23 @@ Object.assign(DEVICES, {
   brokenRing: () => [{ tone: 1, polys: [P1([...arc(0, 0, 0.46, PI * 0.64, PI * 2.36, 26), ...arc(0, 0, 0.32, PI * 2.36, PI * 0.64, 26)]), P1([[0.02, 0.5], [-0.08, 0.2], [0.03, 0.22], [-0.04, -0.14], [0.12, 0.26], [0.02, 0.26], [0.1, 0.5]])] }],
   // a disc halved: one side full, one side open, with a single leaf in the open half
   halved: () => [{ tone: 1, polys: [P1(arc(0, 0, 0.46, PI / 2, PI * 1.5, 18)), P1([...arc(0, 0, 0.46, -PI / 2, PI / 2, 18), ...arc(0, 0, 0.37, PI / 2, -PI / 2, 18)]), P1([[0.17, -0.2], [0.27, 0], [0.17, 0.2], [0.08, 0]])] }],
+});
+// the devices of the hidden thrones and the last leagues
+Object.assign(DEVICES, {
+  // an open hand: a broad palm, four fingers and a thumb set low
+  openPalm: () => [{ tone: 1, polys: [P1(circ(0, -0.16, 0.25, 18)), ...[-0.2, -0.07, 0.07, 0.2].map((x, i) => P1(stroke([[x * 0.8, 0], [x * 1.25, i === 0 || i === 3 ? 0.32 : 0.44]], 0.085, 0.07))), P1(stroke([[-0.2, -0.2], [-0.42, -0.02]], 0.1, 0.07))] },
+    { tone: 0, polys: [P1(circ(0, -0.16, 0.09, 12))] }],
+  // four narrow wings set crosswise about a small body
+  fourwing: () => [{ tone: 1, polys: [P1(mirror([[0.04, 0.02], [0.3, 0.1], [0.48, 0.4], [0.2, 0.34]])), P1(mirror([[0.2, -0.24], [0.48, -0.3], [0.3, -0.1], [0.04, -0.02]])), P1([[0, 0.3], [-0.05, 0.1], [-0.04, -0.36], [0, -0.46], [0.04, -0.36], [0.05, 0.1]])] }],
+  // a lamp under an arch of rock: the cave mouth and the light kept in it
+  lamparch: () => [{ tone: 1, polys: [P1([...arc(0, -0.05, 0.46, 0, PI, 18), [-0.46, -0.46], [-0.33, -0.46], ...arc(0, -0.05, 0.33, PI, 0, 16), [0.33, -0.46], [0.46, -0.46]]), P1([[0, 0.14], [-0.11, -0.08], [-0.07, -0.3], [0.07, -0.3], [0.11, -0.08]])] },
+    { tone: 0, polys: [P1([[0, 0.02], [-0.04, -0.1], [0, -0.22], [0.04, -0.1]])] }],
+  // three stones stacked: the moot-cairn
+  cairn: () => [{ tone: 1, polys: [P1([[-0.44, -0.46], [0.44, -0.46], [0.4, -0.22], [0.26, -0.14], [-0.3, -0.14], [-0.42, -0.24]]), P1([[-0.3, -0.1], [0.28, -0.1], [0.3, 0.06], [0.16, 0.16], [-0.2, 0.16], [-0.32, 0.04]]), P1([[-0.16, 0.2], [0.18, 0.2], [0.14, 0.4], [0, 0.48], [-0.14, 0.38]])] }],
+  // a square banner quartered, two quarters full and two open
+  quartered: () => [{ tone: 1, polys: [P1(rect(-0.44, -0.44, 0.44, 0.44), [rev(rect(-0.37, -0.37, 0.37, 0.37))]), P1(rect(-0.37, 0.03, -0.03, 0.37)), P1(rect(0.03, -0.37, 0.37, -0.03)), P1(circ(0.2, 0.2, 0.08, 10)), P1(circ(-0.2, -0.2, 0.08, 10))] }],
+  // a dark disc ringed by a corona of rays
+  eclipse: () => [{ tone: 1, polys: [P1(star(0, 0, 0.5, 0.38, 12), [rev(circ(0, 0, 0.3, 22))]), P1(circ(0, 0, 0.2, 18), [rev(circ(0.05, 0.05, 0.12, 14))])] }],
 });
 export function emblemPolys(name) { return (DEVICES[name] || DEVICES.sun)(); }
 

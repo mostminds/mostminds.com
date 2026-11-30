@@ -65,6 +65,12 @@ export const REALM_STYLE = {
   concordat: { emblem: 'plumb', metal: 0xe8c040, metalKind: 'gilt', wood: 0xe0d8c8, banner: 'gonfalon', figure: 'eagle', finial: 'orb', trophy: 'bells', motif: 'filigree', helm: 'great', roof: 'dome', accent: 0x26262e },
   sundering: { emblem: 'brokenRing', metal: 0x5a3a2a, metalKind: 'iron', wood: 0x2a2226, banner: 'tatter', figure: 'skull', finial: 'flame', trophy: 'chains', motif: 'thorns', helm: 'hood', roof: 'spire', accent: 0xffb03a },
   equinox: { emblem: 'halved', metal: 0x7a6a4a, metalKind: 'bronze', wood: 0x4a4a3a, banner: 'streamer', figure: 'none', finial: 'crescent', trophy: 'charms', motif: 'knots', helm: 'hood', roof: 'canopy', accent: 0x4a3a5a },
+  silverthrone: { emblem: 'openPalm', metal: 0xe0a82a, metalKind: 'wood', wood: 0x6a4a2a, banner: 'tug', figure: 'none', finial: 'horn', trophy: 'skulls', motif: 'steps', helm: 'feather', roof: 'canopy', accent: 0x1e5a5a },
+  gossamer: { emblem: 'fourwing', metal: 0xe8e8f0, metalKind: 'silver', wood: 0xe8dcc0, banner: 'streamer', figure: 'swan', finial: 'pearl', trophy: 'flowers', motif: 'leaves', helm: 'plume', roof: 'dome', accent: 0x2a2a5a },
+  lowlight: { emblem: 'lamparch', metal: 0x7a8690, metalKind: 'iron', wood: 0x4a4038, banner: 'square', figure: 'none', finial: 'orb', trophy: 'lanterns', motif: 'studs', helm: 'hood', roof: 'flat', accent: 0xffc04a },
+  stonehide: { emblem: 'cairn', metal: 0xd8ccb0, metalKind: 'bone', wood: 0x5a4a36, banner: 'tug', figure: 'ram', finial: 'horn', trophy: 'furs', motif: 'zigzag', helm: 'horned', roof: 'tent', accent: 0x8a3a22 },
+  saltmere: { emblem: 'quartered', metal: 0xd8b04a, metalKind: 'brass', wood: 0x5a4632, banner: 'swallow', figure: 'fish', finial: 'orb', trophy: 'pennants', motif: 'waves', helm: 'plume', roof: 'dome', accent: 0xe8e0c8 },
+  umbral: { emblem: 'eclipse', metal: 0x4a6a62, metalKind: 'bronze', wood: 0x1e1a22, banner: 'standard', figure: 'face', finial: 'spike', trophy: 'chains', motif: 'runes', helm: 'great', roof: 'stepped', accent: 0xe8c86a },
 };
 const FALLBACK = { emblem: 'star', metal: 0xc9a04a, metalKind: 'brass', wood: 0x6b4a2e, banner: 'swallow', figure: 'none', finial: 'orb', trophy: 'pennants', motif: 'studs', helm: 'great', roof: 'gable', accent: 0xe8e0d0 };
 export function styleOf(def) {

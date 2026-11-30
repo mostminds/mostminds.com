@@ -117,6 +117,7 @@ const HAT = {
   kurgan: 'fur', hearthmoot: 'cap', baobab: 'feathered', nagavar: 'turban', pearlfleet: 'circlet', glimmer: 'none', khanate: 'fur',
   emerald: 'feathered', deeproot: 'mushroom', goldsands: 'turban',
   windsworn: 'feathered', emberhollow: 'none', nettlewick: 'cap', brinevigil: 'brimmed', concordat: 'tall', sundering: 'hood', equinox: 'hood',
+  silverthrone: 'feathered', gossamer: 'circlet', lowlight: 'brimmed', stonehide: 'horned', saltmere: 'beret', umbral: 'crested',
   kingdom: 'kettle', goblin: 'none', undead: 'none', infernal: 'none', beasts: 'none', elemental: 'horned', dragons: 'crested',
 };
 // [a, b] from: armor, trim, cloth, cloth2, metal, bone, fur, straw, red, white, dark

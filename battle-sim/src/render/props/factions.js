@@ -3003,6 +3003,162 @@ Object.assign(ORNAMENTS, {
   },
 });
 
+// ---------- the younger peoples and the three cults: their own looks, and what they hang on their buildings ----------
+const STORM = sw(0x3a4658, 0x34405a, 0x445068, 0x2e3a4c), POPPY = sw(0xc8482a, 0xb83e24, 0xd45634, 0xa83a22, 0xcf5a36), PEWTER = sw(0x6a7278, 0x5c646a, 0x788088, 0x525a60), PALE_LEAD = sw(0xa8a89a, 0x9c9c8e, 0xb4b4a6, 0x94948a);
+const giltDome = (a, t, x, y, z) => mul([0.82, 0.62, 0.16], (0.74 + 0.4 * tri1((a / TAU) * 16)) * (0.85 + 0.3 * noise3(x * 12, y * 12, z * 12)));
+Object.assign(STYLES, {
+  windsworn: {
+    glow: [1.0, 0.86, 0.5], window: 0.7, trim: [rgb(0xf2ead8)],
+    pal: palOf({ stone: [0xe0d6c0, 0xd6ccb4, 0xe8e0cc, 0xcabea4], plaster: [0xece4d2, 0xe2d8c2], timber: [0x8a6844, 0x7a5a3a, 0x96744e], roof: [0x3a4658, 0x34405a, 0x445068, 0x2e3a4c], moss: [0x7a9a6a, 0x6a8a5c], gold: [0xe8b84a, 0xd8a83e], iron: [0xb8c4cc, 0xa8b4bc], other: [0xe89a2a, 0x4ad0c8, 0xe8b84a] }),
+    roof: { main: { kind: 'hip', hs: 1.15, curve: 1.25, lift: 0.14, ov: 0.26, pal: STORM, ridge: rgb(0xe8b84a), ridgeMetal: 0.8, under: [0.4, 0.38, 0.34], plate: rgb(0xe0d6c0) }, cap: { kind: 'cap', shape: 'bell', hs: 2.0, col: domeBands(STORM[0], rgb(0x4ad0c8), 5, 0.14), finial: 'spike', finS: 0.55, fin: rgb(0xe8b84a) } },
+    disp: shapeOf({ stretch: 0.1, pinch: 0.05 }),
+    fx(cls, x, y, z, ny, c, a, k) { // wind-carved stone: soft bands that rise and fall round the walls; a saffron chevron frieze under the eaves
+      if (cls === C_STONE && !k.roof && ny < 0.5) {
+        const w = Math.sin(y * 6.5 + 1.6 * Math.sin((x + z) * 1.3 + k.s1)); c[0] *= 0.9 + 0.12 * w; c[1] *= 0.9 + 0.12 * w; c[2] *= 0.9 + 0.1 * w;
+        const hf = y / k.H, band = smooth(0.6, 0.612, hf) * smooth(0.68, 0.668, hf);
+        if (band > 0) tintTo(c, tri1((x + z) * 4 + hf * 14) > 0.5 ? [0.82, 0.33, 0.03] : [0.07, 0.62, 0.58], band * 0.85);
+      }
+      if (cls === C_GOLD || cls === C_IRON) { a[0] = 0.32; a[1] = 0.9; }
+    },
+  },
+  emberhollow: {
+    glow: [1.0, 0.36, 0.06], window: 1.15,
+    pal: palOf({ stone: [0x26222a, 0x2e2a32, 0x1e1a22, 0x34303a], plaster: [0x3a3236, 0x322a2e], timber: [0x1c161c, 0x241c24, 0x141016], roof: [0x1c161c, 0x241c24, 0x141016, 0x2a2030], moss: [0x3a2a22, 0x2e221c], gold: [0xffb040, 0xe89a30], iron: [0x2a2630, 0x201c26], other: [0xe8862a, 0x5a1a10, 0x2a2630] }),
+    roof: { main: { kind: 'flat', f: 0.42, wall: { stone: 0x26222a }, merlon: 'point', mh: 0.2, mw: 0.16, edge: rgb(0x34303a), floor: rgb(0x1e1a22) }, cap: { kind: 'cap', shape: 'cone', hs: 1.3, col: (a, t, x, y, z) => mul([0.07, 0.055, 0.08], 0.6 + 0.9 * tri1((a / TAU) * 5 + t * 1.5)), rough: 0.2, metal: 0.4, finial: 'flame', finS: 0.5 } },
+    disp: shapeOf({ batter: 0.08, jag: 0.1 }),
+    fx(cls, x, y, z, ny, c, a, k) { // knapped glass with a violet sheen; seams of fire in the joints of the lower courses
+      if (cls === C_STONE || k.roof) {
+        a[0] = 0.34; tintTo(c, [0.13, 0.08, 0.2], 0.4 * smooth(0.66, 0.84, noise3(x * 3.4 + k.s1, y * 3.4, z * 3.4 + k.s2)));
+        if (!k.roof && k.rel < 0.55) { const hot = smooth(0.52, 0.7, noise3(x * 1.1 + k.s1, y * 0.5, z * 1.1 + k.s2)) * smooth(0.75, 0.3, y / k.H); if (hot > 0.05) { tintTo(c, [1.0, 0.26, 0.03], hot); a[2] = Math.max(a[2], hot * 1.1); } }
+      }
+      if (cls === C_IRON || cls === C_GOLD) { a[0] = 0.35; a[1] = 0.85; }
+    },
+  },
+  nettlewick: {
+    glow: [1.0, 0.62, 0.16], window: 0.9,
+    pal: palOf({ stone: [0x6a4a30, 0x5e4028, 0x76553a, 0x543a26], plaster: [0xd8c08a, 0xcdb47e, 0xe2cc98], timber: [0x4a3826, 0x3e2e20, 0x56422c], roof: [0xc8482a, 0xb83e24, 0xd45634, 0xa83a22], moss: [0x4a7a30, 0x3c6a28, 0x5a8a38], gold: [0xe8c84a, 0xd8b83e], iron: [0xb8703a, 0xa8642f], other: [0x2a6a4a, 0xe8c84a, 0xc8482a] }),
+    roof: { main: { kind: 'hip', hs: 1.55, curve: 1.6, lift: 0.26, ov: 0.3, pal: POPPY, round: true, ridge: rgb(0xe8c84a), under: [0.26, 0.16, 0.1], plate: woodTint(rgb(0x6a4a30), 2) }, cap: { kind: 'cap', shape: 'bell', hs: 2.2, rk: 1.12, col: domeTiles(POPPY, 7), finial: 'ball', finS: 0.45, fin: rgb(0xe8c84a) } },
+    disp: shapeOf({ bulge: 0.08, wob: 0.07 }),
+    fx(cls, x, y, z, ny, c, a, k) { // bark below, moss where it faces the sky, stitches of buttercup along the eaves
+      if (cls === C_STONE || cls === C_TIMBER) { const f = 0.72 + 0.5 * noise3(x * 8 + k.s1, y * 0.7, z * 8 + k.s2); c[0] *= f; c[1] *= f; c[2] *= f; }
+      if (cls !== C_GLOW && cls !== C_GLASS && !k.roof) mossOn(c, x, y, z, ny, k, 0.45, [0.12, 0.24, 0.06]);
+    },
+  },
+  brinevigil: {
+    glow: [0.2, 1.0, 0.56], window: 0.75, trim: [rgb(0x8a9298)], joint: [0.05, 0.05, 0.06, 0.5],
+    pal: palOf({ stone: [0x34383e, 0x2c3036, 0x3c4048, 0x282c32, 0x3a4450], plaster: [0xc8a040, 0xb89236, 0xd2aa4a], timber: [0x1e2226, 0x2a2e32, 0x16191c], roof: [0x6a7278, 0x5c646a, 0x788088, 0x525a60], moss: [0x4a5a3a, 0x3c4a30], gold: [0x8a9298, 0x7a8288], iron: [0x2a2e33, 0x20242a], other: [0xc89a2a, 0x4ae0a0, 0x1e2226] }),
+    roof: { cap: { kind: 'cap', shape: 'cone', hs: 1.05, out: 0.06, drum: 0.3, drumCol: rgb(0x34383e), col: (a) => (Math.floor((a / TAU) * 8 + 8) % 2 ? [0.58, 0.33, 0.03] : [0.02, 0.022, 0.026]), rough: 0.6, metal: 0.3, finial: 'ball', finS: 0.45, fin: rgb(0x8a9298) } },
+    fx(cls, x, y, z, ny, c, a, k) { // tarred stone, a band of oilskin ochre round every storey; pewter that has seen salt
+      if (cls === C_STONE && !k.roof && ny < 0.4) { const f = ((y + 0.02) / 0.8) % 1; if (f > 0.42 && f < 0.6 && y > 0.3) tintTo(c, [0.58, 0.33, 0.03], 0.85); }
+      if (cls === C_IRON || cls === C_GOLD || k.roof) { a[0] = 0.5; a[1] = 0.6; }
+    },
+  },
+  concordat: {
+    glow: [1.0, 0.86, 0.5], window: 0.6, trim: [rgb(0xf8f4e8)],
+    pal: palOf({ stone: [0xf0ead8, 0xe6e0cc, 0xf6f2e4, 0xdcd6c4], plaster: [0xf4f0e2, 0xeae4d4], timber: [0x26262e, 0x30303a, 0x1e1e26], roof: [0xa8a89a, 0x9c9c8e, 0xb4b4a6, 0x94948a], moss: [0x5a7a44, 0x4a6a3a], gold: [0xe8c040, 0xd8b034], iron: [0x26262e, 0x1e1e26], other: [0x26262e, 0xe8c040, 0xf0ead8] }),
+    roof: { main: { kind: 'hip', hs: 0.7, curve: 1, ov: 0.2, pal: PALE_LEAD, ridge: rgb(0xe8c040), ridgeMetal: 0.85, under: [0.5, 0.48, 0.42], plate: rgb(0xf0ead8) }, cap: { kind: 'cap', shape: 'hemi', hk: 1.0, rk: 0.95, drum: 0.5, drumCol: rgb(0xf0ead8), col: giltDome, rough: 0.3, metal: 0.85, finial: 'ball', finS: 0.5 } },
+    by: { grand: { roof: { main: { kind: 'dome', shape: 'low', f: 0.3, rk: 0.74, drum: 0.3, drumCol: stoneTint(rgb(0xf0ead8), 3), drumWin: [0.03, 0.03, 0.04], col: giltDome, seg: 24, finial: 'lantern', lan: rgb(0xf0ead8), capCol: rgb(0xe8c040), wall: { stone: 0xf0ead8 }, merlon: 'none', rim: 0.12, edge: rgb(0xf8f4e8), floor: rgb(0xc8c0a8) } } } },
+    fx(cls, x, y, z, ny, c, a, k) { // every wall ruled with thin lines of gilt
+      if (cls === C_STONE && !k.roof && ny < 0.4 && y > 0.25) { const f = ((y + 0.01) / 0.4) % 1; if (f < 0.07) { tintTo(c, [0.8, 0.56, 0.1], 0.85); a[0] = 0.35; a[1] = 0.8; } }
+      if (cls === C_GOLD) { a[0] = 0.3; a[1] = 0.9; }
+    },
+  },
+  sundering: {
+    glow: [1.0, 0.3, 0.06], window: 1.1,
+    pal: palOf({ stone: [0x4a4244, 0x3e3638, 0x564c4e, 0x343032], plaster: [0x6a5a52, 0x5e4e48], timber: [0x1e1a1c, 0x2a2226, 0x161214], roof: [0x5a3a2a, 0x4e3024, 0x664434, 0x6a2a1a, 0x3a2a24], moss: [0x3a2e26, 0x2e241e], gold: [0xffb03a, 0xe89a2e], iron: [0x2a2226, 0x201a1e], other: [0x9a1414, 0xffb03a, 0x2a2226] }),
+    roof: { cap: { kind: 'cap', shape: 'cone', hs: 1.7, col: (a, t, x, y, z) => mul(mix([0.1, 0.045, 0.03], [0.02, 0.018, 0.018], smooth(0.4, 0.7, noise3(x * 5, y * 5, z * 5))), 0.7 + 0.7 * tri1((a / TAU) * 7)), rough: 0.8, metal: 0.4, finial: 'flame', finS: 0.5 } },
+    disp: shapeOf({ crumble: 0.22, lean: 0.03, wob: 0.07, sag: 0.05 }),
+    drop: (cls, x, y, z) => (cls === C_RED || cls === C_SLATE) && noise3(x * 1.7 + 3, y * 1.7, z * 1.7) > 0.66,
+    fx(cls, x, y, z, ny, c, a, k) { // everything scorched from the eaves down, cracks still alight
+      if (cls === C_STONE || cls === C_PLASTER || cls === C_TIMBER) {
+        const s = smooth(0.35, 0.8, noise3(x * 2.2 + k.s1, y * 1.2, z * 2.2 + k.s2) + 0.3 * smooth(0.3, 1, y / k.H)); c[0] *= 1 - 0.8 * s; c[1] *= 1 - 0.82 * s; c[2] *= 1 - 0.82 * s;
+        const hot = k.roof || k.rel > 0.5 ? 0 : smooth(0.6, 0.74, noise3(x * 1.3 + k.s2, y * 0.6, z * 1.3 + k.s1)) * smooth(0.7, 0.2, y / k.H);
+        if (hot > 0.05) { tintTo(c, [1.0, 0.24, 0.03], hot * 0.9); a[2] = Math.max(a[2], hot * 0.9); }
+      }
+    },
+  },
+  equinox: {
+    glow: [0.72, 0.6, 1.0], window: 0.7,
+    pal: palOf({ stone: [0x8a8c84, 0x7d8078, 0x96988e, 0x70746c], plaster: [0xb8b8a8, 0xacac9c], timber: [0x5e5a4c, 0x524e42, 0x6a6656], roof: [0x8a8058, 0x7c724e, 0x968c62], moss: [0x4a6a34, 0x3c5a2c, 0x5a7a3c], gold: [0xd8d0b8, 0xc8c0a8], iron: [0x7a6a4a, 0x6a5c40], other: [0x5a7a52, 0x4a3a5a, 0xd8d0b8] }),
+    roof: { main: { kind: 'drape', thick: 0.15, over: 0.18, smooth: 2, col: thatchCol(STRAW_OLD, 11, 0.7, 0.3), skirt: 0.22 }, cap: { kind: 'cap', shape: 'tent', hs: 1.0, rk: 1.08, drum: 0, col: (a, t, x, y, z) => thatchCol(STRAW_OLD, 13, 0.7, 0.3)(x, y, z, 1, 0.5, 0), rough: 0.96, finial: null } },
+    disp: shapeOf({ bulge: 0.04, wob: 0.04 }),
+    fx(cls, x, y, z, ny, c, a, k) { // two halves: the dawn side mossed and in flower, the dusk side bare and frosted
+      if (cls === C_GLOW || cls === C_GLASS) return;
+      const dusk = smooth(-0.12, 0.12, (k.ax ? z - k.cz : x - k.cx));
+      if (dusk < 1) { const keep = [c[0], c[1], c[2]]; mossOn(c, x, y, z, ny, k, 0.75); if (cells3(x * 6 + k.s1, y * 6, z * 6 + k.s2) < 0.09 && ny > -0.2) tintTo(c, [0.9, 0.5, 0.66], 0.8); c[0] = lerp(c[0], keep[0], dusk); c[1] = lerp(c[1], keep[1], dusk); c[2] = lerp(c[2], keep[2], dusk); }
+      if (dusk > 0) { const l = (c[0] + c[1] + c[2]) / 3; tintTo(c, [l * 0.95, l * 0.98, l * 1.1], 0.6 * dusk); const before = [c[0], c[1], c[2]]; snowOn(c, a, x, y, z, ny, k, 0.5); c[0] = lerp(before[0], c[0], dusk); c[1] = lerp(before[1], c[1], dusk); c[2] = lerp(before[2], c[2], dusk); }
+    },
+  },
+});
+Object.assign(ORNAMENTS, {
+  windsworn(g, sv) {
+    const sc = sv.sc, saf = rgb(0xe89a2a), turq = rgb(0x4ad0c8), gold = rgb(0xe8b84a);
+    dress(g, sv, {
+      ridge: [300, (a, i) => g.in(M(0, -0.1, -0.06), () => pennon(g, 1.0 * sc, 0.7 * sc, i % 2 ? turq : saf, null, { hgt: 0.16 * sc, knob: gold }))],
+      corner: [300, (a, i) => g.in(M(0, -0.05, 0), () => pennon(g, 0.8 * sc, 0.55 * sc, saf, i % 2 ? turq : null, { hgt: 0.14 * sc, knob: gold }))],
+      eave: [260, () => g.in(M(0, -0.12, 0, 0, 0, 0), () => { g.surf(K_WOOD, 0.9); g.in(M(0, 0, 0, 0, 0, -80), () => g.cyl(0.02 * sc, 0.014 * sc, 0.5 * sc, 5, rgb(0x8a6844), false, true)); })],
+      face: [460, (a, i) => ((i + a.dir) % 2 ? g.in(M(0, 0.3 * sc, 0.02), () => hanging(g, 0.36 * sc, Math.min(1.0 * sc, a.y - 0.05), saf, turq, { point: true, device: [0.95, 0.85, 0.5] })) : g.in(M(0, 0.1 * sc, 0), () => sunDisc(g, 0.8 * sc, [0.95, 0.8, 0.4], { glow: 0.3 })))],
+      door: [300, () => bracketLamp(g, 1.0 * sc, [1.0, 0.8, 0.4], { shape: 'orb', frame: gold })],
+    });
+  },
+  emberhollow(g, sv) {
+    const sc = sv.sc, ob = (x, y, z, nx = 0, ny = 0, nz = 0) => mix(mul([0.05, 0.04, 0.06], 0.6 + 0.9 * tri1(x * 3.1 + y * 2.3 + z * 2.7)), [0.11, 0.06, 0.2], 0.5 * smooth(0.75, 1, tri1(nx * 2.1 + ny * 1.3 + nz * 1.7)));
+    const shards = (s, n, lean = 22) => { for (let i = 0; i < n; i++) g.in(M(0, 0, 0, i ? lean : 5, [0, 0, 120, -120][i], 0), () => thorn(g, (i ? 0.5 : 0.95) * s, (i ? 0.07 : 0.1) * s, ob, { rough: 0.16, metal: 0.4, m: 5 })); };
+    dress(g, sv, {
+      ridge: [360, () => g.in(M(0, -0.12, -0.06), () => shards(0.85 * sc, 3))],
+      corner: [360, () => g.in(M(0, -0.1, 0), () => shards(0.7 * sc, 3, 10))],
+      face: [300, (a, i) => g.in(M(0, 0.05 * sc, 0.02), () => { g.surf(K_PLAIN, 0.6, 0, 1.2); g.cbox(0.05 * sc, 0.6 * sc, 0.02, 0.01, [1.0, 0.26, 0.03]); g.in(M(0, 0.1 * sc, 0, 0, 0, 55), () => g.cbox(0.04 * sc, 0.3 * sc, 0.02, 0.01, [1.0, 0.26, 0.03])); })],
+      door: [320, () => bracketLamp(g, 1.1 * sc, [1.0, 0.3, 0.04], { shape: 'cage' })],
+    });
+  },
+  nettlewick(g, sv) {
+    const sc = sv.sc, red = rgb(0xc8482a), butter = rgb(0xe8c84a), leaf = rgb(0x2a6a4a), warm = [1.0, 0.62, 0.16];
+    dress(g, sv, {
+      ridge: [300, (a, i) => g.in(M(0, -0.1, -0.06), () => pennon(g, 0.8 * sc, 0.5 * sc, i % 2 ? butter : red, leaf, { knob: butter }))],
+      corner: [300, (a, i) => g.in(M(0, -0.05, 0), () => (i % 2 ? pennon(g, 0.7 * sc, 0.42 * sc, butter, null, { knob: butter }) : null))],
+      eave: [260, () => g.in(M(0, -0.04, 0.1), () => lamp(g, 0.9 * sc, warm, { shape: 'paper', tassel: red }))],
+      face: [520, (a, i) => { g.in(M(0, 0.36 * sc, 0), () => garland(g, 0.95 * sc, 0.16 * sc, i % 2 ? red : butter, leaf)); g.in(M(0, 0.0, 0.02), () => creeper(g, 0.6 * sc, Math.min(1.1 * sc, a.y), i + a.dir * 3, { n: 2, leaves: 7 })); }],
+      door: [300, () => bracketLamp(g, 1.0 * sc, warm, { shape: 'paper', tassel: red })],
+    });
+  },
+  brinevigil(g, sv) {
+    const sc = sv.sc, ochre = rgb(0xc89a2a), black = rgb(0x1e2226), ward = [0.03, 0.62, 0.28];
+    dress(g, sv, {
+      ridge: [300, (a, i) => g.in(M(0, -0.1, -0.06), () => pennon(g, 0.85 * sc, 0.5 * sc, ochre, black, { bars: 4, square: true, hgt: 0.26 * sc, knob: [0.5, 0.54, 0.56] }))],
+      corner: [300, (a, i) => g.in(M(0, -0.05, 0), () => (i % 2 ? pennon(g, 0.8 * sc, 0.45 * sc, ochre, black, { bars: 4, square: true, hgt: 0.22 * sc, knob: [0.5, 0.54, 0.56] }) : (() => { g.surf(K_PLAIN, 0.5, 0.85); g.cyl(0.02 * sc, 0.016 * sc, 0.7 * sc, 5, IRON, false, true); g.in(M(0, 0.9 * sc, 0), () => lamp(g, 0.8 * sc, ward, { shape: 'cage', glow: 0.9 })); })()))],
+      face: [460, (a, i) => ((i + a.dir) % 2 ? g.in(M(0, 0.3 * sc, 0.02), () => hanging(g, 0.4 * sc, Math.min(0.9 * sc, a.y - 0.05), ochre, black, { chief: true, device: black })) : g.in(M(0, 0.05, 0.02), () => plate(g, 0.5 * sc, 0.5 * sc, [0.16, 0.17, 0.18], { rivet: [0.4, 0.42, 0.44] })))],
+      door: [320, () => bracketLamp(g, 1.1 * sc, ward, { shape: 'cage', glow: 0.9 })],
+    });
+  },
+  concordat(g, sv) {
+    const sc = sv.sc, black = rgb(0x26262e), gilt = rgb(0xe8c040);
+    dress(g, sv, {
+      ridge: [200, () => g.in(M(0, -0.06, -0.1), () => finial(g, 'ball', 0.7 * sc, { fin: gilt }))],
+      corner: [400, () => pinnacle(g, 0.8 * sc, 'hemi', { col: gilt, finial: 'ball', shaft: 0.3, shaftCol: [0.86, 0.83, 0.74], finS: 0.35 })],
+      face: [460, (a, i) => ((i + a.dir) % 2 ? g.in(M(0, 0.3 * sc, 0.02), () => hanging(g, 0.42 * sc, Math.min(1.1 * sc, a.y - 0.05), black, gilt, { device: gilt, point: true, bar: gilt })) : g.in(M(0, -0.25 * sc, 0), () => archFrame(g, 0.34 * sc, 0.72 * sc, 'round', [0.9, 0.87, 0.78], { fill: [0.03, 0.03, 0.04], t: 0.03 })))],
+      door: [300, () => bracketLamp(g, 1.1 * sc, [1.0, 0.8, 0.4], { frame: gilt })],
+    });
+  },
+  sundering(g, sv) {
+    const sc = sv.sc, red = rgb(0x9a1414), char = [0.04, 0.035, 0.035];
+    dress(g, sv, {
+      ridge: [300, (a, i) => g.in(M(0, -0.1, -0.06, 0, 0, (i % 2 ? 1 : -1) * 9), () => stake(g, 0.035 * sc, 0.9 * sc, i + 3, char, [0.14, 0.1, 0.08]))],
+      corner: [330, (a, i) => g.in(M(0, -0.1, 0, 0, i * 70, 8), () => { stake(g, 0.04 * sc, 0.9 * sc, i + 9, char, [0.14, 0.1, 0.08]); g.in(M(0, 0.7 * sc, 0.03), () => rag(g, 0.2 * sc, 0.5 * sc, red, i, 0.6)); })],
+      face: [420, (a, i) => g.in(M(0, 0.32 * sc, 0.03), () => rag(g, 0.42 * sc, Math.min(1.0 * sc, a.y), red, i + a.dir * 5, 0.55, (i + a.dir) % 2 ? [0.03, 0.025, 0.025] : null))],
+      door: [320, () => bracketLamp(g, 1.1 * sc, [1.0, 0.26, 0.03], { shape: 'cage' })],
+    });
+  },
+  equinox(g, sv) {
+    const sc = sv.sc, sage = rgb(0x5a7a52), violet = rgb(0x4a3a5a), bone = rgb(0xd8d0b8);
+    dress(g, sv, {
+      ridge: [300, (a, i) => g.in(M(0, -0.1, -0.06), () => pennon(g, 0.8 * sc, 0.5 * sc, i % 2 ? violet : sage, bone, { knob: bone }))],
+      corner: [330, (a, i) => g.in(M(0, -0.1, 0), () => megalith(g, 0.5 * sc, 0.09 * sc, i + 5, { moss: i % 2 ? 0.9 : 0, col: i % 2 ? rgb(0x8a8c84) : rgb(0xa8b0b8) }))],
+      face: [460, (a, i) => g.in(M(0, 0.1 * sc, 0.03, 90, 0, 0), () => { g.surf(K_PLAIN, 0.6, 0.3); g.cyl(0.2 * sc, 0.2 * sc, 0.03, nq(14), (x) => (x < 0 ? bone : mul(violet, 0.7)), true, true); })],
+      door: [620, (a) => onGround(g, a, 0.26, () => megalith(g, 1.6 * sc, 0.18 * sc, a.e * 3 + 11, { moss: a.e > 0 ? 0.9 : 0, lean: a.e * -0.04, col: a.e > 0 ? rgb(0x8a8c84) : rgb(0xa8b0b8) }))],
+    });
+  },
+});
+
 // =====================================================================================================
 // Goblin: scrap, hide and stolen timber
 // =====================================================================================================

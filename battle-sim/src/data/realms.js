@@ -13,7 +13,7 @@ const HUMAN = 0xd9a77c, PALE = 0xe9dccf, TAN = 0xc48a5a, DARK = 0x8a5a3a, OLIVE 
 
 // ---- model shorthands (P is the faction palette) ----
 const mk = (P) => {
-  const base = (x = {}) => ({ species: P.species, skin: P.skin, cloth: P.cloth, cloth2: P.cloth2, armor: P.armor, trim: P.trim, ...x });
+  const base = (x = {}) => ({ species: P.species, skin: P.skin, cloth: P.cloth, cloth2: P.cloth2, armor: P.armor, trim: P.trim, ...(P.look || {}), ...x });
   return {
     h: (outfit, weapon, x = {}) => ({ body: 'humanoid', ...base(), outfit, weapon, ...x }),
     r: (outfit, mountType, weapon, mount, x = {}) => ({ body: 'rider', ...base(), outfit, mountType, weapon, mount, ...x }),
@@ -45,7 +45,7 @@ import { FLEET_DESIGNS } from './fleets/index.js';
 import { SKY } from './fleets/sky.js';
 import { AIRWINGS, AIR_ROLES } from './air/index.js';
 
-export const REALM_GROUPS = ['The Realms of Order', 'The Forces of Destruction', 'The Undead Legions', 'Outcasts and Distant Lands', 'The Realms of Chaos', 'The Hidden and Fringe Races', 'The Younger Peoples and the Three Cults'];
+export const REALM_GROUPS = ['The Realms of Order', 'The Forces of Destruction', 'The Undead Legions', 'Outcasts and Distant Lands', 'The Realms of Chaos', 'The Hidden and Fringe Races', 'The Younger Peoples and the Three Cults', 'The Hidden Thrones and the Last Leagues'];
 
 // Every faction: id, names, group (index above), palette, town kind, own buildings and the rest.
 export const REALMS = [
@@ -923,16 +923,16 @@ export const REALMS = [
     over: { lookout: 'pillar', deco: ['pillar', 'statue', 'pillar'], civic: ['temple', 'shrine', 'shrine', 'crystalSpire', 'monolith', 'garden', 'marketHall', 'barracks'] },
     places: { village: 'cliff roost', fort: 'wind-gate', castle: 'high eyrie', city: 'city of a thousand perches', coast: 'sea-cliff rookery', harbor: 'kite-mast landing', island: 'stack-rock eyrie' },
     roster: (m) => [
-      ['novice', 'Wing-Clipped Novice', 'pikeman', m.h('elfScale', 'pike', { helm: true }), { w: 0.14 }],
-      ['roostArcher', 'Roost Archer', 'longbow', m.h('feathers', 'longbow'), { k: 1.1, w: 0.14 }],
+      ['novice', 'Wing-Clipped Novice', 'pikeman', m.h('elfScale', 'pike', { helm: true, male: true, wings: 'bound', plume: 0x8a8478 }), { w: 0.14 }],
+      ['roostArcher', 'Roost Archer', 'longbow', m.h('feathers', 'longbow', { plume: 0x9a6a3a, wingSize: 0.9 }), { k: 1.1, w: 0.14 }],
       ['talon', 'Talon Zealot', 'harpy', m.h('feathers', 'spear'), { k: 1.5, w: 0.2 }],
-      ['sunDart', 'Sun-Dart Skirmisher', 'gyrocopter', m.h('feathers', 'javelin'), { w: 0.1, projectile: 'arrow' }],
-      ['galeDiver', 'Gale-Diver', 'griffon', m.h('paladin', 'lance', { helm: true }), { k: 1.1, w: 0.1 }],
-      ['wingGuard', "Hierarch's Wing-Guard", 'knight', m.h('elfScale', 'greatsword', { helm: true, cloth: 0x3a4658 }), { w: 0.06 }],
-      ['wyrmHunter', 'Wyrm-Hunter', 'footman', m.h('ranger', 'javelin'), { k: 1.3, w: 0.06 }],
+      ['sunDart', 'Sun-Dart Skirmisher', 'gyrocopter', m.h('feathers', 'javelin', { male: true, plume: 0xd8c8a0 }), { w: 0.1, projectile: 'arrow' }],
+      ['galeDiver', 'Gale-Diver', 'griffon', m.h('paladin', 'lance', { helm: true, male: true, plume: 0x3a4658, wingSize: 1.12 }), { k: 1.1, w: 0.1 }],
+      ['wingGuard', "Hierarch's Wing-Guard", 'knight', m.h('elfScale', 'greatsword', { helm: true, cloth: 0x3a4658, male: true, build: 'heavy', wingSize: 1.15 }), { w: 0.06 }],
+      ['wyrmHunter', 'Wyrm-Hunter', 'footman', m.h('ranger', 'javelin', { male: true, plume: 0x5a4a3a }), { k: 1.3, w: 0.06 }],
       ['stormCaller', 'Storm-Caller', 'banshee', m.h('mage', 'staff', { robe: true, cloth: 0x3a4658, glow: 0xfff0b0 }), { k: 1.2, w: 0.07, projectile: 'lightning' }],
-      ['skyChanter', 'Sky-Chanter', 'cleric', m.h('priest', 'staff', { robe: true }), { w: 0.05 }],
-      ['kiteWright', 'Kite-Wright', 'engineer', m.h('sapper', 'warhammer'), { w: 0.03 }],
+      ['skyChanter', 'Sky-Chanter', 'cleric', m.h('priest', 'staff', { robe: true, plume: 0xf2ead8 }), { w: 0.05 }],
+      ['kiteWright', 'Kite-Wright', 'engineer', m.h('sapper', 'warhammer', { male: true, plume: 0x6a5a4a, wingSize: 0.8 }), { w: 0.03 }],
       ['stormRoc', 'Storm-Roc', 'wyrmling', m.b('stormRoc', { plumage: 0x3a4658, belly: 0xe8dcc0, crest: 0xe89a2a, glow: 0xfff0b0, scale: 2.2 }, { body: 'bird', kind: 'eagle', color: 0x4a5668, scale: 2.2 }), { k: 1.4, w: 0.05 }],
       ['exemplar', 'Zenith Exemplar', 'dragonKnight', m.b('zenithExemplar', { skin: 0xd8b890, plumage: 0xf2ead8, armor: 0xe8d8a0, cloth: 0xe89a2a, trim: 0x4ad0c8, glow: 0xfff0b0, scale: 1.25 }, { body: 'humanoid', species: 'harpy', outfit: 'paladin', weapon: 'greatsword', skin: 0xd8b890, cloth: 0xe89a2a, armor: 0xe8d8a0, trim: 0x4ad0c8, helm: true, scale: 1.25 }), { k: 1.1, w: 0.04, fly: true, move: 2 }],
     ],
@@ -940,7 +940,7 @@ export const REALMS = [
     air: { name: 'Hierarch Roc', style: 'elemental', color: 0xd8c8a8, envelope: 0xe89a2a, pods: 'talon', hangar: 'talon' } },
 
   { id: 'emberhollow', name: 'The Glassborn Castes of Emberhollow', adj: 'Glassborn', group: 6, town: 'dark', look: 'ashur', biomes: ['volcanic', 'volcanic', 'desert'],
-    P: { species: 'human', skin: 0x1c161c, cloth: 0x5a1a10, cloth2: 0xe8862a, armor: 0x2a2630, trim: 0xffb040 },
+    P: { species: 'human', skin: 0x1c161c, cloth: 0x5a1a10, cloth2: 0xe8862a, armor: 0x2a2630, trim: 0xffb040, look: { glass: 0xff6a1a } },
     over: { civic: ['forge', 'forge', 'obelisk', 'monolith', 'crystalSpire', 'shrine', 'temple', 'barracks'] },
     places: { village: 'vent-hollow', fort: 'basalt gate', castle: 'caldera hold', city: 'city in the magma chamber', coast: 'steam shore', harbor: 'pumice quay', island: 'cinder-cone isle' },
     sea: 'pumiceCrab',
@@ -1065,6 +1065,138 @@ export const REALMS = [
     ],
     ships: [['tideBarge', 'Standing-Stone Barge', 'brigantine', 'oxBarge', { color: 0x4a4a3a, sail: 0x4a3a5a, trim: 0xd8d0b8, oars: true }], ['reedBoat', 'Reed-Bundle Longboat', 'sloop', 'curragh', { color: 0x8a8a5a, sail: 0x5a7a52 }]],
     air: { name: 'Great Gloaming Moth', style: 'elemental', color: 0xd8d0b8, envelope: 0x4a3a5a, pods: 'warden', hangar: 'gloamMoth' } },
+
+  // =========================== The Hidden Thrones and the Last Leagues ===========================
+  // Six more peoples of our own invention. Signature units, landmarks and sea beasts name models that are
+  // sculpted later; each carries an `alt` that is drawn until then.
+  { id: 'silverthrone', name: 'The Silverback Throne of the Thousand Atolls', adj: 'Silverback', group: 7, town: 'tribal', look: 'xibalba', biomes: ['jungle', 'jungle', 'swamp'],
+    P: { species: 'orc', skin: 0x3a2c26, cloth: 0xe0a82a, cloth2: 0x1e5a5a, armor: 0x8a6a3a, trim: 0xe8dcc0 },
+    over: { homes: 'hut', small: 'hut', guns: ['ballista'], trees: ['tree', 'tree', 'tree'], civic: ['temple', 'temple', 'shrine', 'totem', 'totem', 'warDrum', 'garden', 'stall', 'barracks', 'fountain'] },
+    places: { village: 'canopy village', fort: 'stake-wall kraal', castle: 'throne-rock', city: 'temple-city of the hundred faces', coast: 'mangrove landing', harbor: 'outrigger lagoon', island: 'crown atoll' },
+    sea: 'palmCrab',
+    roster: (m) => [
+      ['brawler', 'Knuckle-Walk Brawler', 'hobgoblin', m.h('loincloth', 'club', { build: 'heavy' }), { w: 0.18 }],
+      ['stakeApe', 'Stake-Wall Spear-Ape', 'pikeman', m.h('hides', 'pike'), { k: 1.1, w: 0.12 }],
+      ['canopyArcher', 'Canopy Archer', 'longbow', m.h('loincloth', 'longbow', { species: 'rat', skin: 0x8a6a4a, scale: 0.75 }), { k: 0.8, w: 0.16 }],
+      ['huskHurler', 'Husk-Bomb Hurler', 'grenadier', m.h('loincloth', 'sling', { species: 'rat', skin: 0x9a7a52, scale: 0.75, cloth: 0x1e5a5a }), { k: 0.9, w: 0.06, projectile: 'rock' }],
+      ['treetopScout', 'Treetop Scout', 'scout', m.h('loincloth', 'dagger', { species: 'rat', skin: 0x6a5240, scale: 0.75 }), { k: 0.9, w: 0.06 }],
+      ['fangHunter', 'Fang-Spear Hunter', 'footman', m.h('hides', 'javelin'), { k: 1.3, w: 0.06 }],
+      ['tuskRider', 'Tusker Dart-Rider', 'wolfRider', m.r('loincloth', 'boar', 'javelin', 0x4a3a2e, { species: 'rat', skin: 0x8a6a4a, scale: 0.85 }), { k: 1.5, w: 0.06 }],
+      ['maskDancer', 'Mask-Dancer of the Hundred Faces', 'cleric', m.h('shaman', 'staff', { cloth: 0x1e5a5a }), { k: 1.1, w: 0.05 }],
+      ['vineWright', 'Rope-Bridge Wright', 'engineer', m.h('hides', 'warhammer'), { w: 0.03 }],
+      ['mandrill', 'Painted Mandrill Charger', 'alphaWolf', m.b('mandrillCharger', { fur: 0x5a4a36, face: 0xc8342a, ridge: 0x3a7ad8, rump: 0xb86ac8, trim: 0xe0a82a, scale: 1.2 }, { body: 'quadruped', kind: 'hound', fur: 0x5a4a36, scale: 1.3 }), { w: 0.08 }],
+      ['silverback', 'Silverback Throne-Guard', 'ogre', m.b('silverbackGuard', { fur: 0x26201e, saddle: 0xb8b8b4, skin: 0x2a2422, armor: 0x8a6a3a, cloth: 0xe0a82a, trim: 0xe8dcc0, scale: 1.6 }, { body: 'humanoid', species: 'ogre', outfit: 'none', weapon: 'club', skin: 0x2e2420, scale: 1.5 }), { k: 1.1, w: 0.08 }],
+      ['idol', 'Waking Idol', 'golem', m.b('templeIdol', { stone: 0x7a7a62, moss: 0x4a6a3a, gilt: 0xe0a82a, glow: 0xffd24a, scale: 2.3 }, { body: 'golem', stone: 0x7a7a62, scale: 2.3, glow: 0xffd24a }), { w: 0.03 }],
+    ],
+    ships: [['warCanoe', 'Great War-Outrigger', 'brigantine', 'hideRaft', { color: 0x6a4a2a, sail: 0xe0a82a, trim: 0x1e5a5a, oars: true }], ['vineRaft', 'Vine-Lashed Raft', 'sloop', 'curragh', { color: 0x7a5a36, sail: 0x1e5a5a }]],
+    air: { name: 'Sky-Vine Gondola', style: 'goblin', color: 0x6a4a2a, envelope: 0xe0a82a, pods: 'brawler' } },
+
+  { id: 'gossamer', name: 'The Gossamer Court of the Ringed Glade', adj: 'Gossamer', group: 7, town: 'wild', look: 'verdant', biomes: ['temperate', 'swamp', 'jungle'],
+    P: { species: 'harpy', skin: 0xe8dce6, cloth: 0xd85a9a, cloth2: 0x2a2a5a, armor: 0x3a8a7a, trim: 0xe8e8f0 },
+    over: { homes: 'hut', small: 'tent', guns: ['ballista'], civic: ['garden', 'garden', 'stoneRing', 'stoneRing', 'shrine', 'fountain', 'crystalSpire', 'inn', 'palace'] },
+    places: { village: 'toadstool ring', fort: 'bramble pale', castle: 'hollow hill', city: "queen's glade", coast: 'reed-bank revel', harbor: 'lily-leaf moorings', island: 'isle of the long dance' },
+    roster: (m) => [
+      ['ringWarden', 'Ring-Warden', 'footman', m.h('elfScale', 'sword', { scale: 0.6, shield: true, helm: true }), { k: 0.9, w: 0.12 }],
+      ['bramblePike', 'Bramble-Pike Guard', 'pikeman', m.h('elfScale', 'pike', { scale: 0.6, helm: true, cloth: 0x2a2a5a }), { k: 0.85, w: 0.12 }],
+      ['dewArcher', 'Dew-Dart Archer', 'longbow', m.h('leafcloak', 'longbow', { scale: 0.6, hood: true }), { k: 0.8, w: 0.14 }],
+      ['changeling', 'Changeling Infiltrator', 'scout', m.h('doublet', 'dagger', { species: 'human', skin: 0xd9c2b0, hood: true, cloth: 0x2a2a5a }), { w: 0.05 }],
+      ['foxRider', 'Fox-Back Dartling', 'wolfRider', m.r('leafcloak', 'wolf', 'javelin', 0xb8562a, { scale: 0.62 }), { k: 1.3, w: 0.06 }],
+      ['thistleLance', 'Thistle-Lance Sprite', 'harpy', m.h('feathers', 'lance', { scale: 0.6 }), { k: 1.2, w: 0.1 }],
+      ['waspRider', 'Wasp-Back Courtier', 'griffon', m.r('elfScale', 'wasp', 'lance', 0xd8b03a, { scale: 0.7, helm: true }), { k: 0.75, w: 0.06 }],
+      ['glamourWeaver', 'Glamour-Weaver', 'battlemage', m.h('mage', 'staff', { scale: 0.6, robe: true, cloth: 0x2a2a5a, glow: 0xa8ffe0 }), { k: 0.9, w: 0.08, projectile: 'shadow' }],
+      ['dewMender', 'Dew-Mender', 'cleric', m.h('priest', 'staff', { scale: 0.6, robe: true, glow: 0xa8ffe0 }), { k: 0.9, w: 0.05 }],
+      ['webWright', 'Web-Wright', 'engineer', m.h('sapper', 'warhammer', { scale: 0.6 }), { k: 0.9, w: 0.03 }],
+      ['pixieSwarm', 'Pixie Swarm', 'imp', m.b('pixieSwarm', { skin: 0xe8dce6, wing: 0xc8f0ff, cloth: 0xd85a9a, glow: 0xa8ffe0, count: 12, scale: 1 }, { body: 'waspSwarm', skin: 0xd85a9a, scale: 0.9 }), { k: 2.2, w: 0.12 }],
+      ['capAncient', 'Ring-Cap Ancient', 'troll', m.b('capAncient', { cap: 0xb8342a, spot: 0xf0ead8, stem: 0xe8dcc0, gill: 0xc8a888, moss: 0x4a7a3a, glow: 0xa8ffe0, scale: 1.8 }, { body: 'treeman', kind: 'bog', bark: 0xd8cdb0, leaf: 0xb8342a, scale: 1.4 }), { k: 0.85, w: 0.04 }],
+      ['thornChampion', "Queen's Thorn Champion", 'paladin', m.b('thornChampion', { skin: 0xe8dce6, armor: 0x3a8a7a, briar: 0x3a5a2a, rose: 0xd85a9a, wing: 0xd8c8a0, trim: 0xe8e8f0, glow: 0xa8ffe0, scale: 1.05 }, { body: 'humanoid', species: 'elf', outfit: 'dreadPlate', weapon: 'greatsword', skin: 0xe8dce6, cloth: 0xd85a9a, armor: 0x3a8a7a, trim: 0xe8e8f0, helm: true, scale: 1.05 }), { k: 0.8, w: 0.03 }],
+    ],
+    ships: [['petalBarge', 'Petal-Sail Barge', 'brigantine', 'swanGalley', { color: 0xe8dcc0, sail: 0xd85a9a, sail2: 0x2a2a5a, trim: 0xe8e8f0 }], ['walnutSkiff', 'Walnut-Shell Skiff', 'sloop', 'livingSkiff', { color: 0x7a5a36, sail: 0xd85a9a }]],
+    air: { name: "Queen's Dandelion Barge", style: 'elemental', color: 0xe8dcc0, envelope: 0xd85a9a, pods: 'ringWarden', hangar: 'thistleLance' } },
+
+  { id: 'lowlight', name: 'The Lantern Commons of the Lowlight Deeps', adj: 'Lowlight', group: 7, town: 'civ', look: 'grom', biomes: ['temperate', 'snow', 'swamp'],
+    P: { species: 'human', skin: 0xdcdcd4, cloth: 0x3a4a6a, cloth2: 0xd8d0b8, armor: 0x7a8690, trim: 0xffc04a },
+    over: { lookout: 'pillar', deco: ['crates', 'pillar', 'crates'], guns: ['ballista', 'ballista', 'mortar'], shoreGun: 'harpoon', civic: ['workshop', 'workshop', 'marketHall', 'stall', 'inn', 'alchemist', 'forge', 'crystalSpire', 'fountain', 'barracks', 'shrine'] },
+    places: { village: 'lamp-shaft hamlet', fort: 'gallery redoubt', castle: 'great winding-house', city: 'city under the lamps', coast: 'sea-cave landing', harbor: 'grotto docks', island: 'sinkhole isle' },
+    sea: 'glassAngler',
+    roster: (m) => [
+      ['lampWarden', 'Lamp-Warden', 'footman', m.h('doublet', 'spear', { scale: 0.92, shield: true, glow: 0xffc04a }), { w: 0.16 }],
+      ['galleryPike', 'Gallery Pikeman', 'pikeman', m.h('doublet', 'pike', { scale: 0.92, helm: true }), { w: 0.12 }],
+      ['springLock', 'Spring-Lock Arbalester', 'crossbow', m.h('arbalist', 'repeater', { scale: 0.92 }), { k: 1.1, w: 0.18, projectile: 'bolt' }],
+      ['oilFlinger', 'Lamp-Oil Flinger', 'grenadier', m.h('ragGoggles', 'sling', { scale: 0.92 }), { w: 0.06, projectile: 'fire' }],
+      ['darkScout', 'Dark-Gallery Scout', 'scout', m.h('ragGoggles', 'dagger', { scale: 0.92, hood: true }), { w: 0.05 }],
+      ['wickTender', 'Wick-Tender', 'cleric', m.h('priest', 'staff', { scale: 0.92, robe: true, hood: true, glow: 0xffc04a }), { w: 0.05 }],
+      ['shaftWright', 'Shaft-Wright', 'engineer', m.h('sapper', 'warhammer', { scale: 0.92 }), { w: 0.04 }],
+      ['lampBat', 'Lantern-Bat', 'bat', { body: 'bat', fur: 0xc8c0b8, scale: 1.3, glow: 0xffc04a }, { k: 1.6, w: 0.06 }],
+      ['cricketRider', 'Cricket-Back Bolt-Rider', 'wolfRider', m.b('cricketRider', { mountType: 'cricket', weapon: 'crossbow', shell: 0xb8b0a0, belly: 0xe8e0d0, skin: 0xdcdcd4, cloth: 0x3a4a6a, trim: 0xffc04a, glow: 0xffc04a, scale: 1 }, m.r('arbalist', 'raptor', 'crossbow', 0xc8c0b0, { scale: 0.92 })), { k: 1.5, w: 0.07 }],
+      ['starMole', 'Star-Snout Delver', 'troll', m.b('starMole', { fur: 0x4a4650, snout: 0xe8a0a8, claw: 0xe8dcc0, harness: 0x3a4a6a, glow: 0xffc04a, scale: 1.7 }, { body: 'quadruped', kind: 'bear', fur: 0x4a4650, scale: 1.5 }), { k: 0.9, w: 0.06 }],
+      ['tunnelWagon', 'Tunnel-Wagon Battery', 'golem', m.b('tunnelWagon', { wood: 0x4a4038, iron: 0x7a8690, cloth: 0x3a4a6a, glass: 0xffe0a0, glow: 0xffc04a, scale: 1.25 }, { body: 'warWagon', color: 0x4a4038, trim: 0xffc04a }), { k: 0.9, w: 0.05, style: 'ranged', range: 7, rng: 52, projectile: 'bolt' }],
+      ['shaftBorer', 'Shaft-Borer', 'ram', { body: 'ram', color: 0x5a5048 }, { w: 0.03, as: true }],
+    ],
+    ships: [['grottoBarge', 'Grotto Lamp-Barge', 'galleon', 'paddleGalleon', { color: 0x3a3630, sail: 0x3a4a6a, trim: 0xffc04a }], ['sumpCutter', 'Sump Cutter', 'cutter', 'cog', { color: 0x4a4038, sail: 0xd8d0b8, trim: 0xffc04a }]],
+    air: { name: 'Shaft-Lift Lamp-Balloon', style: 'kingdom', color: 0x4a4038, envelope: 0xd8d0b8, pods: 'lampWarden', hangar: 'lampBat' } },
+
+  { id: 'stonehide', name: 'The Stonehide Tribes of the Shattered Passes', adj: 'Stonehide', group: 7, town: 'wild', look: 'gorge', biomes: ['snow', 'snow', 'temperate', 'volcanic'],
+    P: { species: 'troll', skin: 0x7a8288, cloth: 0xb8a03a, cloth2: 0x8a3a22, armor: 0x4a4e56, trim: 0xd8ccb0 },
+    over: { wall: 'palisade', homes: 'hut', small: 'tent', deco: ['rock', 'rock', 'barricade'], guns: ['mortar'], civic: ['monolith', 'monolith', 'stoneRing', 'totem', 'shrine', 'bonePit', 'warDrum'] },
+    places: { village: 'scree camp', fort: 'boulder wall', castle: 'moot-rock', city: 'great moot under the peaks', coast: 'fjord-foot camp', harbor: 'log-raft beach', island: 'stack isle' },
+    roster: (m) => [
+      ['runt', 'Scree-Runt', 'hobgoblin', m.h('hides', 'club', { scale: 1.15 }), { k: 1.5, w: 0.2 }],
+      ['trunkPike', 'Pine-Trunk Pike', 'pikeman', m.h('hides', 'pike', { scale: 1.3 }), { k: 2, w: 0.14 }],
+      ['hornBow', 'Horn-Bow Stalker', 'longbow', m.h('pelts', 'longbow', { scale: 1.2 }), { k: 1.8, w: 0.12 }],
+      ['tuskSpear', 'Tusk-Spear Hunter', 'footman', m.h('pelts', 'javelin', { scale: 1.25 }), { k: 2.2, w: 0.08 }],
+      ['brute', 'Rime-Back Brute', 'troll', m.h('hides', 'greataxe', { scale: 1.6, build: 'heavy', cloth: 0x8a3a22 }), { k: 1.2, w: 0.14 }],
+      ['lichenMother', 'Lichen-Mother', 'trollShaman', m.h('shaman', 'staff', { scale: 1.45, cloth: 0x8a3a22 }), { k: 1.1, w: 0.05 }],
+      ['cairnRaiser', 'Cairn-Raiser', 'engineer', m.h('hides', 'warhammer', { scale: 1.25 }), { k: 2, w: 0.04 }],
+      ['screeRam', 'Scree-Ram', 'alphaWolf', m.b('screeRam', { fleece: 0x8a8478, horn: 0xd8ccb0, hide: 0x4a4640, paint: 0x8a3a22, scale: 1.5 }, { body: 'quadruped', kind: 'bull', fur: 0x8a8478, scale: 1.2 }), { k: 1.3, w: 0.08 }],
+      ['boulderHurler', 'Boulder-Hurler', 'cyclops', m.b('boulderHurler', { skin: 0x7a8288, lichen: 0xb8a03a, rock: 0x6a6a66, cloth: 0x8a3a22, trim: 0xd8ccb0, scale: 1.9 }, { body: 'humanoid', species: 'troll', outfit: 'hides', weapon: 'none', skin: 0x7a8288, cloth: 0x8a3a22, scale: 1.8 }), { w: 0.1, style: 'ranged', range: 8, rng: 56, projectile: 'rock', abilities: [{ type: 'siege', mult: 5 }, { type: 'splash', radius: 1, mult: 0.5 }] }],
+      ['avalancheElder', 'Avalanche Elder', 'boneColossus', m.b('avalancheElder', { skin: 0x6a7278, rock: 0x5a5a58, snow: 0xf0f0f4, pine: 0x2a4a34, moss: 0xb8a03a, glow: 0x9ad8ff, scale: 2.7 }, { body: 'golem', stone: 0x6a7278, scale: 2.6, glow: 0x9ad8ff }), { k: 0.8, w: 0.03, abilities: [{ type: 'siege', mult: 6 }, { type: 'stomp', every: 9, radius: 2, maxHit: 20 }, { type: 'protect', style: 'ranged', reduction: 0.4 }, { type: 'regen', amount: 3, every: 5 }] }],
+      ['bridgeBreaker', 'Bridge-Breaker', 'ram', m.h('hides', 'warhammer', { scale: 2, build: 'heavy', cloth: 0x8a3a22 }), { w: 0.04, as: true }],
+    ],
+    ships: [['logRaft', 'Pine-Log War-Raft', 'brigantine', 'hideRaft', { color: 0x5a4a36, sail: 0xb8a03a, trim: 0xd8ccb0, oars: true }], ['bergBarge', 'Boulder Barge', 'galleon', 'oxBarge', { color: 0x4a4e56, sail: 0x8a3a22, trim: 0xd8ccb0, oars: true }]],
+    air: { name: 'Peak-Roc', style: 'elemental', color: 0x8a8478, envelope: 0x8a3a22, pods: 'runt' } },
+
+  { id: 'saltmere', name: 'The Saltmere League of the Four Houses', adj: 'Saltmere', group: 7, town: 'civ', look: 'principalities', biomes: ['temperate', 'temperate', 'swamp', 'desert'],
+    P: { species: 'human', skin: HUMAN, cloth: 0x2a7a8a, cloth2: 0xe8e0c8, armor: 0xa8b0b8, trim: 0xd8b04a },
+    over: { shoreGun: 'battery', civic: ['marketHall', 'marketHall', 'bank', 'dockhouse', 'dockhouse', 'inn', 'workshop', 'palace', 'temple', 'fountain', 'barracks', 'stall'] },
+    places: { village: 'salt-pan village', fort: 'toll bastion', castle: 'league citadel', city: 'city of four quays', coast: 'salt-flat shore', harbor: 'tide-lock harbour', island: 'factory isle' },
+    roster: (m) => [
+      ['leagueGuard', 'League Banner-Guard', 'footman', m.h('landsknecht', 'sword', { shield: true, helm: true }), { k: 1.1, w: 0.16 }],
+      ['rakePike', 'Verrin Salt-Rake Pikeman', 'pikeman', m.h('levy', 'pike', { cloth: 0xe8e0c8, cloth2: 0x9a4a2a }), { w: 0.14 }],
+      ['panBow', 'Verrin Pan-Guard Crossbowman', 'crossbow', m.h('arbalist', 'crossbow', { cloth: 0xe8e0c8, cloth2: 0x9a4a2a }), { w: 0.14 }],
+      ['harpooner', 'Brack Tide-Harpooner', 'footman', m.h('pirate', 'harpoon', { cloth: 0x1e4a4a, cloth2: 0x2a2a2c }), { k: 1.3, w: 0.08 }],
+      ['caulker', 'Brack Mallet-Wright', 'engineer', m.h('sapper', 'warhammer', { cloth: 0x1e4a4a }), { w: 0.04 }],
+      ['lancer', 'Ostler House Lancer', 'lancer', m.r('lancer', 'horse', 'lance', 0x6a4a30, { cloth: 0xa82a2a, cloth2: 0xe8e0c8, barding: true }), { k: 1.1, w: 0.1 }],
+      ['postRider', 'Ostler Post-Outrider', 'wolfRider', m.r('doublet', 'horse', 'sword', 0x8a6a48, { cloth: 0xa82a2a }), { k: 1.5, w: 0.05 }],
+      ['saddleBow', 'Ostler Saddle-Bow', 'wolfRider', m.r('doublet', 'horse', 'crossbow', 0x4a3a2e, { cloth: 0xa82a2a }), { k: 1.6, w: 0.06 }],
+      ['starReader', 'Almagest Star-Reader', 'battlemage', m.h('mage', 'staff', { robe: true, hood: true, cloth: 0x26264a, trim: 0xd8dce8, glow: 0xb8d0ff }), { w: 0.06, projectile: 'lightning' }],
+      ['almanac', 'Almagest Almanac-Keeper', 'cleric', m.h('priest', 'staff', { robe: true, cloth: 0x26264a, trim: 0xd8dce8 }), { w: 0.05 }],
+      ['orrery', 'Walking Orrery', 'stormElemental', m.b('walkingOrrery', { brass: 0xd8b04a, steel: 0xa8b0b8, enamel: 0x26264a, glow: 0xb8d0ff, scale: 1.3 }, { body: 'elemental', glow: 0xb8d0ff, scale: 1.1 }), { k: 1.3, w: 0.05, projectile: 'lightning' }],
+      ['craneWalker', 'Quay-Crane Walker', 'golem', m.b('craneWalker', { wood: 0x5a4632, iron: 0x5a6068, rope: 0xc8b88a, cloth: 0x1e4a4a, trim: 0xd8b04a, scale: 2.3 }, { body: 'golem', stone: 0x5a4632, scale: 2.2 }), { k: 0.9, w: 0.04 }],
+    ],
+    ships: [['factorGalleon', 'Factor Galleon', 'galleon', 'treasureGalleon', { color: 0x5a4632, sail: 0xe8e0c8, sail2: 0x2a7a8a, trim: 0xd8b04a }], ['tideCutter', 'Tide-Lock Cutter', 'cutter', 'fluyt', { color: 0x4a3a2a, sail: 0x2a7a8a, trim: 0xd8b04a }]],
+    air: { name: "Star-Reader's Observatory Ship", style: 'kingdom', color: 0x5a4632, envelope: 0x26264a, pods: 'leagueGuard' } },
+
+  { id: 'umbral', name: 'The Umbral Remnant of Vhal-Orrun', adj: 'Umbral', group: 7, town: 'dark', look: 'kaelneth', biomes: ['swamp', 'desert', 'temperate', 'snow'],
+    P: { species: 'human', skin: 0xa8a0a8, cloth: 0x1e1a2e, cloth2: 0x6a2a4a, armor: 0x4a6a62, trim: 0xe8c86a },
+    over: { wall: 'ruin', deco: ['pillar', 'statue', 'pillar'], civic: ['temple', 'obelisk', 'obelisk', 'crypt', 'graveyard', 'palace', 'barracks', 'shrine', 'monolith'] },
+    places: { village: 'ruin-camp', fort: 'broken limes-fort', castle: 'last praetorium', city: 'half-drowned capital', coast: 'tide-swallowed forum', harbor: 'sunken mole', island: 'isle of the last standard' },
+    sea: 'sunkenTitan',
+    roster: (m) => [
+      ['cohort', 'Ashen Cohort Legionary', 'footman', m.h('lamellar', 'sword', { shield: true, helm: true }), { k: 1.1, w: 0.2 }],
+      ['sarissa', 'Penumbra Pikeman', 'pikeman', m.h('lamellar', 'pike', { helm: true }), { w: 0.12 }],
+      ['duskBolt', 'Dusk-Bolt Arbalester', 'crossbow', m.h('arbalist', 'crossbow', { hood: true }), { w: 0.12 }],
+      ['eclipseGuard', 'Mask-Sworn Eclipse Guard', 'knight', m.h('dreadPlate', 'greatsword', { helm: true, cloth: 0x6a2a4a, glow: 0xffe0a0 }), { k: 1.2, w: 0.08 }],
+      ['cataphract', 'Tarnished Cataphract', 'lancer', m.r('dreadPlate', 'horse', 'lance', 0x1e1a22, { barding: true }), { k: 1.15, w: 0.07 }],
+      ['duskRider', 'Limes Bow-Rider', 'wolfRider', m.r('lamellar', 'horse', 'bow', 0x3a3038), { k: 1.6, w: 0.05 }],
+      ['shadeMagus', 'Shade-Magus', 'battlemage', m.h('darkHood', 'staff', { robe: true, hood: true, glow: 0xffe0a0 }), { k: 1.1, w: 0.08, projectile: 'shadow' }],
+      ['flameKeeper', 'Keeper of the Last Flame', 'cleric', m.h('priest', 'staff', { robe: true, hood: true, cloth: 0x6a2a4a, glow: 0xffe0a0 }), { w: 0.05 }],
+      ['relicWright', 'Relic-Wright', 'engineer', m.h('sapper', 'warhammer'), { w: 0.03 }],
+      ['legionShade', 'Shade of the Lost Legion', 'banshee', m.b('legionShade', { shade: 0x14101e, mask: 0x9ab0a4, cloth: 0x6a2a4a, glow: 0xffe0a0, scale: 1.1 }, { body: 'elemental', glow: 0x6a4a9a, scale: 1 }), { k: 1.2, w: 0.07, projectile: 'shadow' }],
+      ['relicEngine', 'Relic-Engine', 'golem', m.b('relicEngine', { bronze: 0x4a6a62, dark: 0x1e1a2e, gilt: 0xe8c86a, glow: 0xffe0a0, legs: 6, scale: 2 }, { body: 'daemonEngine', color: 0x3a524c, glow: 0xffe0a0, legs: 6, scale: 1.9 }), { k: 0.9, w: 0.04, style: 'magic', range: 7, mag: 56, projectile: 'shadow' }],
+      ['imperator', 'Hollow Imperator', 'pitFiend', m.b('hollowImperator', { armor: 0x4a6a62, dark: 0x14101e, cloth: 0x6a2a4a, gilt: 0xe8c86a, glow: 0xffe0a0, scale: 2.2 }, { body: 'golem', stone: 0x3a4a48, scale: 2.2, glow: 0xffe0a0 }), { w: 0.03 }],
+    ],
+    ships: [['mourning', 'Mourning Quinquereme', 'galleon', 'dreadGalley', { color: 0x1e1a22, sail: 0x1e1a2e, sail2: 0x6a2a4a, trim: 0xe8c86a, oars: true }], ['limesGalley', 'Limes Patrol Galley', 'frigate', 'warGalley', { color: 0x2a2630, sail: 0x6a2a4a, trim: 0xe8c86a, oars: true }]],
+    air: { name: 'Eclipse Barque', style: 'undead', color: 0x1e1a22, envelope: 0x1e1a2e, pods: 'cohort', hangar: 'legionShade' } },
 ];
 
 // ------------------------------------------------------------------------------------------
@@ -1110,7 +1242,8 @@ const COST = { aethel: 0.73, ashur: 0.82, aurelia: 0.80, caliphate: 0.94, cloven
   skar: 0.50, sunkings: 0.64, thousandgods: 1.34, tianlong: 1.00, velikaya: 0.75, verdant: 0.70, westmark: 0.81, xibalba: 0.49,
   kharnak: 0.60, morbus: 0.60, velvet: 0.67, malvash: 0.79, ashhorde: 0.61, balor: 0.54, kurgan: 0.76, hearthmoot: 0.50, baobab: 0.76, nagavar: 0.73,
   pearlfleet: 0.80, glimmer: 0.97, khanate: 0.47, emerald: 0.82, deeproot: 0.42, goldsands: 0.91, labyrinth: 1.28,
-  windsworn: 0.90, emberhollow: 1.14, nettlewick: 1.04, brinevigil: 0.80, concordat: 1.29, sundering: 1.13, equinox: 0.91 };
+  windsworn: 0.90, emberhollow: 1.14, nettlewick: 1.04, brinevigil: 0.80, concordat: 1.29, sundering: 1.13, equinox: 0.91,
+  silverthrone: 0.64, gossamer: 1.07, lowlight: 0.65, stonehide: 0.77, saltmere: 0.94, umbral: 1.13 };
 
 /** lays a realm's own design (src/data/fleets) over a working hull: name, looks, arts and what they need */
 function designed(out, id, f, D) {
@@ -1169,6 +1302,7 @@ const UNDERSEA = {
   glimmer: ['Clockwork Submersible'], khanate: '!mireEel', emerald: ['Cedar Diving-Galley'], deeproot: '!lagoonSquid', goldsands: ['Djinn-Bottle Diver'],
   windsworn: ['Cormorant Diving-Bell'], emberhollow: ['Pumice-Shell Diver'], nettlewick: ['Acorn-Cup Submersible'], brinevigil: ['Rift-Sounding Bathysphere'], concordat: ['Sealed Reliquary Diver'],
   sundering: '!abyssalMaw', equinox: '!elasmosaurus',
+  silverthrone: '!riverTyrant', gossamer: '!lagoonSquid', lowlight: ['Glass-Bell Crawler'], stonehide: '!narwhal', saltmere: ['Tide-Wright Caisson'], umbral: ['Bronze Sepulchre-Diver'],
 };
 /** the id of a realm's undersea unit: a ship class, or a creature for the peoples who use beasts */
 export const underseaOf = (f) => { const u = UNDERSEA[f.id]; return u === null ? `${f.id}_sub` : typeof u === 'string' ? u.slice(1) : `${f.id}_diver`; };
@@ -1260,7 +1394,8 @@ const LANDMARK_REALMS = new Set(['graal', 'aurelia', 'aethel', 'kaelneth', 'verd
   'gorge', 'westmark', 'principalities', 'sunkings', 'caliphate', 'shogunate', 'mistisles', 'thousandgods',
   'kharnak', 'morbus', 'labyrinth', 'velvet', 'malvash', 'ashhorde',
   'balor', 'kurgan', 'hearthmoot', 'baobab', 'nagavar', 'pearlfleet', 'glimmer', 'khanate', 'emerald', 'deeproot', 'goldsands',
-  'windsworn', 'emberhollow', 'nettlewick', 'brinevigil', 'concordat', 'sundering', 'equinox']);
+  'windsworn', 'emberhollow', 'nettlewick', 'brinevigil', 'concordat', 'sundering', 'equinox',
+  'silverthrone', 'gossamer', 'lowlight', 'stonehide', 'saltmere', 'umbral']);
 const L = (realm, name, w, h, hp, losHeight, x = {}) => ({ name, w, h, hp, losHeight, realm, ...(x.cover ? {} : { blocksMove: true, blocksLos: true }), ...x });
 export const LANDMARKS = {
   graal_cathedral: L('graal', 'Gothic cathedral', 4, 6, 2200, 8, { model: 'graal_cathedral', color: 0x8a8a86, heals: 2 }),
@@ -1366,6 +1501,19 @@ export const LANDMARKS = {
   sundering_crownPyre: L('sundering', 'Pyre of the toppled crown', 2, 2, 600, 6, { model: 'sundering_crownPyre', alt: 'ashhorde_brazierTower', color: 0x8a8a86 }),
   equinox_evenHenge: L('equinox', 'Henge of the even scale', 5, 5, 1800, 5, { model: 'equinox_evenHenge', alt: 'mistisles_megaliths', color: 0x8a8a86, heals: 2 }),
   equinox_scaleTree: L('equinox', 'Tree of the two pans', 3, 3, 1000, 8, { model: 'equinox_scaleTree', alt: 'baobab_baobabTree', color: 0x8a8a86 }),
+  // the hidden thrones and the last leagues (each drawn as its `alt` until its own model is carved)
+  silverthrone_faceTemple: L('silverthrone', 'Temple of the hundred faces', 5, 5, 2400, 7, { model: 'silverthrone_faceTemple', alt: 'thousandgods_carvedTemple', color: 0x8a8a86, heals: 2 }),
+  silverthrone_drumRoost: L('silverthrone', 'Canopy drum-roost', 2, 2, 600, 8, { model: 'silverthrone_drumRoost', alt: 'khanate_skullTower', color: 0x8a8a86 }),
+  gossamer_ringThrone: L('gossamer', 'Throne of the toadstool ring', 3, 3, 800, 3, { model: 'gossamer_ringThrone', alt: 'screaming_fungalGarden', color: 0x8a8a86, cover: true, heals: 2 }),
+  gossamer_dewLantern: L('gossamer', 'Dewdrop lantern-stalk', 1, 1, 200, 4, { model: 'gossamer_dewLantern', alt: 'verdant_sapLantern', color: 0x8a8a86, heals: 1 }),
+  lowlight_lampShaft: L('lowlight', 'Great lamp-shaft', 2, 2, 1000, 10, { model: 'lowlight_lampShaft', alt: 'pearlfleet_lighthouse', color: 0x8a8a86 }),
+  lowlight_windingHouse: L('lowlight', 'Tunnel-wagon winding-house', 4, 3, 1100, 5, { model: 'lowlight_windingHouse', alt: 'aurelia_foundry', color: 0x8a8a86, cargo: 4 }),
+  stonehide_mootCairn: L('stonehide', 'Moot-cairn of the tribes', 3, 3, 1600, 5, { model: 'stonehide_mootCairn', alt: 'gorge_gorgeAltar', color: 0x8a8a86 }),
+  stonehide_trollGate: L('stonehide', 'Balanced-boulder gate', 2, 2, 1200, 7, { model: 'stonehide_trollGate', alt: 'ironbound_basaltMonolith', color: 0x8a8a86 }),
+  saltmere_fourDoorHall: L('saltmere', 'Hall of the four doors', 5, 4, 2000, 6, { model: 'saltmere_fourDoorHall', alt: 'westmark_exchange', color: 0x8a8a86, cargo: 6 }),
+  saltmere_tideClock: L('saltmere', 'Tide-clock tower', 2, 2, 900, 9, { model: 'saltmere_tideClock', alt: 'principalities_bellTower', color: 0x8a8a86 }),
+  umbral_emptyThrone: L('umbral', 'Hall of the empty throne', 3, 4, 2000, 6, { model: 'umbral_emptyThrone', alt: 'crimson_mausoleum', color: 0x8a8a86, heals: 1 }),
+  umbral_eclipseGate: L('umbral', 'Eclipse gate', 3, 3, 1400, 9, { model: 'umbral_eclipseGate', alt: 'labyrinth_spiralTower', color: 0x8a8a86 }),
 };
 export const landmarksOf = (realm) => (LANDMARK_REALMS.has(realm) ? Object.keys(LANDMARKS).filter((k) => LANDMARKS[k].realm === realm) : []);
 /** the landmark definitions that can be built now, for the structure table */

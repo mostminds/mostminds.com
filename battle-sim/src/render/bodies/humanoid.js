@@ -24,7 +24,7 @@
 // them alone). gear.dress(ctx) is called once the bare body exists; weapons and shields are attached after it.
 // The description's kind is `humanoid.<hold>[.shield]`, which picks the animator at the bottom of this file.
 import * as THREE from 'three';
-import { S, H, rgb, noise3, distanceTo } from '../sculpt.js';
+import { S, H, rgb, noise3, distanceTo, distanceField } from '../sculpt.js';
 import { proportions } from './anatomy.js';
 import { dress, headCover } from './gear.js';
 import { weapon as makeWeapon, shield as makeShield } from './weapons.js';
@@ -233,7 +233,7 @@ function palette(def, o, sp) {
   if (sp === 'minotaur') Object.assign(C, { skin: tone(skin, 0.005, 0.05, 0.075), lip: 0x2a1c18, nail: 0x1c1614, claw: 0x1c1614, linen: 0x2c2018, light: tone(skin, 0.02, -0.04, 0.24), fur: tone(skin, -0.005, -0.02, -0.07), horn: 0xd8cba6, sheen: tone(skin, 0.01, 0.02, 0.17) });
   if (sp === 'demon' || sp === 'imp') Object.assign(C, { lip: tone(skin, 0, 0, -0.16), blush: tone(skin, 0.02, 0.05, 0.04), nail: 0x141012, claw: 0x141012, linen: 0x1e1614, tooth: 0xf0e6c8, light: tone(skin, 0.015, 0.02, 0.06), horn: 0x1a1416, mouth: 0x2a0a08, ember: 0xff7a1e,
     scorch: tone(skin, -0.012, -0.08, -0.1), scorch2: tone(skin, -0.02, -0.16, -0.2) });
-  if (sp === 'harpy') Object.assign(C, { claw: 0x2a2622, nail: 0x2a2622, plume: o.cloth ?? 0x6a5a8a, scale: 0xc79a3e });
+  if (sp === 'harpy') Object.assign(C, { claw: 0x2a2622, nail: 0x2a2622, plume: o.plume ?? o.cloth ?? 0x6a5a8a, scale: 0xc79a3e });
   if (sp === 'elf') Object.assign(C, { blush: mix(skin, 0xc2553f, 0.14), shoe: 0x4a3a28 });
   if (sp === 'dwarf') Object.assign(C, { blush: mix(skin, 0xc2452f, 0.36), shoe: 0x3a2a1c, linen: 0x8a7a5c });
   if (sp === 'orc') Object.assign(C, { lip: tone(skin, -0.02, 0, -0.19), blush: tone(skin, -0.03, 0.04, -0.06), nail: 0x2a261c, claw: 0x2a261c, linen: 0x3a2c20, white: 0xe6dcae, tooth: 0xe6dcb4, mouth: 0x2a1210, light: tone(skin, 0.02, -0.05, 0.07) });
@@ -245,7 +245,7 @@ function palette(def, o, sp) {
   if (sp === 'mummy') Object.assign(C, { flesh: tone(flesh, 0, 0, -0.02), lip: flesh, blush: skin, nail: tone(flesh, 0, -0.05, 0.1), claw: tone(flesh, 0, -0.05, 0.1), tooth: 0xcfc59e, mouth: 0x140e0c, light: tone(skin, 0, -0.02, 0.07) });
   C.fur ??= tone(skin, 0, -0.05, -0.12);
   C.horn ??= 0xd8cba6;
-  C.plume ??= o.cloth ?? 0x6a5a8a;
+  C.plume ??= o.plume ?? o.cloth ?? 0x6a5a8a;
   return C;
 }
 
@@ -1990,15 +1990,56 @@ function centreOf(x) {
   return v.applyMatrix4(x.m);
 }
 
+/**
+ * Living volcanic glass (o.glass: the colour of the light inside). Each sculpted part is knapped into flat facets, a
+ * shallow planar slice wherever a ray from outside first meets it, and split by a glowing fracture seam or two.
+ * Parts are in their own node spaces; limbs are built once and mirrored, so both sides chip alike.
+ */
+function knapGlass(B, glow, torso, head, arm, fore, leg, shin) {
+  const { P, C } = B, T = P.torso, R = P.headR, r = rng(hashStr((B.def.id || 'glass') + ':knap'));
+  const sheen = mix(tone(C.skin, 0, 0, 0.1), 0x8a78c0, 0.45), dark = tone(C.skin, 0, 0, -0.03);
+  const knap = (part, c, rad, n, lat, keep = null) => {
+    const f = distanceField(part.prims), add = [];
+    for (let i = 0; i < n; i++) {
+      const d = norm3([r() * 2 - 1, r() * 2 - 1, r() * 2 - 1]);
+      if (keep && !keep(d)) continue;
+      let t = rad * 1.7, hit = false;
+      for (let st = 0; st < 28 && t > 0; st++) { const dist = f(c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t); if (dist < 0.0015) { hit = true; break; } t -= Math.max(dist * 0.9, 0.002); }
+      if (!hit) continue;
+      const depth = 0.006 + r() * 0.008, th = lat * 0.5, u = t - depth + th / 2;
+      add.push(orient(S.box(lat, th, lat, 0), [c[0] + d[0] * u, c[1] + d[1] * u, c[2] + d[2] * u], d).color(i % 3 === 0 ? sheen : i % 3 === 1 ? dark : C.skin).pbr(0.08, 0.35).cut(0.0015));
+    }
+    part.prims.push(...add);
+  };
+  const seam = (part, size, rot, at, soft = 0.006) => part.prims.push(S.box(size[0], 0.011, size[1], 0).rot(...rot).at(...at).color(glow).glow(1.6).pbr(0.5).paint(soft, -0.002));
+  knap(torso, [0, T * 0.55, 0], T * 0.8, 26, 0.11);
+  knap(arm, [0, -P.upper * 0.5, 0], P.upper * 0.8, 10, 0.07);
+  knap(fore, [0, -P.fore * 0.45, 0], P.fore * 0.7, 8, 0.06);
+  knap(leg, [0, -P.thigh * 0.5, 0], P.thigh * 0.8, 12, 0.085);
+  knap(shin, [0, -P.shin * 0.45, 0], P.shin * 0.7, 9, 0.07);
+  knap(head, [0, R * 0.25, -R * 0.2], R * 1.3, 12, R * 0.9, (d) => d[1] > 0.1 && d[2] < 0.35);
+  seam(torso, [0.6, 0.6], [8, 0, 32], [0.02, T * 0.6, 0]);
+  seam(torso, [0.3, 0.6], [-10, 0, -58], [-0.06, T * 0.24, 0]);
+  seam(arm, [0.3, 0.3], [18, 0, 24], [0, -P.upper * 0.55, 0]);
+  seam(fore, [0.3, 0.3], [-24, 0, -16], [0, -P.fore * 0.4, 0]);
+  seam(leg, [0.3, 0.3], [14, 0, -30], [0, -P.thigh * 0.42, 0]);
+  seam(shin, [0.3, 0.3], [-20, 0, 18], [0, -P.shin * 0.5, 0]);
+  seam(head, [R * 1.3, R * 2.6], [0, 0, -52], [R * 0.62, R * 0.5, 0], 0.005);
+}
+
 export function humanoid(def = {}, o = {}) {
   if (!o.helm && !o.hood && headCover(def, o)) o = { ...o, helm: true };   // the outfit brings its own headgear (gear.js): no scalp hair under it
   const P = proportions(o);
   const sp = o.cyclops ? 'cyclops' : SPECIES[P.species] ? P.species : 'human';
   const st = { ...SPECIES[sp] };
+  if (o.male) st.female = 0;                                                        // a harpy cock (the Windsworn's ground castes)
+  const glass = typeof o.glass === 'number' ? o.glass : null;                       // living volcanic glass: the colour of the light inside it
   if (o.build === 'heavy') { st.gut = Math.max(st.gut || 0, sp === 'demon' ? 0.12 : 0.5); st.muscle = Math.min(1, st.muscle + 0.1); }
   const C = palette(def, o, sp);
+  if (glass != null) Object.assign(C, { lip: tone(C.skin, 0, 0, 0.05), blush: C.skin, nail: mix(C.skin, glass, 0.35), light: tone(C.skin, 0.02, 0.04, 0.08), line: mix(C.skin, glass, 0.3), mouth: mix(glass, 0x2a0800, 0.5), linen: mix(o.cloth ?? 0x5a1a10, 0x140c0c, 0.35), shoe: tone(C.skin, 0, 0, 0.04) });
   const pose = o.pose === 'riding' ? 'riding' : 'stand';
-  const sk = (x) => { x.color(C.skin).tint(st.tint[0], st.tint[1]).pbr(0.72); if (st.hide) x.bump(st.hide[1], st.hide[2], st.hide[0]); return x; };
+  const sk = glass != null ? (x) => x.color(C.skin).tint(0.22, 9).pbr(0.13, 0.3)
+    : (x) => { x.color(C.skin).tint(st.tint[0], st.tint[1]).pbr(0.72); if (st.hide) x.bump(st.hide[1], st.hide[2], st.hide[0]); return x; };
   const fur = (x, amp = 0.008) => x.color(C.fur).tint(0.2, 26).pbr(0.9).bump(amp, 34, 'fur');
   const plume = (x) => x.color(C.plume).tint(0.18, 28).pbr(0.85).bump(0.006, 40, 'scales');
   const featherCols = [tone(C.plume, 0, -0.05, -0.16), C.plume, tone(C.plume, 0.02, 0, -0.2), mix(C.plume, 0xe8e0d0, 0.35)];
@@ -2011,6 +2052,8 @@ export function humanoid(def = {}, o = {}) {
   //   horns: curl | swept | long (goat; anything else, such as `true`, is curl)      glow: hex of a mummy's eye-light
   //   skin: hide / fur / scale colour (a mummy's dried flesh); cloth2: a mummy's wrappings (aged linen if absent)
   let face = faceFor(def, sp);
+  if (o.male && face.female) face = { ...face, female: 0, jaw: 0.97, brow: 1.05, nose: 0.98 };
+  if (glass != null) face = { ...face, hair: 'bald', beard: 'none', eye: glass, glowEyes: 1.4 };
   if (typeof o.hair === 'string' || typeof o.beard === 'string' || typeof o.hairColor === 'number') {
     face = { ...face };
     if (typeof o.hair === 'string') face.hair = o.hair;
@@ -2031,6 +2074,7 @@ export function humanoid(def = {}, o = {}) {
 
   // ---- sculpt ----
   const torso = buildTorso(B), head = (HEADS[sp] || humanHead)(B), arm = buildArm(B), fore = buildForearm(B), leg = buildLeg(B), shin = buildShin(B);
+  if (glass != null) knapGlass(B, glass, torso, head, arm, fore, leg, shin);
   if (B.farHard) { head.hard.push(...B.farHard); B.farHard = null; }
   if (typeof o.paint === 'number' && Number.isFinite(o.paint)) warPaint(B, o.paint, torso, head, arm, fore);
   const handR = held ? gripHand(B, gr, gripRot, gripAt) : openHand(B);
@@ -2067,8 +2111,11 @@ export function humanoid(def = {}, o = {}) {
   const k = P.torso / 0.3, cd = P.chestD / 2, wd = P.waistD / 2;
   const wingKind = st.wings || (o.wings && !riding && !o.mountType ? 'bat' : null);
   if (wingKind) {
-    const flying = !!def.fly, size = wingKind === 'feather' ? 0.62 : sp === 'imp' ? 0.5 : 0.78 * k * (o.build === 'heavy' ? 1.08 : 1);
-    const wing = wingKind === 'feather' ? featherWing(B, size, flying ? 1 : 0.35) : batWing(B, size, flying ? 1 : 0.12);
+    // wingSize scales the pair; wings: 'bound' = a novice's, strapped shut against the back until the air is earned
+    const flying = !!def.fly, bound = o.wings === 'bound' && !flying, wsz = (typeof o.wingSize === 'number' ? o.wingSize : 1) * (bound ? 0.72 : 1);
+    const size = (wingKind === 'feather' ? 0.62 : sp === 'imp' ? 0.5 : 0.78 * k * (o.build === 'heavy' ? 1.08 : 1)) * wsz;
+    const wing = wingKind === 'feather' ? featherWing(B, size, flying ? 1 : bound ? 0.02 : 0.35) : batWing(B, size, flying ? 1 : 0.12);
+    if (bound) wing.hard.push(H.torus(size * 0.15, size * 0.014, 12, 5).rot(0, 0, 60).at(size * 0.24, size * 0.26, -size * 0.2).color(o.trim ?? 0x4ad0c8).pbr(0.8).lod(2));
     const at = [0.06 * k, P.torso - 0.075 * k, -cd * 0.82];
     node('wingL', 'torso', 'wings', at, wing, (wingKind === 'feather' ? 1.0 : 0.8) * det, [0, flying ? -12 : -6, 0]);
     node('wingR', 'torso', 'wings', [-at[0], at[1], at[2]], mir(wing), (wingKind === 'feather' ? 1.0 : 0.8) * det, [0, flying ? 12 : 6, 0]);
