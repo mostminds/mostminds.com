@@ -643,7 +643,7 @@ function stoneBox(g, hx, hz, y0, y1, st, seed, o = {}) {
 // =====================================================================================================
 // Faction kit: the pieces every family below is made of
 // =====================================================================================================
-const BONE = rgb(0xd9d0b4), BONE_OLD = rgb(0xa89a78), GOLD = rgb(0xe0aa2e), BRASS = rgb(0xb8862e), RUST = rgb(0x8a4520), SOOT = rgb(0x1a1a1e);
+const BONE = rgb(0xcfc4a0), BONE_OLD = rgb(0xa89a78), GOLD = rgb(0xa8843a), BRASS = rgb(0x8a6a30), RUST = rgb(0x8a4520), SOOT = rgb(0x1a1a1e);
 const EMBER = [1.0, 0.3, 0.03], GHOST = [0.22, 1.0, 0.12], FROST = [0.2, 0.62, 1.0], DRAKE = [1.0, 0.42, 0.04];
 const geoCache = new Map();
 /** a geometry built once per detail preset */
@@ -1116,16 +1116,23 @@ function garland(g, w, sag, c1, c2, o = {}) {
 // =====================================================================================================
 // The carnival's palette, its canvas and its paint
 // =====================================================================================================
-const RED = rgb(0xb02a2a), CREAM = rgb(0xe0d4b4), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x5a2a5e), YEL = rgb(0xd8ae3a), PINK = rgb(0xcc5e8e);
+const RED = rgb(0x9a3428), CREAM = rgb(0xc4b78e), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x6a2a66), YEL = rgb(0xbf922a), PINK = rgb(0xa8587a);
 const WOOD = rgb(0x6a4630), WOOD_L = rgb(0x9a6a42), WOOD_D = rgb(0x3e2a1c), OCHRE = rgb(0xc89838), TEAL = rgb(0x3e8a86), INK = [0.07, 0.045, 0.04];
-const VOID = [0.016, 0.013, 0.015], GLASS = rgb(0x9ab86a);
+const VOID = [0.016, 0.013, 0.015], GLASS = rgb(0x9ab86a), BILE = rgb(0x8ab02a), MOULD = rgb(0x5a5a6a), STAIN = rgb(0x5a3e22);
 const STRIPES = [RED, CREAM];
 
 /** colour c gone to rot: green-yellow bloom creeps up from the ground and spreads in patches */
 function rotten(c, x, y, z, seed = 0, k = 1) {
-  const blot = smooth(0.56, 0.84, noise3(x * 2.1 + seed * 0.37, y * 2.6 + 1.7, z * 2.1)) * 0.55, damp = smooth(0.5, 0, y) * 0.4;
-  const t = clamp((blot + damp) * k, 0, 0.7);
-  return mul(mix(c, ROT, t), 0.84 + 0.24 * noise3(x * 7 + seed, y * 7, z * 7));
+  k *= 1.5;
+  const blot = smooth(0.54, 0.8, noise3(x * 2.1 + seed * 0.37, y * 2.6 + 1.7, z * 2.1)) * 0.6, damp = smooth(0.6, 0, y) * 0.5;
+  const t = clamp((blot + damp) * k, 0, 0.8);
+  let o = mix(c, ROT, t);
+  // brown stains running down in streaks, and grey-purple mould blooms
+  const streak = smooth(0.6, 0.78, noise3(x * 9 + seed, y * 0.9, z * 9)) * 0.55 * Math.min(1, k);
+  o = mix(o, STAIN, streak);
+  const mould = smooth(0.7, 0.82, noise3(x * 4.3 + 7, y * 4.3 + seed, z * 4.3)) * 0.6 * Math.min(1, k);
+  o = mix(o, MOULD, mould);
+  return mul(o, 0.8 + 0.26 * noise3(x * 7 + seed, y * 7, z * 7));
 }
 const rotCol = (c, seed = 0, k = 1) => (x, y, z) => rotten(c, x, y, z, seed, k);
 const lerp3 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
@@ -1146,15 +1153,39 @@ function drum(g, n, prof, cols, seed, o = {}) {
       const a = a0 + ((i + u) / n) * span, [r, y] = prof(v), rr = r * (1 - sag * Math.sin(u * Math.PI) * (o.sagV ? o.sagV(v) : 1));
       return [Math.cos(a) * rr, y, Math.sin(a) * rr];
     }, o.col ? o.col(c, i) : (x, y, z) => rotten(c, x, y, z, seed + i, o.rot ?? 1));
+    if ((o.kind ?? K_CLOTH) === K_CLOTH && LV < 2 && !o.clean) {
+      const h = hash1(seed * 7 + i, 13);
+      const P = (u, v) => { const a = a0 + ((i + u) / n) * span, [r, y] = prof(v), rr = r * (1 - sag * Math.sin(u * Math.PI) * (o.sagV ? o.sagV(v) : 1)); return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
+      if (h < 0.3) decal(g, P, 0.2, 0.25 + 0.4 * hash1(i, seed), 0.55, 0.22, [mul(STAIN, 1.6), mul(PURP, 1.2), mul(YEL, 0.8), mul(ROT_D, 1.3)][Math.floor(hash1(i, seed + 2) * 4)], 0.006, true);
+      else if (h < 0.45) decal(g, P, 0.35, 0.3 + 0.3 * hash1(i, seed), 0.3, 0.16, VOID, 0.004, false);
+    }
   }
+}
+/** a patch (stitched) or a rip laid over a parametric surface P(u, v), on the sub-rectangle at (u0, v0), du x dv */
+function decal(g, P, u0, v0, du, dv, col, lift, stitch) {
+  const e = 0.01, nrm = (u, v) => { const a = P(u + e, v), b = P(u - e, v), c = P(u, v + e), d = P(u, v - e), ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2], vx = c[0] - d[0], vy = c[1] - d[1], vz = c[2] - d[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const p = P(u, v); if (nx * p[0] + nz * p[2] + ny * 0.3 < 0) { nx = -nx; ny = -ny; nz = -nz; } const l = Math.hypot(nx, ny, nz) || 1; return [nx / l, ny / l, nz / l]; };
+  const at = (s2, t2) => { const u = u0 + s2 * du, v = v0 + t2 * dv, p = P(u, v), q = nrm(u, v), jag = col === VOID ? 0.25 * Math.sin(s2 * 17 + t2 * 5) * (s2 * (1 - s2)) : 0; return [p[0] + q[0] * lift, p[1] + q[1] * lift - jag * dv * 0.3, p[2] + q[2] * lift]; };
+  const k = g.kind; g.surf(K_CLOTH, 0.95);
+  g.sheet(2, 2, at, (x, y, z) => (col === VOID ? VOID : mul(col, 0.8 + 0.3 * noise3(x * 9, y * 9, z * 9))));
+  if (stitch) for (const t2 of [0, 1]) for (let q = 0; q <= 4; q++) { const a = at(q / 4, t2), b = at(q / 4 + 0.05, t2 + (t2 ? -0.12 : 0.12)); g.tube([a, b], 0.004, 3, INK, false); }
+  g.kind = k;
 }
 /** a scalloped valance round a drum: one tongue per stripe, hanging d from height y0 at radius R */
 function valance(g, n, R, y0, d, cols, seed, a0 = 0) {
   g.surf(K_CLOTH, 0.92);
   for (let i = 0; i < n; i++) {
     const c = cols[i % cols.length];
-    g.sheet(3, 1, (u, v) => { const a = a0 + ((i + u) / n) * TAU, r = R + v * 0.015; return [Math.cos(a) * r, y0 - v * d * (0.45 + 0.55 * Math.sin(u * Math.PI)), Math.sin(a) * r]; }, (x, y, z) => rotten(c, x, y, z, seed + i, 0.5));
+    g.sheet(3, 1, (u, v) => { const a = a0 + ((i + u) / n) * TAU, r = R + v * 0.015; return [Math.cos(a) * r, y0 - v * d * (0.45 + 0.55 * Math.sin(u * Math.PI)), Math.sin(a) * r]; }, (x, y, z) => rotten(c, x, y, z, seed + i, 0.8));
+    if (LV < 2 && hash1(i, seed) < 0.3) { const a = a0 + ((i + 0.5) / n) * TAU, L = d * (0.6 + 1.4 * hash1(i, seed + 1)); slimeDrip(g, [Math.cos(a) * (R + 0.01), y0 - d, Math.sin(a) * (R + 0.01)], L, d * 0.12); g.surf(K_CLOTH, 0.92); }
   }
+}
+/** a drip of bile-green slime hanging L from point p */
+function slimeDrip(g, p, L, r) {
+  const k = g.kind; g.surf(K_PLAIN, 0.15, 0, 0.25);
+  g.tube([[p[0], p[1] + r, p[2]], [p[0], p[1] - L * 0.5, p[2]], [p[0], p[1] - L, p[2]]], [r, r * 0.6, r * 1.1], 5, BILE, true);
+  g.in(M(p[0], p[1] - L, p[2]), () => g.add(new THREE.SphereGeometry(r * 1.4, 5, 4), BILE));
+  g.kind = k;
 }
 /** a flat panel A B C D (A-B its foot, D-C its head) in n stripes running foot to head */
 function panel(g, A, B, C, D, n, cols, seed, o = {}) {
@@ -1360,15 +1391,15 @@ const longPiece = (key, make, rad) => (def, w, h) => piece([lm(key, make, h > w)
 // =====================================================================================================
 // The rides' own kit: bulbs, rusted iron, barber poles, struts, lattice, figures
 // =====================================================================================================
-const BULB = [1.0, 0.8, 0.4], BULB_G = [0.55, 1.0, 0.25], BULB_R = [1.0, 0.3, 0.2], BULB_P = [0.95, 0.4, 0.9];
+const BULB = [0.95, 0.9, 0.35], BULB_G = [0.55, 1.0, 0.2], BULB_R = [1.0, 0.45, 0.3], BULB_P = [0.9, 0.4, 0.75];
 const IRON_L = rgb(0x4a4440), GREASE = rgb(0x3a2a12), GRAVY = rgb(0x6a3e18), PHLEGM = rgb(0x9fb43a), FLESH = rgb(0xc88a7a), FLESH_D = rgb(0x8a4a4a);
-const CHINA = rgb(0xe8e0d0), TEAL_L = rgb(0x5aa8a0), BLUE = rgb(0x3a5a8a), MOSS = rgb(0x5a6a2a), MUD = rgb(0x4a3a26), WATER = rgb(0x3a4a2a);
+const CHINA = rgb(0xd0c49c), TEAL_L = rgb(0x5a9a88), BLUE = rgb(0x4a4a7a), MOSS = rgb(0x5a6a2a), MUD = rgb(0x4a3a26), WATER = rgb(0x3a4a2a);
 /** rusted iron: dark steel blotched with rust */
 const rustCol = (seed = 0, base = IRON_L, k = 1) => (x, y, z) => mul(mix(base, RUST, clamp(smooth(0.42, 0.75, noise3(x * 3.1 + seed, y * 3.1, z * 3.1)) * k + 0.15 * k, 0, 0.85)), 0.8 + 0.35 * noise3(x * 13 + seed, y * 13, z * 13));
 /** paint gone to rot on metal or wood */
 const paintCol = (c, seed = 0, k = 0.7) => (x, y, z) => rotten(c, x, y, z, seed, k);
 /** a light bulb at the local origin */
-function bulb(g, r = 0.035, col = BULB) { if (LV > 1) return; g.surf(K_PLAIN, 0.4, 0, 1.7); g.add(new THREE.IcosahedronGeometry(r, 0), col); }
+function bulb(g, r = 0.035, col = BULB) { if (LV > 1) return; g.surf(K_PLAIN, 0.3, 0, 1.6); g.add(new THREE.IcosahedronGeometry(r * 1.15, 0).scale(1, 1.3, 1), col); g.surf(K_PLAIN, 0.6, 0, 0); g.in(M(0, -r * 1.1, 0), () => g.add(new THREE.CylinderGeometry(r * 0.75, r * 0.6, r * 0.5, 5), mix(FLESH_D, RUST, 0.5))); }
 /** n bulbs along a -> b (ends included when ends) */
 function bulbsAlong(g, a, b, n, r = 0.035, col = BULB, ends = true) {
   if (LV > 1) return;
@@ -1384,7 +1415,7 @@ function bulbRing(g, R, y, n, r = 0.035, col = BULB) {
 /** a metal rod or tube from a to b */
 function rod(g, a, b, r, col = IRON, seg = 6, metal = 0.8) { g.surf(K_PLAIN, 0.5, metal); g.tube([a, b], r, LV > 1 ? 4 : seg, col, false); }
 /** a squared timber from a to b */
-function timber(g, a, b, s, col = WOOD_L, seed = 0) { g.surf(K_WOOD, 0.88); g.beamTo(a, b, s, s, s * 0.14, woodTint(col, seed), LV ? 1 : 2); }
+function timber(g, a, b, s, col = WOOD_L, seed = 0) { const wt = woodTint(mul(col, 0.85), seed); g.surf(K_WOOD, 0.9); g.beamTo(a, b, s, s, s * 0.14, (x, y, z) => rotten(wt(x, y, z), x, y, z, seed, 0.6), LV ? 1 : 2); }
 /**
  * Helical stripes round a surface of revolution, laid stripe by stripe so the seams stay crisp: prof(t) -> [r, y]
  * for t 0..1 up the piece; n stripes, turning `turns` times from foot to head.
@@ -1431,15 +1462,93 @@ function plinth(g, R, h, col, rim = RUST, seed = 0, n = 24) {
   g.lathe([[R + 0.005, h - 0.05], [R + 0.025, h - 0.02], [R + 0.01, h + 0.01]], nq(n), rustCol(seed, rim));
 }
 /** a little seated figure (a rider, a corpse at the controls): torso, head, arms; about 0.42 high sitting */
-function sitter(g, s, cloth, skin = rgb(0xb8b07a), o = {}) {
+function sitter(g, s, cloth, skin = rgb(0xa8a060), o = {}) {
   if (LV > 1) return;
   g.surf(K_CLOTH, 0.9);
   g.in(M(0, 0.12 * s, 0), () => g.add(new THREE.CapsuleGeometry(0.07 * s, 0.13 * s, 2, LV ? 5 : 8), cloth));
   for (const e of [-1, 1]) { g.tube([[e * 0.04 * s, 0.05 * s, 0], [e * 0.045 * s, 0.05 * s, 0.13 * s], [e * 0.045 * s, -0.05 * s, 0.16 * s]], 0.028 * s, LV ? 4 : 6, cloth, true); g.tube([[e * 0.08 * s, 0.24 * s, 0], [e * 0.1 * s, 0.14 * s, 0.07 * s], [e * 0.05 * s, 0.17 * s, 0.14 * s]], 0.022 * s, 5, cloth, true); }
   g.surf(K_PLAIN, 0.7);
   if (o.skull) g.in(M(0, 0.28 * s, 0, 0, 0, 0, 0.55 * s), () => skull(g, 1, LV > 0));
-  else g.in(M(0, 0.33 * s, 0), () => g.add(new THREE.SphereGeometry(0.06 * s, LV ? 6 : 9, LV ? 4 : 7).scale(1, 1.15, 1), skin));
+  else { const sk = mix(skin, [rgb(0x9a6a8a), rgb(0xb8a040), rgb(0x8a9a50)][Math.floor(Math.abs(s * 97 + cloth[0] * 31)) % 3], 0.6); g.in(M(0, 0.33 * s, 0), () => g.add(new THREE.SphereGeometry(0.06 * s, LV ? 6 : 9, LV ? 4 : 7).scale(1.1, 1.1, 1.05), sk)); if (!o.hat) g.in(M(0.02 * s, 0.39 * s, 0, 0, 0, -20), () => g.cyl(0.013 * s, 0, 0.06 * s, 4, BONE_OLD)); g.in(M(0, 0.13 * s, 0.05 * s), () => g.add(new THREE.SphereGeometry(0.065 * s, 6, 5), sk)); }
   if (o.hat) { g.surf(K_CLOTH, 0.9); g.in(M(0, 0.39 * s, 0, -10, 0, 0), () => g.cyl(0.05 * s, 0.005, 0.12 * s, 6, o.hat)); }
+}
+
+// ---------- the plague's own dressing: figurehead heads, imps, flies, fungus, bile ----------
+const DSKIN = [rgb(0x9a6a86), rgb(0xb8a048), rgb(0x8a9a50), rgb(0xc8a8a0)];
+/** a bloated grinning daemon head s across, facing +Z, sitting on the origin: one eye or two, horns, boils, a lolling tongue */
+function daemonHead(g, s, seed = 0, o = {}) {
+  const rnd = rng(seed * 41 + 7), skin = o.skin || DSKIN[seed % DSKIN.length], sk = (x, y, z) => mix(mul(skin, 0.8 + 0.3 * noise3(x * 9 / s, y * 9 / s, z * 9 / s)), mul(FLESH_D, 0.8), 0.35 * smooth(0.6, 0.85, noise3(x * 4 / s + seed, y * 4 / s, z * 4 / s)));
+  const k = g.kind; g.surf(K_PLAIN, 0.6, 0, 0.02);
+  g.in(M(0, s * 0.5, 0), () => {
+    g.add(new THREE.SphereGeometry(s * 0.5, nq(16), nq(12)).scale(1.1, 0.95, 1), sk);
+    // jowls and a sagging chin
+    g.in(M(0, -s * 0.3, s * 0.12), () => g.add(new THREE.SphereGeometry(s * 0.36, nq(12), nq(8)).scale(1.25, 0.7, 1), sk));
+    // the grin: a dark crescent with stubs of rotten teeth, a tongue lolling out
+    g.surf(K_PLAIN, 0.8);
+    g.sheet(nq(12), 2, (u, v) => { const a = (u - 0.5) * 2.1, r = s * (0.38 + 0.02 * v); return [Math.sin(a) * r * 1.05, -s * 0.1 - Math.cos(a) * s * 0.12 * (1 - v * 0.6) - v * s * 0.1, Math.cos(a) * r + 0.01 * s]; }, VOID);
+    if (LV < 2) {
+      g.surf(K_PLAIN, 0.6);
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 1.9; g.in(M(Math.sin(a) * s * 0.4, -s * 0.12 - Math.cos(a) * s * 0.1, Math.cos(a) * s * 0.4, -90, 0, 0), () => g.cyl(s * 0.03, s * 0.008, s * 0.07 * (0.6 + rnd()), 4, mix(BONE, rgb(0x8a7a3a), rnd() * 0.6))); }
+      g.surf(K_PLAIN, 0.3, 0, 0.05); g.tube([[s * 0.06, -s * 0.2, s * 0.36], [s * 0.1, -s * 0.38, s * 0.48], [s * 0.08, -s * 0.55, s * 0.46]], [s * 0.07, s * 0.06, s * 0.04], 6, PINK, true);
+    }
+    // the eye (a cyclops' or a mismatched pair), yellow and rheumy
+    const eyes = o.cyclops ?? (seed % 2 === 0) ? [[0, 0.16, 0.13]] : [[-0.17, 0.12, 0.1], [0.2, 0.14, 0.08]];
+    for (const [x, y, r] of eyes) g.in(M(x * s, y * s, s * 0.42), () => { g.surf(K_PLAIN, 0.25, 0, 0.35); g.add(new THREE.SphereGeometry(r * s, nq(9), nq(7)), [0.85, 0.8, 0.25]); g.surf(K_PLAIN, 0.6); g.in(M(0, 0, r * s * 0.85), () => g.add(new THREE.SphereGeometry(r * s * 0.35, 6, 4), INK)); g.in(M(0, r * s * 0.55, 0.0), () => g.add(new THREE.SphereGeometry(r * s * 1.1, nq(9), 5, 0, TAU, 0, Math.PI * 0.4), sk)); });
+    // horns: one crooked, or a pair curling out
+    g.surf(K_PLAIN, 0.6);
+    const horn1 = (e, len) => horn(g, [[e * s * 0.25, s * 0.35, 0], [e * s * 0.4, s * 0.6, -s * 0.05], [e * s * 0.38, s * (0.6 + len), s * 0.1]], s * 0.1, mix(BONE_OLD, STAIN, 0.3), mul(BONE, 0.55), { nu: nq(7), nv: nq(10) });
+    if (o.oneHorn ?? seed % 3 === 1) horn(g, [[0, s * 0.4, s * 0.1], [s * 0.05, s * 0.72, s * 0.15], [s * 0.18, s * 1.0, s * 0.05]], s * 0.12, mix(BONE_OLD, STAIN, 0.3), mul(BONE, 0.5), { nu: nq(7), nv: nq(10) });
+    else { horn1(-1, 0.3); horn1(1, 0.25); }
+    // boils
+    if (LV < 2) { g.surf(K_PLAIN, 0.25, 0, 0.2); for (let i = 0; i < (LV ? 4 : 9); i++) { const a = rnd() * TAU, b = (rnd() - 0.3) * 1.2, d = s * 0.5; g.in(M(Math.cos(b) * Math.sin(a) * d * 1.08, Math.sin(b) * d * 0.95, Math.cos(b) * Math.cos(a) * d), () => g.add(new THREE.SphereGeometry(s * (0.035 + rnd() * 0.04), 6, 4), rnd() < 0.5 ? [0.9, 0.85, 0.3] : [0.85, 0.35, 0.25])); } }
+  });
+  g.kind = k;
+}
+/** a round grinning imp about s tall standing (or squatting) on the origin, facing +Z: horns, a lolling tongue, boils */
+function imp(g, s, seed = 0, o = {}) {
+  if (LV > 1) return;
+  const skin = o.skin || [rgb(0x8aa048), rgb(0xa8a050), rgb(0x9a7a8a)][seed % 3], rnd = rng(seed * 13 + 3);
+  const k = g.kind; g.surf(K_PLAIN, 0.55, 0, 0.02);
+  g.in(M(0, s * 0.32, 0), () => g.add(new THREE.SphereGeometry(s * 0.3, nq(10), nq(8)).scale(1, 0.9, 0.95), skin));
+  g.in(M(0, s * 0.68, s * 0.04), () => {
+    g.add(new THREE.SphereGeometry(s * 0.22, nq(10), nq(8)), skin);
+    g.surf(K_PLAIN, 0.8); g.in(M(0, -s * 0.04, s * 0.17, 0, 0, 0), () => g.add(new THREE.TorusGeometry(s * 0.1, s * 0.025, 4, nq(8), Math.PI).rotateZ(Math.PI), VOID));
+    g.surf(K_PLAIN, 0.4); g.in(M(0, -s * 0.09, s * 0.19, 30, 0, 0), () => g.add(new THREE.SphereGeometry(s * 0.05, 5, 4).scale(1, 0.5, 1.6), PINK));
+    g.in(M(0, s * 0.06, s * 0.19), () => { g.surf(K_PLAIN, 0.3, 0, 0.3); g.add(new THREE.SphereGeometry(s * 0.05, 6, 5), [0.85, 0.8, 0.25]); });
+    g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) horn(g, [[e * s * 0.1, s * 0.14, 0], [e * s * 0.18, s * 0.26, 0], [e * s * 0.14, s * 0.36, s * 0.04]], s * 0.04, BONE_OLD, mul(BONE, 0.5), { nu: 5, nv: 5 });
+    if (o.hat) { g.surf(K_CLOTH, 0.9); g.in(M(0, s * 0.18, 0, -12, 0, 0), () => { g.cyl(s * 0.16, s * 0.12, s * 0.06, 8, o.hat); g.in(M(0, s * 0.06, 0), () => g.cyl(s * 0.1, s * 0.1, s * 0.16, 8, o.hat)); }); }
+  });
+  for (const e of [-1, 1]) { g.surf(K_PLAIN, 0.6); g.tube([[e * s * 0.22, s * 0.42, 0], [e * s * 0.36, s * 0.3 + (o.wave && e > 0 ? s * 0.4 : 0), s * 0.12]], [s * 0.06, s * 0.045], 5, skin, true); g.tube([[e * s * 0.12, s * 0.1, 0.0], [e * s * 0.16, 0.01, s * 0.1]], [s * 0.07, s * 0.05], 5, skin, true); }
+  g.surf(K_PLAIN, 0.25, 0, 0.2); for (let i = 0; i < 3; i++) g.in(M((rnd() - 0.5) * s * 0.4, s * (0.25 + rnd() * 0.2), s * 0.27), () => g.add(new THREE.SphereGeometry(s * 0.035, 5, 4), [0.9, 0.85, 0.3]));
+  g.kind = k;
+}
+/** a cloud of flies round the origin (near detail only) */
+function flies(g, n, R, seed = 0) {
+  if (LV > 0) return;
+  const rnd = rng(seed * 5 + 1), k = g.kind; g.surf(K_PLAIN, 0.5);
+  for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = R * Math.sqrt(rnd()); g.in(M(Math.cos(a) * r, (rnd() - 0.3) * R * 0.6, Math.sin(a) * r, rnd() * 90, rnd() * 360, 0), () => g.add(new THREE.TetrahedronGeometry(0.018, 0).scale(1.4, 0.6, 1), [0.03, 0.04, 0.02])); }
+  g.kind = k;
+}
+/** a clump of pale fungus round the origin */
+function fungus(g, n, R, seed = 0) {
+  if (LV > 1) return;
+  const rnd = rng(seed * 11 + 4), k = g.kind;
+  for (let i = 0; i < (LV ? Math.ceil(n / 2) : n); i++) {
+    const a = rnd() * TAU, r = R * rnd(), h = 0.05 + rnd() * 0.1, cr = 0.035 + rnd() * 0.06, cap = [rgb(0xc8b88a), rgb(0x9aa04a), rgb(0xa86a8a)][i % 3];
+    g.in(M(Math.cos(a) * r, 0, Math.sin(a) * r, (rnd() - 0.5) * 20, 0, (rnd() - 0.5) * 20), () => {
+      g.surf(K_PLAIN, 0.7); g.cyl(cr * 0.3, cr * 0.22, h, 5, rgb(0xd8d0b0), false, false);
+      g.surf(K_PLAIN, 0.5, 0, i % 4 === 0 ? 0.4 : 0); g.in(M(0, h, 0), () => g.add(new THREE.SphereGeometry(cr, 7, 3, 0, TAU, 0, Math.PI / 2).scale(1, 0.6, 1), (x, y, z) => mul(cap, 0.75 + 0.4 * noise3(x * 30, y * 30, z * 30))));
+    });
+  }
+  g.kind = k;
+}
+/** a little bile vat on the origin: a rusted tub brimming with glowing green, slopping over */
+function bileVat(g, r, h, seed = 0) {
+  g.surf(K_PLAIN, 0.55, 0.6);
+  g.lathe([[r * 0.9, 0], [r, h * 0.1], [r, h * 0.9], [r * 1.06, h], [r * 0.96, h]], nq(14), rustCol(seed));
+  g.surf(K_PLAIN, 0.1, 0, 0.5); g.in(M(0, h * 0.94, 0), () => g.add(new THREE.CircleGeometry(r * 0.97, nq(14)).rotateX(-Math.PI / 2), BILE));
+  if (LV < 2) for (let i = 0; i < 3; i++) { const a = i * 2.1 + seed; slimeDrip(g, [Math.cos(a) * r * 1.04, h, Math.sin(a) * r * 1.04], h * (0.4 + 0.25 * i), r * 0.07); }
+  if (LV < 2) { g.surf(K_PLAIN, 0.1, 0, 0.4); g.in(M(r * 0.6, 0.01, r * 0.5), () => g.add(new THREE.CircleGeometry(r * 0.7, 8).rotateX(-Math.PI / 2).scale(1.4, 1, 1), BILE)); }
 }
 
 // =====================================================================================================
@@ -1505,9 +1614,14 @@ function teacupBase(g) {
   bulbRing(g, 1.97, 0.07, 24, 0.03, [BULB, BULB_R]);
   g.surf(K_PLAIN, 0.5, 0.8); g.in(M(0, 0.1, 0), () => g.cyl(0.35, 0.3, 0.12, nq(12), rustCol(4)));
   for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; g.in(M(Math.cos(a) * 1.85, 0.12, Math.sin(a) * 1.85), () => { if (LV < 2) skull(g, 0.7, LV > 0); }); }
+  g.in(M(1.6, 0, 1.6), () => bileVat(g, 0.22, 0.35, 2)); g.in(M(-1.7, 0, -1.4), () => fungus(g, 6, 0.3, 4));
 }
 function teacupRotor(g) {
-  g.in(M(0, 0.13, 0), () => teacup(g, 1.32, 1.05, 11, { crack: true }));
+  g.in(M(0, 0.13, 0), () => teacup(g, 1.32, 1.05, 11, { crack: true, body: rgb(0xc8bb90), bloom: PURP, band: ROT_D, brew: rgb(0x5a6a1a), glow: 0.25 }));
+  // the brew slopping over the rim in green tongues; an imp perched on the lip; flies
+  if (LV < 2) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; slimeDrip(g, [Math.cos(a) * 1.33, 0.13 + 0.06 + 1.05, Math.sin(a) * 1.33], 0.25 + 0.35 * hash1(i, 3), 0.03); }
+  g.in(M(Math.cos(2.0) * 1.28, 0.13 + 0.06 + 1.04, Math.sin(2.0) * 1.28, 0, -2.0 / DEG - 90, 0), () => imp(g, 0.42, 1, { hat: PURP }));
+  g.in(M(0, 2.1, 0), () => flies(g, 14, 0.7, 3));
   // the riders sit in the brew, round a steering wheel
   g.in(M(0, 0.13 + 0.06 + 0.74 * 1.05, 0), () => {
     g.surf(K_PLAIN, 0.5, 0.8); g.cyl(0.04, 0.04, 0.32, 6, IRON);
@@ -1544,6 +1658,7 @@ const MGM = { R: 4.05, armY: 1.28 };
 function maggotBase(g) {
   plinth(g, 1.5, 0.16, WOOD_D, RUST, 5, 26);
   bulbRing(g, 1.52, 0.09, 20, 0.03, [BULB, BULB_G]);
+  for (let i = 0; i < 3; i++) { const a = i * 2.2 + 0.5; g.in(M(Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6), () => fungus(g, 5, 0.25, i)); }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.2; g.in(M(Math.cos(a) * 1.25, 0.16, Math.sin(a) * 1.25, 0, -a / DEG, 0), () => { if (LV < 1) bone(g, [-0.12, 0.03, 0], [0.12, 0.03, 0.04], 0.025, i); }); }
 }
 function maggotRotor(g) {
@@ -1560,7 +1675,8 @@ function maggotRotor(g) {
   drum(g, 16, (v) => [1.62 * (1 - v), armY + 0.36 + Math.pow(v, 1.6) * 1.45], [RED, CREAM], 70, { nv: nq(6), sag: 0.04, sagV: (v) => 1 - v, rot: 0.6 });
   valance(g, 16, 1.63, armY + 0.37, 0.16, [CREAM, RED], 72);
   g.surf(K_PLAIN, 0.35, 0.9);
-  g.in(M(0, armY + 1.8, 0), () => { g.lathe([[0.08, 0], [0.12, 0.06], [0.06, 0.16], [0.1, 0.24], [0, 0.4]], nq(10), GOLD); g.in(M(0, 0.35, 0), () => pennon(g, 0.45, 0.4, PURP, YEL, { knob: GOLD })); });
+  g.in(M(0, armY + 1.72, 0), () => { daemonHead(g, 0.62, 1); g.in(M(0, 1.0, 0), () => pennon(g, 0.45, 0.4, PURP, YEL, { knob: GOLD })); });
+  g.in(M(0, armY + 2.4, 0), () => flies(g, 16, 0.6, 9));
   // four sweeping arms, tie rods from the mast head, and a maggot slung from each tip on a barley-sugar pole
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * TAU, c = Math.cos(a), s = Math.sin(a), tip = [c * R, armY - 0.12, s * R];
@@ -1575,6 +1691,7 @@ function maggotRotor(g) {
       g.surf(K_CLOTH, 0.8);
       g.in(M(0, 0.58, 0.05), () => g.cbox(0.3, 0.06, 0.34, 0.02, k % 2 ? RED : PURP));
       if (k === 1) g.in(M(0, 0.6, 0.05), () => sitter(g, 1, ROT_D, BONE, { skull: true }));
+      else if (k === 3) g.in(M(0, 0.6, 0.05), () => imp(g, 0.4, k, { wave: true }));
     });
   }
 }
@@ -1603,7 +1720,7 @@ function scramblerRotor(g) {
   const { arm } = SCR;
   g.surf(K_PLAIN, 0.5, 0.7);
   g.in(M(0, 0.44, 0), () => g.cyl(0.24, 0.2, 1.25, nq(10), paintCol(PURP, 4, 0.6)));
-  g.in(M(0, 1.69, 0), () => { drum(g, 12, profAt([[0.42, 0], [0.45, 0.06], [0.3, 0.18], [0.08, 0.36], [0, 0.42]]), [RED, YEL], 13, { nv: nq(5), kind: K_PLAIN, rot: 0.3 }); bulbRing(g, 0.44, 0.03, 12, 0.03); });
+  g.in(M(0, 1.69, 0), () => { drum(g, 12, profAt([[0.42, 0], [0.45, 0.06], [0.3, 0.18], [0.08, 0.36], [0, 0.42]]), [RED, YEL], 13, { nv: nq(5), kind: K_PLAIN, rot: 0.7 }); bulbRing(g, 0.44, 0.03, 12, 0.03); g.in(M(0, 0.3, 0), () => daemonHead(g, 0.45, 2)); });
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * TAU, c = Math.cos(a), s = Math.sin(a);
     rod(g, [c * 0.2, 1.55, s * 0.2], [c * arm, 1.05, s * arm], 0.07, rustCol(k), 8, 0.6);
@@ -1619,7 +1736,7 @@ function scramblerSub(g) {
     const a = (j / 3) * TAU, c = Math.cos(a), s = Math.sin(a);
     rod(g, [0, 0.68, 0], [c * sub, 0.62, s * sub], 0.035, rustCol(j + 9), 5, 0.6);
     rod(g, [c * sub, 0.64, s * sub], [c * sub, 0.42, s * sub], 0.03, IRON);
-    g.in(M(c * sub, 0.06, s * sub, 0, -a / DEG - 90, 0), () => { scabCar(g, 20 + j, [RED, PURP, rgb(0x8a6a2a)][j]); if (j === 0) g.in(M(0, 0.2, -0.05), () => sitter(g, 0.9, CREAM, rgb(0xb8b07a), { hat: RED })); });
+    g.in(M(c * sub, 0.06, s * sub, 0, -a / DEG - 90, 0), () => { scabCar(g, 20 + j, [RED, PURP, rgb(0x8a6a2a)][j]); if (j === 0) g.in(M(0, 0.2, -0.05), () => sitter(g, 0.9, CREAM, rgb(0xb8b07a), { hat: RED })); else if (j === 1) g.in(M(0, 0.2, -0.05), () => imp(g, 0.36, j)); });
   }
 }
 function rideScrambler() {
@@ -1635,14 +1752,15 @@ const TAW = { R: 3 };
 function tiltBase(g) {
   // the grease slick, r 5, glossy and ragged at the rim
   g.surf(K_PLAIN, 0.12, 0.1, 0.0);
-  g.sheet(nq(40), nq(8), (u, v) => { const a = u * TAU, r = (4.7 + 0.45 * noise3(Math.cos(a) * 2, 1, Math.sin(a) * 2)) * Math.sqrt(v); return [Math.cos(a) * r, 0.02, Math.sin(a) * r]; }, (x, y, z) => mix(GREASE, OCHRE, 0.12 * smooth(0.5, 0.8, noise3(x * 0.7, 2, z * 0.7))));
+  g.sheet(nq(40), nq(8), (u, v) => { const a = u * TAU, r = (4.7 + 0.45 * noise3(Math.cos(a) * 2, 1, Math.sin(a) * 2)) * Math.sqrt(v); return [Math.cos(a) * r, 0.02, Math.sin(a) * r]; }, (x, y, z) => mix(mix(GREASE, BILE, 0.25), BILE, 0.35 * smooth(0.5, 0.8, noise3(x * 0.7, 2, z * 0.7))));
   // the motor house: an octagon of striped boards under a peaked roof
   drum(g, 8, (v) => [0.95, v * 0.62], [RED, CREAM], 3, { a0: Math.PI / 8, nv: 1, kind: K_WOOD, rot: 0.6 });
   drum(g, 8, (v) => [1.08 * (1 - v * 0.85), 0.64 + v * 0.75], [YEL, RED], 33, { a0: Math.PI / 8, nv: 2 });
   valance(g, 8, 1.09, 0.65, 0.12, [RED, YEL], 35, Math.PI / 8);
   g.in(M(0, 0.64, 0), () => bulbRing(g, 1.1, 0, 16, 0.03));
   g.in(M(0, 0, 0.94), () => { g.surf(K_PLAIN, 1); g.flat([[-0.18, 0.01, 0.01], [0.18, 0.01, 0.01], [0.18, 0.45, 0.01], [-0.18, 0.45, 0.01]], VOID); });
-  g.in(M(0, 1.42, 0), () => pennon(g, 0.4, 0.34, RED, CREAM));
+  g.in(M(0, 1.3, 0), () => { daemonHead(g, 0.5, 3); g.in(M(0, 0.75, 0), () => pennon(g, 0.4, 0.34, RED, CREAM)); });
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + 1; g.in(M(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15), () => fungus(g, 4, 0.2, i + 7)); }
 }
 function tiltRotor(g) {
   const { R } = TAW;
@@ -1684,6 +1802,8 @@ function yeastBase(g) {
   pipe(g, [[0.8, 0.3, 0.2], [1.05, 0.3, 0.2], [1.1, 0.1, 0.2]], 0.05, mix(BRASS, ROT, 0.3), { every: 2 });
   if (LV < 2) { g.surf(K_WOOD, 0.9); for (const e of [-1, 1]) timber(g, [-0.88, 0, e * 0.17], [-0.84, 1.4, e * 0.17], 0.04, WOOD_D, e); for (let i = 1; i < 7; i++) timber(g, [-0.89 + i * 0.006, i * 0.2, -0.17], [-0.89 + i * 0.006, i * 0.2, 0.17], 0.03, WOOD_L, i); }
   g.in(M(0.3, 0.5, 0.86, 0, 15, 0), () => { if (LV < 2) signboard(g, 0.45, 0.25, 91, { col: YEL, edge: INK }); });
+  g.in(M(-0.35, 1.38, 0.3), () => imp(g, 0.4, 2, { wave: true })); g.in(M(0, 1.9, 0), () => flies(g, 14, 0.8, 5));
+  g.in(M(0.75, 0, -0.7), () => bileVat(g, 0.2, 0.3, 6));
 }
 function yeastRotor(g) {
   g.surf(K_PLAIN, 0.5, 0.8);
@@ -1737,7 +1857,9 @@ function grinderRotor(g) {
   // the driving crown: a gear and a ring of skulls
   g.in(M(0, 1.35, 0, 90, 0, 0), () => cartWheel(g, 0.32, 10, rustCol(9), IRON_L, 5, { th: 0.05 }));
   if (LV < 2) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; g.in(M(Math.cos(a) * 0.22, 1.4, Math.sin(a) * 0.22, 0, -a / DEG + 90, 0), () => skull(g, 0.55, LV > 0)); }
-  rod(g, [0, 1.4, 0], [0, 1.95, 0], 0.03, IRON);
+  rod(g, [0, 1.4, 0], [0, 1.7, 0], 0.03, IRON);
+  g.in(M(0, 1.62, 0), () => daemonHead(g, 0.42, 4, { cyclops: true }));
+  g.in(M(0, 1.0, 0), () => flies(g, 18, 1.1, 2));
 }
 function rideBoneGrinder() {
   const base = lm('grinderBase', grinderBase), rotor = lm('grinderRotor', grinderRotor);
@@ -1748,7 +1870,7 @@ function rideBoneGrinder() {
 /** Turnstile Turnpike, 6 x 1 (1 x 6 turned): an arch of striped pylons over a spiked revolving bar that lies across the gap when shut */
 function turnBase(g) {
   const L = 3.0;
-  for (const e of [-1, 1]) g.in(M(e * L, 0, 0), () => { barber(g, 0.14, 2.25, RED, CREAM, 4, e + 2); g.in(M(0, 2.33, 0), () => { if (LV < 2) skull(g, 1.1, LV > 0); }); g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.24, 0.2, 0.12, nq(10), rustCol(e)); });
+  for (const e of [-1, 1]) g.in(M(e * L, 0, 0), () => { barber(g, 0.14, 2.25, RED, CREAM, 4, e + 2); g.in(M(0, 2.28, 0), () => daemonHead(g, 0.38, e > 0 ? 5 : 6)); g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.24, 0.2, 0.12, nq(10), rustCol(e)); });
   // the arch and its sign
   const pts = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push([(t - 0.5) * 2 * L, 2.1 + Math.sin(t * Math.PI) * 0.5, 0]); }
@@ -1831,7 +1953,7 @@ function fwWheel(g) {
   for (let k = 0; k < n; k++) { const a = rim(k, R + 0.04, 0); g.surf(K_PLAIN, 0.45, 0.85); g.in(M(a[0], a[1], -zf - 0.07, 90, 0, 0), () => g.cyl(0.03, 0.03, zf * 2 + 0.14, 6, IRON, true, true)); }
   g.surf(K_PLAIN, 0.4, 0.85);
   g.in(M(0, 0, -zf - 0.06, 90, 0, 0), () => g.cyl(0.18, 0.18, zf * 2 + 0.12, nq(12), rustCol(2), true, true));
-  for (const s of [-1, 1]) g.in(M(0, 0, s * (zf + 0.07)), () => { g.add(new THREE.SphereGeometry(0.11, nq(10), nq(6), 0, TAU, 0, Math.PI / 2).rotateX(s * Math.PI / 2), GOLD); if (s > 0 && LV < 2) g.in(M(0, -0.13, 0.08), () => skull(g, 1.1, LV > 0)); });
+  for (const s of [-1, 1]) g.in(M(0, 0, s * (zf + 0.07)), () => { g.add(new THREE.SphereGeometry(0.11, nq(10), nq(6), 0, TAU, 0, Math.PI / 2).rotateX(s * Math.PI / 2), GOLD); if (s > 0) g.in(M(0, -0.28, 0.0), () => daemonHead(g, 0.55, 7)); });
 }
 /** one car of the wheel, hung from its pivot at the origin: a rough open box with a rider or two */
 function fwCar(g, seed) {
@@ -1897,6 +2019,8 @@ function cannonTurret(g) {
   g.surf(K_WOOD, 0.9); g.in(M(-0.05, 0.16, 0), () => g.cbox(0.95, 0.1, 0.8, 0.02, woodTint(WOOD_D, 3)));
   for (const x of [-0.4, 0.3]) for (const z of [-0.45, 0.45]) g.in(M(x, 0.15, z, 90, 0, 0), () => cartWheel(g, 0.13, 6, WOOD_L, WOOD, x * 10 + z, { th: 0.05 }));
   if (LV < 2) g.in(M(-0.7, 0.12, 0.3, 0, 90, 0), () => sitter(g, 1.0, RED, rgb(0xc8b88a), { hat: YEL }));
+  // a bunch of red balloons tied to the carriage
+  if (LV < 2) for (let i = 0; i < 3; i++) { const p2 = [-0.45 + i * 0.12, 1.35 + i * 0.15, -0.45 + (i % 2) * 0.1]; rope(g, [[-0.4, 0.5, -0.4], p2], 0.004, [0.2, 0.15, 0.1], 3); g.surf(K_PLAIN, 0.3, 0.05); g.in(M(...p2), () => g.add(new THREE.SphereGeometry(0.12, nq(10), nq(8)).scale(1, 1.15, 1), mul(RED, 1.25))); }
 }
 /** the barrel: along +X from its trunnions, cocked up 52 degrees, striped in a spiral with a jester's grin at the muzzle */
 const CANNON_EL = 52;
@@ -1907,6 +2031,7 @@ function cannonBarrel(g) {
     helix(g, profAt([[0.36, -0.3], [0.37, 0.2], [0.33, 0.8]]), 8, 0.6, [RED, CREAM], 5, { rows: 8 });
     g.lathe([[0.33, 0.8], [0.36, 0.86], [0.42, 0.92], [0.4, 1.02], [0.3, 1.02], [0.26, 0.9]], nq(22), (x, y, z) => rotten(YEL, x, y, z, 6, 0.3));
     g.in(M(0, 1.0, 0), () => { g.surf(K_PLAIN, 1); g.add(new THREE.CircleGeometry(0.27, nq(14)).rotateX(-Math.PI / 2), VOID); });
+    g.in(M(0, 0.78, 0, -90 + CANNON_EL, 0, 0), () => imp(g, 0.45, 0, { wave: true, hat: YEL }));
     g.in(M(0, -0.42, 0), () => g.lathe([[0.3, 0], [0.22, -0.12], [0, -0.18]], nq(16), mix(IRON, RUST, 0.4)));
     // the grin and the eyes painted on the muzzle swell
     if (LV < 2) { g.surf(K_PLAIN, 0.6); g.in(M(0, 0.6, 0.345, 0, 0, 0), () => { g.sheet(nq(10), 1, (u, v) => [(u - 0.5) * 0.36, -0.08 * Math.sin(u * Math.PI) + v * 0.05, 0.02 * Math.sin(u * Math.PI)], mul(RED, 0.6)); for (const e of [-1, 1]) g.in(M(e * 0.1, 0.12, 0), () => g.stud(0.045, INK, 6, 0.4)); }); }
@@ -1984,6 +2109,7 @@ function gravyChute(g) {
   if (LV < 2) for (let i = 0; i < 8; i++) { g.surf(K_WOOD, 0.9); g.in(M(-0.4, 0.2 + i * 0.28, -0.95 + i * 0.03), () => g.cbox(0.5, 0.04, 0.2, 0.008, woodTint(WOOD_L, i))); }
   g.in(M(0, 1.15, 0.6), () => { if (LV < 2) signboard(g, 1.1, 0.35, 121, { col: CREAM, edge: GRAVY, rows: 2 }); });
   g.in(M(-0.78, 2.4, 0.62), () => pennon(g, 0.5, 0.34, YEL, GRAVY));
+  g.in(M(0.55, 0, -0.55), () => bileVat(g, 0.25, 0.4, 3)); g.in(M(-0.6, 0, 0.2), () => fungus(g, 5, 0.25, 2)); g.in(M(0, 2.9, 0.6), () => flies(g, 12, 0.5, 4));
 }
 
 /** Barrel-Roll Rapids weir, 3 x 1: a timber dam and sluice at the head of the river lane; brew spills over toward +Z */
@@ -2033,6 +2159,8 @@ function mirrorHall(g, w, h) {
   // the front: a sign arching over the middle of the long side
   g.in(M(0, eave + 0.45, hz + 0.3), () => { signboard(g, Math.min(w * 0.6, 3.2), 0.5, 161, { col: rgb(0x9ab0c0), edge: GOLD, rows: 2, ink: [PURP, INK] }); bulbsAlong(g, [-Math.min(w * 0.3, 1.6), 0.3, 0.03], [Math.min(w * 0.3, 1.6), 0.3, 0.03], 9, 0.03); });
   for (const s of [-1, 1]) g.in(M(s * (hx + 0.1), ridge, 0), () => pennon(g, 0.6, 0.45, s > 0 ? PURP : RED, YEL));
+  g.in(M(0, eave + 0.75, hz + 0.32), () => daemonHead(g, 0.55, 8, { oneHorn: true }));
+  for (const [x, z] of [[-hx, hz], [hx, -hz]]) g.in(M(x, 0, z), () => fungus(g, 5, 0.3, Math.round(x)));
 }
 
 /** Whip-Worm Rollercoaster station, 2 x 1 (on the rim): a platform under a striped canopy, the brake lever, a ticket box */
@@ -2044,6 +2172,7 @@ function coasterStation(g) {
   bulbsAlong(g, [-0.95, 1.36, 0.6], [0.95, 1.36, 0.6], 8, 0.03, [BULB, BULB_P]);
   g.in(M(0, 1.98, 0.02), () => signboard(g, 1.3, 0.38, 181, { col: rgb(0xc88aa0), edge: PURP, ink: [INK, RED] }));
   timber(g, [-0.55, 1.75, 0], [-0.55, 1.95, 0], 0.04, WOOD_D, 1); timber(g, [0.55, 1.75, 0], [0.55, 1.95, 0], 0.04, WOOD_D, 2);
+  g.in(M(0.72, 2.0, 0.05), () => daemonHead(g, 0.36, 9));
   // the brake lever and a ticket box with its keeper
   rod(g, [0.55, 0.12, 0.25], [0.7, 0.75, 0.3], 0.025, IRON);
   g.in(M(0.7, 0.77, 0.3), () => { g.surf(K_PLAIN, 0.4); g.add(new THREE.SphereGeometry(0.05, 6, 4), RED); });
@@ -2068,6 +2197,8 @@ function tunnelArch(g) {
   g.in(M(0, 2.15, 0.05), () => g.add(new THREE.SphereGeometry(0.85, nq(14), nq(10)).scale(1.25, 0.65, 0.6), lumpCol(91)));
   for (const e of [-1, 1]) g.in(M(e * 0.45, 2.2, 0.48), () => { g.surf(K_PLAIN, 0.3, 0, 0.5); g.add(new THREE.SphereGeometry(0.16, nq(10), nq(8)), [0.85, 0.82, 0.4]); g.surf(K_PLAIN, 0.6); g.in(M(0, 0.02, 0.14), () => g.add(new THREE.SphereGeometry(0.07, 6, 5), INK)); g.in(M(0, 0.1, 0.02), () => g.add(new THREE.SphereGeometry(0.19, nq(10), nq(6), 0, TAU, 0, Math.PI * 0.45), lumpCol(e + 7))); });
   g.in(M(0, 1.92, 0.6, -8, 0, 0), () => signboard(g, 1.3, 0.32, 191, { col: rgb(0xc8a070), edge: FLESH_D, ink: [INK, PURP] }));
+  for (const e of [-1, 1]) horn(g, [[e * 0.75, 2.45, 0.1], [e * 1.05, 2.8, 0.0], [e * 1.0, 3.15, 0.15]], 0.14, mix(BONE_OLD, STAIN, 0.3), mul(BONE, 0.5));
+  g.in(M(0, 2.6, 0.3), () => flies(g, 18, 1.2, 8));
   // the darkness inside and the track running into it
   g.surf(K_PLAIN, 1); g.in(M(0, 0, -0.55), () => g.poly(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (i / 12); return [Math.cos(a) * 1.1, Math.sin(a) * 1.6, 0]; }), 0, 0, 1, VOID));
   for (const x of [-0.25, 0.25]) rod(g, [x, 0.03, -0.55], [x, 0.03, 1.0], 0.02, rustCol(x));
@@ -2106,6 +2237,7 @@ function pylon(g, fly) {
     drum(g, 8, (v) => [0.85 * (1 - v), 4.7 + v * 0.6], [RED, CREAM], 211, { nv: 2 });
     valance(g, 8, 0.86, 4.71, 0.12, [CREAM, RED], 212);
     g.in(M(0, 4.7, 0), () => bulbRing(g, 0.88, -0.05, 12, 0.03));
+    g.in(M(0, 3.75, 0.62), () => daemonHead(g, 0.4, 10));
   }
   g.in(M(0, 5.3, 0), () => pennon(g, 0.5, 0.4, fly ? ROT : RED, fly ? ROT_D : YEL));
   // a ladder up one face
@@ -2124,6 +2256,7 @@ function burrow(g) {
     for (let i = 0; i < (LV ? 4 : 9); i++) { const a = rnd() * TAU, r = 0.7 + rnd() * 0.3; g.in(M(Math.cos(a) * r, 0.18, Math.sin(a) * r, -30 + rnd() * 60, rnd() * 360, 0), () => g.add(new THREE.SphereGeometry(0.16, 6, 4, 0, TAU, 0, Math.PI * 0.35).scale(1.2, 0.5, 0.8), mix(rgb(0x5a3a1a), rgb(0x9a6a2a), rnd()))); }
     for (let i = 0; i < (LV ? 2 : 5); i++) { const a = rnd() * TAU, r = 0.85, b = rnd() * TAU; g.in(M(Math.cos(a) * r, 0.17, Math.sin(a) * r), () => bone(g, [Math.cos(b) * -0.12, 0, Math.sin(b) * -0.12], [Math.cos(b) * 0.12, 0.02, Math.sin(b) * 0.12], 0.02, i)); }
   }
+  g.in(M(-0.6, 0.12, -0.55), () => fungus(g, 6, 0.3, 1)); g.in(M(0.2, 0.6, 0), () => flies(g, 10, 0.5, 2));
   // the crooked stop sign
   timber(g, [0.8, 0, 0.75], [0.85, 1.25, 0.8], 0.05, WOOD_D, 3);
   g.in(M(0.85, 1.15, 0.84, 0, 30, -6), () => signboard(g, 0.55, 0.24, 221, { col: rgb(0x8a6a3a), edge: ROT_D }));
@@ -2156,7 +2289,7 @@ function dropTowerFrame(g) {
     g.surf(K_PLAIN, 0.5, 0.7); g.cyl(0.6, 0.55, 0.18, nq(12), rustCol(8), true, true);
     drum(g, 10, (v) => [0.62 * (1 - v), 0.18 + v * 0.75], [RED, CREAM], 231, { nv: 2 });
     for (let q = 0; q < 4; q++) g.in(M(0, 0.05, 0, 0, q * 90, 0), () => g.in(M(0, 0, 0.62), () => signboard(g, 0.9, 0.26, 241 + q, { col: YEL, edge: RED, ink: [INK, RED] })));
-    g.in(M(0, 0.9, 0), () => { if (LV < 2) skull(g, 1.3, LV > 0); g.in(M(0, 0.2, 0), () => pennon(g, 0.4, 0.4, RED, null)); });
+    g.in(M(0, 0.85, 0), () => { daemonHead(g, 0.5, 11); g.in(M(0, 0.75, 0), () => pennon(g, 0.4, 0.4, RED, null)); });
   });
   // the winch house at the foot
   g.in(M(0.55, 0.16, 0.6), () => { g.surf(K_WOOD, 0.85); g.in(M(0, 0.28, 0), () => g.cbox(0.5, 0.56, 0.4, 0.02, (x, y, z) => rotten(Math.floor((x + 2) * 10) % 2 ? PURP : CREAM, x, y, z, 2, 0.5))); g.in(M(0, 0.6, 0), () => g.cbox(0.6, 0.06, 0.5, 0.01, woodTint(WOOD_D, 1))); });
@@ -2194,6 +2327,7 @@ function trapezeRig(g) {
   // guys to the ground and a pennant
   for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; rope(g, [[0, RIG_TOP - 0.2, 0], [Math.cos(a) * 0.8, RIG_TOP * 0.45, Math.sin(a) * 0.8], [Math.cos(a) * 1.4, 0.02, Math.sin(a) * 1.4]], 0.01, rgb(0xb89c68), 4); g.surf(K_WOOD, 0.9); g.in(M(Math.cos(a) * 1.4, 0.04, Math.sin(a) * 1.4), () => g.cbox(0.05, 0.12, 0.05, 0.005, WOOD_D)); }
   g.in(M(0, RIG_TOP + 0.05, 0), () => pennon(g, 0.6, 0.55, PURP, YEL, { knob: GOLD }));
+  g.in(M(0.25, 6.26, 0.1), () => imp(g, 0.42, 1, { hat: RED, wave: true }));
 }
 
 /** Pendulum frame, 1 x 1 (over the water): an A-frame of rusted iron 10.6 high; the beam, rod and bob are the ride's rig */
@@ -2201,7 +2335,7 @@ const PEND_TOP = 10.6;
 function pendulumFrame(g) {
   for (const e of [-1, 1]) rod(g, [0, -1.2, e * 1.5], [0, PEND_TOP, e * 0.05], 0.09, rustCol(e), 8, 0.5);
   for (let i = 1; i < 7; i++) { const y = -1.2 + i * 1.6, w = 1.5 * (1 - (y + 1.2) / (PEND_TOP + 1.2)); rod(g, [0, y, -w], [0, y, w], 0.04, rustCol(i)); if (LV < 2 && i < 6) { const y2 = y + 1.6, w2 = 1.5 * (1 - (y2 + 1.2) / (PEND_TOP + 1.2)); rod(g, [0, y, -w], [0, y2, w2], 0.03, rustCol(i + 9)); } }
-  g.in(M(0, PEND_TOP + 0.05, 0), () => { g.surf(K_PLAIN, 0.5, 0.8); g.cbox(0.3, 0.2, 0.3, 0.02, rustCol(4)); g.in(M(0, 0.12, 0), () => { if (LV < 2) skull(g, 1.4, LV > 0); }); });
+  g.in(M(0, PEND_TOP + 0.05, 0), () => { g.surf(K_PLAIN, 0.5, 0.8); g.cbox(0.3, 0.2, 0.3, 0.02, rustCol(4)); g.in(M(0, 0.1, 0), () => daemonHead(g, 0.5, 12, { cyclops: true })); });
   bulbsAlong(g, [0, 0.4, 1.38], [0, PEND_TOP - 0.3, 0.1], 10, 0.035, BULB_G);
   g.surf(K_WOOD, 0.9); for (const e of [-1, 1]) g.in(M(0, -0.3, e * 1.45), () => g.cyl(0.16, 0.16, 0.5, nq(8), woodTint(WOOD_D, e), true, true));
 }
@@ -2280,6 +2414,8 @@ function carouselBeast(g, kind, col, trim, seed, o = {}) {
 const CAR4 = { R: 1.9, pY: 0.22, cY: 2.0 };
 function carouselBase(g) {
   plinth(g, CAR4.R + 0.08, 0.12, WOOD_D, RUST, 2, 30);
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.3; g.in(M(Math.cos(a) * 2.0, 0, Math.sin(a) * 2.0), () => fungus(g, 5, 0.25, i + 3)); }
+  g.in(M(-1.75, 0, 1.6), () => bileVat(g, 0.2, 0.32, 5));
   for (const a of [0.5 * Math.PI]) g.in(M(Math.cos(a) * 0, 0, CAR4.R + 0.22), () => { g.surf(K_WOOD, 0.9); g.cbox(0.8, 0.06, 0.28, 0.01, woodTint(WOOD_L, 2)); });
   g.in(M(1.75, 0, 1.75, 0, 45, 0), () => { if (LV < 2) signboard(g, 0.6, 0.3, 251, { col: CREAM, edge: GOLD }); timber(g, [-0.2, 0, -0.02], [-0.2, 0.3, -0.02], 0.03, WOOD_D, 1); });
 }
@@ -2299,7 +2435,7 @@ function carouselRotor(g) {
   g.in(M(0, cY - 0.04, 0), () => bulbRing(g, R + 0.09, 0, 32, 0.03, [BULB, BULB_R]));
   drum(g, 20, (v) => [(R + 0.18) * (1 - v), cY + 0.2 + Math.pow(v, 1.5) * 1.05], [RED, YEL], 271, { nv: nq(6), sag: 0.04, sagV: (v) => 1 - v, rot: 0.5 });
   valance(g, 20, R + 0.19, cY + 0.21, 0.17, [YEL, RED], 272);
-  g.in(M(0, cY + 1.22, 0), () => { g.surf(K_PLAIN, 0.3, 0.9); g.lathe([[0.12, 0], [0.16, 0.06], [0.1, 0.12], [0.14, 0.2], [0.06, 0.3], [0, 0.42]], nq(10), GOLD); g.in(M(0, 0.4, 0), () => pennon(g, 0.4, 0.4, RED, YEL)); });
+  g.in(M(0, cY + 1.15, 0), () => { daemonHead(g, 0.6, 13); g.in(M(0, 0.95, 0), () => pennon(g, 0.4, 0.4, RED, YEL)); });
 }
 function carouselBeasts(g, ring) {
   const [r, n, off] = ring ? [0.95, 5, 0.5] : [1.45, 6, 0];
@@ -2310,6 +2446,7 @@ function carouselBeasts(g, ring) {
     g.in(M(Math.cos(a) * r, CAR4.pY + 0.18, Math.sin(a) * r, 0, -a / DEG - 90 + 180, 0), () => {
       g.in(M(0, -0.34, 0), () => carouselBeast(g, kind, col, trim, i * 7 + ring, { saddle, rot: rotten2 ? 1.2 : 0.35, skullHead: rotten2 && i % 2 === 0 }));
       if ((i + ring) % 3 === 0) g.in(M(-0.02, 0.03, 0, 0, 90, 0), () => sitter(g, 0.8, [PURP, ROT_D][i % 2], rgb(0xb8b07a), { hat: YEL }));
+      else if (!ring && i % 3 === 1) g.in(M(-0.02, 0.04, 0, 0, 90, 0), () => imp(g, 0.32, i, { wave: i % 2 === 0 }));
     });
   }
 }
@@ -2335,7 +2472,7 @@ function swingRotor(g) {
     valance(g, 12, cr * 1.13, 0.09, 0.15, [CREAM, RED], 282);
     bulbRing(g, cr * 1.15, 0.05, 24, 0.03);
     if (LV < 2) { g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) g.in(M(e * 0.2, 0.42, cr * 0.62, -32, e * 16, 0), () => { g.add(new THREE.CircleGeometry(0.1, 8), YEL); g.in(M(0, 0, 0.004), () => g.add(new THREE.CircleGeometry(0.045, 6), INK)); }); g.in(M(0, 0.22, cr * 0.82, -40, 0, 0), () => g.sheet(nq(10), 1, (u, v) => [(u - 0.5) * 0.5, -0.07 * Math.sin(u * Math.PI) + v * 0.06, 0], RED)); }
-    g.in(M(0, 0.82, 0), () => { g.surf(K_PLAIN, 0.3, 0.9); g.lathe([[0.08, 0], [0.11, 0.05], [0, 0.2]], 8, GOLD); g.in(M(0, 0.16, 0), () => pennon(g, 0.45, 0.4, YEL, PURP, { bars: 3 })); });
+    g.in(M(0, 0.76, 0), () => { daemonHead(g, 0.5, 14, { oneHorn: true }); g.in(M(0, 0.85, 0), () => pennon(g, 0.45, 0.4, YEL, PURP, { bars: 3 })); });
   });
   // the chains and seats, flung out
   for (let i = 0; i < n; i++) {
@@ -2368,6 +2505,8 @@ function rinkGeo(g, w, h) {
   for (let j = 0; j <= nz; j++) { const z = -hz + (j / nz) * 2 * hz; g.surf(K_PLAIN, 0.4, 0.9); g.tube([[-hx, 1.82, z], [0, 1.76, z], [hx, 1.82, z]], 0.007, 3, [0.5, 0.4, 0.25], false); }
   if (LV < 2) { const rnd = rng(5); g.surf(K_PLAIN, 0.3, 0, 2.2); for (let i = 0; i < 5; i++) g.in(M((rnd() - 0.5) * 2 * hx, 1.77, (rnd() - 0.5) * 2 * hz), () => g.add(new THREE.OctahedronGeometry(0.05, 0), [0.6, 0.85, 1.0])); }
   g.in(M(-hx + 0.6, 0.0, hz + 0.15), () => { timber(g, [0, 0, 0], [0, 0.9, 0], 0.04, WOOD_D, 3); g.in(M(0, 0.85, 0.03), () => signboard(g, 0.8, 0.3, 291, { col: rgb(0x9ab0c0), edge: RED })); });
+  if (LV < 2) { g.surf(K_PLAIN, 0.1, 0, 0.3); for (const [x, z, r] of [[-hx * 0.5, hz * 0.3, 0.4], [hx * 0.4, -hz * 0.5, 0.3], [hx * 0.7, hz * 0.6, 0.25]]) g.in(M(x, 0.045, z), () => g.add(new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).scale(1.4, 1, 1), BILE)); }
+  g.in(M(hx, 1.95, hz), () => daemonHead(g, 0.38, 15));
 }
 function rideBumperRink(def, w, h) {
   const turn = h > w, W = turn ? h : w, H = turn ? w : h;
@@ -2388,13 +2527,14 @@ function spinnerTable(g) {
   g.in(M(0, 0.15, 0), () => {
     g.surf(K_PLAIN, 0.3);
     g.lathe([[0.2, 0], [0.33, 0.1], [0.38, 0.28], [0.32, 0.48], [0.18, 0.56], [0.12, 0.58]], nq(18), chinaCol(CHINA, PINK, TEAL, 5, 0.6));
-    g.in(M(0, 0.58, 0), () => { g.lathe([[0.15, 0], [0.13, 0.08], [0.04, 0.12], [0.05, 0.17], [0, 0.2]], nq(12), PINK); });
+    g.in(M(0, 0.58, 0), () => { g.lathe([[0.15, 0], [0.13, 0.08], [0.04, 0.12], [0.05, 0.17], [0, 0.2]], nq(12), PINK); g.in(M(0, 0.16, 0), () => imp(g, 0.34, 2, { hat: PURP })); });
+    if (LV < 2) for (let i = 0; i < 4; i++) { const a = i * 1.6; slimeDrip(g, [Math.cos(a) * 0.36, 0.3, Math.sin(a) * 0.36], 0.15 + 0.1 * i, 0.025); }
     g.tube([[0.3, 0.2, 0], [0.48, 0.32, 0], [0.56, 0.5, 0], [0.62, 0.56, 0]], [0.07, 0.05, 0.035, 0.03], nq(7), CHINA, false);
     g.in(M(-0.36, 0.32, 0, 0, 0, 90), () => g.add(new THREE.TorusGeometry(0.13, 0.03, 5, nq(10), Math.PI * 1.2).rotateZ(-0.3), CHINA));
     if (LV < 2) g.in(M(0.62, 0.6, 0), () => stink(g, 0.45, rgb(0xb8b890), 3));
   });
 }
-const SPIN_CUPS = [{ body: rgb(0xe8c8d0), band: TEAL, bloom: PINK }, { body: rgb(0xc8e0d8), band: PINK, bloom: TEAL }, { body: CHINA, band: PURP, bloom: PINK, crack: true }];
+const SPIN_CUPS = [{ body: rgb(0xc8a8a8), band: ROT_D, bloom: PURP, brew: rgb(0x5a6a1a) }, { body: rgb(0xa8b8a0), band: PURP, bloom: YEL, brew: rgb(0x6a4a1a) }, { body: rgb(0xc8bb90), band: PURP, bloom: PINK, crack: true, brew: BILE, glow: 0.3 }];
 function rideTeacupSpinner() {
   const base = lm('spinnerBase', spinnerBase), table = lm('spinnerTable', spinnerTable);
   const cups = SPIN_CUPS.map((o, k) => { const m = lm(`spinCup${k}`, (g) => { g.in(M(0, 0.15, 0), () => teacup(g, 0.42, 0.36, 40 + k, o)); if (k !== 2) g.in(M(0.1, 0.15 + 0.06 + 0.27 - 0.1, 0.05), () => sitter(g, 0.7, [PURP, ROT_D][k], rgb(0xb8b07a), { hat: k ? null : YEL })); }); const a = (k / 3) * TAU; m.position.set(Math.cos(a) * 0.88, 0, Math.sin(a) * 0.88); table.add(m); return m; });
@@ -2444,7 +2584,7 @@ function plummetFrame(g) {
   g.surf(K_STONE, 0.9); g.in(M(0, 0.06, 0), () => g.cbox(1.6, 0.12, 1.6, 0.03, (x, y, z) => mul(rgb(0x5a5248), 0.75 + 0.35 * noise3(x * 5, y * 5, z * 5))));
   g.in(M(0, 0.12, 0), () => lattice(g, 0.7, 5.6, 0.5, rustCol(9, rgb(0x3a4a6a)), 3, 0.033));
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bulbsAlong(g, [x * 0.37, 0.3, z * 0.37], [x * 0.3, 5.6, z * 0.3], 14, 0.028, [BULB, BULB_G]);
-  g.in(M(0, 5.7, 0), () => { drum(g, 8, (v) => [0.55 * (1 - v), v * 0.7], [BLUE, CREAM], 301, { nv: 2 }); g.in(M(0, 0.68, 0), () => pennon(g, 0.45, 0.4, YEL, BLUE)); });
+  g.in(M(0, 5.7, 0), () => { drum(g, 8, (v) => [0.55 * (1 - v), v * 0.7], [PURP, CREAM], 301, { nv: 2 }); g.in(M(0, 0.55, 0), () => { daemonHead(g, 0.45, 16); g.in(M(0, 0.75, 0), () => pennon(g, 0.45, 0.4, YEL, PURP)); }); });
   // the striped sign, hung across one face
   g.in(M(0, 4.4, 0.42), () => { signboard(g, 0.95, 0.42, 311, { col: CREAM, edge: RED, ink: [RED, INK] }); bulbsAlong(g, [-0.45, 0.24, 0.03], [0.45, 0.24, 0.03], 6, 0.025, BULB_R); });
   // the little cabin at the base
@@ -2497,6 +2637,9 @@ function hauntedHouse(g) {
   });
   // painted bats on the walls
   if (LV < 2) { g.surf(K_PLAIN, 0.8); for (let i = 0; i < 6; i++) g.in(M(-1.5 + rnd() * 3, 1.1 + rnd() * 1.3, front + 0.012 - (i > 2 ? D * 0.07 : 0)), () => g.poly([[-0.12, 0, 0], [-0.05, 0.04, 0], [0, 0.01, 0], [0.05, 0.04, 0], [0.12, 0, 0], [0.04, -0.03, 0], [0, -0.05, 0], [-0.04, -0.03, 0]], 0, 0, 1, INK)); }
+  for (const [x, z] of [[-1.7, 1.2], [1.6, 1.25], [-1.6, -1.1]]) g.in(M(x, 0, z), () => fungus(g, 6, 0.3, Math.round(x * 3)));
+  if (LV < 2) for (const x of [-1.3, 1.3, 0.15]) slimeDrip(g, [x, x === 0.15 ? 1.66 : 0.46, D / 2 + 0.06], 0.3, 0.03);
+  g.in(M(0, 2.0, 1.3), () => flies(g, 16, 0.9, 6));
   // a bent chimney and a weathervane
   g.surf(K_STONE, 0.9); g.in(M(1.2, H2, -0.6, 0, 0, -8), () => g.cbox(0.26, 1.0, 0.26, 0.02, (x, y, z) => mul(rgb(0x5a4a44), 0.7 + 0.4 * noise3(x * 9, y * 9, z * 9))));
   if (LV < 2) g.in(M(1.2, H2 + 1.05, -0.6), () => plume(g, 0.6, rgb(0x6a7a5a), 3, 0.05));
@@ -2521,7 +2664,7 @@ function helterSkelter(g) {
   const tr = profAt([[0.55, -0.05], [0.52, 1], [0.46, 2.5], [0.42, H]]), nb = 10;
   for (let i = 0; i < nb; i++) { const a = tr(i / nb), b = tr((i + 1) / nb); g.lathe([a, b], nq(18), (x, y, z) => rotten(i % 2 ? RED : CREAM, x, y, z, i, 0.45)); }
   // the lookout hut and its cone
-  g.in(M(0, H, 0), () => { g.cyl(0.5, 0.5, 0.06, nq(14), woodTint(WOOD_D, 1), true, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; timber(g, [Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42], [Math.cos(a) * 0.42, 0.55, Math.sin(a) * 0.42], 0.04, WOOD, i); } drum(g, 12, (v) => [0.62 * (1 - v), 0.55 + v * 0.65], [RED, CREAM], 361, { nv: 2 }); valance(g, 12, 0.63, 0.56, 0.1, [CREAM, RED], 362); g.in(M(0, 1.18, 0), () => pennon(g, 0.5, 0.42, RED, CREAM, { knob: GOLD })); bulbRing(g, 0.64, 0.55, 12, 0.03); });
+  g.in(M(0, H, 0), () => { g.cyl(0.5, 0.5, 0.06, nq(14), woodTint(WOOD_D, 1), true, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; timber(g, [Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42], [Math.cos(a) * 0.42, 0.55, Math.sin(a) * 0.42], 0.04, WOOD, i); } drum(g, 12, (v) => [0.62 * (1 - v), 0.55 + v * 0.65], [RED, CREAM], 361, { nv: 2 }); valance(g, 12, 0.63, 0.56, 0.1, [CREAM, RED], 362); g.in(M(0, 1.05, 0), () => { daemonHead(g, 0.42, 17, { oneHorn: true }); g.in(M(0, 0.7, 0), () => pennon(g, 0.5, 0.42, RED, CREAM, { knob: GOLD })); }); bulbRing(g, 0.64, 0.55, 12, 0.03); });
   // the slide: 2.6 turns down from the hut to the mats, a chute with raised lips on posts
   const turns = 2.6, N = nq(140), slide = (t, r) => { const a = t * turns * TAU, y = lerp(H - 0.05, 0.12, t), R = lerp(0.6, 0.98, t) + r; return [Math.cos(a) * R, y, Math.sin(a) * R]; };
   g.surf(K_WOOD, 0.4);
@@ -2533,6 +2676,7 @@ function helterSkelter(g) {
   // the mats at the foot and the doorway
   g.surf(K_CLOTH, 0.95); const e = slide(1, 0); for (let i = 0; i < 3; i++) g.in(M(e[0] + 0.25 * i, 0.02, e[2] + 0.1 * i, 0, 15 * i, 0), () => g.cbox(0.4, 0.03, 0.3, 0.01, (x, y, z) => mul(rgb(0x9a7a4a), 0.75 + 0.3 * noise3(x * 30, y, z * 30))));
   g.surf(K_PLAIN, 1); g.in(M(0, 0, 0.535), () => g.flat([[-0.16, 0.01, 0], [0.16, 0.01, 0], [0.16, 0.5, 0], [0, 0.6, 0], [-0.16, 0.5, 0]], VOID));
+  g.in(M(-0.7, 0, 0.5), () => fungus(g, 5, 0.25, 9));
 }
 
 /** Chair-o-Plane, 3 x 3: a fluted pillar whose crown swings four little biplanes out on their rods */
@@ -2546,7 +2690,7 @@ function copRotor(g) {
   g.in(M(0, COP.top, 0), () => {
     drum(g, 8, (v) => [0.32, v * 0.14], [BLUE, CREAM], 8, { nv: 1, kind: K_PLAIN }); g.surf(K_PLAIN, 0.4); g.in(M(0, 0.14, 0), () => g.cyl(0.32, 0.32, 0.001, nq(14), CREAM, false, true));
     drum(g, 8, (v) => [0.5 * (1 - v), 0.14 + v * 0.4], [BLUE, CREAM], 371, { nv: 2 });
-    g.in(M(0, 0.55, 0), () => pennon(g, 0.4, 0.34, BLUE, CREAM, { knob: GOLD }));
+    g.in(M(0, 0.5, 0), () => { daemonHead(g, 0.42, 18); g.in(M(0, 0.7, 0), () => pennon(g, 0.4, 0.34, PURP, CREAM, { knob: GOLD })); });
     for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU; rod(g, [Math.cos(a) * 0.25, 0.07, Math.sin(a) * 0.25], [Math.cos(a) * COP.R, 0.07, Math.sin(a) * COP.R], 0.03, BLUE); g.in(M(Math.cos(a) * COP.R, 0.07, Math.sin(a) * COP.R), () => bulb(g, 0.035)); }
   });
 }

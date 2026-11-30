@@ -454,6 +454,8 @@ class Geo {
         }
         r *= m; g *= m; b *= m;
       }
+      // the carnival of rot: every canvas, board and fitting is stained, mouldy, slimed and rusted
+      [r, g, b] = rotPass(k, this.A[o + 1], this.A[o + 2], x, y, z, ny, r, g, b);
       for (const s of this.shades) {
         const sf = s[7];
         const wx = Math.min(x - s[0], s[3] - x) / sf + 1, wy = Math.min(y - s[1], s[4] - y) / sf + 1, wz = Math.min(z - s[2], s[5] - z) / sf + 1;
@@ -477,6 +479,38 @@ class Geo {
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
+}
+
+// ---------- the plague's weathering (the BOOTHS agent: the user wants a carnival of rot, not a clean fairground) ----------
+const BILE_C = [0.42, 0.5, 0.08], MOULD_C = [0.3, 0.34, 0.1], STAIN_C = [0.24, 0.17, 0.07], RUST_C = [0.36, 0.14, 0.05], VERD_C = [0.2, 0.36, 0.26];
+/**
+ * One vertex's rot: cloth gets mould blooms, brown tide-marks rising from the ground, bile drips running down from its
+ * seams and dark moth holes; boards rot green-black at the foot with fungus spots; metal rusts in patches and goes green.
+ * Glowing vertices (bulbs, brews) are left alone.
+ */
+function rotPass(k, metal, glow, x, y, z, ny, r, g, b) {
+  if (glow > 0.3) return [r, g, b];
+  const mixTo = (c, t) => { r += (c[0] - r) * t; g += (c[1] - g) * t; b += (c[2] - b) * t; };
+  if (k === K_CLOTH || k === K_ROOF) {
+    const bloom = smooth(0.5, 0.78, noise3(x * 2.6 + 11, y * 2.2, z * 2.6 + 5));
+    mixTo(MOULD_C, bloom * 0.65);
+    mixTo(STAIN_C, smooth(0.9, 0.05, y) * (0.45 + 0.3 * noise3(x * 4, 3, z * 4)));
+    const grime = 0.62 + 0.38 * noise3(x * 1.3 + 4, y * 1.6, z * 1.3); r *= grime; g *= grime; b *= grime;
+    const drip = smooth(0.62, 0.9, noise3(x * 13 + z * 13, y * 0.9 + 2, 7)) * smooth(-0.2, 0.6, y);
+    mixTo(BILE_C, drip * 0.6);
+    if (cells3(x * 4.2 + 3, y * 4.2, z * 4.2) < 0.06) { r *= 0.22; g *= 0.2; b *= 0.18; }
+  } else if (k === K_WOOD) {
+    mixTo(MOULD_C, smooth(0.55, 0.8, noise3(x * 2.4 + 11, y * 2.4, z * 2.4 + 5)) * 0.5);
+    mixTo(STAIN_C, smooth(0.8, 0.0, y) * 0.35);
+    const grime = 0.7 + 0.3 * noise3(x * 1.7 + 4, y * 1.9, z * 1.7); r *= grime; g *= grime; b *= grime;
+    mixTo([0.08, 0.1, 0.04], smooth(0.5, 0.0, y) * 0.5 + smooth(0.6, 0.85, noise3(x * 3 + 1, y * 3, z * 3)) * 0.35);
+    if (cells3(x * 9 + 7, y * 9, z * 9) < 0.07) mixTo([0.62, 0.6, 0.3], 0.7);
+  } else if (k === K_PLAIN && metal > 0.55) {
+    const rust = smooth(0.42, 0.7, noise3(x * 5 + 2, y * 5, z * 5 + 9));
+    mixTo(RUST_C, rust * 0.7);
+    mixTo(VERD_C, smooth(0.66, 0.85, noise3(x * 7 + 9, y * 7, z * 7)) * 0.45);
+  }
+  return [r, g, b];
 }
 
 // ---------- shared construction ----------
@@ -645,7 +679,7 @@ function stoneBox(g, hx, hz, y0, y1, st, seed, o = {}) {
 // =====================================================================================================
 // Faction kit: the pieces every family below is made of
 // =====================================================================================================
-const BONE = rgb(0xd9d0b4), BONE_OLD = rgb(0xa89a78), GOLD = rgb(0xe0aa2e), BRASS = rgb(0xb8862e), RUST = rgb(0x8a4520), SOOT = rgb(0x1a1a1e);
+const BONE = rgb(0xd9d0b4), BONE_OLD = rgb(0xa89a78), GOLD = rgb(0xe0aa2e), BRASS = rgb(0x96702e), RUST = rgb(0x8a4520), SOOT = rgb(0x1a1a1e);
 const EMBER = [1.0, 0.3, 0.03], GHOST = [0.22, 1.0, 0.12], FROST = [0.2, 0.62, 1.0], DRAKE = [1.0, 0.42, 0.04];
 const geoCache = new Map();
 /** a geometry built once per detail preset */
@@ -1115,8 +1149,8 @@ function garland(g, w, sag, c1, c2, o = {}) {
 // =====================================================================================================
 // The carnival's palette, its canvas and its paint
 // =====================================================================================================
-const RED = rgb(0xb02a2a), CREAM = rgb(0xe0d4b4), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x5a2a5e), YEL = rgb(0xd8ae3a), PINK = rgb(0xcc5e8e);
-const WOOD = rgb(0x6a4630), WOOD_L = rgb(0x9a6a42), WOOD_D = rgb(0x3e2a1c), OCHRE = rgb(0xc89838), TEAL = rgb(0x3e8a86), INK = [0.07, 0.045, 0.04];
+const RED = rgb(0x8e2a1e), CREAM = rgb(0xc8b88e), ROT = rgb(0x8e993a), ROT_D = rgb(0x4c5822), PURP = rgb(0x5a2a5e), YEL = rgb(0xc89a2a), PINK = rgb(0xb05a7a);
+const WOOD = rgb(0x584032), WOOD_L = rgb(0x7e6444), WOOD_D = rgb(0x34261a), OCHRE = rgb(0xc89838), TEAL = rgb(0x3e8a86), INK = [0.07, 0.045, 0.04];
 const VOID = [0.016, 0.013, 0.015], GLASS = rgb(0x9ab86a);
 const STRIPES = [RED, CREAM];
 
@@ -1382,9 +1416,10 @@ function rootFor(w, h) { const root = new THREE.Group(), g = new THREE.Group(); 
 const solid = (key, make, levels = 3) => (def, w, h) => { const [root, g] = rootFor(w, h); part(key, make, levels, g); return finish(root); };
 
 const COPPER = rgb(0xb8683a), VERD = rgb(0x4f9a80), SLIME = rgb(0xa6c430), PUS = rgb(0xd8cf6a), MURK = rgb(0x34421e), BLOOD = rgb(0x6e1812);
-const FLESH = rgb(0xc8957a), CANVAS = rgb(0xcfc29c), MUSTARD = rgb(0xc8a030), GILT = rgb(0xd8a838), STEEL = rgb(0x8a8e96), POP = rgb(0xf2e6b0);
+const FLESH = rgb(0xc8957a), CANVAS = rgb(0xcfc29c), MUSTARD = rgb(0xc8a030), GILT = rgb(0xa8823a), STEEL = rgb(0x6e6a62), POP = rgb(0xf2e6b0);
 const FLOSS = rgb(0xf0a0c8), TOFFEE = rgb(0x8e2010), NAVY = rgb(0x2a3a6a), MIRROR = rgb(0xc4d4dc), TOADC = rgb(0x7f8f34), BULB = [1.0, 0.78, 0.36];
-const BULBS = [[1.0, 0.36, 0.22], [1.0, 0.82, 0.3], [0.6, 1.0, 0.32], [1.0, 0.5, 0.85]];
+// pustule-bulbs: the carnival's lights are swollen boils, bile-green, jaundiced, and raw red
+const BULBS = [[0.62, 1.0, 0.2], [1.0, 0.78, 0.22], [0.9, 0.3, 0.16], [0.75, 0.95, 0.4]];
 const SICK = [rgb(0x8e993a), rgb(0xc8b040)];
 
 /** a squared timber post standing at (x, z) */
@@ -1410,6 +1445,66 @@ function sign(g, w, h, seed, o = {}) {
 }
 /** a striped panel, fewer stripes far off */
 const stripes = (n) => (fine(2) ? n : Math.max(2, Math.round(n / 2.5)) * 2 - (n % 2 ? 1 : 0));
+// ---------- plague imagery: daemon heads, imps, pustules, flies and bile ----------
+const DSKIN = [rgb(0x8a9a44), rgb(0xb8a050), rgb(0x9a7a8a)];
+/**
+ * A plague-daemon's head s across, on the origin, looking toward +Z: a bloated mottled skull, one great rheumy eye,
+ * a crooked horn (or two), a split grin of rotten teeth and a lolling tongue, boils. o.hood puts a jester's hood on it.
+ */
+function daemonHead(g, s, seed = 0, o = {}) {
+  const skin = o.skin || DSKIN[seed % 3], sores = (x, y, z) => mix(mul(skin, 0.75 + 0.35 * noise3(x * 9 / s + seed, y * 9 / s, z * 9 / s)), [0.55, 0.18, 0.16], 0.5 * smooth(0.2, 0.06, cells3(x * 6 / s + seed, y * 6 / s, z * 6 / s)));
+  g.surf(K_PLAIN, 0.55, 0.05);
+  g.in(M(0, 0, 0, 0, 0, 0, s), () => {
+    g.add(new THREE.SphereGeometry(0.5, nq(12), nq(9)).scale(1.05, 0.95, 0.9), sores);
+    g.in(M(0, -0.28, 0.12), () => g.add(new THREE.SphereGeometry(0.36, nq(10), nq(6)).scale(1.15, 0.6, 0.9), sores));
+    // the one great eye, glowing a little, its lid drooping
+    g.surf(K_PLAIN, 0.25, 0.05, 0.5); ball(g, 0.04, 0.1, 0.42, 0.15, [0.95, 0.85, 0.3], 8);
+    g.surf(K_PLAIN, 0.4); ball(g, 0.06, 0.1, 0.55, 0.055, VOID, 5);
+    g.surf(K_PLAIN, 0.6); g.in(M(0.04, 0.2, 0.42, -25, 0, 0), () => g.add(new THREE.SphereGeometry(0.17, nq(8), nq(4), 0, TAU, 0, Math.PI / 2).scale(1, 0.5, 1), mul(skin, 0.7)));
+    // the grin and its teeth, the tongue lolling out
+    g.surf(K_PLAIN, 0.9); g.in(M(0, -0.25, 0.42), () => g.add(new THREE.SphereGeometry(0.22, nq(8), nq(4)).scale(1.3, 0.35, 0.3), [0.12, 0.03, 0.03]));
+    if (fine(2)) { g.surf(K_PLAIN, 0.6); for (let i = 0; i < 6; i++) g.in(M(-0.22 + i * 0.09, -0.2 - (i % 2) * 0.02, 0.5), () => g.add(new THREE.ConeGeometry(0.025, 0.07, 4).rotateX(Math.PI), mix(BONE, PUS, 0.5))); }
+    g.surf(K_PLAIN, 0.3, 0.05); g.tube([[0.05, -0.3, 0.48], [0.08, -0.42, 0.6], [0.04, -0.6, 0.58]], [0.07, 0.065, 0.04], Math.max(4, nq(6)), rgb(0xa8506a), true);
+    // the horn: one crooked, or a pair
+    g.surf(K_PLAIN, 0.6);
+    const horns = o.pair ? [-1, 1] : [seed % 2 ? 1 : -1];
+    for (const e of horns) horn(g, [[e * 0.18, 0.38, 0], [e * 0.3, 0.6, -0.05], [e * 0.26, 0.82, 0.05], [e * 0.36, 0.95, 0.1]], 0.09, BONE_OLD, mul(BONE, 0.4));
+    // boils
+    if (fine(2)) { g.surf(K_PLAIN, 0.3, 0.05, 0.4); for (let i = 0; i < 4; i++) { const a = i * 1.7 + seed; ball(g, Math.cos(a) * 0.42, 0.05 + Math.sin(a * 2) * 0.2, Math.sin(a) * 0.3 + 0.12, 0.05, PUS, 5); } }
+    if (o.hood) { g.surf(K_CLOTH, 0.85); for (const e of [-1, 1]) g.tube([[e * 0.15, 0.4, -0.1], [e * 0.45, 0.65, -0.15], [e * 0.75, 0.45, -0.1]], [0.22, 0.13, 0.04], 6, e > 0 ? PURP : MUSTARD, true); g.surf(K_PLAIN, 0.4, 0.8); for (const e of [-1, 1]) ball(g, e * 0.78, 0.42, -0.1, 0.07, BRASS, 5); }
+  });
+}
+/** a squat grinning imp about s tall sitting on the origin: round belly, horns, lolling tongue, boils */
+function imp(g, s, seed = 0) {
+  const skin = mix(rgb(0x7a9a3a), rgb(0xa8a040), hash1(seed, 3));
+  g.surf(K_PLAIN, 0.55, 0.05);
+  g.in(M(0, 0, 0, 0, 0, 0, s), () => {
+    g.add(new THREE.SphereGeometry(0.32, nq(10), nq(7)).translate(0, 0.32, 0), (x, y, z) => mul(skin, 0.75 + 0.35 * noise3(x * 12 + seed, y * 12, z * 12)));
+    g.in(M(0, 0.7, 0.05), () => g.add(new THREE.SphereGeometry(0.2, nq(9), nq(6)), skin));
+    g.surf(K_PLAIN, 0.3, 0, 0.5); ball(g, 0, 0.74, 0.19, 0.06, [0.95, 0.85, 0.3], 5);
+    g.surf(K_PLAIN, 0.4); g.tube([[0, 0.6, 0.18], [0.02, 0.5, 0.26], [0, 0.42, 0.25]], [0.05, 0.04, 0.02], 4, rgb(0xa8506a), true);
+    g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) horn(g, [[e * 0.1, 0.84, 0], [e * 0.18, 0.98, -0.02], [e * 0.16, 1.08, 0.03]], 0.04, BONE_OLD, mul(BONE, 0.45));
+    for (const e of [-1, 1]) { g.surf(K_PLAIN, 0.55); g.tube([[e * 0.25, 0.45, 0.05], [e * 0.36, 0.3, 0.16], [e * 0.3, 0.16, 0.24]], 0.05, 4, skin, true); g.tube([[e * 0.15, 0.08, 0.1], [e * 0.2, 0.02, 0.3]], 0.06, 4, skin, true); }
+    if (fine(2)) { g.surf(K_PLAIN, 0.3, 0.05, 0.4); for (let i = 0; i < 3; i++) ball(g, Math.cos(i * 2 + seed) * 0.28, 0.3 + i * 0.08, Math.sin(i * 2 + seed) * 0.2 + 0.1, 0.035, PUS, 4); }
+  });
+}
+/** a cloud of flies about (x, y, z), r across (left out far off) */
+function flies(g, x, y, z, n = 10, r = 0.25, seed = 0) {
+  if (!fine(2)) return;
+  const rnd = rng(seed * 17 + 5), k = g.kind;
+  g.surf(K_PLAIN, 0.5);
+  for (let i = 0; i < (fine() ? n : Math.ceil(n / 2)); i++) { const a = rnd() * TAU, d = r * Math.sqrt(rnd()); g.in(M(x + Math.cos(a) * d, y + (rnd() - 0.5) * r, z + Math.sin(a) * d), () => g.add(new THREE.OctahedronGeometry(0.014, 0), [0.03, 0.035, 0.02])); }
+  g.kind = k;
+}
+/** bile drips hanging under the edge a -> b */
+function drips(g, a, b, n = 6, len = 0.12, seed = 0) {
+  if (!fine(2)) return;
+  g.surf(K_PLAIN, 0.2, 0.1, 0.35);
+  for (let i = 0; i < n; i++) { const t = (i + 0.5 + (hash1(i, seed) - 0.5) * 0.6) / n, p = lerp3(a, b, t), l = len * (0.4 + hash1(i, seed, 2)); g.in(M(p[0], p[1] - l / 2, p[2]), () => { g.add(new THREE.ConeGeometry(0.014, l, 4).rotateX(Math.PI), BILE_C.map((c) => c * 1.6)); }); g.in(M(p[0], p[1] - l, p[2]), () => g.add(new THREE.SphereGeometry(0.018, 4, 3), BILE_C.map((c) => c * 1.7))); }
+}
+/** a puddle of bile on the ground at (x, z) */
+function bilePuddle(g, x, z, r, seed = 0) { g.in(M(x, 0.012, z), () => waterDisc(g, r, 0, mix(SLIME, MURK, 0.35), seed, 0.25)); }
+
 /**
  * A game or food booth hx across (half), between fz (its front, +Z) and bz (its back): a striped skirt under a
  * counter, a back wall of boards, corner posts, a striped awning with its valance, a lettered board with bulbs.
@@ -1434,7 +1529,14 @@ function booth(g, hx, fz, bz, o = {}) {
     const sy = top + 0.45, sz = fz + 0.33;
     g.in(M(0, sy, sz, -8, 0, 0), () => sign(g, hx * 1.8, 0.26, seed + 9, { edge: o.edge || YEL, col: o.signCol }));
     bulbs(g, [-hx * 0.88, sy + 0.16, sz - 0.02], [hx * 0.88, sy + 0.16, sz - 0.02], fine() ? 9 : 5);
+    // a plague-daemon's head leers over the board
+    if (fine(2) && o.crest !== false) g.in(M(0, sy + 0.32, sz - 0.04), () => daemonHead(g, 0.3, seed, { hood: seed % 2 === 0 }));
   }
+  // rot: bile dripping from the awning, a puddle at the counter, flies, an imp squatting on the roof
+  if (o.awn !== false) drips(g, [-hx, top + 0.04, fz + 0.3], [hx, top + 0.04, fz + 0.3], Math.round(hx * 8), 0.14, seed);
+  if (fine(2)) bilePuddle(g, hx * 0.4, fz + 0.32, 0.2, seed);
+  flies(g, -hx * 0.3, h + 0.3, fz, 12, 0.3, seed);
+  if (fine() && o.imp !== false) g.in(M(hx * 0.7 * (seed % 2 ? 1 : -1), top + 0.22, (fz + bz) / 2, 0, (seed % 2 ? -30 : 30), 0), () => imp(g, 0.32, seed));
 }
 /** a little person s tall (0.9 is a man) on the origin, facing +Z: coat, arms, head, an optional hat */
 function mannikin(g, s, coat, o = {}) {
@@ -1443,7 +1545,7 @@ function mannikin(g, s, coat, o = {}) {
     g.lathe([[0.11, 0], [0.15, 0.1], [0.145, 0.42], [0.11, 0.6], [0.055, 0.66]], nq(8), coat);
     const up = o.up || 0;
     for (const e of [-1, 1]) g.tube([[e * 0.14, 0.58, 0], [e * 0.21, 0.42 + up * 0.25, 0.05], [e * 0.2, 0.28 + up * 0.5, 0.1]], 0.035, Math.max(4, nq(5)), coat, true);
-    g.surf(K_PLAIN, 0.7); ball(g, 0, 0.76, 0, 0.1, o.skin || FLESH, 8);
+    g.surf(K_PLAIN, 0.7); ball(g, 0, 0.76, 0, 0.1, o.skin || mix(FLESH, DSKIN[2], 0.45), 8);
     if (o.hat) { g.surf(K_CLOTH, 0.8); g.in(M(0, 0.82, 0), () => { g.cyl(0.16, 0.16, 0.015, nq(10), o.hat, true, true); g.cyl(0.08, 0.07, o.tall ?? 0.16, nq(8), o.hat, false, true); }); }
     if (o.ruff) { g.surf(K_CLOTH, 0.9); g.in(M(0, 0.655, 0), () => g.add(new THREE.TorusGeometry(0.075, 0.03, 4, nq(10)).rotateX(Math.PI / 2), o.ruff)); }
   });
@@ -1564,6 +1666,9 @@ function mwStand(g) {
   // a board under the wheel, and bulbs along the dais lip
   g.in(M(0, 0.48, 0.12, -4, 0, 0), () => sign(g, 1.1, 0.22, 17, { col: mix(CREAM, YEL, 0.4), edge: PURP }));
   bulbs(g, [-0.9, 0.25, 0.88], [0.9, 0.25, 0.88], fine() ? 13 : 7);
+  if (fine()) g.in(M(0.72, 1.12, 0.5, 0, -20, 0), () => imp(g, 0.34, 21));
+  flies(g, -0.6, 0.5, 0.6, 12, 0.3, 22);
+  bilePuddle(g, 0.4, 0.95, 0.25, 23);
 }
 function mwWheel(g) {
   const R = MW.R, n = MW.n, r0 = 0.2;
@@ -1593,7 +1698,7 @@ function mwWheel(g) {
   }
   g.surf(K_PLAIN, 0.35, 0.9);
   g.in(M(0, 0, 0.04, 90, 0, 0), () => g.lathe([[r0, 0], [r0 * 0.9, 0.04], [r0 * 0.55, 0.08], [0.06, 0.12], [0, 0.13]], nq(14), GILT));
-  if (fine(2)) g.in(M(0, -0.04, 0.16), () => skull(g, 0.7, true));
+  if (fine(2)) g.in(M(0, -0.02, 0.2), () => daemonHead(g, 0.3, 1, { pair: true }));
 }
 /** the clapper: a bony hand on a gilt bracket, pointing down at the rim (pivot at its top) */
 function mwPointer(g) {
@@ -1632,6 +1737,9 @@ function tsPen(g) {
   g.in(M(0.95, 0, -0.55), () => { post(g, 0, 0, 1.1, 0.03, WOOD, 3); g.in(M(0, 1.0, 0.04, -5, 0, 0), () => sign(g, 0.6, 0.32, 37, { col: TOADC, edge: YEL, rows: 2 })); });
   // a bucket of flies and a ledger on a crate
   if (fine(2)) { g.in(M(-1.0, 0, -0.5), () => crate(g, 0.3, 5, WOOD_L)); g.in(M(-1.0, 0.32, -0.5), () => { g.surf(K_PLAIN, 0.8); g.cbox(0.22, 0.04, 0.16, 0.005, rgb(0x6a2a22)); }); g.in(M(0.6, 0, 0.5), () => tub(g, 0.14, 0.2, WOOD, 3)); }
+  flies(g, -0.7, 1.0, -0.2, 16, 0.35, 31);
+  bilePuddle(g, -0.4, 0.3, 0.35, 32);
+  g.in(M(0.95, 1.3, -0.5), () => daemonHead(g, 0.28, 33));
 }
 const TS = { y: 1.5, arm: 0.68 };
 function tsBeam(g) {
@@ -1680,6 +1788,10 @@ function gbBooth(g) {
   panel(g, [-hx - 0.1, top + 0.3, bz], [hx + 0.1, top + 0.3, bz], [hx + 0.1, top + 0.02, fz + 0.4], [-hx - 0.1, top + 0.02, fz + 0.4], stripes(16), [PURP, CREAM], 53);
   if (fine(2)) valanceLine(g, [-hx - 0.1, top + 0.02, fz + 0.4], [hx + 0.1, top + 0.02, fz + 0.4], 16, 0.1, [CREAM, PURP], 54);
   g.in(M(0, top + 0.62, fz + 0.36, -6, 0, 0), () => sign(g, 3.0, 0.46, 55, { col: rgb(0x1e1418), edge: GILT, ink: [YEL, mul(RED, 1.2)], rows: 2 }));
+  g.in(M(0, top + 1.05, fz + 0.3), () => daemonHead(g, 0.55, 2, { pair: true }));
+  if (fine()) for (const e of [-1, 1]) g.in(M(e * 1.75, top + 0.52, fz + 0.1, 0, -e * 40, 0), () => imp(g, 0.36, 4 + e));
+  drips(g, [-hx, top + 0.02, fz + 0.4], [hx, top + 0.02, fz + 0.4], 18, 0.2, 57);
+  flies(g, 0, h + 0.4, fz, 18, 0.6, 58);
   bulbs(g, [-1.45, top + 0.9, fz + 0.38], [1.45, top + 0.9, fz + 0.38], fine() ? 19 : 9);
   bulbs(g, [-1.45, top + 0.34, fz + 0.42], [1.45, top + 0.34, fz + 0.42], fine() ? 19 : 9);
   // the chained cork rifles on the counter, a prize shelf of jars and a skull
@@ -1727,6 +1839,8 @@ function gcFrame(g, L) {
   // the bile tub at the far end, and a hopper with a skull at the start
   g.in(M(L / 2 - 0.35, 0, 0), () => { tub(g, 0.42, 0.5, WOOD, 7); waterDisc(g, 0.38, 0.44, SLIME, 3, 0.35); });
   g.in(M(-L / 2 + 0.2, 0.46, 0), () => { g.surf(K_WOOD, 0.85); g.cbox(0.36, 0.5, 0.7, 0.01, woodTint(PURP, 3)); if (fine(2)) g.in(M(0.19, 0.08, 0, 0, 90, 0), () => skull(g, 0.9, true)); });
+  flies(g, L / 2 - 0.35, 0.8, 0, 14, 0.35, 41);
+  if (fine(2)) g.in(M(-L / 2 + 0.2, 0.98, 0), () => daemonHead(g, 0.3, 42, { pair: true }));
 }
 function gcCleats(g, L) { g.surf(K_PLAIN, 0.5, 0.6); const n = Math.round(L / 0.4); for (let i = 0; i < n; i++) g.in(M(-L / 2 + 0.4 + i * 0.4, 0.47, 0), () => g.cbox(0.04, 0.025, 0.6, 0.005, mix(IRON, RUST, 0.5))); }
 /** a soldier bound and dragged: a little figure lying on its back */
@@ -1768,6 +1882,9 @@ function dkTank(g) {
   // a ladder at the back, and the balls in a bucket for throwing
   if (fine(2)) { g.surf(K_WOOD, 0.85); for (const s of [-1, 1]) g.beamTo([s * 0.18 - 0.1, 0, -0.92], [s * 0.18 - 0.1, 1.3, -0.66], 0.035, 0.035, 0.006, woodTint(WOOD, s)); for (let i = 1; i < 6; i++) { const t = i / 6; g.in(M(-0.1, t * 1.3, -0.92 + t * 0.26), () => g.cbox(0.38, 0.025, 0.03, 0.004, woodTint(WOOD, i))); } }
   g.in(M(0.78, 0, 0.78), () => { tub(g, 0.13, 0.22, WOOD_L, 6); if (fine(2)) { g.surf(K_PLAIN, 0.6); for (let i = 0; i < 3; i++) ball(g, (i - 1) * 0.06, 0.24, 0.02, 0.045, CREAM, 6); } });
+  g.in(M(-0.1, 2.62, 0.62), () => daemonHead(g, 0.3, 64, { hood: true }));
+  drips(g, [-0.75, 0.95, 0.62], [0.55, 0.95, 0.62], 8, 0.3, 65);
+  flies(g, -0.1, 1.2, 0, 12, 0.4, 66);
 }
 function dkSeat(g) { g.surf(K_WOOD, 0.85); g.in(M(0, 0, 0.3), () => g.cbox(0.62, 0.05, 0.6, 0.01, woodTint(WOOD_L, 2))); }
 function dkFinder(g) { g.in(M(0, -0.32, 0), () => mannikin(g, 0.8, rgb(0x1e1c22), { hat: rgb(0x16141a), tall: 0.22, ruff: CREAM, up: 0.4 })); }
@@ -1844,6 +1961,9 @@ function lvVat(g) {
   if (fine(2)) { g.in(M(0.84, 1.05, -0.38, 0, 90, 0), () => cartWheel(g, 0.18, 6, WOOD_D, WOOD, 3)); g.in(M(-0.95, 0, 0.55), () => coil(g, 0.16, 3)); for (let k = 0; k < 2; k++) { g.surf(K_PLAIN, 0.4); g.in(M(-0.88, 1.3 + k * 0.25, -0.42), () => g.add(new THREE.TorusGeometry(0.14, 0.014, 4, nq(10)), rgb(0xb89c68))); } }
   post(g, 0.72, 0.86, 1.1, 0.03, WOOD, 7);
   g.in(M(0.72, 1.18, 0.89, -6, 0, 0), () => sign(g, 0.5, 0.26, 81, { col: mix(SLIME, CREAM, 0.4), edge: RED }));
+  flies(g, 0, 1.4, 0, 18, 0.5, 82);
+  bilePuddle(g, -0.6, 0.75, 0.3, 83);
+  g.in(M(0, 2.25, -0.5), () => daemonHead(g, 0.34, 84, { pair: true }));
 }
 function lvBrew(g) {
   waterDisc(g, 0.68, 0, mix(SLIME, PUS, 0.3), 5, 0.55);
@@ -1878,6 +1998,8 @@ function zoTent(g) {
   if (fine(2)) for (const s of [-1, 1]) g.in(M(s * 0.38, 1.0, 1.18), () => lamp(g, 0.55, [0.6, 1.0, 0.4], { shape: 'paper', frame: GILT }));
   if (fine(2)) for (const s of [-1, 1]) g.in(M(s * 0.38, 1.0, 1.18), () => post(g, 0, 0, 0.18, 0.012, IRON));
   if (fine()) { g.in(M(-0.8, 0, 1.05), () => { crate(g, 0.26, 7, PURP); g.in(M(0, 0.27, 0), () => skull(g, 0.8, true)); }); g.surf(K_PLAIN, 0.6, 0, 1.0); g.in(M(-0.8, 0.5, 1.05), () => fire(g, 0.08, FIRE_GHOST, 3, 1.2)); }
+  g.in(M(0, 2.65, 0), () => daemonHead(g, 0.36, 92, { hood: true }));
+  flies(g, 0.5, 1.3, 1.2, 12, 0.3, 93);
 }
 function zoOrb(g) { g.surf(K_PLAIN, 0.05, 0.2, 1.3); g.add(new THREE.SphereGeometry(0.13, nq(14), nq(10)), (x, y, z) => mix(rgb(0x7ac0b0), GHOST, smooth(0.4, 0.7, noise3(x * 12, y * 12, z * 12)))); }
 function zoltanTent(def, w, h) {
@@ -1902,6 +2024,8 @@ function freakPavilion(g) {
   if (fine(2)) g.in(M(0, pk + 0.15, 0), () => pennon(g, 0.32, 0.26, PURP, MUSTARD, { knob: YEL }));
   // the curtained door
   g.surf(K_PLAIN, 1); g.flat([[-0.24, 0.01, hx + 0.01], [0.24, 0.01, hx + 0.01], [0.24, 0.85, hx + 0.01], [-0.24, 0.85, hx + 0.01]], VOID);
+  g.in(M(0, 1.0, hx + 0.06), () => daemonHead(g, 0.32, 3));
+  drips(g, [-hx * 1.08, wh, hx * 1.08], [hx * 1.08, wh, hx * 1.08], 8, 0.2, 105);
   g.surf(K_CLOTH, 0.9); for (const s of [-1, 1]) g.flat([[s * 0.24, 0.01, hx + 0.02], [s * 0.06, 0.01, hx + 0.04], [s * 0.2, 0.85, hx + 0.02], [s * 0.26, 0.85, hx + 0.02]], mul(rgb(0x8a1a2a), 0.9));
   // the banner-line: three painted canvases on a frame across the front
   const fy = 1.15, fz = hx + 0.22;
@@ -1942,6 +2066,9 @@ function stStill(g) {
   // the gauge on the pot, its face (the needle is its own)
   g.in(M(ST.px + 0.42, 1.25, ST.pz + 0.42, 0, 45, 0), () => { g.surf(K_PLAIN, 0.4, 0.9); g.in(M(0, 0, 0.06, 90, 0, 0), () => g.cyl(0.11, 0.11, 0.04, nq(12), BRASS, true, true)); g.surf(K_PLAIN, 0.8); g.in(M(0, 0, 0.081, 90, 0, 0), () => g.cyl(0.09, 0.09, 0.002, nq(12), CREAM, false, true)); });
   g.in(M(1.0, 0, -0.95), () => { post(g, 0, 0, 1.2, 0.03, WOOD); g.in(M(0, 1.1, 0.04, -5, 0, 0), () => sign(g, 0.62, 0.3, 147, { col: mix(SLIME, CREAM, 0.5), edge: COPPER })); });
+  g.in(M(ST.px, 0.45, ST.pz + 0.6), () => daemonHead(g, 0.26, 148, { pair: true }));
+  flies(g, 0.85, 1.5, 0.1, 14, 0.35, 149);
+  bilePuddle(g, 0.85, 0.75, 0.3, 150);
 }
 function stFire(g) { fire(g, 0.3, FIRE_HOT, 7, 1.6); }
 function stNeedle(g) { g.surf(K_PLAIN, 0.5, 0.5); g.in(M(0, 0.035, 0), () => g.cbox(0.012, 0.075, 0.006, 0.002, RED)); }
@@ -1986,6 +2113,9 @@ function atBar(g) {
   for (const s of [-1, 1]) post(g, s * 0.88, -0.42, 1.7, 0.035, WOOD_D, s);
   g.in(M(0, 1.62, -0.4, -4, 0, 0), () => sign(g, 1.6, 0.3, 151, { col: mix(OCHRE, CREAM, 0.4), edge: rgb(0x3e2418), rows: 1 }));
   bulbs(g, [-0.8, 1.82, -0.38], [0.8, 1.82, -0.38], fine() ? 9 : 5);
+  g.in(M(0, 2.0, -0.4), () => daemonHead(g, 0.34, 152));
+  drips(g, [-0.85, 0.98, 0.42], [0.85, 0.98, 0.42], 10, 0.25, 153);
+  flies(g, 0, 1.2, 0.3, 12, 0.4, 154);
 }
 function atStream(g) { g.surf(K_PLAIN, 0.3, 0, 0.15); g.in(M(0, -0.14, 0), () => g.cyl(0.012, 0.02, 0.14, 5, rgb(0xd8a84a), false, false)); }
 function aleTaps(def, w, h) {
@@ -2035,6 +2165,7 @@ function raPost(g) {
   for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 1.1, gx = Math.cos(a) * 0.44, gz = Math.sin(a) * 0.44; rope(g, [[0, 1.75, 0], [gx * 0.6, 0.9, gz * 0.6], [gx, 0.04, gz]], 0.008, rgb(0xd8d0c0), 3); post(g, gx, gz, 0.1, 0.02, WOOD_L, i); }
   if (fine(2)) g.in(M(0, 0.18, 0), () => coil(g, 0.32, 2, rgb(0xd8d0c0)));
   g.in(M(0, 1.9, 0), () => pennon(g, 0.4, 0.3, RED, CREAM, { knob: YEL, bars: 3 }));
+  flies(g, 0, 1.9, 0, 8, 0.25, 162);
 }
 function raRope(g) { g.surf(K_CLOTH, 0.9); g.in(M(0, 0, 0), () => g.lathe([[0.022, 0], [0.022, 1]], 5, rgb(0xe0d8c8))); }
 function raStub(g) { rope(g, [[0, 0, 0], [0.08, -0.3, 0.02], [0.12, -0.6, 0.05]], 0.02, rgb(0xe0d8c8), 4); g.surf(K_CLOTH, 0.9); for (let i = 0; i < 3; i++) g.tube([[0.12, -0.6, 0.05], [0.12 + (i - 1) * 0.04, -0.68, 0.05 + 0.03 * i]], 0.006, 3, rgb(0xe0d8c8), false); }
@@ -2078,6 +2209,7 @@ function scDesk(g) {
   // the gilded crossbar that hangs as a sign
   g.surf(K_PLAIN, 0.4, 0.85); g.in(M(0, 2.0, 0.05), () => { g.cbox(0.6, 0.04, 0.04, 0.01, GILT); g.cbox(0.04, 0.04, 0.4, 0.01, GILT); });
   if (fine(2)) for (const [x, z] of [[-0.3, 0], [0.3, 0], [0, 0.2], [0, -0.2]]) { g.surf(K_CLOTH, 0.9); g.tube([[x, 2.0, 0.05 + z], [x, 1.62, 0.05 + z]], 0.003, 3, CREAM, false); }
+  g.in(M(0, 2.5, -0.25), () => daemonHead(g, 0.3, 172, { hood: true }));
 }
 function scLevers(g) {
   for (let i = 0; i < 5; i++) { const x = -0.5 + i * 0.25; g.surf(K_PLAIN, 0.45, 0.85); g.tube([[x, 0, 0], [x, 0.3, 0.02]], 0.014, 5, mix(IRON, BRASS, 0.3), false); g.surf(K_PLAIN, 0.6); ball(g, x, 0.32, 0.02, 0.035, [RED, CREAM, YEL, PURP, RED][i], 6); }
@@ -2102,6 +2234,7 @@ function dbBox(g) {
   // the curtain at the back and a little stool, a sign
   g.in(M(0.75, 0, 0.1), () => { g.surf(K_WOOD, 0.85); g.in(M(0, 0.35, 0), () => g.cyl(0.14, 0.14, 0.04, nq(10), RED, true, true)); for (let i = 0; i < 3; i++) { const a = i * 2.094; g.beamTo([Math.cos(a) * 0.1, 0.35, Math.sin(a) * 0.1], [Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14], 0.025, 0.025, 0.004, woodTint(WOOD, i)); } });
   g.in(M(-0.78, 0, 0.12), () => { post(g, 0, 0, 1.0, 0.025, WOOD); g.in(M(0, 0.9, 0.03, -5, 0, 0), () => sign(g, 0.36, 0.22, 171, { col: CREAM, edge: RED })); });
+  flies(g, 0, 1.3, 0.2, 8, 0.25, 175);
 }
 function dbLid(g) { g.surf(K_WOOD, 0.85); g.in(M(0, 0.02, 0.28), () => g.cbox(1.04, 0.04, 0.6, 0.01, woodTint(rgb(0x6a2a22), 3))); }
 function dbDummy(g) {
@@ -2110,7 +2243,7 @@ function dbDummy(g) {
     g.surf(K_CLOTH, 0.9);
     g.lathe([[0.1, 0], [0.13, 0.06], [0.12, 0.28], [0.06, 0.33]], nq(8), rgb(0x2a2a5a));
     for (const e of [-1, 1]) { g.tube([[e * 0.06, 0.04, 0.02], [e * 0.07, 0.04, 0.2], [e * 0.07, -0.22, 0.24]], 0.03, 5, rgb(0x2a2a5a), true); g.surf(K_PLAIN, 0.5); ball(g, e * 0.07, -0.25, 0.27, 0.035, SOOT, 5); g.surf(K_CLOTH, 0.9); g.tube([[e * 0.11, 0.28, 0], [e * 0.16, 0.16, 0.06], [e * 0.12, 0.06, 0.12]], 0.025, 5, rgb(0x2a2a5a), true); }
-    g.surf(K_PLAIN, 0.55); ball(g, 0, 0.45, 0.01, 0.13, mix(CREAM, FLESH, 0.4), 10);
+    g.surf(K_PLAIN, 0.55); ball(g, 0, 0.45, 0.01, 0.13, mix(CREAM, DSKIN[0], 0.45), 10); g.surf(K_PLAIN, 0.6); horn(g, [[0.05, 0.54, 0], [0.1, 0.66, -0.02], [0.08, 0.74, 0.03]], 0.025, BONE_OLD, mul(BONE, 0.45));
     if (fine(2)) { g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) { ball(g, e * 0.07, 0.42, 0.1, 0.03, RED, 5); ball(g, e * 0.045, 0.49, 0.11, 0.02, VOID, 4); } g.in(M(0, 0.38, 0.12), () => g.cbox(0.09, 0.012, 0.01, 0.003, VOID)); }
     g.surf(K_CLOTH, 0.8); g.in(M(0, 0.55, 0), () => { g.cyl(0.15, 0.15, 0.012, nq(10), SOOT, true, true); g.cyl(0.085, 0.08, 0.16, nq(8), SOOT, false, true); });
   });
@@ -2135,6 +2268,7 @@ function feedTrough(g) {
   g.in(M(-0.8, 0.42, 0, 0, 0, -90), () => g.lathe([[0.22, 0], [0.24, 0.05], [0.24, 1.55], [0.22, 1.6]], nq(12), (x, y, z) => mul(rgb(0x5d4830), 0.68 + 0.6 * noise3(x * 11, y * 1.4, z * 11)), Math.PI * 0.95, Math.PI * 2.05));
   g.surf(K_PLAIN, 0.4, 0.1, 0.1); g.in(M(0, 0.48, 0), () => g.cbox(1.5, 0.02, 0.3, 0.008, (x, y, z) => mix(rgb(0x5a4a2a), ROT, 0.4 * noise3(x * 5, 1, z * 5))));
   if (fine(2)) { bone(g, [-0.3, 0.5, 0.02], [0.05, 0.52, -0.06], 0.02, 3); g.in(M(0.4, 0.48, 0), () => skull(g, 0.7, true)); g.in(M(0.9, 0, 0.3), () => tub(g, 0.14, 0.24, WOOD_L, 3)); }
+  flies(g, 0, 0.8, 0, 14, 0.4, 176);
 }
 function ptPen(g) {
   pad(g, 2.9, 1.9, 0.05, mix(DIRT, ROT_D, 0.5), 181, { inset: 0.04 });
@@ -2146,6 +2280,8 @@ function ptPen(g) {
   g.in(M(0.75, 0, 0.45), () => { g.surf(K_WOOD, 0.85); g.in(M(0, 0.24, 0), () => g.cyl(0.11, 0.11, 0.04, nq(8), WOOD_L, true, true)); for (let i = 0; i < 3; i++) { const a = i * 2.094; g.beamTo([Math.cos(a) * 0.07, 0.24, Math.sin(a) * 0.07], [Math.cos(a) * 0.11, 0, Math.sin(a) * 0.11], 0.022, 0.022, 0.004, woodTint(WOOD, i)); } });
   g.in(M(0.45, 0, 0.55), () => { tub(g, 0.11, 0.2, rgb(0x8a8a8a), 3); waterDisc(g, 0.1, 0.18, SLIME, 1, 0.4); });
   g.in(M(1.2, 0, 0.95), () => { post(g, 0, 0, 0.95, 0.025, WOOD); g.in(M(0, 0.86, 0.03, -5, 0, 0), () => sign(g, 0.42, 0.24, 183, { col: TOADC, edge: CREAM })); });
+  flies(g, -0.3, 0.6, 0.1, 16, 0.5, 184);
+  g.in(M(1.2, 1.12, 0.95), () => daemonHead(g, 0.22, 185));
 }
 function ptToads(g) { for (const [x, z, ry, s] of [[-0.55, -0.3, 30, 0.42], [0.2, -0.45, -40, 0.36], [-0.05, 0.3, 160, 0.4]]) g.in(M(x, 0.02, z, 0, ry, 0), () => toad(g, s, x * 10, mix(TOADC, ROT_D, 0.3), 1.05)); }
 function plagueToadPen(def, w, h) {
@@ -2177,6 +2313,9 @@ function leechWagon(g) {
   // the shafts down on the ground, a lantern, the hanging sign of the leech
   for (const s of [-1, 1]) g.beamTo([L / 2, y0 - 0.05, s * 0.28], [L / 2 + 0.8, 0.05, s * 0.32], 0.05, 0.05, 0.008, woodTint(WOOD, s));
   if (fine(2)) { g.in(M(-L / 2 - 0.05, y0 + 1.0, 0.3), () => bracketLamp(g, 0.6, [0.6, 1.0, 0.4])); g.in(M(L / 2 + 0.04, y0 + 0.8, 0.0, 0, 90, 0), () => { sign(g, 0.5, 0.3, 193, { col: CREAM, edge: rgb(0x2a4a3a) }); g.surf(K_PLAIN, 0.4); g.tube([[-0.15, 0, 0.03], [0, 0.05, 0.04], [0.15, -0.02, 0.03]], 0.03, 5, [0.1, 0.06, 0.05], true); }); }
+  drips(g, [-1.15, 0.5, 0.39], [1.15, 0.5, 0.39], 10, 0.25, 194);
+  flies(g, 0, 1.3, 0.3, 14, 0.5, 195);
+  g.in(M(0, 1.92, 0), () => daemonHead(g, 0.3, 196));
 }
 /** a half-barrel tilt (canvas roof) L long over half-width b, its foot at y, rising rise, in alternating colours */
 function drumTilt(g, L, b, y, rise, cols, seed) {
@@ -2230,6 +2369,7 @@ function gfDeep(g) {
   // a low stone plinth and the bowl's water: murk with a great maw-fish turning in it
   g.surf(K_STONE, 0.9); g.lathe([[0.75, 0], [0.8, 0.05], [0.8, 0.22], [0.72, GD.y0], [0, GD.y0]], nq(18), stoneTint(rgb(0x7a7468), 3));
   g.in(M(0.95, 0, 0.75), () => { post(g, 0, 0, 1.3, 0.03, WOOD); g.in(M(0, 1.2, 0.03, -5, 0, 0), () => sign(g, 0.5, 0.3, 217, { col: CREAM, edge: NAVY, rows: 2 })); });
+  g.in(M(0.95, 1.48, 0.75), () => daemonHead(g, 0.22, 218));
 }
 /** the deep bowl's water and the great maw-fish turning in it (murky, half see-through) */
 function gfDeepWater(g) {
@@ -2290,6 +2430,8 @@ function pxPost(g) {
   g.beamTo(a, b, 0.055, 0.055, 0.01, woodTint(mix(WOOD_L, CREAM, 0.3), 9));
   const f = along(a, b);
   g.in(f.m.clone().multiply(M(f.L / 2 + 0.06, 0, 0, 90, 0, 0)), () => { g.in(M(0, -0.15, 0), () => g.cyl(0.08, 0.08, 0.3, nq(10), woodTint(WOOD, 4), true, true)); });
+  g.in(M(0, PX.H + 0.82, -0.16), () => daemonHead(g, 0.3, 232, { pair: true }));
+  flies(g, 0, 0.5, 0.2, 8, 0.2, 233);
 }
 function pxPuck(g) { g.surf(K_PLAIN, 0.4, 0.85); g.cbox(0.15, 0.09, 0.07, 0.015, mix(IRON, RUST, 0.25)); g.surf(K_PLAIN, 0.3, 0, 0.9); g.in(M(0, 0, 0.036), () => g.cbox(0.06, 0.03, 0.004, 0.002, BULBS[0])); }
 function pxBell(g) { g.surf(K_PLAIN, 0.3, 0.92); g.lathe([[0, 0.26], [0.045, 0.255], [0.08, 0.22], [0.1, 0.12], [0.125, 0.03], [0.145, 0.0], [0.11, 0.0], [0.09, 0.05], [0, 0.07]], nq(14), BRASS); }
@@ -2369,6 +2511,8 @@ function pcCart(g) {
   if (fine(2)) for (let i = 0; i < 4; i++) g.in(M(0.75, 0.72, -0.2 + i * 0.13, 0, 0, -10), () => { g.surf(K_PLAIN, 0.8); g.cyl(0.0, 0.05, 0.16, 6, i % 2 ? RED : CREAM, false, false); });
   // the bellows like a pair of lungs at the side, wheezing the kernels in
   if (fine()) g.in(M(-0.7, 0.85, 0), () => { g.surf(K_PLAIN, 0.6, 0.05); for (const s of [-1, 1]) g.in(M(0, 0, s * 0.1), () => g.add(new THREE.SphereGeometry(0.1, 8, 6).scale(0.5, 1.2, 0.8), mix(PINK, ROT, 0.3))); });
+  g.in(M(0, 2.24, 0.08), () => daemonHead(g, 0.28, 244, { hood: true }));
+  flies(g, 0.7, 0.9, 0, 12, 0.3, 245);
 }
 function pcCase(g) { g.surf(K_PLAIN, 0.05, 0.2); g.in(M(0, 1.08, 0), () => g.cbox(1.2, 0.74, 0.54, 0.01, rgb(0xd0e0e0))); }
 function pcKettle(g) { g.surf(K_PLAIN, 0.3, 0.92); g.lathe([[0, -0.1], [0.12, -0.08], [0.15, 0], [0.13, 0.06], [0.1, 0.07], [0, 0.07]], nq(12), BRASS); g.tube([[0, 0.07, 0], [0, 0.22, 0]], 0.01, 4, BRASS, false); }
@@ -2400,6 +2544,8 @@ function fvVat(g) {
   // fat leeches slung over the lip
   g.surf(K_PLAIN, 0.3, 0.05, 0.05);
   for (let i = 0; i < (fine() ? 5 : fine(2) ? 3 : 1); i++) { const a = i * 1.3 + 0.4; g.tube([[Math.cos(a) * 0.7, 1.55, Math.sin(a) * 0.7], [Math.cos(a) * 0.93, 1.66, Math.sin(a) * 0.93], [Math.cos(a) * 0.97, 1.3, Math.sin(a) * 0.97], [Math.cos(a) * 0.95, 1.05 - 0.1 * (i % 2), Math.sin(a) * 0.95]], [0.03, 0.05, 0.05, 0.02], 6, mix(rgb(0x2a1a1a), BLOOD, 0.4), true); }
+  flies(g, 0, 1.9, 0, 20, 0.6, 252);
+  bilePuddle(g, 0.5, 0.7, 0.35, 253);
 }
 function fvBrew(g) {
   waterDisc(g, 0.8, 0, mix(SLIME, PUS, 0.45), 7, 0.9);
@@ -2472,6 +2618,7 @@ function pmTop(g) {
     if (fine()) { g.surf(K_PLAIN, 0.3, 0.05, 0.4); for (let k = 0; k < 6; k++) { const a = k * 1.1; ball(g, Math.cos(a) * 0.2, 0.05 + 0.04 * k, Math.sin(a) * 0.2, 0.025, PUS, 4); } }
   });
   g.surf(K_PLAIN, 0.5, 0.85); g.in(M(0, 0, 0, 90, 0, 0), () => g.cyl(0.035, 0.035, 0.5, 6, IRON, true, true));
+  flies(g, 0.2, 0.5, 0, 10, 0.25, 7);
 }
 // the harpoon bolter: a striped bolt-thrower on a tripod with a harpoon laid in its groove
 function hbBase(g) {
@@ -2499,6 +2646,8 @@ function bcTop(g) {
     const n = fine(2) ? 8 : 4;
     for (let i = 0; i < n; i++) { const y0 = -0.25 + (i * 0.8) / n, y1 = y0 + 0.8 / n, r = (y) => lerp(0.13, 0.08, (y + 0.25) / 0.8); g.lathe([[r(y0), y0], [r(y1), y1]], nq(12), i % 2 ? PURP : YEL); }
     g.surf(K_PLAIN, 0.3, 0.9); g.lathe([[0.08, 0.55], [0.1, 0.68], [0.17, 0.78], [0.22, 0.82], [0.19, 0.82], [0.1, 0.74], [0, 0.74]], nq(14), BRASS);
+    // an imp pops out of the horn, grinning, like the carnival's own cannons
+    g.in(M(0, 0.62, 0), () => imp(g, 0.24, 6));
     g.surf(K_PLAIN, 0.4, 0.85); g.in(M(0, -0.28, 0), () => g.add(new THREE.SphereGeometry(0.12, nq(8), nq(6)), mix(IRON, BRASS, 0.3)));
   });
   g.surf(K_PLAIN, 0.5, 0.85); g.in(M(0, 0, -0.16, 90, 0, 0), () => g.cyl(0.035, 0.035, 0.32, 6, IRON, true, true));
@@ -2578,18 +2727,23 @@ function hoarding(g, L, v) {
   }
   // the braces behind
   for (const x of [-L / 4, L / 4]) g.beamTo([x, 1.2, -0.04], [x, 0, -0.55], 0.05, 0.04, 0.006, woodTint(WOOD_D, x));
+  // a plague-daemon's head nailed over the boards, bile weeping down both faces
+  if (L >= 3) g.in(M((v - 1) * 0.6, H + 0.2, 0), () => daemonHead(g, 0.36, v + 3, { pair: v === 1 }));
+  for (const sd of [-1, 1]) drips(g, [-L / 2, H, sd * 0.04], [L / 2, H, sd * 0.04], Math.round(L * 2), 0.3, v + sd);
 }
 function hoardPost(g) {
   bandPole(g, 0, 0, 1.95, 0.09, [PURP, CREAM, rgb(0x2a4a3a), CREAM], 0.24);
   g.surf(K_PLAIN, 0.4, 0.85); g.in(M(0, 1.95, 0), () => g.lathe([[0.1, 0], [0.12, 0.04], [0.08, 0.08]], 8, GILT));
-  knob(g, 0, 2.12, 0, 0.11, YEL);
-  g.surf(K_PLAIN, 0.6); for (const e of [-1, 1]) ball(g, e * 0.045, 2.15, 0.09, 0.02, VOID, 4);
+  g.in(M(0, 2.16, 0), () => daemonHead(g, 0.26, 7));
 }
 /** the big top's canvas wall L long: tall striped canvas on poles with a scalloped head and guy ropes */
 function canvasWall(g, L) {
   const H = 2.75, n = Math.round(L / 0.33);
   for (const s of [-1, 1]) panel(g, [-L / 2, 0, s * 0.02], [L / 2, 0, s * 0.02], [L / 2, H, s * 0.02], [-L / 2, H, s * 0.02], n, STRIPES, 331 + s, { sag: 0.03, nv: 2 });
   valanceLine(g, [-L / 2, H, 0.05], [L / 2, H, 0.05], n, 0.14, [YEL, RED], 333);
+  // patches stitched over the rips, bile run down from the head
+  for (let k = 0; k < Math.round(L / 1.6); k++) for (const sd of [-1, 1]) { g.surf(K_CLOTH, 0.95); g.in(M(-L / 2 + 0.6 + k * 1.6 + 0.3 * sd, 0.8 + 0.9 * hash1(k, sd), sd * 0.03), () => g.flat([[-0.18, -0.15, 0], [0.2, -0.13, 0], [0.17, 0.16, 0], [-0.16, 0.14, 0]], [MUSTARD, PURP, mul(CANVAS, 0.6)][(k + (sd > 0 ? 1 : 0)) % 3])); }
+  for (const sd of [-1, 1]) drips(g, [-L / 2, H - 0.12, sd * 0.05], [L / 2, H - 0.12, sd * 0.05], Math.round(L * 2.5), 0.4, 333 + sd);
   for (const x of [-L / 2, L / 2]) { bandPole(g, x, 0, H + 0.3, 0.06, [RED, CREAM], 0.4); knob(g, x, H + 0.34, 0, 0.06); rope(g, [[x, H + 0.2, 0], [x, H * 0.5, 0.45], [x, 0.03, 0.9]], 0.008, rgb(0xb89c68), 3); }
 }
 
@@ -2616,6 +2770,7 @@ function mirrorBooth(g) {
   }
   g.in(M(0, 2.35, 1.46, -8, 0, 0), () => sign(g, 1.9, 0.3, 351, { col: rgb(0x1e1a2a), edge: GILT, ink: [YEL, PINK], rows: 2 }));
   bulbs(g, [-1.3, 2.12, 1.44], [1.3, 2.12, 1.44], fine() ? 15 : 7);
+  g.in(M(0, 2.85, 1.42), () => daemonHead(g, 0.38, 352, { hood: true }));
 }
 // ---------- the freak tent, 3 x 3: square purple and mustard canvas, a painted banner-line, a curtained door ----------
 function freakTent(g) {
@@ -2632,6 +2787,8 @@ function freakTent(g) {
   g.surf(K_WOOD, 0.85); g.in(M(0, 2.15, hx + 0.42), () => g.cbox(2.6, 0.04, 0.04, 0.006, woodTint(WOOD, 4)));
   for (let i = 0; i < 2; i++) g.in(M((i ? 1 : -1) * 0.75, 1.55, hx + 0.45), () => { if (fine(2)) { poster(g, 0.95, 1.1, 371 + i, { blot: [BONE, ROT][i] }); g.surf(K_PLAIN, 0.6); g.in(M(0, 0.05, 0.01), () => g.add(new THREE.SphereGeometry(0.16, nq(8), nq(6)).scale(0.6 + 0.3 * i, 1.1, 0.1), [BONE, mix(FLESH, ROT, 0.4)][i])); } else { g.surf(K_PLAIN, 0.9); g.cbox(0.95, 1.1, 0.01, 0.002, CREAM); } });
   g.in(M(0, 2.32, hx + 0.46, -5, 0, 0), () => sign(g, 1.8, 0.26, 373, { col: YEL, edge: rgb(0x4e2a52) }));
+  g.in(M(0, 2.62, hx + 0.44), () => daemonHead(g, 0.4, 4, { hood: true }));
+  flies(g, 0, 0.6, hx + 0.4, 14, 0.4, 374);
 }
 // ---------- the sideshow stage, 4 x 2 (level 1: its boards at 0.8): footlights, a painted backcloth, side curtains ----------
 function sideStage(g) {
@@ -2652,6 +2809,8 @@ function sideStage(g) {
   for (const s of [-1, 1]) g.in(M(s * (hx - 0.25), top + 2.5, -hz + 0.25), () => rag(g, 0.46, 2.4, s > 0 ? RED : rgb(0x8a1a2a), s * 3, 0.05, CREAM));
   g.surf(K_WOOD, 0.85); g.in(M(hx - 0.45, top + 0.45, hz - 0.3), () => g.cbox(0.34, 0.9, 0.28, 0.015, woodTint(PURP, 7)));
   g.in(M(hx - 0.45, top + 0.95, hz - 0.28, -18, 0, 0), () => g.cbox(0.42, 0.04, 0.3, 0.008, woodTint(WOOD_D, 7)));
+  g.in(M(0, top + 2.78, -hz + 0.05), () => daemonHead(g, 0.5, 384, { hood: true }));
+  flies(g, 1.2, top + 0.5, 0.4, 12, 0.4, 385);
 }
 // ---------- the ring toss, 2 x 1: rows of bottles and pegs behind a counter, a rack of prizes, a bucket of hoops ----------
 function ringToss(g) {
@@ -2668,6 +2827,7 @@ function dpTub(g) {
   waterDisc(g, 0.74, 0.5, mix(MURK, TEAL, 0.4), 3, 0.06);
   // the hook-poles in their rack and the little sign
   g.in(M(0.85, 0, -0.65), () => { post(g, 0, 0, 0.9, 0.025, WOOD); if (fine(2)) for (let i = 0; i < 3; i++) { g.surf(K_WOOD, 0.8); g.beamTo([-0.06 + i * 0.06, 0.05, 0.05], [-0.1 + i * 0.07, 1.15, 0.0], 0.015, 0.015, 0.003, woodTint(WOOD_L, i)); } g.in(M(0, 0.82, 0.03, -5, 0, 0), () => sign(g, 0.4, 0.2, 403, { col: YEL, edge: TEAL })); });
+  flies(g, 0, 0.9, 0, 12, 0.4, 404);
 }
 function dpDucks(g) {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, r = 0.56, rat = i === 5; g.in(M(Math.cos(a) * r, 0.5, Math.sin(a) * r, 0, -a / DEG, 0), () => { g.surf(K_PLAIN, 0.4, 0.5); g.add(new THREE.SphereGeometry(0.06, nq(7), nq(5)).scale(rat ? 0.7 : 0.8, 0.6, rat ? 1.5 : 1.2), rat ? rgb(0x5a4a42) : YEL); ball(g, 0, 0.06, 0.05, rat ? 0.03 : 0.035, rat ? rgb(0x5a4a42) : YEL, 6); g.surf(K_PLAIN, 0.6); ball(g, 0, 0.055, 0.09, 0.015, rat ? PINK : rgb(0xd86a2a), 4); }); }
@@ -2708,10 +2868,11 @@ function fbKiosk(g) {
   g.surf(K_PLAIN, 1); g.in(M(0, 0.6, hz + 0.012), () => g.flat([[-0.1, -0.02, 0], [0.1, -0.02, 0], [0.1, 0.02, 0], [-0.1, 0.02, 0]], VOID));
   g.in(M(0, 0.35, hz + 0.02), () => sign(g, 0.8, 0.26, 421, { col: YEL, edge: PURP }));
   bulbs(g, [-0.6, 1.66, hz + 0.08], [0.6, 1.66, hz + 0.08], fine() ? 9 : 5);
+  g.in(M(0, 2.36, 0), () => daemonHead(g, 0.26, 422));
 }
 function fbSeer(g) {
   g.surf(K_CLOTH, 0.9); g.lathe([[0.2, 0], [0.22, 0.1], [0.18, 0.3], [0.08, 0.4]], nq(10), rgb(0x2a5a5a));
-  g.surf(K_PLAIN, 0.5, 0.2); ball(g, 0, 0.5, 0, 0.11, mix(FLESH, rgb(0x6a5a3a), 0.3), 10);
+  g.surf(K_PLAIN, 0.5, 0.2); ball(g, 0, 0.5, 0, 0.11, mix(DSKIN[2], rgb(0x6a5a3a), 0.2), 10);
   if (fine(2)) { g.surf(K_PLAIN, 0.3, 0, 0.9); for (const e of [-1, 1]) ball(g, e * 0.04, 0.52, 0.095, 0.015, GHOST, 4); g.surf(K_PLAIN, 0.8); g.tube([[-0.04, 0.44, 0.09], [0, 0.4, 0.1], [0.04, 0.44, 0.09]], 0.008, 3, VOID, false); g.in(M(0, 0.36, 0.08), () => g.add(new THREE.ConeGeometry(0.05, 0.14, 5).rotateX(Math.PI), CREAM)); }
   g.surf(K_CLOTH, 0.9); g.in(M(0, 0.6, 0), () => g.add(new THREE.SphereGeometry(0.15, nq(10), nq(7)).scale(1, 0.7, 1), mix(CREAM, YEL, 0.3)));
   g.surf(K_PLAIN, 0.3, 0, 0.6); ball(g, 0, 0.66, 0.13, 0.03, rgb(0xd8283a), 5);
@@ -2753,6 +2914,7 @@ function weightRack(g) {
   g.in(M(-0.65, 0, 0.35), () => { tub(g, 0.12, 0.12, rgb(0xd8d0c0), 3); g.surf(K_PLAIN, 0.95); g.in(M(0, 0.1, 0), () => g.cyl(0.1, 0.1, 0.01, 8, rgb(0xf0f0e8), false, true)); });
   // the painted board of the iron-lifter
   g.in(M(0.72, 0, 0.32), () => { post(g, 0, 0, 1.2, 0.025, WOOD); g.in(M(0, 1.0, 0.03, -5, 0, 0), () => { sign(g, 0.5, 0.42, 443, { col: rgb(0xd8b880), edge: RED, rows: 2 }); if (fine(2)) { g.surf(K_PLAIN, 0.6); g.in(M(0, 0.04, 0.03), () => g.add(new THREE.SphereGeometry(0.08, 6, 4).scale(1.4, 1.1, 0.2), mix(rgb(0xd8a050), SOOT, 0.3))); } }); });
+  flies(g, 0, 0.7, 0.1, 8, 0.3, 444);
 }
 // ---------- food carts and stalls (lean: drawn instanced) ----------
 function popcornCart(g) {
@@ -2766,6 +2928,7 @@ function popcornCart(g) {
   panel(g, [-0.72, 1.25, -0.34], [0.72, 1.25, -0.34], [0.72, 1.38, 0.34], [-0.72, 1.38, 0.34], stripes(8), STRIPES, 451);
   g.in(M(0, 1.55, 0.0, -10, 0, 0), () => sign(g, 0.72, 0.2, 453, { col: YEL, edge: RED }));
   for (const s of [-1, 1]) g.beamTo([0.62, 0.48, s * 0.18], [1.0, 0.04, s * 0.22], 0.035, 0.035, 0.006, woodTint(WOOD, s));
+  flies(g, 0, 1.0, 0.2, 10, 0.3, 455);
 }
 function flossStall(g) {
   booth(g, 0.72, 0.28, -0.3, { cols: [PINK, CREAM], seed: 461, wall: [mix(PINK, CREAM, 0.4), PINK, mix(PINK, PURP, 0.3)], signCol: rgb(0xf8d8e8), edge: PINK, top: 1.15 });
@@ -2818,11 +2981,11 @@ function entranceArch(g) {
   for (let i = 0; i < n; i++) { const [x0, y0] = arc(i / n), [x1, y1] = arc((i + 1) / n); g.flat([[x0, y0 - 0.32, 0.05], [x1, y1 - 0.32, 0.05], [x1, y1 + 0.18, 0.05], [x0, y0 + 0.18, 0.05]], i % 2 ? rgb(0x2a1a2e) : rgb(0x341e38)); g.flat([[x0, y0 - 0.32, -0.05], [x0, y0 + 0.18, -0.05], [x1, y1 + 0.18, -0.05], [x1, y1 - 0.32, -0.05]], rgb(0x2a1a2e)); g.surf(K_PLAIN, 0.4, 0.85); g.flat([[x0, y0 + 0.18, 0.05], [x1, y1 + 0.18, 0.05], [x1, y1 + 0.18, -0.05], [x0, y0 + 0.18, -0.05]], GILT); g.flat([[x0, y0 - 0.32, -0.05], [x1, y1 - 0.32, -0.05], [x1, y1 - 0.32, 0.05], [x0, y0 - 0.32, 0.05]], GILT); g.surf(K_WOOD, 0.85); }
   if (fine(2)) for (const z of [0.055, -0.055]) for (let i = 0; i < (fine() ? 22 : 12); i++) { const t = (i + 0.5) / (fine() ? 22 : 12), [x, y] = arc(t); g.surf(K_PLAIN, 0.3, 0, 1.5); ball(g, x, y - 0.07, z, 0.03, BULBS[i % 4], 4); }
   if (fine()) for (const z of [0.06, -0.06]) for (let i = 0; i < 5; i++) { const t = 0.2 + i * 0.15, [x, y] = arc(t); g.in(M(x, y - 0.07, z, 0, z < 0 ? 180 : 0, 0), () => scrawl(g, 0.4, 0.2, 491 + i, [YEL])); }
-  // the jester's grinning face at the keystone
-  g.in(M(0, 3.62, 0.04), () => {
-    g.surf(K_PLAIN, 0.6); g.add(new THREE.SphereGeometry(0.28, nq(12), nq(8)).scale(1, 1.1, 0.5), mix(CREAM, FLESH, 0.3));
-    if (fine(2)) { g.surf(K_PLAIN, 0.7); for (const e of [-1, 1]) { ball(g, e * 0.1, 0.07, 0.12, 0.04, VOID, 5); g.surf(K_CLOTH, 0.85); g.tube([[e * 0.05, 0.22, 0], [e * 0.25, 0.42, 0.02], [e * 0.4, 0.3, 0.03]], [0.08, 0.06, 0.02], 6, e > 0 ? RED : PURP, true); g.surf(K_PLAIN, 0.4, 0.85); ball(g, e * 0.4, 0.28, 0.03, 0.05, GILT, 5); } g.surf(K_PLAIN, 0.6); g.tube([[-0.14, -0.08, 0.12], [0, -0.16, 0.14], [0.14, -0.08, 0.12]], 0.025, 4, RED, false); ball(g, 0, -0.01, 0.15, 0.04, RED, 5); }
-  });
+  // a hooded plague-daemon leers from the keystone, imps clamber on the pillars' globes, flies everywhere
+  g.in(M(0, 3.66, 0.04), () => daemonHead(g, 0.7, 9, { hood: true }));
+  if (fine()) for (const e of [-1, 1]) g.in(M(e * 1.75, 3.62, 0, 0, e * 30, 0), () => imp(g, 0.42, 11 + e));
+  flies(g, 0, 3.2, 0.2, 16, 0.6, 9);
+  for (const z of [0.06, -0.06]) drips(g, [-1.6, 3.0, z], [1.6, 3.0, z], 10, 0.22, z > 0 ? 3 : 4);
   if (fine(2)) for (const z of [0.3, -0.3]) bunting(g, [-1.75, 2.6, z], [1.75, 2.6, z], 0.35, [RED, YEL, CREAM, PURP, SICK[0]], 497);
 }
 // ---------- the light-string pole, 1 x 1, and the pennant mast, 1 x 1 (lean: instanced; their strings are laid by boothFrame) ----------
@@ -2832,7 +2995,8 @@ function lightPole(g) {
   g.surf(K_STONE, 0.95); g.in(M(0, 0, 0), () => g.cyl(0.12, 0.1, 0.12, 6, rgb(0x6a6458), false, true));
   g.surf(K_WOOD, 0.9); g.in(M(0, LP.top - 0.25, 0), () => g.cbox(LP.arm * 2, 0.05, 0.05, 0.008, woodTint(WOOD_D, 3)));
   g.surf(K_PLAIN, 0.45, 0.8); for (const s of [-1, 1]) g.tube([[s * LP.arm, LP.top - 0.23, 0], [s * LP.arm, LP.top - 0.32, 0]], 0.008, 3, IRON, false);
-  g.in(M(0, LP.top + 0.05, 0), () => { g.surf(K_PLAIN, 0.5, 0.8); g.cyl(0.06, 0.03, 0.06, 6, IRON, false, true); g.in(M(0, -0.02, 0), () => { g.surf(K_PLAIN, 0.6, 0.8); g.lathe([[0.04, -0.2], [0.08, -0.18], [0.08, -0.04], [0.05, 0]], 6, IRON); g.surf(K_PLAIN, 0.5, 0, 1.5); g.lathe([[0.065, -0.17], [0.065, -0.05]], 6, BULB); }); });
+  g.in(M(0, LP.top + 0.05, 0), () => { g.surf(K_PLAIN, 0.5, 0.8); g.cyl(0.06, 0.03, 0.06, 6, IRON, false, true); g.in(M(0, -0.02, 0), () => { g.surf(K_PLAIN, 0.6, 0.8); g.lathe([[0.04, -0.2], [0.08, -0.18], [0.08, -0.04], [0.05, 0]], 6, IRON); g.surf(K_PLAIN, 0.3, 0.05, 1.5); for (let i = 0; i < 3; i++) ball(g, Math.cos(i * 2.1) * 0.03, -0.1 - i * 0.025, Math.sin(i * 2.1) * 0.03, 0.05, BULBS[i], 5); }); });
+  flies(g, 0, LP.top - 0.1, 0, 8, 0.2, 3);
 }
 const PM = { top: 3.4 };
 function pennantMast(g) {
@@ -2840,7 +3004,8 @@ function pennantMast(g) {
   g.surf(K_STONE, 0.95); g.cyl(0.11, 0.09, 0.1, 6, rgb(0x6a6458), false, true);
   knob(g, 0, PM.top + 0.07, 0, 0.08, GOLD);
   g.surf(K_CLOTH, 0.9);
-  g.sheet(8, 4, (u, v) => { const fork = u > 0.62 ? (u - 0.62) / 0.38 : 0, wd = 0.34 * (1 - 0.35 * u); return [0.05 + u * 1.05 - fork * (1 - Math.abs(v - 0.5) * 2) * 0.32, PM.top - 0.25 + (v - 0.5) * wd - u * u * 0.12, Math.sin(u * 6) * 0.06 * u]; }, (x, y, z, nx, ny, nz, u, v) => (Math.abs(v - 0.5) < 0.18 ? YEL : u < 0.5 ? RED : PURP));
+  g.sheet(8, 4, (u, v) => { const fork = u > 0.62 ? (u - 0.62) / 0.38 : 0, wd = 0.34 * (1 - 0.35 * u); return [0.05 + u * 1.05 - fork * (1 - Math.abs(v - 0.5) * 2) * 0.32, PM.top - 0.25 + (v - 0.5) * wd - u * u * 0.12, Math.sin(u * 6) * 0.06 * u]; }, (x, y, z, nx, ny, nz, u, v) => { const c = Math.abs(v - 0.5) < 0.18 ? YEL : u < 0.5 ? RED : PURP; return hash1(Math.floor(u * 8), Math.floor(v * 4), 3) < 0.12 ? [0.05, 0.04, 0.03] : mix(c, MOULD_C, 0.35 * u); });
+  flies(g, 0.5, PM.top - 0.3, 0, 8, 0.25, 5);
 }
 // ---------- the menagerie cage, 3 x 1 (lean: instanced): bars on blocks, straw, a slumped beast, a placard ----------
 function menagerieCage(g) {
@@ -2857,6 +3022,7 @@ function menagerieCage(g) {
   g.in(M(0, 0.25 + H + 0.22, B / 2 + 0.02), () => { g.surf(K_WOOD, 0.85); g.cbox(0.7, 0.24, 0.03, 0.006, CREAM); g.in(M(0, 0, 0.016), () => scrawl(g, 0.56, 0.12, 501, [RED])); });
   g.in(M(-1.0, 0.26, 0.3), () => tub(g, 0.09, 0.12, rgb(0x8a8a8a), 3));
   g.surf(K_PLAIN, 0.4, 0.85); g.in(M(L / 2 - 0.25, 0.25 + H / 2, B / 2), () => g.cbox(0.06, 0.1, 0.04, 0.008, BRASS));
+  flies(g, 0.1, 0.7, 0, 12, 0.4, 502);
 }
 // ---------- the steam calliope, 2 x 2: a bank of brass whistles in a red and gilt case, a boiler behind, steam ----------
 function caOrgan(g) {
@@ -2873,6 +3039,8 @@ function caOrgan(g) {
   g.in(M(0, 0.55, -0.55), () => { g.in(M(-0.6, 0, 0, 0, 0, -90), () => g.cyl(0.32, 0.32, 1.2, nq(12), mix(COPPER, IRON, 0.4), true, true)); });
   g.in(M(0.45, 0.85, -0.55), () => g.cyl(0.08, 0.1, 0.9, nq(8), SOOT, false, true));
   if (fine(2)) { g.in(M(-0.95, 0.5, 0.3, 0, 90, 0), () => { g.surf(K_WOOD, 0.8); g.in(M(0, 0, -0.12, 90, 0, 0), () => g.cyl(0.22, 0.22, 0.24, nq(12), RED, true, true)); }); g.surf(K_PLAIN, 0.3, 0.9); g.in(M(0.95, 1.0, 0.3), () => g.cyl(0.18, 0.18, 0.01, nq(12), BRASS, true, true)); }
+  g.in(M(0, 2.05, 0.3), () => daemonHead(g, 0.34, 425, { hood: true }));
+  drips(g, [-0.85, 0.92, 0.56], [0.85, 0.92, 0.56], 10, 0.2, 426);
 }
 function caSteam(g) { for (let i = 0; i < 3; i++) g.in(M(-0.5 + i * 0.5, 0, 0), () => plume(g, 0.45, rgb(0xe8ece4), i, 0)); }
 function calliope(def, w, h) {
@@ -2902,6 +3070,8 @@ function ticketArch(g) {
   // the turnstile bars and the box of torn tickets
   for (const x of [-0.6, 0, 0.6]) { g.surf(K_PLAIN, 0.4, 0.85); g.in(M(x, 0, 0), () => g.cyl(0.04, 0.04, 0.8, 6, IRON, false, true)); for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + x; g.surf(K_PLAIN, 0.45, 0.85); g.tube([[x, 0.75, 0], [x + Math.cos(a) * 0.3, 0.75, Math.sin(a) * 0.3]], 0.015, 4, STEEL, true); } }
   if (fine(2)) g.in(M(1.1, 0, 0.55), () => { crate(g, 0.22, 3, WOOD_L); g.surf(K_PLAIN, 0.8); for (let k = 0; k < 5; k++) g.in(M((hash1(k, 1) - 0.5) * 0.3, 0.23 + 0.01 * k, (hash1(k, 2) - 0.5) * 0.2, 0, k * 40, 0), () => g.flat([[-0.04, 0, -0.02], [0.04, 0, -0.02], [0.04, 0, 0.02], [-0.04, 0, 0.02]], YEL)); });
+  g.in(M(0, 2.5, 0), () => daemonHead(g, 0.36, 521, { pair: true }));
+  flies(g, 0, 1.0, 0.3, 12, 0.5, 522);
 }
 // ---------- rubbish and a balloon seller (lean: instanced) ----------
 function trashHeap(g) {
@@ -2915,6 +3085,7 @@ function trashHeap(g) {
   g.in(M(0.35, 0.08, 0.3, 0, 30, 0), () => skull(g, 0.8, true));
   g.in(M(-0.4, 0.06, -0.3, 90, 20, 0), () => { g.surf(K_WOOD, 0.85); g.lathe([[0.14, 0], [0.16, 0.12], [0.15, 0.3]], 6, rgb(0x6a4a2a), 0, Math.PI * 1.3); });
   g.surf(K_CLOTH, 0.9); g.in(M(0.1, 0.12, -0.05, 20, 40, 60), () => { g.add(new THREE.SphereGeometry(0.07, 6, 4), rgb(0xd8b8a0)); g.cbox(0.12, 0.22, 0.08, 0.02, PINK); });
+  flies(g, 0, 0.45, 0, 18, 0.5, 524);
 }
 function balloonSeller(g) {
   g.surf(K_WOOD, 0.85); g.in(M(0, 0, 0), () => g.cyl(0.03, 0.03, 1.4, 5, woodTint(WOOD, 3), false, true));
@@ -2943,6 +3114,7 @@ function troupeCaravan(g) {
   // the little window each side, and the shafts down at the front
   g.surf(K_PLAIN, 0.3, 0, 0.5); for (const s of [-1, 1]) g.in(M(0.1, y0 + 0.62, s * (B / 2 + 0.006)), () => g.cbox(0.34, 0.24, 0.004, 0.002, mix(BULB, rgb(0x2a2a2a), 0.4)));
   for (const s of [-1, 1]) g.beamTo([L / 2, y0, s * 0.3], [L / 2 + 0.75, 0.04, s * 0.34], 0.05, 0.05, 0.008, woodTint(WOOD, s));
+  drips(g, [-1.15, 1.45, 0.47], [1.15, 1.45, 0.47], 8, 0.2, 532);
 }
 
 /** the theatre bench, 4 x 1 (lean: instanced): a long pew with a back on three trestles */
@@ -3100,11 +3272,15 @@ function doorArch(g, L) {
   g.surf(K_PLAIN, 0.3, 0, 1.5);
   const nb = Math.round(L * 2.4);
   for (let i = 0; i < nb; i++) for (const z of [0.05, -0.05]) ball(g, -L / 2 - 0.1 + (i + 0.5) * ((L + 0.2) / nb), H + 0.11, z, 0.026, BULBS[i % 4], 4);
+  g.in(M(0, H + 0.4, 0), () => daemonHead(g, 0.46, Math.round(L), { hood: true }));
+  for (const s of [-1, 1]) g.in(M(s * hx, H + 0.16, 0), () => skull(g, 0.9, true));
+  for (const z of [0.04, -0.04]) drips(g, [-L / 2, H - 0.3, z], [L / 2, H - 0.3, z], Math.round(L * 2), 0.18, z > 0 ? 1 : 2);
 }
 /** the carnival banner's dressing: a striped sleeve, a jester's three-pointed crown, a maypole of bunting */
 function bannerDress(g, H) {
   bandPole(g, 0, 0, H - 0.3, 0.085, [RED, CREAM], 0.32, 0.0);
-  g.in(M(0, H + 0.12, 0), () => {
+  g.in(M(0, H - 0.05, 0), () => daemonHead(g, 0.4, 5, { pair: true }));
+  g.in(M(0, H + 0.3, 0), () => {
     g.surf(K_CLOTH, 0.85);
     for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; g.tube([[0, 0, 0], [Math.cos(a) * 0.2, 0.22, Math.sin(a) * 0.2], [Math.cos(a) * 0.36, 0.12, Math.sin(a) * 0.36]], [0.12, 0.07, 0.02], 6, [RED, PURP, YEL][k], true); g.surf(K_PLAIN, 0.3, 0.9); ball(g, Math.cos(a) * 0.37, 0.09, Math.sin(a) * 0.37, 0.045, GOLD, 6); g.surf(K_CLOTH, 0.85); }
   });
