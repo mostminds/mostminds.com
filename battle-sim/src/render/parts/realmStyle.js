@@ -63,6 +63,13 @@ const T = {
   emerald:    { metal: 0xd8b03a, metalM: 0.55, carve: 0x2a8a5a, motif: 'step', emblem: 'sunmask', figure: 'tiger', lantern: 'brazier', finial: 'feathers', banner: 'gonfalon', trim: 'teeth', glow: 0x3aff8a },
   deeproot:   { metal: 0xe8d83a, metalM: 0.15, carve: 0x3a6a2a, motif: 'leaf', emblem: 'mushroom', figure: 'frog', lantern: 'wisp', finial: 'mushroom', banner: 'pennon', trim: 'dots', glow: 0xd8ff5a },
   goldsands:  { metal: 0xd8b03a, metalM: 0.55, carve: 0x2a8a9a, motif: 'arch', emblem: 'star8', figure: 'horse', lantern: 'oil', finial: 'crescent', banner: 'pennon', trim: 'chevron' },
+  windsworn:  { metal: 0xe8b84a, metalM: 0.5, carve: 0xf2ead8, motif: 'feather', emblem: 'skywing', figure: 'eagle', lantern: 'crystal', finial: 'feathers', banner: 'pennon', trim: 'chevron', glow: 0xfff0b0 },
+  emberhollow: { metal: 0xffb040, metalM: 0.4, carve: 0x1c161c, motif: 'teeth', emblem: 'shard', figure: 'comet', lantern: 'brazier', finial: 'flame', banner: 'gonfalon', trim: 'teeth', glow: 0xff6a1a, tone: 0.8 },
+  nettlewick: { metal: 0xe8c84a, metalM: 0.25, carve: 0x2a6a4a, motif: 'leaf', emblem: 'samara', figure: 'frog', lantern: 'gourd', finial: 'mushroom', banner: 'swallow', trim: 'dots', glow: 0xe8ff8a },
+  brinevigil: { metal: 0x8a9298, metalM: 0.5, carve: 0xc89a2a, motif: 'rivet', emblem: 'wardlamp', figure: 'fish', lantern: 'lantern', finial: 'trident', banner: 'square', trim: 'stripes', glow: 0x4ae0a0, tone: 0.5 },
+  concordat:  { metal: 0xe8c040, metalM: 0.6, carve: 0xf0ead8, motif: 'arch', emblem: 'plumb', figure: 'eagle', lantern: 'oil', finial: 'ball', banner: 'gonfalon', trim: 'band', glow: 0xfff2b0 },
+  sundering:  { metal: 0x5a3a2a, metalM: 0.4, carve: 0x9a1414, motif: 'thorn', emblem: 'brokenRing', figure: 'skull', lantern: 'brazier', finial: 'flame', banner: 'pennon', trim: 'teeth', glow: 0xff5a2a, tone: 1 },
+  equinox:    { metal: 0xd8d0b8, metalM: 0.2, carve: 0x5a7a52, motif: 'knot', emblem: 'halved', figure: 'fish', lantern: 'wisp', finial: 'antler', banner: 'pennon', trim: 'band', glow: 0xc8a8ff },
 };
 const DEFAULT = { metal: 0xd4a83a, metalM: 0.5, carve: 0xd4a83a, motif: 'scroll', emblem: 'sun', figure: 'horse', lantern: 'lantern', finial: 'ball', banner: 'square', trim: 'band' };
 export const REALM_STYLE = T;
@@ -184,6 +191,28 @@ const DEVICES = {
 };
 DEVICES.wolf = DEVICES.wolfhead; DEVICES.cross = DEVICES.griffin; DEVICES.eagle = DEVICES.eagle2; DEVICES.serpent = DEVICES.cobra;
 
+// the devices of the younger peoples and the three cults
+Object.assign(DEVICES, {
+  // two raised wings over a sun disc
+  skywing: () => [{ tone: 1, polys: [P1(mirror([[0, -0.1], [0.12, -0.02], [0.3, 0.02], [0.48, 0.3], [0.4, 0.22], [0.44, 0.42], [0.32, 0.3], [0.34, 0.46], [0.2, 0.3], [0.08, 0.18], [0, 0.12]])), P1(circ(0, -0.3, 0.13, 16))] },
+    { tone: 0, polys: [P1(circ(0, -0.3, 0.06, 10))] }],
+  // a knapped shard of volcanic glass with an ember at its heart
+  shard: () => [{ tone: 1, polys: [P1([[0, 0.48], [0.2, 0.1], [0.12, -0.46], [-0.1, -0.4], [-0.24, 0.05]])] },
+    { tone: 0, polys: [P1([[0, 0.22], [0.08, 0], [0.03, -0.22], [-0.08, -0.05]])] }],
+  // a paired sycamore seed
+  samara: () => [{ tone: 1, polys: [P1(mirror([[0, -0.34], [0.14, -0.4], [0.22, -0.26], [0.46, 0.3], [0.36, 0.46], [0.2, 0.36], [0.06, -0.08], [0, -0.14]]))] },
+    { tone: 0, polys: [P1(circ(-0.11, -0.28, 0.05, 8)), P1(circ(0.11, -0.28, 0.05, 8))] }],
+  // a ward-lamp: a ring handle, a lantern body and its flame
+  wardlamp: () => [{ tone: 1, polys: [P1(circ(0, 0.33, 0.14, 16), [rev(circ(0, 0.33, 0.08, 12))]), P1(mirror([[0, 0.2], [0.2, 0.2], [0.26, 0.12], [0.22, -0.3], [0.28, -0.36], [0.28, -0.44], [0, -0.44]]))] },
+    { tone: 0, polys: [P1(mirror([[0, 0.1], [0.13, 0.08], [0.14, -0.24], [0, -0.26]]))] },
+    { tone: 1, polys: [P1([[0, 0.04], [0.06, -0.08], [0, -0.2], [-0.06, -0.08]])] }],
+  // a mason's level: a square with a plumb-line and bob
+  plumb: () => [{ tone: 1, polys: [P1(stroke([[-0.4, -0.12], [0, 0.44], [0.4, -0.12]], 0.09)), P1(rect(-0.3, 0.02, 0.3, 0.09)), P1(rect(-0.015, -0.2, 0.015, 0.38)), P1([[0, -0.47], [0.1, -0.3], [0.07, -0.2], [-0.07, -0.2], [-0.1, -0.3]])] }],
+  // a ring broken at the top by a falling crack
+  brokenRing: () => [{ tone: 1, polys: [P1([...arc(0, 0, 0.46, PI * 0.64, PI * 2.36, 26), ...arc(0, 0, 0.32, PI * 2.36, PI * 0.64, 26)]), P1([[0.02, 0.5], [-0.08, 0.2], [0.03, 0.22], [-0.04, -0.14], [0.12, 0.26], [0.02, 0.26], [0.1, 0.5]])] }],
+  // a disc halved: one side full, one side open, with a single leaf in the open half
+  halved: () => [{ tone: 1, polys: [P1(arc(0, 0, 0.46, PI / 2, PI * 1.5, 18)), P1([...arc(0, 0, 0.46, -PI / 2, PI / 2, 18), ...arc(0, 0, 0.37, PI / 2, -PI / 2, 18)]), P1([[0.17, -0.2], [0.27, 0], [0.17, 0.2], [0.08, 0]])] }],
+});
 export function emblemPolys(name) { return (DEVICES[name] || DEVICES.sun)(); }
 
 const shapeCache = new Map();

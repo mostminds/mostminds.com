@@ -2326,7 +2326,10 @@ function plantFeet(rig, body, pitch) {
     return m;
   };
   if (rig._foot0 === undefined) rig._foot0 = low(true);
-  return rig._foot0 - low(false);
+  // a mount with no feet to plant (no shins or paws in its rig) has nothing to measure: both lows are Infinity, and
+  // their difference is not a number, which would take the whole model off the screen
+  const lift = rig._foot0 - low(false);
+  return Number.isFinite(lift) ? lift : 0;
 }
 
 function quadAnim(rig, inner, c, base) { beastMotion(rig, inner, c, base, false); }

@@ -58,6 +58,13 @@ export const REALM_STYLE = {
   shogunate: { emblem: 'mon', metal: 0xd8b03a, metalKind: 'gilt', wood: 0x3a3028, banner: 'nobori', figure: 'none', finial: 'horn', trophy: 'lanterns', motif: 'steps', helm: 'kabuto', roof: 'pagoda', accent: 0xe8e0d0 },
   thousandgods: { emblem: 'wheel', metal: 0xe0c040, metalKind: 'gilt', wood: 0x6a4a2a, banner: 'triangle', figure: 'none', finial: 'lotus', trophy: 'bells', motif: 'lotus', helm: 'crown', roof: 'stepped', accent: 0xc81a5a },
   pearlfleet: { emblem: 'shell', metal: 0xf0e8d8, metalKind: 'silver', wood: 0xe8f0f0, banner: 'streamer', figure: 'fish', finial: 'pearl', trophy: 'shells', motif: 'waves', helm: 'plume', roof: 'dome', accent: 0xe0a0c0 },
+  windsworn: { emblem: 'skywing', metal: 0xe8b84a, metalKind: 'gilt', wood: 0xc8b890, banner: 'streamer', figure: 'eagle', finial: 'star', trophy: 'feathers', motif: 'stars', helm: 'feather', roof: 'spire', accent: 0x4ad0c8 },
+  emberhollow: { emblem: 'shard', metal: 0x2a2630, metalKind: 'obsidian', wood: 0x2a2630, banner: 'standard', figure: 'none', finial: 'flame', trophy: 'crystals', motif: 'zigzag', helm: 'pointed', roof: 'flat', accent: 0xffb040 },
+  nettlewick: { emblem: 'samara', metal: 0xe8c84a, metalKind: 'wood', wood: 0x7a5a36, banner: 'bunting', figure: 'none', finial: 'acorn', trophy: 'lanterns', motif: 'leaves', helm: 'pointed', roof: 'canopy', accent: 0x2a6a4a },
+  brinevigil: { emblem: 'wardlamp', metal: 0x8a9298, metalKind: 'iron', wood: 0x2a2a2c, banner: 'square', figure: 'fish', finial: 'trident', trophy: 'lanterns', motif: 'studs', helm: 'nasal', roof: 'gable', accent: 0x4ae0a0 },
+  concordat: { emblem: 'plumb', metal: 0xe8c040, metalKind: 'gilt', wood: 0xe0d8c8, banner: 'gonfalon', figure: 'eagle', finial: 'orb', trophy: 'bells', motif: 'filigree', helm: 'great', roof: 'dome', accent: 0x26262e },
+  sundering: { emblem: 'brokenRing', metal: 0x5a3a2a, metalKind: 'iron', wood: 0x2a2226, banner: 'tatter', figure: 'skull', finial: 'flame', trophy: 'chains', motif: 'thorns', helm: 'hood', roof: 'spire', accent: 0xffb03a },
+  equinox: { emblem: 'halved', metal: 0x7a6a4a, metalKind: 'bronze', wood: 0x4a4a3a, banner: 'streamer', figure: 'none', finial: 'crescent', trophy: 'charms', motif: 'knots', helm: 'hood', roof: 'canopy', accent: 0x4a3a5a },
 };
 const FALLBACK = { emblem: 'star', metal: 0xc9a04a, metalKind: 'brass', wood: 0x6b4a2e, banner: 'swallow', figure: 'none', finial: 'orb', trophy: 'pennants', motif: 'studs', helm: 'great', roof: 'gable', accent: 0xe8e0d0 };
 export function styleOf(def) {

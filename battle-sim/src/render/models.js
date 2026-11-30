@@ -8,6 +8,7 @@ import { tmat } from './textures.js';
 import { assemble, cloneRigged as cloneSculpted, getDetail, setLod, freeTemplate, bumpGen, lodTableSize } from './rigkit.js';
 import { pruneCrews, crewReport } from './crews.js';
 import { animateRig } from './animate.js';
+import { combatProfile } from './combat.js';
 import * as REG from './registry.js';
 import * as AIRM from './air/index.js';
 import { STRUCTURES } from '../data/structures.js';
@@ -515,7 +516,7 @@ export function buildUnitModel(def) {
   // flying units (riders on flying mounts, great beasts aloft, machines and conveyances): src/render/air
   if (AIRM.isAirSpec(def) && !instantiateCustom(def.id, 1, 'unit')) {
     const am = guarded(`air:${def.id}:${JSON.stringify(def.model)}:${getDetail()}`, () => AIRM.buildAirModel(def));
-    if (am) return am;
+    if (am) { if (am.userData.rig) am.userData.rig.cp = combatProfile(def); return am; }
   }
   def = standIn(def);
   if (def.model?.body === 'aircraft' && !instantiateCustom(def.id, 1, 'unit')) {
@@ -538,7 +539,7 @@ export function buildUnitModel(def) {
       if (!sculptTpl.has(k2)) { const desc = body(def, o); sculptTpl.set(k2, desc ? assemble(desc, o.scale || 1) : null); }
       return sculptTpl.get(k2);
     });
-    if (tpl) return cloneSculpted(tpl);
+    if (tpl) { const m = cloneSculpted(tpl); m.userData.rig.cp = combatProfile(def); return m; }
   }
   if (!templates.has(key)) templates.set(key, buildTemplate(def, o));
   return cloneRigged(templates.get(key));
@@ -619,6 +620,8 @@ export function animateUnit(model, t, moving, atk, dead, phase = 0, flying = fal
 export function buildStructure(def, w, h, place = null) {
   const custom = def.id && instantiateCustom(`struct:${def.id}`, Math.max(w, h), 'struct');
   if (custom) return custom;
+  // a landmark whose own model is not sculpted yet is drawn as the one its `alt` names
+  if (def.alt && !def.weapon && !REG.STRUCT[def.model] && REG.STRUCT[def.alt]) def = { ...def, model: def.alt };
   if (def.weapon) { const sg = buildWeapon(def.model, w, h, def); if (sg.userData.sculpted) return sg; }
   else if (REG.STRUCT[def.model]) { const sm = guarded(`struct:${def.model}:${w}x${h}`, () => REG.STRUCT[def.model](def, w, h, place));
     if (sm) {

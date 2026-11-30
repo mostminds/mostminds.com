@@ -159,6 +159,7 @@ const WEAPON = {
   shogunate: 'bow', mistisles: 'spear', thousandgods: 'glaive', kharnak: 'axe', morbus: 'glaive', labyrinth: 'spear', velvet: 'sword', malvash: 'musket',
   ashhorde: 'axe', balor: 'spear', kurgan: 'bow', hearthmoot: 'bow', baobab: 'spear', nagavar: 'trident', pearlfleet: 'trident', glimmer: 'musket',
   khanate: 'bow', emerald: 'spear', deeproot: 'spear', goldsands: 'sword',
+  windsworn: 'spear', emberhollow: 'glaive', nettlewick: 'bow', brinevigil: 'musket', concordat: 'lance', sundering: 'axe', equinox: 'bow',
   kingdom: 'lance', goblin: 'spear', undead: 'glaive', infernal: 'axe', beasts: 'axe', elemental: 'staff', dragons: 'spear',
 };
 

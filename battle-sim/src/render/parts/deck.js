@@ -97,6 +97,13 @@ const STY = {
   emerald: ['jade', 'teak', 'green', 'curved', 'lotus', 'lotus', 0x6affb0],
   deeproot: ['bronze', 'living', 'green', 'leaf', 'leaf', 'leaf', 0xffc84a],
   goldsands: ['gold', 'pale', 'sand', 'dome', 'sun', 'sun', 0xffd84a],
+  windsworn: ['silver', 'pale', 'white', 'spire', 'sun', 'wing', 0xfff0b0],
+  emberhollow: ['black', 'ash', 'dark', 'flat', 'flame', 'flame', 0xff6a1a],
+  nettlewick: ['brass', 'living', 'green', 'leaf', 'leaf', 'leaf', 0xe8ff8a],
+  brinevigil: ['iron', 'dark', 'grey', 'gable', 'orb', 'star', 0x4ae0a0],
+  concordat: ['gilt', 'pale', 'white', 'dome', 'orb', 'star', 0xfff2b0],
+  sundering: ['rust', 'ash', 'ash', 'spire', 'flame', 'skull', 0xff5a2a, 1],
+  equinox: ['bronze', 'living', 'grey', 'thatch', 'spiral', 'spiral', 0xc8a8ff],
   _: ['iron', 'oak', 'grey', 'gable', 'orb', 'star', null],
 };
 const REALM = Object.fromEntries(REALMS.map((r) => [r.id, r]));

@@ -28,6 +28,7 @@ import { S, H, rgb, noise3, distanceTo } from '../sculpt.js';
 import { proportions } from './anatomy.js';
 import { dress, headCover } from './gear.js';
 import { weapon as makeWeapon, shield as makeShield } from './weapons.js';
+import { XMOVES, isThrust } from '../combat.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -2211,6 +2212,7 @@ const MOVES = {
   thrust: [[0, null, null, 0, null], [0.2, 0.35, -1.0, 0, [0.04, 0.04, 1]], [0.35, 0.6, -1.25, 0, [0.04, 0.02, 1]], [0.55, -0.5, -0.12, 0.08, [0.04, -0.02, 1]], [0.72, -0.4, -0.2, 0.06, [0.04, -0.02, 1]], [1, null, null, 0, null]],
   cast: [[0, null, null, 0, null], [0.4, -1.2, -0.55, -0.1, [0, 0.92, 0.38]], [0.6, -1.45, -0.12, 0, [0, 0.72, 0.7]], [1, null, null, 0, null]],
 };
+const BASH = [[0, 0], [0.35, -0.2], [0.55, 1], [0.75, 0.65], [1, 0]];
 const ease = (t) => t * t * (3 - 2 * t);
 const NO_OPTS = Object.freeze({}), OWN = Object.freeze({ ground: true }), ALIVE = {};
 
@@ -2272,19 +2274,21 @@ export function poseCarried(rig, c, base, hold = 'none', shield = false, opts = 
   const { R, keys } = base;
   const W = rig.weapon && rig.weapon[0], Sh = rig.shield && rig.shield[0];
   Hn[0].quaternion.identity(); Hn[1].quaternion.identity();
-  if (W) { R(W); if (base.P) base.P(W); }                                            // whatever turned the weapon on its grip last frame starts from rest
+  if (W) { R(W); if (base.P) base.P(W); if (rig._wh) { W.visible = true; rig._wh = false; } }                                            // whatever turned the weapon on its grip last frame starts from rest
   if (c.dead > 0) { if (Sh) R(Sh); return; }                                        // the dead let go: arms fall back to the stock pose
   const a = c.atk, k = c.moving && !c.flying ? 1 : 0, s = Math.sin(c.t * 9.5 + c.phase) * k, idle = Math.sin(c.t * 1.6 + c.phase);
-  const carry = CARRY[hold], style = rig.attack, single = shield || !!opts.oneHand;
+  // the blow in hand: one of combat.js's (cut, lunge, smash, a throw, a cast ...) or the style the rig was built with
+  const style = a >= 0 && base.variant ? base.variant(rig, rig.attack) : rig.attack, xm = a >= 0 ? XMOVES[style] : null;
+  const carry = CARRY[hold], single = shield || !!opts.oneHand, re = base.cur && base.cur.fx && base.cur.fx.re >= 0 ? base.cur.fx.re : -1;
 
   // ---- weapon arm ----
   let both = carry && carry.left ? 1 : 0, spacing = carry && carry.left ? carry.left : 0;
-  const known = a < 0 || style === 'swing' || style === 'thrust' || style === 'cast' || (style === 'slam' && (hold === 'two' || hold === 'pole'));
+  const known = a < 0 || !!xm || style === 'bash' || style === 'swing' || style === 'thrust' || style === 'cast' || (style === 'slam' && (hold === 'two' || hold === 'pole'));
   if (carry && W && known) {
     let ax = carry.ax - s * (hold === 'one' ? 0.22 : 0.06) + idle * 0.015, fx = carry.fx - Math.max(0, -s) * 0.08, az = 0, aim = carry.aim;
     _vd.set(carry.d[0], carry.d[1], carry.d[2]);
     const two = hold === 'two' || (hold === 'pole' && !single);
-    const move = a >= 0 ? (style === 'swing' ? (two ? MOVES.swing2 : MOVES.swing) : style === 'slam' ? (hold === 'two' || hold === 'pole' ? MOVES.slam : null) : MOVES[style]) : null;
+    const move = xm ? xm : a >= 0 ? (style === 'swing' ? (two ? MOVES.swing2 : MOVES.swing) : style === 'slam' ? (hold === 'two' || hold === 'pole' ? MOVES.slam : null) : MOVES[style]) : null;
     if (move) {
       let i = 1;
       while (i < move.length - 1 && a > move[i][0]) i++;
@@ -2294,7 +2298,12 @@ export function poseCarried(rig, c, base, hold = 'none', shield = false, opts = 
       const d0 = k0[4] || carry.d, d1 = k1[4] || carry.d;
       _vd.set(lerp(d0[0], d1[0], t), lerp(d0[1], d1[1], t), lerp(d0[2], d1[2], t));
       aim = lerp(k0[4] ? 1 : carry.aim, k1[4] ? 1 : carry.aim, t);
-      if (two && hold === 'pole') { both = lerp(k0[4] ? 1 : 0, k1[4] ? 1 : 0, t); spacing = style === 'thrust' ? 1.5 : -1.25; }
+      if (two && hold === 'pole') { both = lerp(k0[4] ? 1 : 0, k1[4] ? 1 : 0, t); spacing = isThrust(style) ? 1.5 : -1.25; }
+      if (style === 'throwJav' || style === 'throwAxe') {
+        // it leaves the hand at the top of the cast; a fresh one is in the fist as the arm comes back
+        both = 0;
+        if (a > 0.5 && a < 0.93) { W.visible = false; rig._wh = true; }
+      }
     }
     R(A[1], ax, (carry.ay || 0) + (two && hold === 'pole' ? 0.5 * both : 0), az); R(F[1], fx);
     if (opts.ground && a >= 0) clearGround(rig, _vd);
@@ -2303,7 +2312,7 @@ export function poseCarried(rig, c, base, hold = 'none', shield = false, opts = 
   } else if (hold === 'bow' && W && rig.arrow && rig.string && rig.hands) {
     shootBow(rig, c, base, W);
   } else if (hold === 'xbow' && W && style === 'shoot') {
-    aimCrossbow(rig, c, base, W);
+    if (a < 0 && re >= 0 && !k) reloadShouldered(rig, c, base, W, re); else aimCrossbow(rig, c, base, W);
   } else if (hold === 'one' && W && a >= 0 && style === 'shoot') {
     whirlSling(rig, c, base, W);
   } else if ((hold === 'bow' || hold === 'xbow') && W && a >= 0 && style === 'shoot') {
@@ -2341,10 +2350,12 @@ export function poseCarried(rig, c, base, hold = 'none', shield = false, opts = 
 
   // ---- shield arm: forearm laid across the body, the shield strapped to it kept upright and facing the enemy ----
   if (Sh) {
-    const lift = a >= 0 ? Math.sin(Math.PI * clamp(a)) : 0;
-    R(A[0], -0.35 - lift * 0.1 + s * 0.05, 0, 0.2);
+    // a shield bash punches the boss out at the foe instead of merely lifting the guard
+    const bash = a >= 0 && style === 'bash' ? keys(a, BASH) : 0;
+    const lift = a >= 0 ? Math.sin(Math.PI * clamp(a)) * (1 - Math.abs(bash)) : 0;
+    R(A[0], -0.35 - lift * 0.1 - bash * 0.95 + s * 0.05, 0, 0.2 - bash * 0.12);
     const r = Sh.userData.rest, yaw = r ? r[1] : 1.08, sn = Math.sin(yaw), cs = Math.cos(yaw);
-    _vy.set(0.72, -0.2 - lift * 0.15, -0.66).normalize();                           // the forearm's own +Y: back toward the elbow
+    _vy.set(0.72 - 0.22 * bash, -0.2 - lift * 0.15, -0.66 - 0.12 * bash).normalize();                           // the forearm's own +Y: back toward the elbow
     _vd.set(0.35, 0, 0.94); _vd.addScaledVector(_vy, -_vd.dot(_vy)).normalize();    // which way the strapped side should face
     _ve.crossVectors(_vy, _vd);
     _vx.copy(_vd).multiplyScalar(sn).addScaledVector(_ve, cs); _vz.copy(_vd).multiplyScalar(cs).addScaledVector(_ve, -sn);
@@ -2474,11 +2485,13 @@ function aimCrossbow(rig, c, base, W) {
   const up = keys(a, [[0, 0], [0.2, 1], [0.8, 1], [1, 0]]);                            // shouldered and aimed
   const kick = keys(a, [[0, 0], [0.44, 0], [0.47, 1], [0.66, 0], [1, 0]]);             // the loose jolts the muzzle up
   const B = rig.build || 1, ws = rig.wscale || 1, hr = rig.handR || 0.036;
-  R(T, (-0.03 - 0.06 * kick) * up, -0.5 * up, 0.02 * up);                             // left shoulder toward the target
+  const gun = base.cur && base.cur.cp && base.cur.cp.gun ? 1 : 0;                      // powder kicks harder than a bowstring: the shoulder is driven back
+  R(T, (-0.03 - (0.06 + 0.12 * gun) * kick) * up, -0.5 * up, 0.02 * up);                             // left shoulder toward the target
   R(rig.head, 0.17 * up, 0.42 * up, 0.24 * up);                                       // cheek down to the stock, eye along it
   // the butt plate sits in front of the right shoulder joint (torso space), the bolt points at the target
   const S = _kg.copy(A[1].position).add(_ka.set(0.05 * B, 0.035 * B, 0.075 * B)).applyQuaternion(T.quaternion).add(T.position);
-  const k = 0.13 * kick;
+  const k = (0.13 + 0.13 * gun) * kick;
+  S.z -= 0.035 * gun * kick * B;
   _kc.set(0, Math.cos(k), -Math.sin(k)); _ke.set(0, Math.sin(k), Math.cos(k));
   frameQ(_qw, _kc, _ke);
   const G = S.sub(_ka.set(0, 0.043 * ws, -0.2 * ws).applyQuaternion(_qw));
@@ -2490,6 +2503,27 @@ function aimCrossbow(rig, c, base, W) {
   const q = _q2.copy(_qh);
   reachArm(rig, 0, contact, _ke.set(0.6, -1, 0.05), up);
   setHand(rig, 0, q, up);
+}
+
+/**
+ * After the shot (re 0..1): a crossbow is tipped muzzle-down and its windlass cranked; a gun is stood muzzle-up
+ * against the chest and the charge rammed home. Both come back to the carry as the reload ends.
+ */
+function reloadShouldered(rig, c, base, W, re) {
+  const { R, keys } = base, T = rig.torso, A = rig.arms;
+  const w = keys(re, [[0, 0], [0.16, 1], [0.84, 1], [1, 0]]);
+  if (w <= 0) return;
+  const B = rig.build || 1, ws = rig.wscale || 1, gun = base.cur.cp && base.cur.cp.gun;
+  R(T, 0.16 * w, -0.12 * w, 0);
+  R(rig.head, 0.32 * w, 0.1 * w, 0);
+  // the weapon's +Z is its bore: down and forward for the crossbow, up and a little forward for the gun
+  if (gun) { _kc.set(0, 0.5, -0.87); _ke.set(0, 0.87, 0.5); } else { _kc.set(0, 0.6, 0.8); _ke.set(0, -0.8, 0.6); }
+  const G = _kg.copy(A[1].position).add(_ka.set(0.1 * B, gun ? -0.2 * B : -0.24 * B, 0.2 * B)).applyQuaternion(T.quaternion).add(T.position);
+  holdWeapon(rig, G, _kc, _ke, _kb.set(-0.5, -0.85, -0.25), w);
+  const turn = re * Math.PI * 2 * (gun ? 3 : 5);
+  if (gun) _kf.copy(_ke).multiplyScalar((0.2 + 0.09 * Math.sin(turn)) * ws).add(G);                       // the rammer worked up and down the bore
+  else _kf.copy(_ke).multiplyScalar(-0.06 * ws).addScaledVector(_kc, (0.05 + 0.035 * Math.cos(turn)) * ws).add(G).add(_ka.set(0.035 * Math.sin(turn) * ws, 0, 0));   // the crank turned at the tiller
+  reachArm(rig, 0, _kf, _ke.set(0.6, -1, 0.05), w);
 }
 
 /** sling: hangs from the fist; to shoot, whirl it overhead twice and cast it overarm at the target */

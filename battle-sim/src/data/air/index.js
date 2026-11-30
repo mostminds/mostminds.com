@@ -78,9 +78,10 @@
 //     harpoon     { pull }                 hauls a ship, monster or airship into its guns
 //     swarm       { dmg, radius }          stinging/biting swarms blind and wear down fliers
 //
-// Designs live in a.js and b.js; this file merges them.
+// Designs live in a.js, b.js and c.js; this file merges them.
 import { AIRWINGS as A } from './a.js';
 import { AIRWINGS as B } from './b.js';
+import { AIRWINGS as C } from './c.js';
 
-export const AIRWINGS = { ...A, ...B };
+export const AIRWINGS = { ...A, ...B, ...C };
 export const AIR_ROLES = ['transport', 'bomber', 'fighter', 'cas', 'hunter', 'naval', 'assault', 'escort'];

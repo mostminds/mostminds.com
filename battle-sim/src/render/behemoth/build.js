@@ -91,9 +91,9 @@ function patterns(X) {
   const P = (pat, col, col2, o = {}) => ({ pat, col: lin(col), col2: lin(col2 ?? hexShade(col, 0.78)), seed, ...o });
   let wallPat = 'ashlar';
   const W = {
-    marble: ['aethel', 'velvet', 'caliphate', 'goldsands', 'sunkings', 'principalities'],
+    marble: ['aethel', 'velvet', 'caliphate', 'goldsands', 'sunkings', 'principalities', 'concordat', 'windsworn'],
     brick: ['westmark'], plank: ['skar', 'goblin', 'greenhide', 'gorge', 'cloven'], plate: ['grom', 'ironbound', 'malvash', 'screaming'],
-    obsidian: ['kaelneth', 'infernal', 'crimson'], sand: ['khemet', 'xibalba', 'emerald', 'ashur'], lacquer: ['tianlong', 'nagavar', 'shogunate'],
+    obsidian: ['kaelneth', 'infernal', 'crimson', 'emberhollow'], sand: ['khemet', 'xibalba', 'emerald', 'ashur'], lacquer: ['tianlong', 'nagavar', 'shogunate'],
     felt: ['khanate', 'kurgan'], plaster: ['hearthmoot'], crystal: ['labyrinth'], ice: ['fimbul'], bone: ['drowned'], coral: ['pearlfleet'],
   };
   for (const [k, list] of Object.entries(W)) if (list.includes(fid)) wallPat = k;

@@ -11,7 +11,22 @@
 // arm (index 1) carries the weapon. Quads: legs/shins are [front-left,
 // front-right, back-left, back-right]. Models face +Z; limbs hang down -Y, so
 // a negative X rotation swings a limb forward and a positive one bends a knee.
+import { XMOVES, XBODY, variantOf, undoLayer, layer, deathStyle, nudge } from './combat.js';
 const ANIMATORS = {};
+// what the call in hand is about: the view's extras (fx), the unit's combat profile (cp), the rig the stock upper
+// body last posed (ub) and the one the stock walk posed (bp), and the blow picked for it (v, for rig vr)
+const cur = { fx: null, cp: null, ub: null, bp: null, vr: null, v: null };
+const NO_MOVE = [0, -0.2, 0];
+const _arm = [0, 0, 0];
+/** shoulder pitch, elbow bend and spread of the weapon arm at `a` through a move of combat.js XMOVES */
+function armAt(move, a) {
+  if (!move) return NO_MOVE;
+  let i = 1;
+  while (i < move.length - 1 && a > move[i][0]) i++;
+  const k0 = move[i - 1], k1 = move[i], t = ease(Math.min(1, Math.max(0, (a - k0[0]) / (k1[0] - k0[0]))));
+  _arm[0] = lerp(k0[1] ?? 0, k1[1] ?? 0, t); _arm[1] = lerp(k0[2] ?? -0.2, k1[2] ?? -0.2, t); _arm[2] = lerp(k0[3], k1[3], t);
+  return _arm;
+}
 /** add or replace animators: { kind: (rig, inner, ctx, base) => void } */
 export function registerAnimators(map) { Object.assign(ANIMATORS, map); }
 
@@ -42,7 +57,17 @@ export function upperBody(rig, c, style = rig.attack) {
   const k = c.moving ? 1 : 0, s = Math.sin(t * 9.5 + phase), idle = Math.sin(t * 1.6 + phase);
   const A = rig.arms || [], F = rig.forearms || [];
   let tx = k * 0.06, ty = -s * 0.1 * k, tz = idle * 0.012;
-  if (atk < 0) {
+  cur.ub = rig;
+  const X = atk >= 0 ? XBODY[(style = variantOf(rig, cur, style))] : null;
+  if (X) {
+    // a blow from combat.js: the weapon arm from its move, the trunk and off arm from its body keys
+    const a = atk, m = X.ra ? null : armAt(XMOVES[style], a);
+    if (m) { R(A[1], m[0], 0, m[2]); R(F[1], m[1]); } else { R(A[1], keys(a, X.ra), 0, X.rz || 0); R(F[1], X.rf ? keys(a, X.rf) : -0.4); }
+    R(A[0], keys(a, X.la), 0, X.lz || 0); R(F[0], X.lfk ? keys(a, X.lfk) : X.lf ?? -0.7);
+    tx = keys(a, X.tx); ty = keys(a, X.ty);
+    if (X.pulse) { const p = Math.sin(a * Math.PI * 8) * 0.05 * Math.sin(a * Math.PI); F[0] && (F[0].rotation.x += p); F[1] && (F[1].rotation.x += p); }
+    R(rig.head, X.rise ? -0.3 * Math.sin(a * Math.PI) : 0, -ty * 0.55);
+  } else if (atk < 0) {
     R(A[0], s * 0.45 * k + idle * 0.02, 0, 0.03 * idle); R(F[0], -(0.18 + 0.3 * k + 0.12 * Math.max(0, s) * k));
     R(A[1], -s * 0.45 * k - idle * 0.02, 0, -0.03 * idle); R(F[1], -(0.18 + 0.3 * k + 0.12 * Math.max(0, -s) * k));
     R(rig.head, idle * 0.03, Math.sin(t * 0.7 + phase * 2) * 0.12 * (1 - k));
@@ -107,6 +132,7 @@ export function die(inner, c, side = false) {
 
 export function biped(rig, inner, c) {
   const ph = c.t * 9.5 + c.phase, k = c.moving && !c.flying ? 1 : 0;
+  cur.bp = rig;
   const L = rig.legs || [], S = rig.shins || [];
   for (let i = 0; i < 2; i++) {
     const sg = i === 0 ? 1 : -1;
@@ -177,7 +203,7 @@ export function ram(rig, inner, c) {
   if (c.dead > 0) { inner.rotation.z = Math.min(1, c.dead) * 0.5; inner.position.y = -Math.max(0, c.dead - 0.5) * 0.4 * (inner.scale.y || 1); } else inner.rotation.z = 0;
 }
 
-const BASE = { R, P, keys, upperBody, flap, wagTail, die, biped, quad, spider, float, ram };
+const BASE = { R, P, keys, upperBody, flap, wagTail, die, biped, quad, spider, float, ram, cur, variant: (rig, style) => variantOf(rig, cur, style) };
 Object.assign(ANIMATORS, { biped, quad, spider, float, ram });
 /** the shared helpers every animator is handed (for composite models that drive other bodies' animators) */
 export const ANIM_BASE = BASE;
@@ -186,9 +212,12 @@ export function runAnimator(kind, rig, inner, ctx) { (ANIMATORS[kind] || biped)(
 
 /** ctx: { t (s), moving, atk (-1 or 0..1), dead (0 or 0..1.5), phase, flying } */
 export function animateRig(model, ctx) {
-  const rig = model.userData.rig, inner = model.userData.inner;
+  const rig = model.userData.rig, inner = model.userData.inner, fx = ctx.fx || null;
+  cur.fx = fx; cur.cp = rig.cp || null; cur.ub = null; cur.bp = null; cur.vr = null; cur.v = null;
+  if (rig._u || rig._o) undoLayer(rig, inner);
   (ANIMATORS[rig.kind] || biped)(rig, inner, ctx, BASE);
-  if (ctx.fx) applyFx(rig, inner, ctx);
+  if (fx) applyFx(rig, inner, ctx);
+  cur.fx = null; cur.cp = null;
 }
 
 // Layered on top of every family's own animation:
@@ -200,8 +229,10 @@ function applyFx(rig, inner, c) {
   if (c.dead > 0 && fx.death) {
     const d = fx.death, s = d.seed | 0, e = ease(Math.min(1, c.dead * 2));
     const rx = inner.rotation.x, rz = inner.rotation.z, backFaller = Math.abs(rx) >= Math.abs(rz);
+    // spin, crumple and clutch are posed by combat.js
+    const newer = backFaller && deathStyle(rig, inner, c, d, rx);
     if (!backFaller) inner.rotation.z = rz * (s & 1 ? 1 : -1); // four-legged and long bodies roll onto either flank
-    else if (d.style === 'front') inner.rotation.x = Math.abs(rx) * 0.97; // on its face
+    else if (!newer && d.style === 'front') inner.rotation.x = Math.abs(rx) * 0.97; // on its face
     else if (d.style === 'side') { inner.rotation.x = 0; inner.rotation.z = Math.abs(rx) * (s & 1 ? 1 : -1); }
     else if (d.style === 'kneel') {
       // sinks to the knees, hangs there, then pitches forward
@@ -221,22 +252,24 @@ function applyFx(rig, inner, c) {
     if (rig.head) rig.head.rotation.y += sp(10, 0.5);
     return;
   }
-  if (fx.duel && c.dead <= 0) {
+  if (c.dead > 0) return;
+  layer(rig, inner, c, cur);
+  if (fx.duel) {
     const d = fx.duel, w = bell(d.k), sc = inner.scale.z || 1;
     if (d.role === 'a') {
       // the attacker steps into the blow; a killing stroke is driven right through
-      inner.position.z += (d.kind === 'kill' ? 0.3 : 0.2) * w * sc;
+      nudge(rig, inner, (d.kind === 'kill' ? 0.3 : 0.2) * w * sc);
       if (rig.torso) { rig.torso.rotation.x += (d.kind === 'kill' ? 0.3 : 0.16) * w; rig.torso.rotation.y += (d.kind === 'kill' ? -0.35 : -0.15) * w; }
     } else if (d.kind === 'parry') {
       // the defender gives a half step and throws the guard up
-      inner.position.z -= 0.12 * w * sc;
+      nudge(rig, inner, -0.12 * w * sc);
       const guard = rig.arms && (rig.shield ? rig.arms[0] : rig.arms[1]);
       if (guard) { guard.rotation.x -= 1.1 * w; guard.rotation.z += (rig.shield ? 0.5 : -0.3) * w; }
       if (rig.torso) rig.torso.rotation.x -= 0.12 * w;
     } else {
       // struck: the body jerks back from the blow
       const late = bell(Math.max(0, d.k - 0.35) / 0.65);
-      inner.position.z -= 0.2 * late * sc;
+      nudge(rig, inner, -0.2 * late * sc);
       if (rig.torso) { rig.torso.rotation.x -= 0.4 * late; rig.torso.rotation.y += 0.25 * late; }
       if (rig.head) rig.head.rotation.x -= 0.35 * late;
     }

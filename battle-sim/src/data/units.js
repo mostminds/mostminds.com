@@ -316,6 +316,9 @@ export const LEADERS = {
   balor: ['Bog-Lord', 'balor_brute'], kurgan: ['Great Khagan', 'kurgan_cataphract'], hearthmoot: ['The Thain', 'hearthmoot_militia'], baobab: ['Elder of the Great Baobab', 'baobab_spear'],
   nagavar: ['Serpent-Raja', 'nagavar_cobraGuard'], pearlfleet: ['Admiral of the Pearl Fleets', 'pearlfleet_tridentGuard'], glimmer: ['Chief Artificer of Glimmer-Hill', 'glimmer_pike'],
   khanate: ['Great Khan', 'khanate_khanGuard'], emerald: ['River-Queen', 'emerald_blade'], deeproot: ['Elder of the Whispering Canopy', 'deeproot_hunter'], goldsands: ['Sultan of the Golden Sands', 'goldsands_dervish'],
+  windsworn: ['Sky-Hierarch', 'windsworn_wingGuard'], emberhollow: ['Caldera-Speaker', 'emberhollow_warden'], nettlewick: ['High Boughmaster', 'nettlewick_bark'],
+  brinevigil: ['Grand Warden of the Vigil', 'brinevigil_knight'], concordat: ['High Arbiter of the Unbroken Law', 'concordat_paladin'],
+  sundering: ['Hierophant of the Sundering', 'sundering_ruinBearer'], equinox: ['Keeper of the Even Scale', 'equinox_warden'],
 };
 /** the unit id of a faction's general */
 export const leaderOf = (faction) => (LEADERS[faction] ? `${faction}_leader` : null);

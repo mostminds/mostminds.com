@@ -332,4 +332,58 @@ export const SKY = {
     arts: { fog: 0.2, breath: 'sound' },
     note: 'A pearl-white hull beneath a glowing, trailing bell of jellyfish silk. It drifts in its own sea-haze and booms with conch-song that stuns those below.',
   },
+
+  // ---- The younger peoples and the three cults ----
+  windsworn: {
+    kind: 'beast', name: 'Hierarch Roc', creature: 'roc', hangar: 'talon',
+    look: { body: 0xd8c8a8, wing: 0xe89a2a, belly: 0xf2ecd8 }, riders: 4,
+    mul: { speed: 1.25, hull: 0.9 },
+    arts: { dive: true, snatch: 2, swarm: true },
+    note: 'A saffron-winged roc with a gilded perch-frame on its back and a cloud of zealots flying in its wake. It stoops on its mark like a thrown spear and carries off whoever was standing there.',
+  },
+  emberhollow: {
+    kind: 'airship', name: 'Thermal Cinder-Raft', envelope: 'ribbed', hangar: 'ventWisp',
+    look: { hull: 0x2a2630, envelope: 0x5a1a10, trim: 0xffb040 },
+    dress: ['stacks', 'braziers', 'plates', 'chains', 'glow'],
+    mul: { armour: 1.25, speed: 0.9 },
+    arts: { breath: 'fire', bulwark: 0.4, volatile: 160 },
+    note: 'A slab of black pumice slung beneath a ribbed bag of hot vent-gas, its furnace mouth open to the ground. It pours liquid glass on what is below and bursts like a kiln if the bag is holed.',
+  },
+  nettlewick: {
+    kind: 'airship', name: 'Thistledown Sky-Basket', envelope: 'patched', hangar: 'glider',
+    look: { hull: 0x7a5a36, envelope: 0xc8482a, trim: 0xe8c84a },
+    dress: ['rotors', 'crowsNest', 'lanterns', 'cages', 'banners'],
+    mul: { speed: 1.1, hull: 0.85 },
+    arts: { rockets: 4, flares: 0.25 },
+    note: 'A great wicker basket under a patchwork of red silk and stitched leaves, pedalled along by a dozen gnomes on a whirligig. It scatters conker-bombs by the basketful and dazzles enemy fliers with firework flares.',
+  },
+  brinevigil: {
+    kind: 'airship', name: 'Watch-Lamp Blimp', envelope: 'dirigible',
+    look: { hull: 0x2a2a2c, envelope: 0xc89a2a, trim: 0x4ae0a0 },
+    dress: ['lamp', 'turrets', 'crowsNest', 'chains', 'banners'],
+    arts: { steady: true, flares: 0.3 },
+    note: 'An ochre oilcloth blimp with a tarred gondola and a great green ward-lamp in its nose. The lamp steadies its own swivel-guns on their marks and blinds the eyes of whatever flies at it.',
+  },
+  concordat: {
+    kind: 'airship', name: 'Aerial Tribunal', envelope: 'none', hangar: 'lampwing',
+    look: { hull: 0xe0d8c8, envelope: 0xf0ead8, trim: 0xe8c040 },
+    dress: ['runeRings', 'lamp', 'turrets', 'banners', 'glow'],
+    mul: { armour: 1.2, speed: 0.9 },
+    arts: { breath: 'light', bulwark: 0.35, steady: true },
+    note: 'A white marble dais with three high seats, borne up by slowly turning rings of gilt script. Sentence is passed from it as a column of light, and small shot rings off its wards.',
+  },
+  sundering: {
+    kind: 'beast', name: 'Pyre-Vulture', creature: 'vulture', hangar: '!bat',
+    look: { body: 0x2a2226, wing: 0x5a1010, belly: 0xff6a2a }, riders: 3,
+    mul: { hull: 1.1 },
+    arts: { breath: 'fire', shriek: 0.25, wild: true },
+    note: 'A bald, soot-black carrion bird fed on rite-fires until it smoulders from within. It vomits flame on the ranks below, its scream unseats riders, and it goes on killing after its own are dead.',
+  },
+  equinox: {
+    kind: 'beast', name: 'Great Gloaming Moth', creature: 'moth', hangar: 'gloamMoth',
+    look: { body: 0xd8d0b8, wing: 0x4a3a5a, belly: 0x5a7a52 }, riders: 3,
+    mul: { hull: 1.1, speed: 0.95 },
+    arts: { fog: 0.3, regen: 5, petrify: 0.1 },
+    note: 'A moth as broad as a barn, one pair of wings pale as dawn and the other dark as dusk. It flies in a haze of its own dust, mends as it goes, and the dust turns what strikes it to lichened stone.',
+  },
 };

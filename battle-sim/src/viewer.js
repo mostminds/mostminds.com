@@ -3,17 +3,28 @@
 //   kind: unit | struct | ship | creature | fort | craft | weapon     id: one id, or several separated by commas (shown side by side)
 //   an id may carry its own pose and time, e.g. id=knight@idle,knight@attack:0.38,knight@attack:0.55,knight@death
 //   pose: idle | walk | attack | death | fly           t: animation time in seconds (default picks a telling frame)
+//   combat poses (render/combat.js), each with :t for its progress 0..1:
+//     attack-stab | attack-slash | attack-crush, or a named blow: attack-cut, -rise, -smash, -hook, -lunge, -overstab,
+//       -sweep, -bash, -slam, -swing, -thrust, -punchR, -punchL          var-<n>: the n-th blow the unit would throw
+//     throw (javelins, axes, knives)     reload (crossbows and guns, after the shot)
+//     cast-channel | cast-thrust | cast-summon | cast-heal
+//     block | parry | dodge | flinch | stagger
+//     special-spin | special-leap | special-flurry
+//     emote-cheer | emote-taunt | emote-fear | emote-hammer | emote-saw | emote-bandage | emote-heal | emote-haul
+//     fidget-0 .. fidget-4 (idle life)
+//     death-back | -front | -side | -kneel | -blast | -spin | -crumple | -clutch (the bare style names work too)
 //   lod: detail level to force (0 = closest)            detail: low | medium | high | ultra
 //   view: quad (default: front, side, back three-quarter, close-up) | single
 //   ref=1 stands a footman beside buildings and ships for scale
 //   cam=az,el,dist[,tx,ty,tz][;...] free cameras (degrees; dist x the fitted distance)   water=<y> sea surface instead of ground
-//   ground=0 hides the ground   opts=<json> options for kind=weapon   bbox=1 reports each model's bounds in stats
+//   wrap=<n> lays the models out n to a row (pose sheets)   ground=0 hides the ground   opts=<json> options for kind=weapon   bbox=1 reports each model's bounds in stats
 import * as THREE from 'three';
 import { Stage } from './render/stage.js';
 import { buildUnitModel, animateUnit, buildStructure, buildShip, buildCreature, animateCreature, buildCraft, setLod } from './render/models.js';
 import { setDetail, triangleStats, assemble, cloneRigged } from './render/rigkit.js';
 import { weapon as makeWeapon, shield as makeShield } from './render/bodies/weapons.js';
 import { prepareDef } from './engine/battle.js';
+import { specialAtk, DEATH_STYLES } from './render/combat.js';
 import { UNITS as GAME_UNITS, EXAMPLE_UNIT } from './data/units.js';
 const UNITS = { ...GAME_UNITS, _example: EXAMPLE_UNIT };
 // (raw specs from kind=spec / kind=wing are added to this table below)
@@ -69,14 +80,17 @@ if (q.get('ground') === '0') ground.visible = false;
 
 const box = new THREE.Box3();
 const items = [];
-let x = 0;
+let x = 0, rowZ = 0, rowDepth = 0, placed = 0;
+const wrap = +(q.get('wrap') || 0);
 // an id may carry its own pose and time: knight@attack:0.38 (so one sheet can show several poses of one unit)
-const DEFAULT_T = { idle: 0.4, walk: 0.165, attack: 0.5, death: 0.5, fly: 0.3 };
+const DEFAULT_T = { idle: 0.4, walk: 0.165, attack: 0.5, death: 0.5, fly: 0.3, throw: 0.4, reload: 0.5, block: 0.4, parry: 0.3, dodge: 0.4, flinch: 0.2, stagger: 0.25 };
+const CASTS = { channel: 'castChannel', thrust: 'castThrust', summon: 'castSummon' };
+const defaultT = (pose) => DEFAULT_T[pose] ?? (pose.startsWith('attack-') || pose.startsWith('var-') ? 0.55 : pose.startsWith('cast-') ? 0.55 : pose.startsWith('special-') ? 0.5 : pose.startsWith('death-') ? 0.5 : 0.4);
 for (const spec of ids) {
   const t0 = performance.now();
   const [id, own] = spec.split('@');
   const pose = own ? own.split(':')[0] : q.get('pose') || 'idle';
-  const T = own && own.includes(':') ? +own.split(':')[1] : !own && q.has('t') ? +q.get('t') : DEFAULT_T[pose] ?? 0.4;
+  const T = own && own.includes(':') ? +own.split(':')[1] : !own && q.has('t') ? +q.get('t') : defaultT(pose);
   let m = null, width = 1.2, anim = null, late = null;
   try {
     if (kind === 'unit') {
@@ -87,7 +101,18 @@ for (const spec of ids) {
         if (pose === 'walk') animateUnit(m, T, true, -1, 0, 0, false);
         else if (pose === 'attack') animateUnit(m, 0.4, false, T, 0, 0, false);
         else if (pose === 'death') animateUnit(m, 0.4, false, -1, T, 0, false);
-        else if (['back', 'front', 'side', 'kneel', 'blast'].includes(pose)) animateUnit(m, 0.4, false, -1, T, 0, false, { death: { style: pose, seed: (id.length * 7919 + Math.round(T * 100) * 31) >>> 0 } }); // death variants
+        else if (pose.startsWith('death-') && DEATH_STYLES.includes(pose.slice(6))) animateUnit(m, 0.4, false, -1, T, 0, false, { death: { style: pose.slice(6), seed: (id.length * 7919 + Math.round(T * 100) * 31) >>> 0 } });
+        else if (DEATH_STYLES.includes(pose)) animateUnit(m, 0.4, false, -1, T, 0, false, { death: { style: pose, seed: (id.length * 7919 + Math.round(T * 100) * 31) >>> 0 } });
+        else if (pose.startsWith('attack-')) animateUnit(m, 0.4, false, T, 0, 0, false, { id: 0, n: 0, force: pose.slice(7), idle: false });
+        else if (pose.startsWith('var-')) animateUnit(m, 0.4, false, T, 0, 0, false, { id: 0, n: +pose.slice(4) || 0, idle: false });
+        else if (pose === 'throw') animateUnit(m, 0.4, false, T, 0, 0, false, { id: 0, n: 0, idle: false });
+        else if (pose === 'reload') animateUnit(m, 0.4, false, -1, 0, 0, false, { id: 0, n: 0, re: T, idle: false });
+        else if (pose === 'cast-heal') animateUnit(m, 0.4, false, -1, 0, 0, false, { id: 0, n: 0, emote: { name: 'heal', k: 0.5 }, idle: false });
+        else if (pose.startsWith('cast-')) animateUnit(m, 0.4, false, T, 0, 0, false, { id: 0, n: 0, force: CASTS[pose.slice(5)] || 'cast', idle: false });
+        else if (['block', 'parry', 'dodge', 'flinch', 'stagger'].includes(pose)) animateUnit(m, 0.4, false, -1, 0, 0, false, { id: 0, n: 0, react: { kind: pose, k: T, s: 1 }, idle: false });
+        else if (pose.startsWith('special-')) animateUnit(m, 0.4, false, specialAtk(pose.slice(8), T), 0, 0, false, { id: 0, n: 0, special: pose.slice(8), idle: false });
+        else if (pose.startsWith('emote-')) animateUnit(m, T * 2, false, -1, 0, 0, false, { id: 0, n: 0, emote: { name: pose.slice(6), k: 0.5 }, idle: false });
+        else if (pose.startsWith('fidget-')) animateUnit(m, 0.4, false, -1, 0, 0, false, { id: 0, n: 0, fidget: +pose.slice(7) || 0 });
         else if (pose.startsWith('duel')) { const [, role, kind] = pose.split('-'); animateUnit(m, 0.4, false, role === 'a' ? T : -1, 0, 0, false, { duel: { role, kind, k: T } }); } // knight@duel-a-kill:0.5
         else if (pose === 'fly') animateUnit(m, T, true, -1, 0, 0, true);
         else if (pose.startsWith('sig') && m.userData.rig) { const r = m.userData.rig; r.sig = pose.split('-')[1] || 'sig'; r.sigAt = 0; animateUnit(m, T * 2.4, false, -1, 0, 0, !!def.fly); } // a boss's signature action at progress T (carnivalBosses.js), e.g. carn_gutrot@sig:0.5
@@ -134,7 +159,10 @@ for (const spec of ids) {
     }
   } catch (err) { stats.errors.push(`${id}: ${err.stack || err}`); }
   if (!m) continue;
-  m.position.x = x + width / 2; x += width;
+  // wrap=<n> lays the models out n to a row, each row behind the last (pose sheets)
+  if (wrap && placed && placed % wrap === 0) { x = 0; rowZ -= rowDepth; rowDepth = 0; }
+  rowDepth = Math.max(rowDepth, width * 2.4); placed++;
+  m.position.x = x + width / 2; m.position.z = rowZ; x += width;
   m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   stage.scene.add(m);
   if (q.has('lod')) setLod(m, +q.get('lod'));

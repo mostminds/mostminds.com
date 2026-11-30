@@ -25,6 +25,7 @@ import { getDetail } from './rigkit.js';
 import { TICK_MS } from '../engine/combat.js';
 import { FleetFx, P, G, toWorld } from './fleetFx.js';
 import { AirFx } from './airFx.js';
+import { combatCue, unitMotion, releaseDelay } from './combatView.js';
 
 export const SIDE_COLORS = [0x3d7bd9, 0xd9463d, 0xc9a640]; // the third: the neutrals (mercenary guards and lair beasts)
 // camera distance (in unit sizes) beyond which a model drops to the next detail level
@@ -907,7 +908,10 @@ export class LandView {
   }
 
   unitPos(u, alpha, out) {
-    if (u.ride) return rideUnitPos(this, u, alpha, out); // carried by a carnival ride (rides.js)
+    // carried by a carnival ride (rides.js). The transit lines keep a soldier's booking for a balloon or cable car in
+    // the same field ({ line, from, to, until }, transit.js): that one is still on his own feet, and reading it as a
+    // ride gave a position that was not a number, which then stayed with him for good
+    if (u.ride && u.ride.t1 !== undefined) return rideUnitPos(this, u, alpha, out);
     const s = u.def.size / 2;
     if (u.aboard >= RIDE) {
       const L = this.b.transit.lines[u.aboard - RIDE], tm = this.transitMarks && this.transitMarks[L.id], k = L.crew ? L.crew.indexOf(u.id) : -1;
@@ -956,6 +960,7 @@ export class LandView {
     const msgs = [];
     for (const e of events) {
       if (e.type === 'airRole' || e.type === 'behemoth') { this.airFx?.onEvent(e, msgs); continue; }
+      combatCue(this, e); // flinches, blocks, cheers and the rest of the fighters' body language (combatView.js)
       if (e.type === 'attack') {
         const u = b.units[e.from];
         if (e.style === 'melee') { if (e.air !== undefined) { this.airPos(b.airships[e.air], 1, w); st.puff(w.clone(), 0xd8d0c0, 0.25, 0.5); } continue; }
@@ -967,7 +972,10 @@ export class LandView {
         else if (e.ship !== undefined) { const sh = b.ships[e.ship]; w.set(sh.x, 0.8, sh.y); this.shipFrom[e.ship] = { x: v.x, z: v.z }; }
         else if (e.air !== undefined) { this.airPos(b.airships[e.air], 1, w); this.airModels[e.air].from = { x: v.x, z: v.z }; }
         else { this.unitPos(b.units[e.to], 1, w); w.y += 0.5; }
-        st.projectile(v.clone(), w.clone(), e.proj, (e.delay * TICK_MS) / 1000 / this.speed, e.proj === 'arrow' || e.proj === 'ranged' ? 0.8 : 0.2);
+        // the missile leaves at the loose or the top of the throw, not as the draw begins
+        const rel = releaseDelay(this, u, e.delay), from = v.clone(), to = w.clone(), arc = e.proj === 'arrow' || e.proj === 'ranged' ? 0.8 : 0.2;
+        if (rel > 0) this.later(rel, () => st.projectile(from, to, e.proj, ((e.delay - rel) * TICK_MS) / 1000 / this.speed, arc));
+        else st.projectile(from, to, e.proj, (e.delay * TICK_MS) / 1000 / this.speed, arc);
       } else if (e.type === 'gunFire') {
         const g = b.guns[e.gun];
         // a model may say where its muzzle is: userData.muzzle = [distance out along the barrel, height]
@@ -1543,6 +1551,7 @@ export class LandView {
     }
     const v = new THREE.Vector3();
     const tickNow = b.tick + alpha;
+    this.frameNo = (this.frameNo || 0) + 1;
     const cam = this.stage.camera.position;
     while (this.models.length < b.units.length) this.models.push(this.addUnitModel(b.units[this.models.length]));
     this.addAirModels?.();
@@ -1576,7 +1585,7 @@ export class LandView {
       if (u.aboard < 0) {
         if (u.def.size === 1) { m.position.x += (((u.id * 73) % 17) / 17 - 0.5) * 0.3; m.position.z += (((u.id * 137) % 19) / 19 - 0.5) * 0.3; } // not ruler-straight ranks
         if (died !== undefined) { if (ud.sp) m.position.copy(ud.sp); } // he lies where he actually was
-        else if (!ud.sp || ud.sp.distanceToSquared(m.position) > 16) ud.sp = m.position.clone();
+        else if (!ud.sp || !(ud.sp.distanceToSquared(m.position) <= 16)) ud.sp = m.position.clone(); // (also when either is not a number)
         else {
           const k = 1 - Math.exp(-dt * speed * (6.5 + (u.id % 5) * 0.5));
           const ox = ud.sp.x, oz = ud.sp.z;
@@ -1597,8 +1606,9 @@ export class LandView {
       }
       let duel = m.userData.duel;
       if (duel) { const k = (t - duel.t0) * speed / duel.dur; if (k >= 1 || !u.alive) { m.userData.duel = null; duel = null; } else duel.k = Math.max(0, k); }
-      const since = (tickNow - u.lastAttack) * 0.6 * 1.6;
-      const atk = since >= 0 && since < 1 ? since : -1;
+      // the swing, and everything else the body says about the fight (combatView.js); each unit keeps its own time
+      const cfx = unitMotion(this, u, m, tickNow, t, speed, (ud.vel || 0) > 0.35, m.userData.lod ? m.userData.lod.level : 0);
+      const atk = cfx.atk;
       const facing = dth ? dth.face : duel && b.units[duel.other] ? Math.atan2(b.units[duel.other].y - u.y, b.units[duel.other].x - u.x) : walkDir !== null && atk < 0 ? walkDir : u.face;
       const want = Math.PI / 2 - facing;
       let d = want - m.userData.rotY; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1615,7 +1625,11 @@ export class LandView {
         if (dead > 0 || duel) lv = Math.min(lv, m.userData.lod.levels - 2); // the far level cannot bend, and these must
         setLod(m, lv);
       }
-      animateUnit(m, airborne ? t : ud.clock, moving || airborne, duel && duel.role === 'a' && atk < 0 ? duel.k : atk, dead, m.userData.phase, airborne, dth || duel ? { death: dth, duel } : null);
+      cfx.death = dth || null; cfx.duel = duel || null;
+      // the farthest level is one rigid mesh: nothing on it can bend, so it is stood at rest once and left
+      const rigid = !!m.userData.lod && m.userData.lod.far && m.userData.lod.level === m.userData.lod.levels - 1 && !u.def.fly && dead <= 0;
+      if (!rigid) { ud.atRest = false; animateUnit(m, airborne ? t : ud.clock, moving || airborne, duel && duel.role === 'a' && atk < 0 ? duel.k : atk, dead, m.userData.phase, airborne, cfx); }
+      else if (!ud.atRest) { ud.atRest = true; animateUnit(m, 0.4, false, -1, 0, m.userData.phase, false, null); }
       if (u.def.fly) m.userData.disc.position.y = -(m.position.y - Math.max(0, this.groundY(u.x, u.y))) + 0.02;
       m.userData.rig?.mixer?.update(dt * speed);
       if (u.alive) { m.userData.bar.visible = u.hp < u.def.hp; if (u.hp < u.def.hp) setBar(m.userData.bar, u.hp / u.def.hp); }
@@ -1766,12 +1780,12 @@ export class LandView {
       const d = 0.9 + pick * 1.6;
       fling = { x: -Math.cos(from) * d, z: -Math.sin(from) * d, h: 0.5 + pick * 0.6 };
     } else if (m.userData.duel && m.userData.duel.kind === 'kill') { style = 'kneel'; face = from; }
-    else if (e.style === 'fall' || e.style === 'poison') style = pick < 0.5 ? 'front' : 'kneel';
+    else if (e.style === 'fall' || e.style === 'poison') style = pick < 0.3 ? 'front' : pick < 0.55 ? 'kneel' : pick < 0.8 ? 'crumple' : 'clutch';
     else if (e.style === 'melee' || e.style === 'stomp') {
-      if (rel > 2.0) style = 'front';            // cut down from behind: pitches forward
-      else if (rel > 0.9) style = 'side';         // taken in the flank
-      else { style = pick < 0.3 ? 'kneel' : 'back'; face = from; }
-    } else { style = pick < 0.6 ? 'back' : pick < 0.85 ? 'side' : 'kneel'; if (style !== 'side') face = from; } // shot or blasted by magic
+      if (rel > 2.0) style = pick < 0.7 ? 'front' : 'crumple'; // cut down from behind: pitches forward, or simply folds
+      else if (rel > 0.9) style = pick < 0.65 ? 'side' : 'spin'; // taken in the flank: the blow may turn him round
+      else { style = pick < 0.2 ? 'kneel' : pick < 0.36 ? 'crumple' : pick < 0.52 ? 'spin' : pick < 0.64 ? 'clutch' : 'back'; face = from; }
+    } else { style = pick < 0.4 ? 'back' : pick < 0.58 ? 'side' : pick < 0.7 ? 'kneel' : pick < 0.86 ? 'clutch' : 'spin'; if (style !== 'side') face = from; } // shot or blasted by magic
     m.userData.death = { style, seed, face, fling, dur: 1.0 + pick * 0.5 };
     m.userData.duel = null;
   }

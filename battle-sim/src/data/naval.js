@@ -132,6 +132,13 @@ export const CREATURES = {
                       abilities: [{ type: 'ram', damage: 110, cooldown: 26 }, { type: 'wave', every: 28, range: 10, radius: 6, maxHit: 30, push: 4 }] },
   bahamut:          { name: 'Bahamut',              level: 94, hp: 820,  armour: 30, speed: 0.8,  size: 5.5, attack: { range: 3,   maxHit: 36, speed: 5, acc: 0.68 }, model: 'bahamut', alt: 'megalodon', color: 0xd8e0e8, realm: 'goldsands',
                       abilities: [{ type: 'snare', every: 14, range: 10, duration: 10, slow: 0.55 }, { type: 'wave', every: 22, range: 12, radius: 5, maxHit: 30, push: 5 }] },
+  // the younger peoples and the cults (models to be sculpted: each is drawn as its `alt` until then)
+  pumiceCrab:       { name: 'Pumice-Shell Crab',    level: 84, hp: 780,  armour: 70, speed: 0.4,  size: 4.5, attack: { range: 2.5, maxHit: 36, speed: 5, acc: 0.66 }, model: 'pumiceCrab', alt: 'magmaCrab', color: 0x2a2630, shrugs: 0.4, realm: 'emberhollow',
+                      abilities: [{ type: 'grapple', slow: 0.4, duration: 7 }, { type: 'breath', every: 16, range: 8, maxHit: 26, burn: 14, burnDmg: 7 }, { type: 'submerge', every: 24, duration: 6 }] },
+  wreckWyrm:        { name: 'Wreck-Wyrm',           level: 88, hp: 760,  armour: 30, speed: 0.7,  size: 5.5, attack: { range: 3,   maxHit: 36, speed: 5, acc: 0.66 }, model: 'wreckWyrm', alt: 'cinderSerpent', color: 0x5a1a14, realm: 'sundering',
+                      abilities: [{ type: 'breath', every: 14, range: 9, maxHit: 28, burn: 16, burnDmg: 8 }, { type: 'shear', below: 0.5, mult: 1.7 }, { type: 'overboard', chance: 0.4, crew: 4 }] },
+  tideElder:        { name: 'Tide-Elder',           level: 90, hp: 900,  armour: 36, speed: 0.5,  size: 6,   attack: { range: 3.5, maxHit: 32, speed: 5, acc: 0.66 }, model: 'tideElder', alt: 'coilSerpent', color: 0x5a7a6a, realm: 'equinox',
+                      abilities: [{ type: 'wave', every: 22, range: 12, radius: 5, maxHit: 28, push: 5 }, { type: 'snare', every: 16, range: 9, duration: 12, slow: 0.5 }, { type: 'submerge', every: 24, duration: 7 }] },
   // ---- Beasts of the ancient seas: prehistoric hunters broken to war ----
   //  pierce {plate, mult}   armour does not count against its bite; against plate of `plate` or more it bites harder still
   //  ram {.., perTile, max, through}   builds damage over a straight run; `through` ignores armour     jet {cycle, burst, speed}   moves in straight bursts

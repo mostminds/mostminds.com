@@ -100,7 +100,7 @@ const OLD = {
 };
 const OLD_METAL = { kingdom: 0xd4a83a, goblin: 0x6a5a48, undead: 0x8a8a78, infernal: 0xd8762a, beasts: 0xd8cfb4, elemental: 0x9ad8ff, dragons: 0xd8a03a };
 // realms whose own folk are a kind the palette does not name
-const FOLK = { hearthmoot: 'halfling', glimmer: 'gnome' };
+const FOLK = { hearthmoot: 'halfling', glimmer: 'gnome', nettlewick: 'gnome' };
 const REALM = new Map(REALMS.map((r) => [r.id, { ...r.P, species: FOLK[r.id] || r.P.species }]));
 const OLD_IDS = Object.keys(OLD);
 
@@ -116,6 +116,7 @@ const HAT = {
   kharnak: 'horned', morbus: 'hood', labyrinth: 'crested', velvet: 'brimmed', malvash: 'spiked', ashhorde: 'horned', balor: 'hood',
   kurgan: 'fur', hearthmoot: 'cap', baobab: 'feathered', nagavar: 'turban', pearlfleet: 'circlet', glimmer: 'none', khanate: 'fur',
   emerald: 'feathered', deeproot: 'mushroom', goldsands: 'turban',
+  windsworn: 'feathered', emberhollow: 'none', nettlewick: 'cap', brinevigil: 'brimmed', concordat: 'tall', sundering: 'hood', equinox: 'hood',
   kingdom: 'kettle', goblin: 'none', undead: 'none', infernal: 'none', beasts: 'none', elemental: 'horned', dragons: 'crested',
 };
 // [a, b] from: armor, trim, cloth, cloth2, metal, bone, fur, straw, red, white, dark
@@ -259,10 +260,11 @@ const DECK_H = 0.64, TALL = 1.3;
 const NEAR = 16, MID = 40;                 // camera distance (world units) below which a ship's hands use level 0 / 1
 const LEVEL_CAP = [40, 120];              // most figures drawn at level 0 / level 1 in one frame (the rest drop a level)
 const BAKES_PER_FRAME = 6;
-const POSES = ['stand', 'stand2', 'walk1', 'walk2', 'haul1', 'haul2', 'gun', 'brace', 'atk1', 'atk2', 'cheer1', 'cheer2', 'look', 'work'];
+const POSES = ['stand', 'stand2', 'walk1', 'walk2', 'haul1', 'haul2', 'gun', 'brace', 'atk1', 'atk2', 'guard', 'cheer1', 'cheer2', 'look', 'work'];
 // what a pose falls back to on the cheaper levels (so far ships use few buckets)
-const DOWN = [{}, { look: 'stand2', work: 'haul2' }, { stand2: 'stand', walk2: 'walk1', haul2: 'haul1', atk1: 'atk2', cheer2: 'cheer1', look: 'stand', work: 'haul1' }];
+const DOWN = [{}, { look: 'stand2', work: 'haul2' }, { stand2: 'stand', walk2: 'walk1', haul2: 'haul1', atk1: 'atk2', guard: 'atk2', cheer2: 'cheer1', look: 'stand', work: 'haul1' }];
 
+const FIGHT = ['atk1', 'atk2', 'guard'];   // a hand at the rail winds up, strikes, and covers himself
 const units = new Map();   // unit id -> { def, state: 'new' | 'ready' | 'failed', model, scale, cloth, ranged }
 const baked = new Map();   // `${id}|${pose}|${level}` -> geometry (or null when it could not be baked)
 const usedAt = new Map();  // unit id -> the battle build that last used its crew
@@ -277,6 +279,7 @@ export function pruneCrews(minGen) {
   }
   return n;
 }
+const blowOf = (rig) => ({ id: 0, n: 0, idle: false, force: rig.cp && rig.cp.cls !== 'fist' ? rig.cp.cls || undefined : undefined });
 const add = (o, x = 0, y = 0, z = 0) => { if (o) { o.rotation.x += x; o.rotation.y += y; o.rotation.z += z; } };
 const LR = (L, i) => L && L[i];
 
@@ -316,8 +319,10 @@ function setPose(U, name) {
   switch (name) {
     case 'walk1': animateUnit(m, W1 * 0.25, true, -1, 0); break;
     case 'walk2': animateUnit(m, W1 * 0.75, true, -1, 0); break;
-    case 'atk1': animateUnit(m, 0.4, false, 0.36, 0); break;
-    case 'atk2': animateUnit(m, 0.4, false, 0.56, 0); add(T, 0.1); break;
+    // the blow its weapon is made for (a cut, a lunge, a smash: combat.js), wound up and landed, and a guard between
+    case 'atk1': animateUnit(m, 0.4, false, 0.36, 0, 0, false, blowOf(rig)); break;
+    case 'atk2': animateUnit(m, 0.4, false, 0.56, 0, 0, false, blowOf(rig)); add(T, 0.1); break;
+    case 'guard': animateUnit(m, 0.4, false, -1, 0, 0, false, { id: 0, n: 0, idle: false, react: { kind: rig.shield && rig.shield[0] ? 'block' : rig.weapon && rig.weapon[0] ? 'parry' : 'dodge', k: 0.35, s: 1 } }); break;
     case 'gun': animateUnit(m, 0.4, false, U.ranged ? 0.5 : -1, 0); break;
     default: animateUnit(m, name === 'stand2' ? 2.3 : 0.4, false, -1, 0);
   }
@@ -663,7 +668,7 @@ export class Crews {
           const run = u > 0.02 && u < 0.98;
           face = (side > 0 ? 0 : Math.PI) + (r - 0.4) * 0.5;
           if (run) { pose = Math.sin(t * 14 + i) > 0 ? 'walk1' : 'walk2'; lean = 0.12; bob = Math.abs(Math.sin(t * 14 + i)) * 0.03; }
-          else { pose = Math.sin(t * 5 + r * 9) > 0 ? 'atk1' : 'atk2'; lean = 0; bob = 0; }
+          else { pose = FIGHT[Math.floor((t * 5 + r * 9) / 2.1) % 3]; lean = 0; bob = 0; }
         }
         if (cheerAge > 0 && cheerAge < CHEER && r > 0.3) {
           pose = Math.sin(t * 6 + i * 2) > 0 ? 'cheer1' : 'cheer2'; lean = 0;

@@ -106,9 +106,10 @@ const ORIGINALS = {
   dragons: { emblem: 'dragon', metal: 0xc9a23e, metalKind: 'gilt', wood: 0x5a2a22, roof: 'pagoda', accent: 0xd8642a, cloth: 0x7a2a22, cloth2: 0xd8b03a, crew: 'kobold' },
 };
 const SHINE = { gilt: 0.8, brass: 0.75, bronze: 0.7, copper: 0.75, iron: 0.6, silver: 0.85, bone: 0, jade: 0.1, obsidian: 0.3, crystal: 0.1, wood: 0 };
-const GRIM = new Set(['kaelneth', 'ironbound', 'screaming', 'ashur', 'malvash', 'ashhorde', 'kharnak', 'morbus', 'skar', 'crimson', 'khemet', 'drowned', 'greenhide', 'cloven', 'balor', 'gorge', 'undead', 'infernal']);
-const ROUGH = new Set(['greenhide', 'skar', 'gorge', 'cloven', 'goblin', 'beasts', 'balor', 'kurgan', 'morbus', 'fimbul', 'baobab']);
-const GLOWS = { aethel: 0x9ad8ff, kaelneth: 0xb03aff, xibalba: 0x3affd0, labyrinth: 0x8ad8f0, screaming: 0xe83aff, morbus: 0x9ae03a, skar: 0x6aff3a, crimson: 0xff3a3a, drowned: 0x5affa0, khemet: 0x3ad8ff, ashhorde: 0xff5a1a, kharnak: 0xff3a1a, malvash: 0xff7a1c, velvet: 0xff8ad8, verdant: 0xb8ff7a, deeproot: 0xd8ff5a, glimmer: 0x3ae0ff, tianlong: 0x8affd0, elemental: 0x7ad8ff };
+const GRIM = new Set(['kaelneth', 'ironbound', 'screaming', 'ashur', 'malvash', 'ashhorde', 'kharnak', 'morbus', 'skar', 'crimson', 'khemet', 'drowned', 'greenhide', 'cloven', 'balor', 'gorge', 'undead', 'infernal', 'emberhollow', 'sundering']);
+const ROUGH = new Set(['greenhide', 'skar', 'gorge', 'cloven', 'goblin', 'beasts', 'balor', 'kurgan', 'morbus', 'fimbul', 'baobab', 'sundering']);
+const GLOWS = { aethel: 0x9ad8ff, kaelneth: 0xb03aff, xibalba: 0x3affd0, labyrinth: 0x8ad8f0, screaming: 0xe83aff, morbus: 0x9ae03a, skar: 0x6aff3a, crimson: 0xff3a3a, drowned: 0x5affa0, khemet: 0x3ad8ff, ashhorde: 0xff5a1a, kharnak: 0xff3a1a, malvash: 0xff7a1c, velvet: 0xff8ad8, verdant: 0xb8ff7a, deeproot: 0xd8ff5a, glimmer: 0x3ae0ff, tianlong: 0x8affd0, elemental: 0x7ad8ff,
+  windsworn: 0xfff0b0, emberhollow: 0xff7a1c, nettlewick: 0xe8ff8a, brinevigil: 0x4ae0a0, concordat: 0xfff2b0, sundering: 0xff5a2a, equinox: 0xc8a8ff };
 const realmP = (id) => { const r = REALMS.find((x) => x.id === id); return r ? r.P || {} : {}; };
 
 /**
