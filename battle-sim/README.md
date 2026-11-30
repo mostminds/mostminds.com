@@ -543,6 +543,14 @@ A point that keeps being fed and stays unbroken grows through four tiers: outpos
 | Horse archers | Mounted shooters | Circle at bow range and draw the enemy on with feigned retreats |
 | Heavy units | Size 2 and up | Shoulder lighter troops out of their way |
 
+**Every army has the core trades.** A faction whose roster has no healer, picked shot, pike or beast-hunter of its own details a few ordinary soldiers to the work, as armies without engineers already did:
+- field medics with a weaker heal;
+- its best shooters as marksmen;
+- its sturdiest foot as a wall against riders;
+- its hardest hitters as hunters.
+
+Armies with nothing that shoots simply have no marksmen.
+
 ### Waves, heroes and floating citadels
 - **Waves.** In borderland wars and island campaigns each side has a cap on troops in the field. Below it, fresh mixed squads march in every minute or so, and they get stronger as the day goes on.
 - **Support troops.** A steady trickle of engineers and medics reaches the rally points.

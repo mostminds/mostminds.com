@@ -106,6 +106,58 @@ export function assignSpecs(b, side, units) {
     const shots = spare.hunter.filter((u) => u.spec === 'line');
     for (const u of shots) { if (hunters >= 2) break; u.spec = 'hunter'; u.antiLarge = true; hunters++; }
   }
+  if (units.length >= FALLBACK_MIN) fallbackTrades(b, side, units);
+}
+
+// Every army has the core trades. One whose roster has no healer, picked shot, pike or hunter of its own details a few
+// of its ordinary soldiers to the work (as armies without engineers already do). They are a little worse at it than
+// troops bred to the trade.
+const FALLBACK_MIN = 8;           // armies smaller than this fight as they are
+const FIELD_MEDIC_SHARE = 0.04;   // of the army, at least 2 and at most 8
+const FIELD_HEAL = { type: 'heal', amount: 7, range: 3, charges: 8 }; // weaker than a true healer's 10-16
+function fallbackTrades(b, side, units) {
+  const R = roleState(b);
+  const mine = b.units.filter((u) => u.alive && u.side === side);
+  const count = (spec) => mine.reduce((n, u) => n + (u.spec === spec ? 1 : 0), 0);
+  const total = mine.length, lo = total < 24 ? 1 : 2; // a small host spares one soldier for each trade, not two
+  const free = (u) => u.spec === 'line' && !u.def.leader && !u.def.fly && u.def.role !== 'siege' && !u.hero;
+  const small = (u) => (u.def.size || 1) === 1;
+  const take = (list, n, fn) => { let k = 0; for (const u of list) { if (k >= n) break; if (u.spec !== 'line') continue; fn(u); k++; } return k; };
+  // field medics: the least of the foot (casters first: they have the hands for it), given dressings and a weaker heal
+  if (!count('medic')) {
+    const n = Math.max(lo, Math.min(8, Math.round(total * FIELD_MEDIC_SHARE)));
+    const pool = units.filter((u) => free(u) && (u.def.size || 1) <= 2).sort((p, q) => (q.def.style === 'magic') - (p.def.style === 'magic') || small(q) - small(p) || p.def.level - q.def.level);
+    take(pool, n, (u) => { u.spec = 'medic'; u.fieldMedic = true; u.def = fieldMedicDef(R, u.def); });
+  }
+  // picked shots: a third of whatever shoots, with a smaller edge than born marksmen
+  if (!count('marksman')) {
+    const pool = units.filter((u) => free(u) && u.def.style !== 'melee' && (u.def.range || 1) >= 4 && (u.def.size || 1) <= 2).sort((p, q) => (q.def.range || 1) - (p.def.range || 1));
+    take(pool, Math.max(lo, Math.min(10, Math.ceil(pool.length / 3))), (u) => { u.spec = 'marksman'; u.sniper = false; u.rangeBonus = 1; });
+  }
+  // a wall against riders: the sturdiest foot brace like pikes
+  if (!count('antiCav')) {
+    const pool = units.filter((u) => free(u) && u.def.style === 'melee' && (u.def.size || 1) <= 2 && (u.def.move || 1) < 2).sort((p, q) => small(q) - small(p) || q.def.hp - p.def.hp);
+    take(pool, Math.max(lo, Math.min(16, Math.round(total * 0.1))), (u) => { u.spec = 'antiCav'; u.antiLarge = true; });
+  }
+  // hunters of great beasts: the hardest hitters
+  if (!count('hunter')) {
+    const pool = units.filter((u) => free(u) && (u.def.size || 1) <= 2).sort((p, q) => (q.def.max || 0) - (p.def.max || 0));
+    take(pool, Math.max(lo, Math.min(6, Math.round(total * 0.04))), (u) => { u.spec = 'hunter'; u.antiLarge = true; });
+  }
+  // engineers, for hosts with no plain foot to detail (command.js details them where there are)
+  if (!count('engineer') && mine.filter((u) => u.spec === 'line' && !u.def.fly && small(u) && u.def.style === 'melee' && u.def.role !== 'siege').length < 8) {
+    const pool = units.filter((u) => free(u) && (u.def.size || 1) <= 2).sort((p, q) => p.def.level - q.def.level);
+    take(pool, Math.max(lo, Math.min(6, Math.round(total * 0.05))), (u) => { u.spec = 'engineer'; });
+  }
+}
+/** the same soldier with a satchel of dressings: his def plus a modest heal */
+function fieldMedicDef(R, d) {
+  const key = `medic:${d.id || d.name}:${d.rankOf || 0}:${d.tradeName || ''}`;
+  if (R.defs[key]) return R.defs[key];
+  const n = { ...d, abilities: [...(d.abilities || []), { ...FIELD_HEAL }] };
+  Object.defineProperty(n, '_roles', { value: classify(d), enumerable: false });
+  R.defs[key] = n;
+  return n;
 }
 
 /** a rider sculpted with a bow, gun or javelins but statted for the lance: he shoots from the saddle instead */
