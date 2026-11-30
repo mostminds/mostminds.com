@@ -3311,16 +3311,24 @@ function dress(view) {
       arches.in(M(cx, Math.max(0, view.groundY ? view.groundY(Math.floor(cx), Math.floor(cz)) : 0), cz, 0, along ? 0 : 90, 0), () => doorArch(arches, len));
     }
     if (arches.n) grp.add(meshOf(arches.build()));
-    // the carnival banners on the rally points
-    if (b.cmd && view.pointMarks) for (const p of b.cmd.points) {
+  } finally { TIER = prev; }
+  dressBanners(view);
+  grp.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  return grp;
+}
+/** the carnival banners on the rally points (their marks can appear after the first frame, so this is retried) */
+function dressBanners(view) {
+  const b = view.b;
+  if (!b || !b.cmd || !view.pointMarks) return;
+  const prev = TIER; TIER = 1;
+  try {
+    for (const p of b.cmd.points) {
       const pm = view.pointMarks.get(p.id);
       if (!pm || !p.banner || !pm.g || pm.g.userData.cbDressed) continue;
       const m = meshOf(geoOnce(`booth:banner:${pm.H}`, () => { const q = new Geo(); bannerDress(q, pm.H); return q.build(); }));
-      pm.g.add(m); pm.g.userData.cbDressed = true;
+      m.castShadow = true; pm.g.add(m); pm.g.userData.cbDressed = true;
     }
   } finally { TIER = prev; }
-  grp.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
-  return grp;
 }
 /** (re)bind the animators to their items; lay the dressing when the battle is new */
 function bind(view, st) {
@@ -3344,6 +3352,7 @@ export function boothFrame(view, alpha, t) {
   if (!b || !view.structModels || !view.root) return;
   let st = view.boothState;
   if (!st || st.b !== b || st.models !== view.structModels || st.n !== view.structModels.length) st = view.boothState = bind(view, st);
+  if (b.carnival && (st.bannerTurn = (st.bannerTurn || 0) + 1) % 90 === 1) dressBanners(view);
   if (!st.live.length) return;
   const dt = st.last === undefined ? 0.016 : Math.min(0.1, Math.max(0, t - st.last));
   st.last = t;
