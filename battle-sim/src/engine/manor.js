@@ -1,26 +1,21 @@
-// Morgrain Manor: deployment (battle.js createBattle). The host forms up in the forecourt before the main door,
-// the nearest ground to the gate first; the garrison, when it is not spread over its posts, fills the house's
-// rooms, nearest the headquarters first. Layout: src/data/manor.js.
-import { MANOR_ORIGIN, ROOMS } from '../data/manor.js';
+// Morgrain Manor: deployment (battle.js createBattle). The host forms up on the drive inside the south edge,
+// the nearest ground to the estate gate first; the garrison, when it is not spread over its posts, fills the
+// house's rooms from the Banquet Hall outwards. Layout: src/data/manor.js.
+import { DEPLOY, ROOMS, HOUSE } from '../data/manor.js';
 
 export function manorSpawnTiles(b, scn, side, open) {
-  const W = b.W, ox = MANOR_ORIGIN.x, oy = MANOR_ORIGIN.y;
-  const gate = { x: ox + 30, y: oy + 88 };
-  const tiles = [];
+  const W = b.W, tiles = [];
   if (side === 0) {
-    // the forecourt: south of the house's south front, from the gate outwards
-    for (let y = oy + 92; y < b.H - 2; y++) for (let x = ox - 10; x < ox + 72; x++) {
-      if (!open(x, y)) continue;
-      tiles.push({ i: y * W + x, k: Math.hypot(x - gate.x, (y - gate.y) * 1.2) });
+    const d = scn.manor?.deploy || DEPLOY, gx = d.x + d.w / 2;
+    for (let y = d.y; y < Math.min(b.H - 1, d.y + d.h); y++) for (let x = d.x; x < d.x + d.w; x++) {
+      if (!open(x, y) || b.level[y * W + x] > 0) continue;
+      tiles.push({ i: y * W + x, k: Math.hypot(x - gx, (y - d.y) * 1.3) });
     }
   } else {
-    // the rooms of the house
-    for (const k of Object.keys(ROOMS)) {
-      const r = ROOMS[k];
-      for (let y = r.y + oy; y < r.y + r.h + oy; y++) for (let x = r.x + ox; x < r.x + r.w + ox; x++) {
-        if (!open(x, y)) continue;
-        tiles.push({ i: y * W + x, k: Math.hypot(x - gate.x, (y - gate.y) * 0.6) });
-      }
+    const hx = HOUSE.x + 30, hy = HOUSE.y + 60;
+    for (const r of ROOMS) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+      if (!open(x, y) || b.level[y * W + x] > 0) continue;
+      tiles.push({ i: y * W + x, k: Math.hypot(x - hx, y - hy) });
     }
   }
   tiles.sort((a, c) => a.k - c.k);

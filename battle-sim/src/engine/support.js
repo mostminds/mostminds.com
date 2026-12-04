@@ -51,19 +51,20 @@ export function initSupport(b, scn, shipDefs = {}) {
     bx = n ? bx / n : b.W * 0.8; by = n ? by / n : b.H / 2;
     for (let y = 2; y < b.H - 2; y++) for (let x = 2; x < b.W - 2; x++) {
       if (b.terrain[y * b.W + x] !== DEEP) continue;
-      if (si === 0 && x > b.W * 0.3) continue;
-      if (si === 1 && x < b.W * 0.3) continue;
+      if (!scn.berths && si === 0 && x > b.W * 0.3) continue;
+      if (!scn.berths && si === 1 && x < b.W * 0.3) continue;
       cand.push({ x, y, k: si === 0 ? x * 1000 + Math.abs(y - b.H / 2) : Math.hypot(x - bx, y - by) });
     }
     cand.sort((a, c) => a.k - c.k);
     const used = [];
     for (const def of list) {
-      const spot = cand.find((c) => used.every((u) => Math.hypot(u.x - c.x, u.y - c.y) > def.len + 1.5));
+      const berth = scn.berths?.[si]?.[used.length]; // a map may say where each hull lies (the manor's lake)
+      const spot = berth && b.terrain[berth.y * b.W + berth.x] === DEEP ? berth : cand.find((c) => used.every((u) => Math.hypot(u.x - c.x, u.y - c.y) > def.len + 1.5));
       if (!spot) break;
       used.push(spot);
       b.ships.push({
         id: b.ships.length, side: si, def, x: spot.x + 0.5, y: spot.y + 0.5, px: spot.x + 0.5, py: spot.y + 0.5,
-        heading: si === 0 ? 0 : Math.PI, ph: si === 0 ? 0 : Math.PI, hp: def.hull, maxHp: def.hull,
+        heading: spot.heading ?? (si === 0 ? 0 : Math.PI), ph: spot.heading ?? (si === 0 ? 0 : Math.PI), hp: def.hull, maxHp: def.hull,
         alive: true, cd: b.rng.int(0, 5), radius: def.len / 2, pending: 0, goal: null, lastFire: -99,
       });
       b.sides[si].ships = (b.sides[si].ships || 0) + 1;

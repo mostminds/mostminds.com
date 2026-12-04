@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Crews } from './crews.js';
 import { buildSkyModel, animateSky } from './skyParts.js';
-import { animateCreature, buildUnitModel, animateUnit, buildStructure, buildCraft, buildShip, buildRubble, buildAirship, buildDropPod, buildCableCar, buildBalloon, buildTrain, buildHalt, shipMuzzle, setLod, mat, LEVEL_H } from './models.js';
+import { animateCreature, buildCreature, buildUnitModel, animateUnit, buildStructure, buildCraft, buildShip, buildRubble, buildAirship, buildDropPod, buildCableCar, buildBalloon, buildTrain, buildHalt, shipMuzzle, setLod, mat, LEVEL_H } from './models.js';
 import { bakePose } from './rigkit.js';
 import { sculptMaterial } from './sculpt.js';
 import { LIFTED } from '../engine/airship.js';
@@ -72,7 +72,7 @@ export class LandView {
       const wg = new THREE.PlaneGeometry(S * 4, S * 4, 96, 96);
       wg.rotateX(-Math.PI / 2);
       this.waterBase = Float32Array.from(wg.attributes.position.array);
-      this.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: bio.water, transparent: true, opacity: 0.8, roughness: 0.18, metalness: 0.25 }));
+      this.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: bio.water, transparent: true, opacity: b.clearWater ? 0.5 : 0.8, roughness: 0.18, metalness: 0.25 }));
       this.water.position.set(S / 2, -0.12, S / 2);
       this.water.receiveShadow = true;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(S * 4, S * 4), mat(bio.floor));
@@ -331,6 +331,19 @@ export class LandView {
       m.add(bar); m.userData.bar = bar;
       const ring = new THREE.Mesh(new THREE.RingGeometry(sh.radius + 0.3, sh.radius + 0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SIDE_COLORS[sh.side], transparent: true, opacity: 0.6 }));
       ring.position.y = 0.05; m.add(ring); m.userData.ring = ring;
+      this.dynamic.add(m);
+      return m;
+    });
+    // what swims under the water (engine/deep.js): the diving boats and the sea beasts, drawn below the surface
+    this.deepSunkAt = new Map();
+    this.deepModels = (b.deep?.ents || []).map((e) => {
+      const m = e.kind === 'sub' ? buildShip(e.def, SIDE_COLORS[e.side]) : buildCreature(e.def);
+      m.rotation.order = 'YXZ';
+      const bar = makeBar(0x4fd36a); bar.position.y = e.kind === 'sub' ? (m.userData.top ?? 1.7 + e.def.len * 0.35) + 0.3 : Math.max(1 + (e.def.size || 1) * 0.5, (m.userData.rig?.height || 0) + 0.3);
+      setBar(bar, 1, Math.min(3, e.radius * 0.8)); bar.visible = false;
+      m.add(bar); m.userData.bar = bar;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(e.radius + 0.3, e.radius + 0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SIDE_COLORS[e.side], transparent: true, opacity: 0.5, depthWrite: false }));
+      ring.userData.surface = true; this.dynamic.add(ring); m.userData.ring = ring; // the ring stays on the surface, over the swimmer
       this.dynamic.add(m);
       return m;
     });
@@ -971,6 +984,7 @@ export class LandView {
         } else if (e.craft !== undefined) { const c = b.crafts[e.craft]; w.set(c.x + 0.5, 0.3, c.y + 0.5); }
         else if (e.ship !== undefined) { const sh = b.ships[e.ship]; w.set(sh.x, 0.8, sh.y); this.shipFrom[e.ship] = { x: v.x, z: v.z }; }
         else if (e.air !== undefined) { this.airPos(b.airships[e.air], 1, w); this.airModels[e.air].from = { x: v.x, z: v.z }; }
+        else if (e.deep !== undefined) w.set(e.x1, 0.1, e.y1);
         else { this.unitPos(b.units[e.to], 1, w); w.y += 0.5; }
         // the missile leaves at the loose or the top of the throw, not as the draw begins
         const rel = releaseDelay(this, u, e.delay), from = v.clone(), to = w.clone(), arc = e.proj === 'arrow' || e.proj === 'ranged' ? 0.8 : 0.2;
@@ -1005,6 +1019,21 @@ export class LandView {
           const f = this.shipFrom[e.ship] || { x: sh.x + Math.random() * 6 - 3, z: sh.y + 6 }, kind = f.kind === 'shell' ? 'mortar' : 'cannon';
           fx.wound(m, fx.impactPoint(m, fx.dims(m, sh), f.x, f.z, kind), Math.min(2, 0.6 + e.dmg / 25), { flesh: !!sh.def.beast });
         }
+      } else if (e.type === 'deepFire') {
+        const en = b.deep.ents[e.ent], under = e.at === 'deep';
+        v.set(en.x, under ? -0.9 : 0.2, en.y); w.set(e.x1, under ? -0.9 : 0.3, e.y1);
+        if (e.shot === 'torpedo') { st.projectile(v.clone(), w.clone(), 'bolt', (e.delay * TICK_MS) / 1000 / this.speed, 0.02); st.ring(v.clone().setY(0.02), 0.6, 0xffffff, 0.6); }
+        const at = w.clone().setY(0.03);
+        this.later(e.delay, () => { st.ring(at, e.shot === 'torpedo' ? 1.4 : 1, 0xffffff, 0.8); if (!under || e.shot === 'torpedo') st.puff(at.clone().setY(0.3), 0xdfeaf0, 0.5, 0.8); });
+      } else if (e.type === 'depthCharge') {
+        const at = new THREE.Vector3(e.x, 0.03, e.y);
+        this.later(e.delay, () => { st.ring(at, 2.2, 0xffffff, 1); st.puff(at.clone().setY(0.5), 0xdfeaf0, 0.9, 1.1); });
+      } else if (e.type === 'deepHit') {
+        if (e.dmg > 0) st.splat(v.set(e.x, 0.6, e.y), e.dmg);
+      } else if (e.type === 'deepSunk') {
+        const en = b.deep.ents[e.ent]; this.deepSunkAt.set(e.ent, this.time);
+        st.ring(v.set(e.x, 0.02, e.y), 2.4, 0xffffff, 1.4);
+        msgs.push({ side: en.side, text: `${en.name} is destroyed beneath the water` });
       } else if (e.type === 'gunHit') {
         const g = b.guns[e.gun]; st.splat(v.set(g.cx, 1.6, g.cy), e.dmg);
         this.structStage(g.si);
@@ -1488,6 +1517,23 @@ export class LandView {
         gm.model.rotation.z = 0.35; gm.model.position.y -= 0.15; gm.bar.visible = false;
         gm.model.traverse((c) => { if (c.isMesh && c.material.color) { c.material = c.material.clone(); c.material.color.multiplyScalar(0.35); } });
       }
+    });
+    (b.deep?.ents || []).forEach((en, i) => {
+      const m = this.deepModels[i], ring = m.userData.ring;
+      const sunk = this.deepSunkAt.get(i);
+      if (!en.alive && (sunk === undefined || this.time - sunk > 4)) { m.visible = false; ring.visible = false; return; }
+      const x = en.px + (en.x - en.px) * alpha, y = en.py + (en.y - en.py) * alpha;
+      let dh = en.heading - en.ph; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      // under water it rides near the bed; it rises to the surface to strike at ships and the banks
+      const down = en.kind === 'sub' ? 1.05 : 0.75 + Math.min(0.5, en.radius * 0.12);
+      const sink = sunk !== undefined ? Math.min(1.2, (this.time - sunk) * 0.4) : 0;
+      m.position.set(x, this.waveY(x, y) - 0.1 - en.depth * down - sink, y);
+      m.rotation.y = -(en.ph + dh * alpha);
+      m.rotation.z = sunk !== undefined ? Math.min(1.2, (this.time - sunk) * 0.5) : Math.sin(t * 0.8 + i) * 0.03;
+      ring.position.set(x, 0.04, y); ring.visible = en.alive; ring.material.opacity = 0.25 + 0.35 * (1 - en.depth);
+      const bar = m.userData.bar;
+      bar.visible = en.alive && en.hp < en.maxHp; if (bar.visible) { setBar(bar, en.hp / en.maxHp, Math.min(3, en.radius * 0.8)); bar.position.y = 1.1 - m.position.y; }
+      if (en.kind === 'beast' && en.alive) animateCreature(m, t, i * 1.3);
     });
     b.ships.forEach((sh, i) => {
       const m = this.shipModels[i];

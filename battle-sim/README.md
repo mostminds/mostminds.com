@@ -702,15 +702,32 @@ Each army also hires a small troupe of its own.
 
 ## Morgrain Manor
 
-A custom map under the same mode menu as the Carnival of Chaos (the "Morgrain Manor" button, or the Morgrain Manor place in the generator). It is laid out from the family's architectural plan of Morgrain: the house is about 60 by 90 tiles, on a 144-tile estate.
+A custom map on its own button beside the Carnival of Chaos (`src/data/manor.js`), laid out from the family's
+plans: a 256 by 256 tile estate, north at the top. The household defends; the host comes up the drive from the
+south gate. No railway or balloon masts are laid on it (`transit: false`).
 
-- **The house** (src/data/manor.js). The north front onto the courtyard, the porch and its terrace, the Central Courtyard with its fountain, the Spiral Stairs with a lookout, the Doubtful Library with shelves of crates, the Banquet Hall with two long tables of barricades, the two bays east and west, and the Grand Foyer behind the main door.
-- **The main door** is a castle gate (900 hit points). The walls are the usual wall pieces, four tiles each, with openings where the plan has them. Round towers stand at the north corners.
-- **The garrison** starts spread over its posts: the foyer, the banquet hall, the courtyard, the stairs, the library, the terrace and the bays. Its headquarters is in the banquet hall.
-- **The host** deploys in the forecourt before the main door (src/engine/manor.js), with its camps and headquarters there. It must break the main door, then take the rooms.
-- **The grounds** have woods to the east and west, and the forecourt is kept open.
+- **The house** (north): porch, Central Courtyard, Spiral Stairs, Doubtful Library with a reading mezzanine, and a
+  south range of Banquet Hall, Grand Foyer, Kitchens, Apothecary and Perfumery, Curio Room and Recreation Wing.
+  The Bedchambers are an upper floor over the foyer.
+- **Master's Terrace** and the **Grotto Pool and Bathhouse** south of the house.
+- **Astral and Ley-Line Gardens**: reflecting pools, a four-quarter boxwood labyrinth, the marble sundial.
+- **Zoological Gardens** (north-west): eight fenced paddocks round the Menagerie conservatory. Each is a beast
+  lair: the animals are neutral and attack both armies.
+- **Grand Opera** (north-east), **Abyssal Aquarium** and the **lake** (east) with a boathouse, an isle and a yacht.
+- **Livery Stables and Motor Carriage House**, **Guard House**, **Armoury**, **Guardian's Library**, the
+  **Observatory** with the Gamesman's chessboard, Morgan's Plot cemetery, the Ruined Folly and a guest village.
 
-The plan's bank, market hall and village are not yet mapped. The estate is named "Morgrain Manor" after the plan's title; the file name spells it "Morgraine".
+**Floors.** A tile has a height from 0 to 3 and a soldier climbs one level per step (any number by a ladder).
+Level 1 is terraces, stages, mezzanines, lofts and piers; level 2 is the house's roof walk, upper boxes and the
+galleries (which soldiers also pass beneath); level 3 is the towers, the alpine crag and the Observatory's top.
+Height adds range and blocks sight as elsewhere in the engine.
+
+**Under the water** (`src/engine/deep.js`). Deep water has a floor below the surface. Each army has diving boats
+there and the estate keeps beasts in the lake and the aquarium tanks, which are joined to the lake by a sluice.
+They fight one another below while the yacht and boats fight above. One with no enemy left below surfaces to
+attack ships and soldiers on banks and piers; while surfaced it can be shot. Ships with depth charges can hit
+what is submerged. Wild beasts attack whatever enters their home water. A scenario lists them in `scn.deep.ents`
+and may fix ship berths with `scn.berths`.
 
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.

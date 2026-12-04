@@ -21,6 +21,7 @@ import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.
 import { burnSupply } from './supply.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
+import { initDeep, deepTick, unitVsDeep, resolveDeepHit } from './deep.js'; // submarines and sea beasts under a land battle's water
 import { manorSpawnTiles } from './manor.js'; // the Morgrain Manor map's forecourt and rooms
 import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
@@ -60,7 +61,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
   const b = {
     W, H, mode: scn.mode, tick: 0, seed, rng: createRng(seed),
     terrain: scn.terrain || generateTerrain(scn.shape || (scn.mode === 'amphibious' ? 'island' : 'plains'), W, scn.terrainSeed || 7),
-    shape: scn.shape, biome: scn.biome || 'temperate', style: scn.style || null, look: scn.look || null, guns: [], ships: [],
+    shape: scn.shape, biome: scn.biome || 'temperate', style: scn.style || null, look: scn.look || null, clearWater: !!scn.clearWater, guns: [], ships: [],
     blockMove: new Uint8Array(N), blockLos: new Uint8Array(N), cover: new Uint8Array(N),
     elevated: new Uint8Array(N), occ: new Int32Array(N), occAir: new Int32Array(N),
     level: new Uint8Array(N), ladder: new Uint8Array(N), door: new Int8Array(N).fill(-1),
@@ -183,6 +184,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
   buildSquads(b);
   if (scn.carnival) initCarnival(b, scn); // the carnival's zones, bosses and games (before command: its trades)
   initSupport(b, scn, shipDefs);
+  initDeep(b, scn, shipDefs);
   initAirships(b, scn);
   initCommand(b, scn);
   if (scn.mode !== 'naval') initFronts(b, scn);
@@ -628,6 +630,7 @@ export function stepBattle(b) {
 
   moveCrafts(b);
   supportTick(b);
+  deepTick(b);
   airTick(b);
   commandTick(b);
   frontsTick(b);
@@ -1075,6 +1078,7 @@ function unitTick(b, u) {
     if (craft) { attackCraft(b, u, craft, cd); return; }
   }
   if (u.def.style !== 'melee' && u.cd <= 0 && b.ships.length && unitVsShip(b, u, range)) return;
+  if (u.def.style !== 'melee' && u.cd <= 0 && b.deep.ents.length && unitVsDeep(b, u, range)) return;
   if (u.def.style !== 'melee' && u.cd <= 0 && b.airships.length && unitVsAirship(b, u, range)) return;
   if (u.def.fly && u.def.style === 'melee' && b.airships.length && flierVsAirship(b, u)) return;
   if (u.def.fly) { flyToward(b, u, sq, range); return; }
@@ -1312,6 +1316,7 @@ function resolvePending(b) {
     if (p.tick > b.tick) { keep.push(p); continue; }
     const from = b.units[p.from];
     if (p.air !== undefined) { resolveAirHit(b, p); continue; }
+    if (p.deep !== undefined) { resolveDeepHit(b, p); continue; }
     if (p.ship !== undefined || p.gun !== undefined) { resolveSupportHit(b, p); continue; }
     if (p.craft !== undefined) {
       const c = b.crafts[p.craft];

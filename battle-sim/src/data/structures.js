@@ -1,5 +1,6 @@
 import { readyLandmarks } from './realms.js';
 import { BOSS_STRUCTURES } from './carnivalUnits.js';
+import { MANOR_STRUCTURES } from './manor.js';
 import { TROUPE_STRUCTURES } from './carnivalTroupe.js';
 // Placeable map objects. w/h in tiles. Flags drive the engine:
 //  blocksMove: impassable        blocksLos: stops arrows/spells (losHeight: how tall, in levels)
@@ -241,6 +242,7 @@ Object.assign(STRUCTURES, NEUTRAL_STRUCTURES);
 Object.assign(STRUCTURES, CARNIVAL_STRUCTURES);
 Object.assign(STRUCTURES, BOSS_STRUCTURES); // Carnival of Chaos: Festerglut's vats, tent-pole walls (carnivalUnits.js)
 Object.assign(STRUCTURES, TROUPE_STRUCTURES); // Carnival of Chaos: rides, attractions, food stalls and set dressing (carnivalTroupe.js)
+Object.assign(STRUCTURES, MANOR_STRUCTURES); // Morgrain Manor: hedges, galleries, tiers, piers, glass (manor.js)
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)
 for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
 export const isWeapon = (type) => !!STRUCTURES[type]?.weapon;
