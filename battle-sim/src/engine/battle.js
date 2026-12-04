@@ -21,6 +21,7 @@ import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.
 import { burnSupply } from './supply.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
+import { manorSpawnTiles } from './manor.js'; // the Morgrain Manor map's forecourt and rooms
 import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
 const INF = 32767;
@@ -145,7 +146,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
       // the defenders start spread over the places they hold
     } else {
       const open = (x, y) => { const i = y * W + x; return !isWater(b.terrain[i]) && !b.blockMove[i] && b.door[i] < 0; };
-      let tiles = scn.ctf ? ctfSpawnTiles(b, scn, si, open, true) : scn.carnival ? carnivalSpawnTiles(b, scn, si, open) : spawnTiles(b, scn.mode, si);
+      let tiles = scn.ctf ? ctfSpawnTiles(b, scn, si, open, true) : scn.carnival ? carnivalSpawnTiles(b, scn, si, open) : scn.manor ? manorSpawnTiles(b, scn, si, open) : spawnTiles(b, scn.mode, si);
       // capture the flag: the shooters and healers start in the yard, everyone else before the gate
       const yard = scn.ctf ? ctfSpawnTiles(b, scn, si, open, false) : null;
       let ti = 0, yi = 0;

@@ -700,6 +700,18 @@ Each army also hires a small troupe of its own.
 
 **Winning.** Win as in any land battle. If time runs out or the fighting dies away, the score decides: banners held, plus 2 for each boss slain and 6 for the Leechlord. Slaying the Leechlord also gives the killer's army a decisive boon.
 
+## Morgrain Manor
+
+A custom map under the same mode menu as the Carnival of Chaos (the "Morgrain Manor" button, or the Morgrain Manor place in the generator). It is laid out from the family's architectural plan of Morgrain: the house is about 60 by 90 tiles, on a 144-tile estate.
+
+- **The house** (src/data/manor.js). The north front onto the courtyard, the porch and its terrace, the Central Courtyard with its fountain, the Spiral Stairs with a lookout, the Doubtful Library with shelves of crates, the Banquet Hall with two long tables of barricades, the two bays east and west, and the Grand Foyer behind the main door.
+- **The main door** is a castle gate (900 hit points). The walls are the usual wall pieces, four tiles each, with openings where the plan has them. Round towers stand at the north corners.
+- **The garrison** starts spread over its posts: the foyer, the banquet hall, the courtyard, the stairs, the library, the terrace and the bays. Its headquarters is in the banquet hall.
+- **The host** deploys in the forecourt before the main door (src/engine/manor.js), with its camps and headquarters there. It must break the main door, then take the rooms.
+- **The grounds** have woods to the east and west, and the forecourt is kept open.
+
+The plan's bank, market hall and village are not yet mapped. The estate is named "Morgrain Manor" after the plan's title; the file name spells it "Morgraine".
+
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.
 - **Mercenaries** cost more to hire, come in smaller companies, and draw wages. Unpaid, they desert.

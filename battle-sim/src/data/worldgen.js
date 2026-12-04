@@ -11,6 +11,7 @@ import { SHIPS, CREATURES, FORTS, ROLE_SHIPS } from './naval.js';
 import { realmFactions, LANDMARKS } from './realms.js';
 import { placeNeutrals } from './mercs.js';
 import { generateCarnival } from './carnival.js'; // the Carnival of Chaos mode's map
+import { generateManor } from './manor.js'; // the Morgrain Manor custom map
 
 const clampRow = (y, S) => Math.max(3, Math.min(S - 4, y));
 
@@ -106,6 +107,8 @@ export const SITES = {
   isles: { name: 'Island campaign', mode: 'amphibious', shape: ['isles'], size: 256, points: 150000, edge: 1.2, big: true },
   // a mode of its own: two armies fight through a plague carnival of twelve zones (src/data/carnival.js)
   carnival: { name: 'Carnival of Chaos', mode: 'field', shape: ['carnival'], size: 192, points: 30000, edge: 1, carnival: true, maxTicks: 5000 },
+  // a custom map: the Morgrain manor house and its grounds, laid out from the family's plan (src/data/manor.js)
+  manor: { name: 'Morgrain Manor', mode: 'field', shape: ['plains'], size: 144, points: 18000, edge: 0.9, manor: true },
 };
 
 // ---------- helpers ----------
@@ -697,6 +700,7 @@ export function generateScenario(opts = {}) {
   const D = FACTIONS[defId], A = FACTIONS[attId];
   if (siteId === 'ctf') return generateCtf({ r, seed, site, defId, attId, D, A, size: +opts.size });
   if (site.carnival) return generateCarnival({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, muster, leaderOf, encodeMask, names: [NAME_A, NAME_B] });
+  if (site.manor) return generateManor({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, muster, leaderOf, encodeMask });
   if (siteId === 'sea') return generateNaval({ r, seed, defId, attId, D, A, theme: opts.theme });
   if (site.big) return generateRegion({ r, seed, siteId, site, defId, attId, D, A });
   const S = [64, 80, 96, 112, 128, 144, 160].includes(+opts.size) ? +opts.size : site.size;

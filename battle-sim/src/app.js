@@ -269,6 +269,7 @@ function lockEditing(on) {
 }
 function modeHint() {
   if (scn().carnival) return 'Carnival of Chaos. Each army forms up in its gate; the carnival between them is hostile to both. Twelve zones, each with a Carnival Banner guarded by a boss: kill the boss, then stand on the banner to take the zone and its perk. Rides shove and carry, mini-games pay out Rancid Tickets (spent on engineers and supply wagons). Win as in a field battle, or on points at the time limit: banners held, +2 a boss, +6 the Leechlord.';
+  if (scn().manor) return 'Morgrain Manor. The garrison holds the house: its posts are in the Grand Foyer, the Banquet Hall, the Central Courtyard, the Spiral Stairs, the Doubtful Library and on the terrace, with the bays on either side. The host forms up in the forecourt and must break the main door (its gate has 900 hit points), then take the rooms. Hold the rally points and kill the enemy general, or destroy the army.';
   if (scn().ctf) return 'Capture the flag. Each fort keeps a flag at its heart: take the enemy flag and carry it to your own stand to score. Kill the carrier and the flag falls. The fallen return at their fort. First to three, or the higher score when time runs out.';
   return {
     field: 'Two armies deploy on opposite edges. Each holds rally points (the tall banners): take a point by standing on it unopposed. To win, hold them all and kill the enemy general, or destroy his army. Medics carry the wounded to aid tents.',
@@ -282,8 +283,8 @@ document.querySelectorAll('.modes button').forEach((btn) => {
 });
 function setMode(mode) {
   state.mode = mode;
-  const flags = !!state.scn[mode]?.ctf, carn = !!state.scn[mode]?.carnival; // a flag match or the carnival is a field battle with its own button lit
-  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.id === 'ctfBtn' ? flags : b.id === 'carnivalBtn' ? carn : b.dataset.mode === mode && !flags && !carn));
+  const flags = !!state.scn[mode]?.ctf, carn = !!state.scn[mode]?.carnival, manor = !!state.scn[mode]?.manor; // a flag match, the carnival or the manor is a field battle with its own button lit
+  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.id === 'ctfBtn' ? flags : b.id === 'carnivalBtn' ? carn : b.id === 'manorBtn' ? manor : b.dataset.mode === mode && !flags && !carn && !manor));
   sim.playing = false; sim.started = false;
   lockEditing(false);
   ticker.replaceChildren();
@@ -359,6 +360,13 @@ $('carnivalBtn').onclick = () => {
   if (sim.started) $('reset').click();
   const was = $('genSite').value;
   $('genSite').value = 'carnival'; $('generate').click(); $('genSite').value = was;
+  closePanelOnPhone();
+};
+// Morgrain Manor: the house of Morgrain, the garrison inside and the host in the forecourt
+$('manorBtn').onclick = () => {
+  if (sim.started) $('reset').click();
+  const was = $('genSite').value;
+  $('genSite').value = 'manor'; $('generate').click(); $('genSite').value = was;
   closePanelOnPhone();
 };
 // the button in the run bar: one press, a new map
