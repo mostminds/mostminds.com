@@ -36,12 +36,19 @@ class Kit {
   add(g, hex, k = 1) { this.parts.push(paint(g, hex, k)); return this; }
   geo() { const g = mergeGeometries(this.parts.map((p) => (p.index ? p.toNonIndexed() : p)), false); for (const p of this.parts) p.dispose(); return g; }
 }
-/** build (or fetch) the geometry for a key, and wrap it in a group */
+const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+/** build (or fetch) the geometry for a key, and wrap it in a group. make(kit, glowKit): what goes in the glow kit
+ *  is drawn unlit (eyes, flames, the fire of a gate). */
 function piece(key, make, glass = null) {
   let c = cache.get(key);
-  if (!c) { c = { geo: make(new Kit()).geo(), glass: glass ? glass() : null }; cache.set(key, c); }
+  if (!c) {
+    const k = new Kit(), kg = new Kit();
+    make(k, kg);
+    c = { geo: k.geo(), glow: kg.parts.length ? kg.geo() : null, glass: glass ? glass() : null }; cache.set(key, c);
+  }
   const g = new THREE.Group();
   g.add(new THREE.Mesh(c.geo, MAT));
+  if (c.glow) { const m = new THREE.Mesh(c.glow, GLOW); Object.defineProperty(m, 'castShadow', { get: () => false, set() {} }); g.add(m); }
   if (c.glass) {
     const m = new THREE.Mesh(c.glass, GLASS);
     Object.defineProperty(m, 'castShadow', { get: () => false, set() {} }); // glass throws no shadow
@@ -52,7 +59,7 @@ function piece(key, make, glass = null) {
   return g;
 }
 
-const STONE = 0x8f8a80, WOOD = 0x6a4a2c, IRON = 0x2c2c30, BRASS = 0xb08a3a, LEAF = 0x2f5a2c, MARBLE = 0xd8d2c4;
+const STONE = 0x4a4850, WOOD = 0x2a1c14, IRON = 0x16161a, BRASS = 0x8a6a2a, LEAF = 0x16301a, MARBLE = 0x8a8890, BONE = 0xd8d0b8, BLOOD = 0x5a0a1a, EYE = 0xd8ff3a, FLAME = 0xffb040, HELL = 0xff2a4a;
 const BOOKS = [0x7a2a2a, 0x2a4a7a, 0x3a6a3a, 0x8a6a2a, 0x5a2a6a, 0x2a2a2a];
 
 function bookcase(k, w, h, hex) {
@@ -205,3 +212,178 @@ export const structures = {
     return mergeGeometries(parts.map((p) => p.toNonIndexed()), false);
   }),
 };
+
+// =====================================================================================================
+// The gothic estate: the dead woods, the furniture of each room, the demon gate
+// =====================================================================================================
+function rnd(seed) { let s2 = seed | 0; return () => { s2 = (s2 + 0x6d2b79f5) | 0; let t = Math.imul(s2 ^ (s2 >>> 15), 1 | s2); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const UP = new THREE.Vector3(0, 1, 0);
+/** a tapering limb from a to b */
+function limb(k, a, b, r0, r1, hex, kk = 1) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  const g = new THREE.CylinderGeometry(r1, r0, len, 5, 1);
+  g.translate(0, len / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
+  g.translate(a.x, a.y, a.z);
+  k.add(g, hex, kk);
+}
+function grow(k, R, a, dir, len, rad, depth, hex) {
+  const b = a.clone().addScaledVector(dir, len);
+  limb(k, a, b, rad, rad * 0.62, hex, 0.8 + R() * 0.4);
+  if (depth <= 0) return;
+  const n = depth > 2 ? 2 : 2 + (R() < 0.4 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const nd = dir.clone().add(new THREE.Vector3((R() - 0.5) * 1.5, (R() - 0.35) * 0.9, (R() - 0.5) * 1.5)).normalize();
+    if (nd.y < -0.15) nd.y = 0.1;
+    grow(k, R, b, nd, len * (0.62 + R() * 0.2), rad * 0.6, depth - 1, hex);
+  }
+}
+function deadTree(k, kg, variant, haunted, hex) {
+  const R = rnd(1000 + variant * 77 + (haunted ? 5 : 0));
+  const H = haunted ? 1.9 : 1.4 + R() * 0.5, r = haunted ? 0.3 : 0.2;
+  // roots, a leaning trunk, then the bare crown
+  for (let i = 0; i < 5; i++) { const an = (i / 5) * Math.PI * 2 + R(); limb(k, new THREE.Vector3(0, 0.25, 0), new THREE.Vector3(Math.cos(an) * (0.5 + R() * 0.3), 0, Math.sin(an) * (0.5 + R() * 0.3)), r * 0.6, r * 0.2, hex, 0.8); }
+  const lean = new THREE.Vector3((R() - 0.5) * 0.35, 1, (R() - 0.5) * 0.35).normalize();
+  const top = new THREE.Vector3().addScaledVector(lean, H);
+  limb(k, new THREE.Vector3(0, 0, 0), top, r * 1.25, r * 0.8, hex, 0.95);
+  for (let i = 0; i < 3; i++) {
+    const an = (i / 3) * Math.PI * 2 + R() * 1.5;
+    grow(k, R, top.clone().addScaledVector(lean, -R() * 0.4), new THREE.Vector3(Math.cos(an) * 0.8, 0.55 + R() * 0.4, Math.sin(an) * 0.8).normalize(), 0.9 + R() * 0.5, r * 0.55, haunted ? 3 : 2, hex);
+  }
+  if (haunted) {
+    // the face: two lit eyes and a torn mouth, looking the same way on every tree (the land view turns nothing)
+    const y = H * 0.62, f = r * 1.02;
+    for (const sx of [-1, 1]) { kg.ball(0.075, sx * 0.13 + lean.x * y, y, f + lean.z * y, EYE); k.ball(0.12, sx * 0.13 + lean.x * y, y + 0.02, f - 0.05 + lean.z * y, 0x050505); }
+    k.box(0.2, 0.16, 0.08, lean.x * (y - 0.32), y - 0.4, f - 0.03 + lean.z * (y - 0.32), 0x050505);
+    for (const sx of [-0.06, 0.02, 0.07]) k.box(0.025, 0.07, 0.03, sx + lean.x * (y - 0.3), y - 0.3, f + lean.z * (y - 0.3), 0x2a241c);
+  }
+}
+const vOf = (place, n) => (place ? ((((place.x | 0) * 73856093) ^ ((place.y | 0) * 19349663)) >>> 0) % n : 0);
+function candle(k, kg, x, y, z) { k.cyl(0.03, 0.035, 0.18, x, y, z, BONE, 1, 5); kg.ball(0.045, x, y + 0.23, z, FLAME); }
+
+Object.assign(structures, {
+  manorHauntedTree: (def, w, h, place) => { const v = vOf(place, 3); return piece(`haunt:${v}`, (k, kg) => deadTree(k, kg, v, true, def.color)); },
+  manorDeadTree: (def, w, h, place) => { const v = vOf(place, 4); return piece(`dead:${v}`, (k, kg) => deadTree(k, kg, v, false, def.color)); },
+  manorThorn: (def, w, h, place) => { const v = vOf(place, 3); return piece(`thorn:${v}`, (k, kg) => {
+    const R = rnd(50 + v);
+    for (let i = 0; i < 7; i++) { const an = R() * Math.PI * 2, a = new THREE.Vector3((R() - 0.5) * 0.3, 0, (R() - 0.5) * 0.3); grow(k, R, a, new THREE.Vector3(Math.cos(an) * 0.6, 0.8, Math.sin(an) * 0.6).normalize(), 0.35 + R() * 0.25, 0.035, 1, def.color); }
+    for (let i = 0; i < 4; i++) k.ball(0.07, (R() - 0.5) * 0.7, 0.3 + R() * 0.4, (R() - 0.5) * 0.7, BLOOD, 1.4);
+    if (v === 0) kg.ball(0.04, 0.1, 0.5, 0.1, HELL);
+  }); },
+  manorGate: (def) => piece('gate', (k, kg) => {
+    // two horned pylons of black stone, a ring of runes, and the fire between
+    k.cyl(1.15, 1.25, 0.12, 0, 0, 0, 0x121014, 1, 16);
+    for (const sx of [-1, 1]) {
+      k.box(0.34, 2.6, 0.4, sx * 0.85, 0.1, 0, 0x15121a).box(0.42, 0.2, 0.48, sx * 0.85, 0.1, 0, 0x0c0a10).box(0.28, 0.5, 0.3, sx * 0.72, 2.7, 0, 0x15121a);
+      const horn = new THREE.ConeGeometry(0.12, 0.8, 5); horn.rotateZ(-sx * 0.5); horn.translate(sx * 0.98, 3.2, 0); k.add(horn, BONE, 0.8);
+      for (let i = 0; i < 4; i++) kg.box(0.08, 0.1, 0.02, sx * 0.85, 0.5 + i * 0.5, 0.21, HELL);
+      k.ball(0.14, sx * 0.85, 2.84, 0.16, BONE, 0.9);
+    }
+    k.box(1.3, 0.3, 0.36, 0, 2.95, 0, 0x15121a);
+    const disc = new THREE.CircleGeometry(1, 20); disc.scale(0.62, 1.32, 1); disc.translate(0, 1.5, 0); kg.add(disc, 0xa0102a);
+    const core = new THREE.CircleGeometry(1, 16); core.scale(0.34, 0.9, 1); core.translate(0, 1.45, 0.02); kg.add(core, 0xff5a3a);
+    const back = new THREE.CircleGeometry(1, 20); back.scale(0.62, 1.32, 1); back.rotateY(Math.PI); back.translate(0, 1.5, -0.01); kg.add(back, 0xa0102a);
+    for (let i = 0; i < 8; i++) { const an = (i / 8) * Math.PI * 2; kg.box(0.12, 0.012, 0.05, Math.cos(an) * 1.0, 0.125, Math.sin(an) * 1.0, HELL); }
+  }),
+  manorBed: (def, w, h) => piece(`bed:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.3, Wd = Math.min(w, h) - 0.3;
+    const bx = (a, b, c, x, y, z, col, kk = 1) => (ax ? k.box(a, b, c, x, y, z, col, kk) : k.box(c, b, a, z, y, x, col, kk));
+    bx(L, 0.35, Wd, 0, 0.15, 0, WOOD); bx(L - 0.2, 0.14, Wd - 0.12, 0, 0.5, 0, def.color); bx(0.5, 0.1, Wd - 0.4, -L / 2 + 0.45, 0.64, 0, BONE, 0.95);
+    bx(0.14, 1.5, Wd, -L / 2 + 0.07, 0, 0, WOOD, 0.8);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) bx(0.1, 2.1, 0.1, x * (L / 2 - 0.05), 0, z * (Wd / 2 - 0.05), WOOD, 0.7);
+    bx(L, 0.08, Wd, 0, 2.1, 0, def.color, 0.6);
+    for (const z of [-1, 1]) bx(L, 0.5, 0.04, 0, 1.6, z * (Wd / 2), def.color, 0.75);
+  }),
+  manorBunk: (def, w, h) => piece(`bunk:${w}x${h}`, (k) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.2;
+    const bx = (a, b, c, x, y, z, col, kk = 1) => (ax ? k.box(a, b, c, x, y, z, col, kk) : k.box(c, b, a, z, y, x, col, kk));
+    bx(L, 0.12, 0.7, 0, 0.3, 0, WOOD); bx(L - 0.1, 0.1, 0.62, 0, 0.42, 0, def.color); bx(0.3, 0.07, 0.4, -L / 2 + 0.25, 0.52, 0, BONE, 0.8);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) bx(0.07, 0.3, 0.07, x * (L / 2 - 0.05), 0, z * 0.3, WOOD, 0.7);
+    return k;
+  }),
+  manorHearth: (def, w, h) => piece(`hearth:${w}x${h}`, (k, kg) => {
+    k.box(w, 1.7, h - 0.3, 0, 0, -0.15, def.color).box(w + 0.1, 0.16, h - 0.1, 0, 1.7, -0.1, def.color, 1.2).box(1.1, 1.6, 0.9, 0, 1.86, -0.3, def.color, 0.8);
+    k.box(w - 1.2, 1.0, 0.1, 0, 0.1, h / 2 - 0.3, 0x050505);
+    for (let i = 0; i < 5; i++) kg.ball(0.14 + (i % 2) * 0.05, -0.6 + i * 0.3, 0.3 + (i % 3) * 0.12, h / 2 - 0.25, i % 2 ? FLAME : 0xff5a1a);
+    k.cyl(0.3, 0.24, 0.35, -w / 2 + 0.6, 1.86, 0.3, IRON).cyl(0.22, 0.2, 0.25, w / 2 - 0.6, 1.86, 0.3, 0x7a4a2a);
+    for (let i = 0; i < 4; i++) k.box(0.04, 0.5, 0.04, -0.6 + i * 0.4, 1.2, h / 2 - 0.22, IRON);
+  }),
+  manorCauldron: (def, w) => piece('cauldron', (k, kg) => {
+    const g = new THREE.SphereGeometry(0.72, 12, 8, 0, Math.PI * 2, Math.PI * 0.28, Math.PI * 0.72); g.translate(0, 0.78, 0); k.add(g, def.color);
+    k.ring(0.62, 0.06, 0, 1.2, 0, Math.PI / 2, 0, def.color, 1.3);
+    for (let i = 0; i < 3; i++) { const an = (i / 3) * Math.PI * 2; k.cyl(0.05, 0.07, 0.3, Math.cos(an) * 0.5, 0, Math.sin(an) * 0.5, def.color, 1, 5); }
+    kg.cyl(0.58, 0.58, 0.02, 0, 1.17, 0, 0x4ae84a, 1, 12).ball(0.1, 0.2, 1.3, 0.1, 0x8aff6a).ball(0.07, -0.25, 1.26, -0.1, 0x8aff6a);
+    for (let i = 0; i < 4; i++) kg.ball(0.08, Math.cos(i * 1.6) * 0.3, 0.06, Math.sin(i * 1.6) * 0.3, FLAME);
+  }),
+  manorAlchemy: (def, w, h) => piece(`alch:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.1;
+    const P = (u, y, z) => (ax ? [u, y, z] : [z, y, u]);
+    if (ax) k.box(L, 0.08, 0.7, 0, 0.7, 0, def.color).box(L - 0.2, 0.7, 0.5, 0, 0, 0, def.color, 0.6); else k.box(0.7, 0.08, L, 0, 0.7, 0, def.color).box(0.5, 0.7, L - 0.2, 0, 0, 0, def.color, 0.6);
+    const cols = [0x4ae84a, 0xb04ae8, 0xff5a8a, 0x3ad8e8, 0xe8c040];
+    for (let i = 0; i < 6; i++) { const u = -L / 2 + 0.3 + i * ((L - 0.6) / 5), z = (i % 2 ? 0.14 : -0.14); k.cyl(0.03, 0.03, 0.14, ...P(u, 0.94, z), 0xc8d8d8, 1, 5); kg.ball(0.09, ...P(u, 0.87, z), cols[i % cols.length]); }
+    candle(k, kg, ...P(L / 2 - 0.15, 0.78, 0.2));
+    k.ball(0.11, ...P(-L / 2 + 0.14, 0.89, 0.2), BONE);
+  }),
+  manorTreasure: (def) => piece('treasure', (k, kg) => {
+    const R = rnd(9);
+    const g = new THREE.ConeGeometry(0.95, 0.9, 9); g.translate(0, 0.45, 0); k.add(g, def.color);
+    const g2 = new THREE.ConeGeometry(0.5, 0.5, 7); g2.translate(0.45, 0.25, 0.4); k.add(g2, def.color, 0.85);
+    k.box(0.7, 0.4, 0.45, -0.45, 0, 0.5, WOOD).box(0.72, 0.1, 0.47, -0.45, 0.4, 0.5, BRASS);
+    const gems = [0xff2a4a, 0x3ad8a8, 0x4a7aff, 0xb04ae8, 0xffffff];
+    for (let i = 0; i < 14; i++) { const an = R() * Math.PI * 2, rr = R() * 0.75, y = (1 - rr / 0.95) * 0.85; const d = new THREE.OctahedronGeometry(0.06 + R() * 0.04); d.translate(Math.cos(an) * rr, y + 0.03, Math.sin(an) * rr); kg.add(d, gems[i % gems.length]); }
+    k.ring(0.16, 0.035, 0.1, 0.95, 0, Math.PI / 2, 0, BRASS, 1.5);
+  }),
+  manorCurio: (def, w, h) => piece(`curio:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.1;
+    const bx = (a, b, c, x, y, z, col, kk = 1) => (ax ? k.box(a, b, c, x, y, z, col, kk) : k.box(c, b, a, z, y, x, col, kk));
+    const P = (u, y, z) => (ax ? [u, y, z] : [z, y, u]);
+    bx(L, 0.6, 0.5, 0, 0, 0, def.color); bx(L, 0.06, 0.52, 0, 1.6, 0, def.color, 1.2);
+    for (const e of [-L / 2 + 0.04, L / 2 - 0.04]) bx(0.07, 1.0, 0.5, e, 0.6, 0, def.color, 0.8);
+    bx(L - 0.1, 0.03, 0.44, 0, 1.1, 0, def.color, 0.9);
+    k.ball(0.13, ...P(-L / 4, 0.75, 0), BONE); k.cyl(0.07, 0.1, 0.3, ...P(L / 4, 0.6, 0), 0x3a5a6a, 1, 6);
+    kg.ball(0.09, ...P(0, 1.22, 0), 0xb04ae8); kg.ball(0.06, ...P(L / 4, 1.2, 0.05), 0x3ad8a8); k.box(0.2, 0.26, 0.05, ...P(-L / 4, 1.13, 0), 0x5a0a1a);
+  }),
+  manorBilliards: (def, w, h) => piece(`bill:${w}x${h}`, (k, kg) => {
+    k.box(w - 0.3, 0.2, h - 0.4, 0, 0.6, 0, WOOD).box(w - 0.5, 0.03, h - 0.6, 0, 0.8, 0, def.color);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl(0.1, 0.07, 0.6, x * (w / 2 - 0.4), 0, z * (h / 2 - 0.45), WOOD, 0.7, 6);
+    const balls = [0xffffff, 0xff2a2a, 0xe8c040, 0x101010, 0x4a7aff];
+    balls.forEach((c, i) => k.ball(0.06, -0.6 + i * 0.3, 0.88, (i % 2 ? 0.2 : -0.15), c));
+    const cue = new THREE.CylinderGeometry(0.015, 0.025, 1.6, 4); cue.rotateZ(Math.PI / 2); cue.rotateY(0.4); cue.translate(0.2, 0.86, 0.1); k.add(cue, 0xc8a878);
+  }),
+  manorKennel: (def) => piece('kennel', (k) => {
+    k.box(1.5, 0.9, 1.5, 0, 0, 0, def.color).box(0.6, 0.6, 0.06, 0, 0, 0.74, 0x050505);
+    for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(1.7, 0.08, 1.0); g.rotateZ(s * 0.6); g.translate(s * 0.4, 1.12, 0); k.add(g, IRON, 1.4); }
+    k.cyl(0.05, 0.05, 0.4, 0.9, 0, 0.8, IRON, 1, 5).ball(0.1, 0.5, 0.06, 0.95, BONE);
+  }),
+  manorSarcophagus: (def, w, h) => piece(`sarc:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.2;
+    const bx = (a, b, c, x, y, z, col, kk = 1) => (ax ? k.box(a, b, c, x, y, z, col, kk) : k.box(c, b, a, z, y, x, col, kk));
+    bx(L, 0.2, 0.86, 0, 0, 0, def.color, 0.7); bx(L - 0.1, 0.5, 0.74, 0, 0.2, 0, def.color); bx(L, 0.12, 0.84, 0, 0.7, 0, def.color, 1.15);
+    bx(L - 0.5, 0.1, 0.34, 0, 0.82, 0, def.color, 1.05); bx(0.26, 0.14, 0.26, -L / 2 + 0.3, 0.86, 0, def.color, 1.1);
+    bx(0.5, 0.02, 0.08, 0.1, 0.93, 0, IRON); bx(0.08, 0.02, 0.3, 0.2, 0.93, 0, IRON);
+  }),
+  manorRack: (def, w, h) => piece(`rack:${w}x${h}`, (k) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.1;
+    const bx = (a, b, c, x, y, z, col, kk = 1) => (ax ? k.box(a, b, c, x, y, z, col, kk) : k.box(c, b, a, z, y, x, col, kk));
+    bx(L, 0.08, 0.3, 0, 0.1, 0, def.color); bx(L, 0.08, 0.12, 0, 1.2, 0, def.color);
+    for (const e of [-L / 2 + 0.05, L / 2 - 0.05]) bx(0.09, 1.5, 0.2, e, 0, 0, def.color, 0.8);
+    for (let i = 0; i < 6; i++) { const u = -L / 2 + 0.25 + i * ((L - 0.5) / 5); bx(0.03, 1.7, 0.03, u, 0.15, 0.05, 0x5a4a3a); bx(i % 2 ? 0.16 : 0.05, i % 2 ? 0.2 : 0.4, 0.03, u, 1.75, 0.05, 0x9aa0a8); }
+  }),
+  manorDivan: (def) => piece('divan', (k, kg) => {
+    k.cyl(0.95, 0.95, 0.06, 0, 0, 0, 0x2a0a3a, 1, 14);
+    for (let i = 0; i < 5; i++) { const an = (i / 5) * Math.PI * 2; k.box(0.5, 0.18, 0.4, Math.cos(an) * 0.62, 0.06, Math.sin(an) * 0.62, i % 2 ? def.color : 0x7a2a6a); }
+    k.cyl(0.14, 0.2, 0.3, 0, 0.06, 0, BRASS).cyl(0.03, 0.03, 0.5, 0, 0.36, 0, BRASS, 1, 5).cyl(0.1, 0.06, 0.1, 0, 0.86, 0, BRASS);
+    kg.ball(0.07, 0, 0.98, 0, 0xb04ae8).ball(0.12, 0.05, 1.3, 0, 0x6a3a8a).ball(0.16, -0.05, 1.7, 0.05, 0x4a2a6a);
+  }),
+  manorThrone: (def) => piece('throne', (k, kg) => {
+    k.box(1.5, 0.2, 1.3, 0, 0, 0, def.color, 0.8).box(1.0, 0.5, 0.9, 0, 0.2, 0, def.color).box(0.9, 0.08, 0.8, 0, 0.7, 0.03, BLOOD);
+    k.box(1.0, 2.4, 0.18, 0, 0.2, -0.42, def.color).box(0.7, 1.2, 0.05, 0, 0.9, -0.31, BLOOD);
+    for (const s of [-1, 1]) { k.box(0.16, 0.7, 0.9, s * 0.5, 0.2, 0, def.color, 1.1); const sp = new THREE.ConeGeometry(0.09, 0.9, 4); sp.translate(s * 0.42, 3.05, -0.42); k.add(sp, def.color, 1.2); k.ball(0.11, s * 0.5, 0.98, 0.4, BONE); }
+    const sp = new THREE.ConeGeometry(0.12, 1.3, 4); sp.translate(0, 3.25, -0.42); k.add(sp, def.color, 1.2);
+    kg.ball(0.07, 0, 2.3, -0.3, HELL);
+  }),
+  manorCandelabra: (def) => piece('candelabra', (k, kg) => {
+    k.cyl(0.2, 0.26, 0.08, 0, 0, 0, def.color, 1, 8).cyl(0.035, 0.05, 1.5, 0, 0.08, 0, def.color, 1, 6).box(0.8, 0.04, 0.04, 0, 1.4, 0, def.color).box(0.04, 0.04, 0.8, 0, 1.4, 0, def.color);
+    for (const [x, z] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) candle(k, kg, x, x || z ? 1.44 : 1.58, z);
+  }),
+});

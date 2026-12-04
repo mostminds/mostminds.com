@@ -62,12 +62,13 @@ export function initDeep(b, scn, shipDefs = {}) {
       x: e.x + 0.5, y: e.y + 0.5, px: e.x + 0.5, py: e.y + 0.5, heading: e.side === 0 ? -Math.PI / 2 : Math.PI / 2, ph: 0,
       hp: st.hp, maxHp: st.hp, armour: st.armour, speed: st.speed, radius: st.radius, atk: st.atk, shot: st.shot,
       alive: true, cd: b.rng.int(0, 6), home: e.home || null, body: body[i], surfaced: 0, depth: 1,
-      field: null, goal: -1, goalAt: -99, target: null, lastFire: -99,
+      field: null, goal: -1, goalAt: -99, target: null, lastFire: -99, tag: e.tag || null, dormant: !!e.dormant,
     });
   }
 }
 
 const hostile = (a, side) => a !== side && !(a === 2 && side === 2);
+const awake = (e) => e.alive && !e.dormant; // a boat in its pen with no crew is nobody's target
 const inHome = (e, x, y) => !e.home || Math.hypot(x - e.home.x, y - e.home.y) <= e.home.r;
 const bodyAt = (b, x, y) => (x >= 0 && y >= 0 && x < b.W && y < b.H ? b.deep.body[Math.floor(y) * b.W + Math.floor(x)] : 0);
 
@@ -134,10 +135,10 @@ function pickTarget(b, e) {
     if (d < bs) { bs = d; best = { obj, kind, x, y, rad }; }
   };
   // below first
-  for (const o of b.deep.ents) if (o.alive && o !== e && o.body === e.body && hostile(o.side, e.side)) take(o, 'deep', o.x, o.y, o.radius, 0);
+  for (const o of b.deep.ents) if (awake(o) && o !== e && o.body === e.body && hostile(o.side, e.side)) take(o, 'deep', o.x, o.y, o.radius, 0);
   if (best && (e.side === 2 || bs < 40)) return best;
   // then the hulls above
-  for (const s of b.ships) if (s.alive && hostile(s.side, e.side) && bodyAt(b, s.x, s.y) === e.body) take(s, 'ship', s.x, s.y, s.radius, 6);
+  for (const s of b.ships) if (s.alive && !s.moored && hostile(s.side, e.side) && bodyAt(b, s.x, s.y) === e.body) take(s, 'ship', s.x, s.y, s.radius, 6);
   // then whoever stands within reach of the water
   near(b, e.x, e.y, e.home ? e.home.r + e.atk.range : 36, (u) => {
     if (!u.alive || !hostile(u.side, e.side) || u.aboard >= 0 || u.def.fly) return;
@@ -198,7 +199,7 @@ function shipVsDeep(b, s) {
   if (dc) {
     if (s.dcd > 0) s.dcd--;
     else for (const e of b.deep.ents) {
-      if (!e.alive || !hostile(e.side, s.side) || (e.side === 2 && !e.angry)) continue;
+      if (!awake(e) || !hostile(e.side, s.side) || (e.side === 2 && !e.angry)) continue;
       const d = Math.hypot(e.x - s.x, e.y - s.y) - e.radius;
       if (d > dc.range) continue;
       s.dcd = dc.reload;
@@ -211,7 +212,7 @@ function shipVsDeep(b, s) {
   if (s.cd > 0 || !s.def.cannons?.perSide) return;
   const c = s.def.cannons;
   for (const e of b.deep.ents) {
-    if (!e.alive || e.surfaced < b.tick || !hostile(e.side, s.side)) continue;
+    if (!awake(e) || e.surfaced < b.tick || !hostile(e.side, s.side)) continue;
     const d = Math.hypot(e.x - s.x, e.y - s.y) - e.radius;
     if (d > c.range) continue;
     s.cd = c.reload; s.lastFire = b.tick;
@@ -228,12 +229,12 @@ export function deepTick(b) {
   const D = b.deep;
   if (!D || !D.ents.length) return;
   for (const e of D.ents) { e.px = e.x; e.py = e.y; e.ph = e.heading; }
-  for (const e of D.ents) if (e.alive) {
+  for (const e of D.ents) if (awake(e)) {
     entTick(b, e);
     const want = e.surfaced >= b.tick ? 0 : 1;
     e.depth += Math.max(-0.2, Math.min(0.2, want - e.depth));
   }
-  for (const s of b.ships) if (s.alive) shipVsDeep(b, s);
+  for (const s of b.ships) if (s.alive && !s.moored) shipVsDeep(b, s);
 }
 
 /** a shooter on the bank or a pier fires on a boat or beast that has come up within range */

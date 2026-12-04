@@ -36,7 +36,7 @@ export class Stage {
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
     const fill = new THREE.DirectionalLight(0xbcd0ff, 0.5);
     fill.position.set(-1, 0.6, -0.8);
-    this.sun = sun;
+    this.sun = sun; this.hemi = hemi; this.fill = fill;
     this.scene.add(hemi, sun, sun.target, fill);
     this.setQuality('auto');
     this.buildEnvironment();
@@ -73,11 +73,22 @@ export class Stage {
     this.scene.environment = pm.fromScene(env, 0.03).texture;
     pm.dispose();
   }
+  /** the light of the place: null for daylight, 'gothic' for a green-lit night under fog */
+  setMood(mood) {
+    if (this.mood === mood) return;
+    this.mood = mood;
+    const g = mood === 'gothic';
+    this.sun.color.set(g ? 0x8fe8c0 : 0xfff0d8); this.sun.intensity = g ? 1.5 : 3.4;
+    this.hemi.color.set(g ? 0x3a8a6a : 0xdfeaff); this.hemi.groundColor.set(g ? 0x06120c : 0x6a5a40); this.hemi.intensity = g ? 0.55 : 0.35;
+    this.fill.color.set(g ? 0x2a6a8a : 0xbcd0ff); this.fill.intensity = g ? 0.35 : 0.5;
+    if (this.skyColor !== undefined) this.scene.fog.color.set(this.skyColor).lerp(new THREE.Color(g ? 0x2aa878 : 0xffffff), g ? 0.25 : 0.2);
+    if (this.bounds) { const s = Math.max(this.bounds.w, this.bounds.h); this.scene.fog.near = s * (g ? 0.35 : 1.2); this.scene.fog.far = s * (g ? 2.0 : 3.5); }
+  }
   setSky(color) {
     if (this.skyColor === color) return;
     this.skyColor = color;
     this.scene.background = skyTexture(color);
-    this.scene.fog.color.set(color).lerp(new THREE.Color(0xffffff), 0.2);
+    this.scene.fog.color.set(color).lerp(new THREE.Color(this.mood === 'gothic' ? 0x2aa878 : 0xffffff), this.mood === 'gothic' ? 0.25 : 0.2);
   }
   setBounds(w, h) {
     const s = Math.max(w, h);
@@ -91,7 +102,8 @@ export class Stage {
     this.controls.maxDistance = s * 2.2;
     this.controls.minDistance = 3;
     this.bounds = { w, h };
-    this.scene.fog.near = s * 1.2; this.scene.fog.far = s * 3.5;
+    const g = this.mood === 'gothic';
+    this.scene.fog.near = s * (g ? 0.35 : 1.2); this.scene.fog.far = s * (g ? 2.0 : 3.5);
   }
   resize() {
     const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;

@@ -108,7 +108,7 @@ export const SITES = {
   // a mode of its own: two armies fight through a plague carnival of twelve zones (src/data/carnival.js)
   carnival: { name: 'Carnival of Chaos', mode: 'field', shape: ['carnival'], size: 192, points: 30000, edge: 1, carnival: true, maxTicks: 5000 },
   // a custom map: the Morgrain manor house and its grounds, laid out from the family's plan (src/data/manor.js)
-  manor: { name: 'Morgrain Manor', mode: 'field', shape: ['manor'], size: 256, points: 44000, edge: 0.95, manor: true, maxTicks: 8000 },
+  manor: { name: 'Morgrain Manor', mode: 'field', shape: ['manor'], size: 256, points: 44000, edge: 1.15, manor: true, maxTicks: 8000 },
 };
 
 // ---------- helpers ----------

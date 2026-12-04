@@ -10,7 +10,7 @@
 //   middle       the Master's Terrace and the Astral and Ley-Line Gardens: reflecting pools, the boxwood labyrinth
 //                and the marble sundial
 //   west         the Twilight Botanical Walk, the Ruined Folly and the guest village
-//   south        the Livery Stables and Motor Carriage House, the Guardian's Library, the estate gate, the
+//   south        the Livery Stables and the Hounds Kennels, the Guardian's Library, the estate gate, the
 //                Observatory with the Gamesman's chessboard on its top tier, and Morgan's Plot cemetery
 //
 // Floors. A tile has one height (0 to 3) and a soldier climbs one level at a step, or any number by a ladder:
@@ -52,32 +52,49 @@ export const ROOMS = [
 // `skin` picks the look of a tier in src/render/props/manor.js. Tiers and piers have no hit points: floors stand.
 const tier = (name, level, skin, color, more = {}) => ({ name, instanced: true, w: 4, h: 4, stretch: true, stretch2: true, level, model: 'manorTier', skin, color, ...more });
 export const MANOR_STRUCTURES = {
-  manorBlock:   { name: 'Stone wall',        w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 300, instanced: true, model: 'manorBlock', color: 0x8f8a80 },
+  manorBlock:   { name: 'Stone wall',        w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 2, hp: 300, instanced: true, model: 'manorBlock', color: 0x4a4850 },
   bookcase:     { name: 'Bookcase',          w: 1, h: 1, blocksMove: true, cover: true, hp: 120, instanced: true, model: 'manorBookcase', color: 0x5a3c24 },
   manorShelf:   { name: 'Bookshelves',       w: 2, h: 1, blocksMove: true, cover: true, hp: 160, instanced: true, model: 'manorShelf', color: 0x5a3c24 },
-  hedge:        { name: 'Boxwood hedge',     instanced: true, w: 4, h: 1, stretch: true, blocksMove: true, cover: true, hp: 140, model: 'manorHedge', color: 0x2f5a2c },
-  gardenWall:   { name: 'Garden wall',       instanced: true, w: 4, h: 1, stretch: true, blocksMove: true, cover: true, hp: 380, model: 'manorBalustrade', color: 0xb8b2a4 },
-  balustrade:   { name: 'Balustrade',        instanced: true, w: 4, h: 1, stretch: true, cover: true, hp: 160, model: 'manorBalustrade', color: 0xc8c2b4 },
+  hedge:        { name: 'Boxwood hedge',     instanced: true, w: 4, h: 1, stretch: true, blocksMove: true, cover: true, hp: 140, model: 'manorHedge', color: 0x16301a },
+  gardenWall:   { name: 'Garden wall',       instanced: true, w: 4, h: 1, stretch: true, blocksMove: true, cover: true, hp: 380, model: 'manorBalustrade', color: 0x5a5860 },
+  balustrade:   { name: 'Balustrade',        instanced: true, w: 4, h: 1, stretch: true, cover: true, hp: 160, model: 'manorBalustrade', color: 0x6a6870 },
   ironFence:    { name: 'Iron fence',        instanced: true, w: 4, h: 1, stretch: true, blocksMove: true, hp: 260, model: 'manorFence', color: 0x2c2c30 },
-  manorGallery: { name: 'Gallery',           instanced: true, w: 4, h: 1, stretch: true, level: 2, ladder: true, span: true, hp: 520, model: 'manorGallery', color: 0x6a4a2c },
-  feastTable:   { name: 'Feast table',       instanced: true, w: 6, h: 2, cover: true, hp: 220, model: 'manorTable', color: 0x4a3020 },
-  motorCar:     { name: 'Motor carriage',    instanced: true, w: 3, h: 2, blocksMove: true, cover: true, hp: 320, model: 'manorCar', color: 0x3a1f1f },
+  manorGallery: { name: 'Gallery',           instanced: true, w: 4, h: 1, stretch: true, level: 2, ladder: true, span: true, hp: 520, model: 'manorGallery', color: 0x2e2018 },
+  feastTable:   { name: 'Feast table',       instanced: true, w: 6, h: 2, cover: true, hp: 220, model: 'manorTable', color: 0x24160e },
+  hauntedTree:  { instanced: true, name: 'Haunted tree',      w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'manorHauntedTree', color: 0x14100e },
+  deadTree:     { instanced: true, name: 'Dead tree',         w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'manorDeadTree', color: 0x1a1512 },
+  graveThorn:   { name: 'Grave-thorn',       instanced: true, w: 1, h: 1, cover: true, model: 'manorThorn', color: 0x1c2416 },
+  demonGate:    { name: 'Demon gate',        w: 2, h: 2, cover: true, hp: 900, model: 'manorGate', color: 0x2a0a14 },
+  manorBed:     { name: 'Four-poster bed',   instanced: true, w: 2, h: 3, blocksMove: true, cover: true, hp: 200, model: 'manorBed', color: 0x4a0a1a },
+  manorBunk:    { name: 'Servant\'s cot',    instanced: true, w: 1, h: 2, blocksMove: true, cover: true, hp: 100, model: 'manorBunk', color: 0x3a342c },
+  manorHearth:  { name: 'Kitchen hearth',    w: 4, h: 2, blocksMove: true, blocksLos: true, losHeight: 2, hp: 900, model: 'manorHearth', color: 0x3a3438 },
+  manorCauldron:{ name: 'Cauldron',          instanced: true, w: 2, h: 2, blocksMove: true, cover: true, hp: 300, model: 'manorCauldron', color: 0x18181c },
+  alchemyBench: { name: 'Alchemy bench',     instanced: true, w: 3, h: 1, blocksMove: true, cover: true, hp: 180, model: 'manorAlchemy', color: 0x3a2a1e },
+  treasurePile: { name: 'Treasure hoard',    instanced: true, w: 2, h: 2, blocksMove: true, cover: true, model: 'manorTreasure', color: 0xe8c040 },
+  curioCabinet: { name: 'Curio cabinet',     instanced: true, w: 2, h: 1, blocksMove: true, cover: true, hp: 160, model: 'manorCurio', color: 0x2a1c14 },
+  billiardTable:{ name: 'Billiard table',    instanced: true, w: 3, h: 2, blocksMove: true, cover: true, hp: 260, model: 'manorBilliards', color: 0x143a22 },
+  kennel:       { name: 'Kennel',            instanced: true, w: 2, h: 2, blocksMove: true, cover: true, hp: 220, model: 'manorKennel', color: 0x2a2018 },
+  sarcophagus:  { name: 'Sarcophagus',       instanced: true, w: 1, h: 2, blocksMove: true, cover: true, hp: 400, model: 'manorSarcophagus', color: 0x5a585a },
+  weaponRack:   { name: 'Weapon rack',       instanced: true, w: 2, h: 1, blocksMove: true, cover: true, hp: 160, model: 'manorRack', color: 0x2a1c14 },
+  hookahLounge: { name: 'Hookah divan',      instanced: true, w: 2, h: 2, cover: true, model: 'manorDivan', color: 0x5a0a2a },
+  manorThrone:  { name: 'Morgrain throne',   w: 2, h: 2, blocksMove: true, cover: true, hp: 600, model: 'manorThrone', color: 0x1c1a20 },
+  candelabra:   { name: 'Candelabra',        instanced: true, w: 1, h: 1, cover: true, model: 'manorCandelabra', color: 0x2a2a30 },
   orrery:       { name: 'Celestial orrery',  w: 3, h: 3, blocksMove: true, cover: true, hp: 600, model: 'manorOrrery', color: 0xb08a3a },
-  sundial:      { name: 'Marble sundial',    w: 6, h: 6, cover: true, model: 'manorSundial', color: 0xd8d2c4 },
+  sundial:      { name: 'Marble sundial',    w: 6, h: 6, cover: true, model: 'manorSundial', color: 0x8a8890 },
   glassDome:    { name: 'Glass dome',        w: 8, h: 8, stretch: true, stretch2: true, overWater: true, model: 'manorDome', color: 0x9fd0d8 },
   glassHouse:   { name: 'Glass atrium',      w: 8, h: 8, stretch: true, stretch2: true, model: 'manorGlassHouse', color: 0x9fd0d8 },
-  tierStone1:   tier('Stone terrace', 1, 'stone', 0x9a958a),
-  tierStone2:   tier('Upper terrace', 2, 'stone', 0x938e84),
-  tierStone3:   tier('Top tier', 3, 'stone', 0x8c877d),
-  tierMarble1:  tier("Master's Terrace", 1, 'marble', 0xd0cabc),
-  tierChess3:   tier("Gamesman's chessboard", 3, 'chess', 0xe6e0d2),
-  tierRock1:    tier('Rock ledge', 1, 'rock', 0x7c7468),
-  tierRock2:    tier('Rock shelf', 2, 'rock', 0x857d70),
-  tierRock3:    tier('Crag', 3, 'rock', 0x8e867a),
-  tierWood1:    tier('Timber floor', 1, 'wood', 0x7a5a36),
-  tierWood2:    tier('Upper loft', 2, 'wood', 0x6f5130),
-  pierWood1:    tier('Pier', 1, 'pier', 0x7a5a36, { ladder: true, overWater: true }),
-  pierWood2:    tier('Viewing gallery', 2, 'pier', 0x6f5130, { overWater: true }),
+  tierStone1:   tier('Stone terrace', 1, 'stone', 0x4c4a52),
+  tierStone2:   tier('Upper terrace', 2, 'stone', 0x46444c),
+  tierStone3:   tier('Top tier', 3, 'stone', 0x403e46),
+  tierMarble1:  tier("Master's Terrace", 1, 'marble', 0x7a7880),
+  tierChess3:   tier("Gamesman's chessboard", 3, 'chess', 0xb8b4bc),
+  tierRock1:    tier('Rock ledge', 1, 'rock', 0x3a3838),
+  tierRock2:    tier('Rock shelf', 2, 'rock', 0x403e3e),
+  tierRock3:    tier('Crag', 3, 'rock', 0x464444),
+  tierWood1:    tier('Timber floor', 1, 'wood', 0x33241a),
+  tierWood2:    tier('Upper loft', 2, 'wood', 0x2c1f16),
+  pierWood1:    tier('Pier', 1, 'pier', 0x33241a, { ladder: true, overWater: true }),
+  pierWood2:    tier('Viewing gallery', 2, 'pier', 0x2c1f16, { overWater: true }),
 };
 
 // ---------- the ground ----------
@@ -213,6 +230,10 @@ export function generateManor(ctx) {
   };
   const nearAngle = (a, to, within) => Math.abs(Math.atan2(Math.sin(a - to), Math.cos(a - to))) < within;
   const P = (x, y, side, role, name, more = {}) => points.push({ x, y, side, role, name, ...more });
+  // what the first side to take a point gains (engine/manor.js), and the neutral residents waiting on it
+  const perks = [], residents = [];
+  const perk = (point, o) => perks.push({ point, ...o });
+  const folk = (unit, tag, spots, becomes = unit) => { for (const [x, y] of spots) residents.push({ unit, x, y, tag, becomes }); };
   const scatter = (type, x0, y0, w, h, n, tries = n * 6) => { let k = 0; for (let i = 0; i < tries && k < n; i++) if (place(r.pick([].concat(type)), r.int(x0, x0 + w - 1), r.int(y0, y0 + h - 1))) k++; };
 
   // =====================================================================================================
@@ -253,17 +274,26 @@ export function generateManor(ctx) {
     // fight in the foyer beneath them.
     for (let gy = 76; gy <= 86; gy++) run('manorGallery', true, gy + oy, 21 + ox, 43 + ox, [], 8, { room: 'bed' });
     // the Kitchens (north-west of the hall)
-    put('forge', 7, 44); put('feastTable', 9, 52); put('feedTrough', 7, 58);
+    put('manorHearth', 7, 43); put('feastTable', 9, 50); put('manorCauldron', 6, 58); put('manorCauldron', 16, 51); put('candelabra', 13, 47);
     for (const [cx, cy] of [[16, 44], [17, 44], [16, 60], [6, 62], [18, 56]]) put('crates', cx, cy);
     // the Apothecary and Perfumery (south-west)
-    for (const sy of [67, 71, 75]) for (const sx of [7, 11, 15]) put('manorShelf', sx, sy);
-    put('fountain', 11, 80); for (const [cx, cy] of [[6, 85], [17, 85], [17, 66]]) put('bookcase', cx, cy);
+    for (const sy of [67, 71, 75]) for (const sx of [6, 11, 16]) put(sy === 71 ? 'manorShelf' : 'alchemyBench', sx, sy);
+    put('manorCauldron', 11, 80); put('candelabra', 8, 82); put('candelabra', 15, 82); for (const [cx, cy] of [[6, 85], [17, 85], [17, 66]]) put('bookcase', cx, cy);
     // the Curio Room (north-east)
     put('orrery', 49, 51); for (const [cx, cy] of [[46, 45], [55, 45], [46, 60], [55, 60]]) put('statue', cx, cy);
-    for (const cx of [48, 50, 52]) { put('bookcase', cx, 44); put('bookcase', cx, 62); }
+    for (const cx of [47, 50, 53]) { put('curioCabinet', cx, 43); put('curioCabinet', cx, 62); }
+    for (const cy of [47, 51, 55]) { put('curioCabinet', 45, cy, { rot: 1 }); put('curioCabinet', 56, cy, { rot: 1 }); }
     // the Recreation Wing (south-east): the billiard tables and the card room's benches
-    put('feastTable', 47, 68); put('feastTable', 47, 74); put('theatreBench', 46, 81); put('theatreBench', 51, 81); put('pillar', 50, 85);
-    P(ox + 12, oy + 53, 1, 'post', 'Kitchens');
+    put('billiardTable', 47, 68); put('billiardTable', 52, 72); put('billiardTable', 47, 76); put('theatreBench', 46, 82); put('theatreBench', 51, 82); put('candelabra', 50, 85); put('candelabra', 45, 66);
+    P(ox + 12, oy + 55, 2, 'post', 'Kitchens');
+    perk('Kitchens', { supply: 30, units: [['manor_cook', 6]], mage: 'manor_chef', text: 'The kitchens: stores, kitchen hands who build defences, and the Culinary Wizard' });
+    // the Treasure Vault, in the north-west room behind the Spiral Stairs
+    for (const [tx, ty] of [[6, 30], [9, 33], [6, 36], [16, 30], [17, 35], [13, 38]]) put('treasurePile', tx, ty);
+    P(ox + 12, oy + 34, 2, 'post', 'Treasure Vault');
+    perk('Treasure Vault', { supply: 40, units: [['manor_goldDragon', 1], ['manor_goldKnight', 6]], text: 'The treasure vault: its gold, the Gem-Clad Hoard Dragon and the Gilded Knights' });
+    // the bedchambers in the bays, and the throne on the dais
+    for (const by of [56, 61, 66]) { put('manorBed', 1, by); put('manorBed', 60, by); }
+    put('manorThrone', 30, 44, {}, true); put('candelabra', 26, 49); put('candelabra', 35, 49);
     P(ox + 51, oy + 56, 1, 'post', 'Curio Room');
     // the Spiral Stairs: a stair turret to the roof
     put('tower', 11, 26); for (const [cx, cy] of [[6, 19], [6, 20], [18, 19], [18, 38]]) put('crates', cx, cy);
@@ -297,7 +327,8 @@ export function generateManor(ctx) {
     place('tierRock2', 176, 101, { len: 5, wid: 2 }, true);
     for (const [px, py] of [[165, 105], [178, 105], [165, 118], [178, 118]]) place('pillar', px, py);
     place('fountain', 171, 119); place('statue', 179, 112);
-    P(172, 120, 1, 'post', 'Grotto Bathhouse');
+    P(172, 120, 2, 'post', 'Grotto Bathhouse');
+    perk('Grotto Bathhouse', { mage: 'manor_waterMage', text: 'The bathhouse: the Tide-Witch and her water elementals' });
     road(152, 118, 163, 112, 3); road(172, 123, 172, 127, 3);
   }
 
@@ -337,7 +368,11 @@ export function generateManor(ctx) {
     }
     place('sundial', 125, 158);
     for (const [bx, by] of [[94, 128], [94, 193], [160, 128], [160, 193], [104, 128], [150, 128], [104, 193], [150, 193]]) place('garden', bx, by);
-    P(128, 168, 1, 'post', 'Marble Sundial');
+    P(128, 168, 2, 'post', 'Marble Sundial');
+    folk('manor_vine', 'garden', [[117, 146], [141, 146], [117, 178], [141, 178], [112, 160], [146, 160], [122, 136], [136, 190]]);
+    folk('manor_blossom', 'garden', [[103, 160], [152, 160]]);
+    folk('manor_gardener', 'garden', [[120, 130], [136, 130], [120, 194], [136, 194], [106, 150], [150, 172]]);
+    perk('Marble Sundial', { supply: 20, residents: 'garden', lore: 'nature', mage: 'manor_natureMage', text: 'The gardens: stores, the gardeners, the monstrous plants and the Thorn-Warden' });
   }
 
   // =====================================================================================================
@@ -430,7 +465,10 @@ export function generateManor(ctx) {
     for (let px = 194; px <= 230; px += 4) if (px < 208 || px > 216) place('pillar', px, 99);
     ring('rock', 238.5, 87.5, 10.5, (a) => nearAngle(a, Math.PI, 0.5) || Math.floor(a * 3) % 2 === 0); // the Polar Ice Grotto's rocks
     floor(192, 74, 41, 2); floor(192, 97, 41, 3); floor(192, 74, 3, 26); floor(230, 74, 3, 26);
-    P(202, 101, 1, 'post', 'Abyssal Aquarium');
+    P(202, 101, 2, 'post', 'Abyssal Aquarium');
+    perk('Abyssal Aquarium', { assets: 'beasts', text: 'The aquarium: the sea beasts of the tanks and the lake' });
+    P(240, 103, 2, 'post', 'Polar Ice Grotto');
+    perk('Polar Ice Grotto', { mage: 'manor_frostMage', text: 'The polar grotto: the Rime-Seer and his rime elementals' });
     road(202, 101, 198, 58, 3);
   }
 
@@ -439,7 +477,13 @@ export function generateManor(ctx) {
   place('pierWood1', 176, 151, { len: 16, wid: 2 }, true);
   place('shrine', ISLE.x - 1, ISLE.y - 2);
   scatter('tree', ISLE.x - 5, ISLE.y - 5, 11, 11, 6);
-  P(171, 153, 1, 'post', 'Boathouse');
+  P(171, 153, 2, 'post', 'Boathouse');
+  perk('Boathouse', { assets: 'yacht', text: 'The boathouse: the Morgrain yachts' });
+  // the submarine pen on the lake's south shore
+  place('dockhouse', 214, 199); place('pierWood1', 210, 189, { len: 3, wid: 9 }, true);
+  floor(206, 197, 14, 6); road(212, 203, 196, 212, 3);
+  P(211, 201, 2, 'post', 'Submarine Pen');
+  perk('Submarine Pen', { assets: 'subs', text: 'The submarine pen: the diving boats' });
   road(165, 161, 172, 153, 3);
 
   // =====================================================================================================
@@ -454,10 +498,22 @@ export function generateManor(ctx) {
     floor(x0, y0, x1 - x0, y1 - y0);
     for (const sy of [203, 206, 209, 212]) place('balustrade', 47, sy, { rot: 0, len: 6 });                 // the horse stalls
     place('tierWood1', 47, 215, { len: 13, wid: 6 }); place('tierWood2', 47, 221, { len: 13, wid: 5 });     // the living quarters and the loft over them
-    place('forge', 66, 201); place('feedTrough', 67, 207); place('pillar', 65, 225); place('pillar', 74, 225);
-    for (const [mx, my] of [[79, 202], [85, 202], [79, 212], [85, 212]]) place('motorCar', mx, my);
+    place('forge', 66, 201); place('feedTrough', 67, 207); place('weaponRack', 71, 202); place('pillar', 65, 225); place('pillar', 74, 225);
+    // the carriage house keeps no carriages now: the dead horses of the estate stand in it
+    folk('manor_boneSteed', 'stable', [[79, 203], [83, 203], [87, 203], [79, 208], [83, 208]]);
+    folk('manor_ghostSteed', 'stable', [[87, 208], [79, 213], [83, 213], [87, 213]]);
     scatter('crates', 78, 219, 12, 6, 6);
-    P(68, 216, 1, 'post', 'Livery Stables');
+    P(68, 216, 2, 'post', 'Livery Stables');
+    perk('Livery Stables', { supply: 10, residents: 'stable', lore: 'death', mage: 'manor_fireMage', text: 'The stables: the skeleton and ghost horses, and the Pyromancer of the Forge' });
+    // the Hounds Keeper's yard, north of the stables
+    run('ironFence', true, 186, 62, 80, [[70, 73]]); run('ironFence', true, 197, 62, 80, [[70, 73]]);
+    run('ironFence', false, 62, 187, 197); run('ironFence', false, 79, 187, 197);
+    floor(62, 186, 18, 12);
+    for (const [kx, ky] of [[64, 188], [64, 191], [64, 194], [76, 188], [76, 191], [76, 194]]) place('kennel', kx, ky);
+    P(71, 192, 2, 'post', 'Hounds Kennels');
+    folk('manor_hound', 'kennel', [[66, 189], [66, 192], [66, 195], [75, 189], [75, 192], [75, 195], [67, 187], [74, 187]], 'manor_warHound');
+    folk('manor_keeper', 'kennel', [[63, 199], [78, 199], [66, 199], [75, 199]], 'manor_werewolf');
+    perk('Hounds Kennels', { residents: 'kennel', lore: 'death', text: 'The kennels: the keepers turn werewolf and their hounds become war hounds' });
   }
 
   // =====================================================================================================
@@ -471,7 +527,10 @@ export function generateManor(ctx) {
     place('tower', 26, 232, {}, true);                                                                      // the private brass elevator
     wall(true, 229, 40, 47); wall(true, 236, 40, 47); wall(false, 46, 230, 236, [[231, 235]]);              // the vestibule
     floor(13, 219, 28, 28); floor(40, 229, 7, 8);
-    P(26, 236, 1, 'post', "Guardian's Library");
+    place('demonGate', 29, 226, {}, true);                                                                  // the gate that already stands open in the forbidden stacks
+    for (const [bx, by] of [[19, 228], [33, 238], [20, 238]]) place('candelabra', bx, by, {}, true);
+    P(26, 237, 2, 'post', 'Forbidden Library');
+    perk('Forbidden Library', { mage: 'manor_warlock', text: 'The forbidden library: the Warlock, who binds the demons of the gates' });
     road(47, 233, 66, 228, 3);
   }
 
@@ -484,12 +543,16 @@ export function generateManor(ctx) {
     for (const [sx, sy] of [[193, 223], [199, 223], [193, 229], [199, 229]]) place('statue', sx, sy, {}, true);   // the chessmen
     place('orrery', 187, 225, {}, true);
     floor(180, 210, 34, 34);
-    P(196, 243, 1, 'post', "Gamesman's Hall");
+    P(196, 243, 2, 'post', "Gamesman's Hall");
+    perk("Gamesman's Hall", { mage: 'manor_stormMage', text: 'The Observatory: the Storm-Caller' });
   }
 
   // ---- Morgan's Plot and the ruined village, in the south-east corner ----
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) place('graveyard', 220 + i * 6, 208 + j * 6);
   place('crypt', 245, 210); place('crypt', 245, 224);
+  for (const [sx, sy] of [[244, 216], [247, 216], [244, 220], [247, 220], [241, 205], [249, 205]]) place('sarcophagus', sx, sy);
+  P(238, 226, 2, 'post', "Morgan's Crypts");
+  perk("Morgan's Crypts", { units: [['manor_zombie', 12], ['manor_ghoul', 6], ['manor_abomination', 2]], mage: 'manor_necromancer', text: 'The crypts: zombies, ghouls, abominations and the Crypt Necromancer' });
   for (const [hx, hy] of [[222, 232], [229, 237], [237, 232], [231, 244], [242, 240]]) place('hut', hx, hy);
   scatter('rock', 218, 228, 30, 20, 5);
 
@@ -499,10 +562,35 @@ export function generateManor(ctx) {
   scatter('rock', 30, 142, 18, 14, 6);
   for (const [hx, hy] of [[22, 170], [30, 177], [40, 172], [50, 179], [26, 186], [44, 187]]) place('house', hx, hy);
   place('inn', 56, 168);
-  P(44, 158, 1, 'post', 'Ruined Folly');
+  P(44, 158, 2, 'post', 'Ruined Folly');
+  perk('Ruined Folly', { mage: 'manor_earthMage', text: 'The folly: the Stone-Speaker and his gravestone elementals' });
   { let px = 92, py = 161; for (const [nx, ny] of [[82, 152], [72, 160], [60, 154], [46, 158]]) { road(px, py, nx, ny, 3); px = nx; py = ny; } }
   for (const [bx, by] of [[84, 146], [76, 164], [66, 150], [56, 160], [86, 158], [70, 152]]) place('garden', bx, by);
   road(46, 160, 40, 178, 3);
+
+  // ---- the Servants' Quarters, west of the terrace ----
+  {
+    const x0 = 84, x1 = 97, y0 = 106, y1 = 122;
+    wall(true, y0, x0, x1, [[89, 92]]); wall(true, y1 - 1, x0, x1); wall(false, x0, y0 + 1, y1 - 1); wall(false, x1 - 1, y0 + 1, y1 - 1, [[112, 115]]);
+    floor(x0, y0, x1 - x0, y1 - y0);
+    for (const by of [108, 111, 114, 117]) { place('manorBunk', 85, by); place('manorBunk', 87, by); }
+    place('feastTable', 90, 117, { rot: 0 }); place('candelabra', 94, 108);
+    P(92, 112, 2, 'post', "Servants' Quarters");
+    folk('manor_servant', 'servants', [[85, 100], [88, 100], [91, 100], [94, 100], [86, 102], [89, 102], [92, 102], [95, 102], [100, 118], [100, 120], [102, 119], [87, 103]]);
+    perk("Servants' Quarters", { supply: 20, residents: 'servants', lore: 'feast', text: "The servants' quarters: stores, and the servants take up arms" });
+    road(92, 104, 92, 98, 3);
+  }
+  // ---- the Seraglio (the concubines' quarters), east of the house ----
+  {
+    const x0 = 163, x1 = 175, y0 = 60, y1 = 77;
+    wall(true, y0, x0, x1); wall(true, y1 - 1, x0, x1, [[167, 171]]); wall(false, x0, y0 + 1, y1 - 1, [[66, 69]]); wall(false, x1 - 1, y0 + 1, y1 - 1);
+    floor(x0, y0, x1 - x0, y1 - y0);
+    place('manorBed', 164, 61); place('manorBed', 168, 61); place('manorBed', 172, 61);
+    place('hookahLounge', 164, 72); place('hookahLounge', 172, 72); place('hookahLounge', 172, 66); place('candelabra', 166, 65); place('candelabra', 171, 70);
+    P(169, 70, 2, 'post', 'The Seraglio');
+    folk('manor_concubine', 'seraglio', [[165, 62], [169, 62], [173, 62], [164, 64], [166, 64], [170, 64], [172, 64], [174, 64], [167, 79], [171, 79]], 'manor_succubus');
+    perk('The Seraglio', { residents: 'seraglio', lore: 'demon', units: [['manor_greatSuccubus', 1], ['manor_hookah', 1]], text: 'The seraglio: the concubines become succubi, and their queen and the Demonic Hookah rise' });
+  }
 
   // ---- the Guard House and the Armoury, inside the estate gate ----
   {
@@ -510,11 +598,14 @@ export function generateManor(ctx) {
     wall(false, 100, 218, 225); wall(false, 111, 218, 225, [[220, 223]]); wall(false, 121, 218, 225, [[220, 223]]);
     floor(100, 217, 22, 9);
     place('tower', 119, 215);                                                                              // the gate's watchtower
-    for (const [cx, cy] of [[101, 218], [102, 218], [103, 218], [101, 221], [101, 224], [109, 218], [110, 224], [108, 221]]) place('crates', cx, cy);   // racks of arms
+    for (const [cx, cy] of [[101, 218], [104, 218], [107, 218], [101, 224], [108, 224]]) place('weaponRack', cx, cy);   // racks of arms
+    place('weaponRack', 101, 220, { rot: 1 }); place('weaponRack', 110, 219, { rot: 1 });
     place('manorShelf', 105, 221); place('manorShelf', 105, 223);
     place('feastTable', 113, 219, { rot: 1 }); place('theatreBench', 117, 224);                             // the guards' mess
-    P(116, 221, 1, 'post', 'Guard House');
-    P(105, 220, 1, 'post', 'Armoury');
+    P(116, 221, 2, 'post', 'Guard House');
+    P(105, 220, 2, 'post', 'Armoury');
+    perk('Guard House', { supply: 10, text: 'The guard house: its stores' });
+    perk('Armoury', { supply: 25, text: 'The armoury: arms and stores' });
   }
 
   // ---- the drive, the estate gate, the ways between ----
@@ -532,7 +623,7 @@ export function generateManor(ctx) {
   // ---- the woods: everywhere that is not a place, a path or the host's ground ----
   const KEEP = [
     [94, 20, 72, 104], [90, 124, 78, 76], [4, 6, 92, 116], [170, 10, 72, 50], [174, 60, 76, 46], [44, 198, 50, 30], [98, 213, 26, 14], [12, 218, 36, 28], [180, 210, 34, 36],
-    [216, 204, 36, 46], [DEPLOY.x - 6, DEPLOY.y - 4, DEPLOY.w + 12, DEPLOY.h + 6], [18, 140, 50, 56], [161, 98, 23, 28],
+    [216, 204, 36, 46], [DEPLOY.x - 6, DEPLOY.y - 4, DEPLOY.w + 12, DEPLOY.h + 6], [18, 140, 50, 56], [161, 98, 23, 28], [82, 96, 18, 28], [161, 58, 16, 22], [60, 184, 22, 16], [204, 195, 18, 10],
   ];
   const clear = (x, y) => KEEP.some(([kx, ky, kw, kh]) => x >= kx && y >= ky && x < kx + kw && y < ky + kh);
   const pathNear = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (paths[(y + j) * S + x + i]) return true; return false; };
@@ -561,13 +652,13 @@ export function generateManor(ctx) {
   const berths = [[], []];
   const aBoat = lightest(A), dBoat = lightest(D);
   if (aBoat) { fleets[0].push({ unit: aBoat, count: 2 }); berths[0].push({ x: 204, y: 184, heading: -Math.PI / 2 }, { x: 220, y: 184, heading: -Math.PI / 2 }); }
-  if (yacht) { fleets[1].push({ unit: yacht, count: 1 }); berths[1].push({ x: 197, y: 146, heading: Math.PI / 2 }); }
+  const moored = yacht ? [{ unit: yacht, x: 197, y: 146, heading: Math.PI / 2, tag: 'yacht' }, { unit: yacht, x: 190, y: 160, heading: Math.PI / 2, tag: 'yacht' }] : [];
   if (dBoat) { fleets[1].push({ unit: dBoat, count: 1 }); berths[1].push({ x: 214, y: 126, heading: Math.PI / 2 }); }
   const deep = [];
   const aSub = diver(attId), dSub = diver(defId);
-  if (aSub) deep.push({ unit: aSub, side: 0, x: 206, y: 178 }, { unit: aSub, side: 0, x: 218, y: 178 });
-  if (dSub) deep.push({ unit: dSub, side: 1, x: 212, y: 132 });
-  const exhibit = (unit, x, y, rad, name) => { if (CR[unit]) deep.push({ unit, side: 2, x, y, home: { x, y, r: rad }, name }); };
+  // the diving boats lie in the pen with no crews until someone takes it
+  for (const [u, x] of [[aSub, 207], [dSub || aSub, 217], [aSub || dSub, 212]]) if (u) deep.push({ unit: u, side: 2, x, y: x === 212 ? 180 : 186, tag: 'subs', dormant: true });
+  const exhibit = (unit, x, y, rad, name) => { if (CR[unit]) deep.push({ unit, side: 2, x, y, home: { x, y, r: rad }, name, tag: 'beasts' }); };
   exhibit('elasmosaurus', 200, 160, 26, 'The Morgrain lake monster');
   exhibit('glassAngler', 212, 91, 14, 'Abyssal Trench Tank');
   exhibit('lagoonSquid', 186, 87, 9, 'Kelp Forest Dome');
@@ -576,7 +667,7 @@ export function generateManor(ctx) {
 
   // ---- the armies ----
   const pts = site.points;
-  const garrison = muster(D.army, pts / (D.cost || 1), r);
+  const garrison = muster(D.army, (pts * 0.75) / (D.cost || 1), r); // a small household: the estate itself fights for whoever holds its rooms
   const host = muster({ ...A.army, ...A.assault }, (pts * site.edge) / (A.cost || 1), r);
   const sides = [
     { name: `${A.adj} host`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, ships: fleets[0] },
@@ -586,11 +677,16 @@ export function generateManor(ctx) {
     name: `Morgrain Manor: ${A.adj} assault on the ${D.adj.toLowerCase()} household`,
     mode: 'field', seed, site: 'manor', defender: defId, attacker: attId,
     scn: {
-      size: S, shape: 'manor', biome: 'temperate', terrainSeed: 1 + r.int(0, 9998),
+      size: S, shape: 'manor', biome: 'gothic', terrainSeed: 1 + r.int(0, 9998),
       roads: encodeMask(paths), relief: { hills: 0, cliffs: 0 },
-      structures: out.map((st) => ({ ...st, style: 'kingdom', look: 'kingdom' })),
+      // the woods are dead: most trees are bare, some watch with lit eyes, and thorns grow between them
+      structures: out.map((st) => {
+        let type = st.type;
+        if (type === 'tree' || type === 'pine') { const h = ((st.x * 73856093) ^ (st.y * 19349663)) >>> 0; type = h % 5 === 0 ? 'hauntedTree' : h % 5 === 4 ? 'graveThorn' : 'deadTree'; }
+        return { ...st, type, style: 'kingdom', look: 'kingdom' };
+      }),
       sides, points, neutrals: { camps: [], lairs },
-      manor: { deploy: DEPLOY }, berths, deep: { ents: deep }, clearWater: true,
+      manor: { deploy: DEPLOY, perks, residents }, berths, moored, deep: { ents: deep }, clearWater: true, gothic: true,
       style: defId, look: D.look || defId, maxTicks: site.maxTicks || 8000,
       transit: false, // no railway and no balloon masts on the estate
     },

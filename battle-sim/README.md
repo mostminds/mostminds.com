@@ -714,7 +714,7 @@ south gate. No railway or balloon masts are laid on it (`transit: false`).
 - **Zoological Gardens** (north-west): eight fenced paddocks round the Menagerie conservatory. Each is a beast
   lair: the animals are neutral and attack both armies.
 - **Grand Opera** (north-east), **Abyssal Aquarium** and the **lake** (east) with a boathouse, an isle and a yacht.
-- **Livery Stables and Motor Carriage House**, **Guard House**, **Armoury**, **Guardian's Library**, the
+- **Livery Stables** (skeleton and ghost horses in the old carriage house), the **Hounds Kennels**, the **Seraglio**, the **Servants' Quarters**, **Guard House**, **Armoury**, **Guardian's Library**, the
   **Observatory** with the Gamesman's chessboard, Morgan's Plot cemetery, the Ruined Folly and a guest village.
 
 **Floors.** A tile has a height from 0 to 3 and a soldier climbs one level per step (any number by a ladder).
@@ -728,6 +728,31 @@ They fight one another below while the yacht and boats fight above. One with no 
 attack ships and soldiers on banks and piers; while surfaced it can be shot. Ships with depth charges can hit
 what is submerged. Wild beasts attack whatever enters their home water. A scenario lists them in `scn.deep.ents`
 and may fix ship berths with `scn.berths`.
+
+**What a rally point gives** (`src/engine/manor.js`, units in `src/data/manorUnits.js`). Only the Banquet Hall,
+Grand Foyer, Courtyard, Terrace, Curio Room, Menagerie and Auditorium start in the household's hands. The rest
+start unclaimed and give a prize to the first side to take them (five or more soldiers on the point, and not in
+the first hundred ticks):
+
+| Point | Prize |
+| --- | --- |
+| Boathouse / Submarine Pen / Abyssal Aquarium | the yachts / the diving boats / the sea beasts (these follow the point's holder) |
+| Kitchens | stores, kitchen hands who build, the Culinary Wizard (makes stores and food creatures) |
+| Servants' Quarters, Guard House, Armoury | stores; the servants fight |
+| Treasure Vault | stores, the Gem-Clad Hoard Dragon, Gilded Knights |
+| The Seraglio | concubines become succubi; the Many-Armed Succubus Queen and the Demonic Hookah |
+| Hounds Kennels | keepers become werewolves, hounds become war hounds |
+| Livery Stables | skeleton and ghost horses, the Pyromancer of the Forge |
+| Marble Sundial (gardens) | stores, gardeners, the monstrous plants, the Thorn-Warden (heals, tames zoo beasts) |
+| Morgan's Crypts | zombies, ghouls, abominations, the Crypt Necromancer (raises the fallen) |
+| Grotto Bathhouse / Polar Ice Grotto / Ruined Folly / Gamesman's Hall | the water / frost / earth / storm wizard, each with its spells and elementals |
+| Forbidden Library | the Warlock, who binds demons |
+
+**Demon gates.** One gate stands open in the Forbidden Library from the start. Each gate sends demons of varying
+power through; they attack both armies, make for rally points and tear new gates open there (five at most).
+Soldiers standing at a gate break it down. Demons keep coming until every gate is shut.
+
+The estate is drawn at night in a dark gothic palette with dead and haunted trees (`scn.gothic`, biome `gothic`).
 
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.

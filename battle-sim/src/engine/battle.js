@@ -22,7 +22,7 @@ import { burnSupply } from './supply.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
 import { initDeep, deepTick, unitVsDeep, resolveDeepHit } from './deep.js'; // submarines and sea beasts under a land battle's water
-import { manorSpawnTiles } from './manor.js'; // the Morgrain Manor map's forecourt and rooms
+import { manorSpawnTiles, initManor, manorTick, manorUnit } from './manor.js'; // the Morgrain Manor map's forecourt and rooms
 import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
 const INF = 32767;
@@ -61,7 +61,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
   const b = {
     W, H, mode: scn.mode, tick: 0, seed, rng: createRng(seed),
     terrain: scn.terrain || generateTerrain(scn.shape || (scn.mode === 'amphibious' ? 'island' : 'plains'), W, scn.terrainSeed || 7),
-    shape: scn.shape, biome: scn.biome || 'temperate', style: scn.style || null, look: scn.look || null, clearWater: !!scn.clearWater, guns: [], ships: [],
+    shape: scn.shape, biome: scn.biome || 'temperate', style: scn.style || null, look: scn.look || null, clearWater: !!scn.clearWater, gothic: !!scn.gothic, guns: [], ships: [],
     blockMove: new Uint8Array(N), blockLos: new Uint8Array(N), cover: new Uint8Array(N),
     elevated: new Uint8Array(N), occ: new Int32Array(N), occAir: new Int32Array(N),
     level: new Uint8Array(N), ladder: new Uint8Array(N), door: new Int8Array(N).fill(-1),
@@ -188,6 +188,7 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
   initAirships(b, scn);
   initCommand(b, scn);
   if (scn.mode !== 'naval') initFronts(b, scn);
+  if (scn.manor) initManor(b, scn);
   if (b.firstLanding) {
     // now the islands' rally points are known, the first wave of boats sets out for them
     const fresh = [];
@@ -634,6 +635,7 @@ export function stepBattle(b) {
   airTick(b);
   commandTick(b);
   frontsTick(b);
+  if (b.manor) manorTick(b); // Morgrain Manor: what a taken point gives, the wizards, the demon gates
   if (b.carnival) carnivalTick(b); // the Carnival of Chaos: zones, bosses, tickets, captives, perks
   transitTick(b);
   wavesTick(b);
@@ -1043,7 +1045,7 @@ function unitTick(b, u) {
 
   if (b.ctf && u.flag && ctfDuty(b, u)) return; // the flag carrier has one job
   if (u.def.airRole && airwingDuty(b, u)) return; // an aircraft's role: bomb, strafe, intercept, drop troops (airwing.js)
-  if (u.side === 2 ? (u.carn ? carnivalUnit(b, u) : neutralUnit(b, u)) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
+  if (u.side === 2 ? (u.carn ? carnivalUnit(b, u) : u.manor ? manorUnit(b, u) : neutralUnit(b, u)) : u.ntask && neutralDuty(b, u)) return; // camp guards and lair beasts; errands to the camps and lairs (neutrals.js)
   if (u.bossDuty && bossDuty(b, u)) return; // carnival bosses: lured by Giggles, sent to break Festerglut's vats (bosses.js)
   if (u.rideTask && b.rideDuty && b.rideDuty(u)) return; // the carnival: off to board a ride (rides.js)
   if (u.cgame && carnivalDuty(b, u)) return; // the carnival: an errand to a mini-game, a rescue (minigames.js)

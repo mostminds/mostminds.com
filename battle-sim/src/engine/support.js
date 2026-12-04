@@ -70,12 +70,25 @@ export function initSupport(b, scn, shipDefs = {}) {
       b.sides[si].ships = (b.sides[si].ships || 0) + 1;
     }
   });
+  moorShips(b, scn, shipDefs);
+}
+
+/** hulls that lie at their moorings until someone takes the rally point they belong to (scn.moored) */
+function moorShips(b, scn, shipDefs) {
+  for (const m of scn.moored || []) {
+    const def = shipDefs[m.unit];
+    if (!def || b.terrain[m.y * b.W + m.x] !== DEEP) continue;
+    b.ships.push({
+      id: b.ships.length, side: 2, def, x: m.x + 0.5, y: m.y + 0.5, px: m.x + 0.5, py: m.y + 0.5, heading: m.heading || 0, ph: m.heading || 0,
+      hp: def.hull, maxHp: def.hull, alive: true, cd: b.rng.int(0, 5), radius: def.len / 2, pending: 0, goal: null, lastFire: -99, moored: true, tag: m.tag || null,
+    });
+  }
 }
 
 export function supportTick(b) {
   for (const s of b.ships) { s.px = s.x; s.py = s.y; s.ph = s.heading; }
   for (const g of b.guns) gunTick(b, g);
-  for (const s of b.ships) if (s.alive) shipTick(b, s);
+  for (const s of b.ships) if (s.alive && !s.moored) shipTick(b, s);
 }
 
 // ---------- guns ----------
@@ -192,7 +205,7 @@ function shipTargets(b, s, R) {
     if (sc < bs) { bs = sc; best = obj; kind = k; bd = d; }
   };
   for (const g of b.guns) if (!g.destroyed && g.owner !== null && g.owner !== s.side && g.crew[g.owner]) consider(g, 'gun', g.cx, g.cy, g.w / 2, -15);
-  for (const o of b.ships) if (o.alive && o.side !== s.side) consider(o, 'ship', o.x, o.y, o.radius, -8);
+  for (const o of b.ships) if (o.alive && !o.moored && o.side !== s.side) consider(o, 'ship', o.x, o.y, o.radius, -8);
   for (const c of b.crafts) if (!c.sunk && !c.landed && c.side !== s.side && c.passengers.length) consider(c, 'craft', c.x + 0.5, c.y + 0.5, 1, -4);
   near(b, s.x, s.y, R + 1, (u) => { if (u.alive && u.side !== s.side && u.aboard < 0 && unitHeight(b, u) < 4) consider(u, 'unit', ucx(u), ucy(u), 0, 0); });
   // enemy walls, gates and towers along the shore
@@ -299,7 +312,7 @@ function shipGoal(b, s) {
   let best = null, bd = Infinity;
   const take = (x, y, bias = 0) => { const d = Math.hypot(x - s.x, y - s.y) + bias; if (d < bd) { bd = d; best = { x, y }; } };
   for (const g of b.guns) if (!g.destroyed && g.owner !== null && g.owner !== s.side) take(g.cx, g.cy, -10);
-  for (const o of b.ships) if (o.alive && o.side !== s.side) take(o.x, o.y);
+  for (const o of b.ships) if (o.alive && !o.moored && o.side !== s.side) take(o.x, o.y);
   for (const c of b.crafts) if (!c.sunk && !c.landed && c.side !== s.side) take(c.x + 0.5, c.y + 0.5);
   b.structures.forEach((st) => { if (!st.destroyed && st.hp && st.side !== undefined && st.side !== null && st.side !== s.side) take(st.x + st.w / 2, st.y + st.h / 2, 4); });
   if (!best) for (const u of b.units) if (u.alive && u.side !== s.side && u.aboard < 0) take(ucx(u), ucy(u), 5);
@@ -332,7 +345,7 @@ function sail(b, s, desired) {
 export function unitVsShip(b, u, range) {
   let best = null, bd = Infinity;
   for (const s of b.ships) {
-    if (!s.alive || s.side === u.side) continue;
+    if (!s.alive || s.moored || s.side === u.side) continue;
     const d = Math.hypot(s.x - ucx(u), s.y - ucy(u)) - s.radius;
     if (d <= range && d < bd) { bd = d; best = s; }
   }

@@ -18,6 +18,7 @@ import { makeBar, setBar, disposeDeep } from './stage.js';
 import { STRUCTURES } from '../data/structures.js';
 import { structureFootprint } from '../engine/battle.js';
 import { GRASS, DEEP, SHALLOW, SAND, BIOMES } from '../engine/terrain.js';
+import { LORE_COLOR } from '../engine/manor.js';
 import { buildGround, buildCover } from './groundcover.js';
 import { SCENERY, animateScenery, BOOTHS } from './registry.js';
 import { REALMS } from '../data/realms.js';
@@ -84,6 +85,7 @@ export class LandView {
       outer.rotation.x = -Math.PI / 2; outer.position.set(S / 2, -0.12, S / 2); outer.receiveShadow = true;
       g.add(outer);
     }
+    this.stage.setMood(b.gothic ? 'gothic' : null);
     this.stage.setSky(bio.sky);
     // faint tile grid for placement, only while editing
     const grid = new THREE.GridHelper(S, S, 0x000000, 0x000000);
@@ -1019,6 +1021,42 @@ export class LandView {
           const f = this.shipFrom[e.ship] || { x: sh.x + Math.random() * 6 - 3, z: sh.y + 6 }, kind = f.kind === 'shell' ? 'mortar' : 'cannon';
           fx.wound(m, fx.impactPoint(m, fx.dims(m, sh), f.x, f.z, kind), Math.min(2, 0.6 + e.dmg / 25), { flesh: !!sh.def.beast });
         }
+      } else if (e.type === 'manorPerk') {
+        st.ring(v.set(e.x ?? b.cmd.points[e.point].x, 0.05, e.y ?? b.cmd.points[e.point].y), 4, SIDE_COLORS[e.side], 1.6);
+        msgs.push({ side: e.side, text: `${e.text || e.name}${e.got && e.got.length ? ` (${e.got.join(', ')})` : ''}` });
+      } else if (e.type === 'manorSpell') {
+        const col = LORE_COLOR[e.lore] || 0xffffff, at = new THREE.Vector3(e.x, 0.08, e.y);
+        if (e.from !== undefined && !e.quiet && b.units[e.from]) {
+          this.unitPos(b.units[e.from], 0, v); v.y += 1.1;
+          st.puff(v.clone(), col, 0.35, 0.5);
+          st.projectile(v.clone(), at.clone().setY(0.4), e.lore === 'fire' ? 'fire' : e.lore === 'death' || e.lore === 'demon' ? 'shadow' : e.lore === 'frost' || e.lore === 'water' ? 'ice' : e.lore === 'nature' ? 'poison' : e.lore === 'earth' || e.lore === 'feast' ? 'rock' : 'magic', 0.28 / this.speed, e.lore === 'earth' || e.lore === 'feast' ? 1.2 : 0.15);
+        }
+        const land = () => {
+          st.ring(at, e.r, col, e.kind === 'frost' || e.kind === 'wave' ? 1.3 : 0.8);
+          if (e.kind === 'burst' || e.kind === 'shadow' || e.kind === 'summon' || e.kind === 'raise') for (let k = 0; k < 4; k++) st.puff(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * e.r, 0.3 + Math.random() * 0.8, (Math.random() - 0.5) * e.r)), col, 0.5, 0.9);
+          if (e.kind === 'quake' || e.kind === 'thorns') { st.ring(at, e.r * 0.5, col, 1.1); st.puff(at.clone().setY(0.3), 0x6a5a40, 0.8, 0.8); }
+          if (e.kind === 'frost' || e.kind === 'wave' || e.kind === 'heal') { st.ring(at, e.r * 0.6, 0xffffff, 0.9); st.puff(at.clone().setY(0.5), col, 0.6, 1.2); }
+          if (e.kind === 'chain' && e.chain) for (let k = 0; k < e.chain.length; k++) {
+            const a = new THREE.Vector3(e.chain[k][0], 0.8, e.chain[k][1]);
+            st.puff(a.clone(), 0xffffff, 0.3, 0.3); st.ring(a.clone().setY(0.05), 0.6, col, 0.4);
+            if (k) st.projectile(new THREE.Vector3(e.chain[k - 1][0], 0.8, e.chain[k - 1][1]), a, 'magic', 0.08, 0);
+            else st.projectile(a.clone().setY(9), a, 'magic', 0.1, 0);
+          }
+        };
+        if (e.from !== undefined && !e.quiet) this.later(1, land); else land();
+      } else if (e.type === 'manorGate') {
+        const at = new THREE.Vector3(e.x, 0.06, e.y);
+        st.ring(at, e.spawn ? 2 : 3.5, 0xff2a4a, e.spawn ? 0.9 : 1.8);
+        for (let k = 0; k < (e.spawn ? 3 : 8); k++) st.puff(at.clone().add(new THREE.Vector3(Math.random() - 0.5, 0.4 + Math.random() * 1.6, Math.random() - 0.5)), e.open === false ? 0xdddddd : 0xb01a3a, 0.6, 1.2);
+        if (e.open === true) msgs.push({ side: 2, text: 'The demons tear a new gate open' });
+        if (e.open === false) msgs.push({ side: 2, text: 'A demon gate is broken shut' });
+        if (e.spawn && e.tier >= 2) msgs.push({ side: 2, text: e.tier === 3 ? 'A Demon Lord steps through the gate' : 'A Greater Demon comes through the gate' });
+      } else if (e.type === 'manorTamed') {
+        msgs.push({ side: e.side, text: `${e.by} binds a ${e.name}` });
+      } else if (e.type === 'shipSide') {
+        const m = this.shipModels[e.ship]; if (m) { m.userData.setSide?.(SIDE_COLORS[e.side]); m.userData.ring?.material.color.setHex(SIDE_COLORS[e.side]); }
+      } else if (e.type === 'deepSide') {
+        const m = this.deepModels[e.ent]; if (m) { m.userData.setSide?.(SIDE_COLORS[e.side]); m.userData.ring?.material.color.setHex(SIDE_COLORS[e.side]); }
       } else if (e.type === 'deepFire') {
         const en = b.deep.ents[e.ent], under = e.at === 'deep';
         v.set(en.x, under ? -0.9 : 0.2, en.y); w.set(e.x1, under ? -0.9 : 0.3, e.y1);
