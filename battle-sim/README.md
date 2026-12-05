@@ -1008,6 +1008,8 @@ moss-capped boulder clusters, and the hills of temperate and jungle lands have r
 Deserts have wind-worn ochre stone, the north grey rock under snow caps, and volcanic lands black basalt flecked
 with embers. Water knows where the land is: it turns turquoise over the shallows, and bands of foam wash in and
 out along every shore. Plaster, oak and the light itself are warmer, for a lived-in timber-and-plaster look.
+Grass, flowers and fronds lean in gusts of wind that roll across the field (a vertex shader on the ground cover),
+and homes, inns, forges and barracks have smoke curling from their roofs while they stand.
 
 ### Spells and prayers
 

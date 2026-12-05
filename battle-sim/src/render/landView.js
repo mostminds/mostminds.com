@@ -39,6 +39,7 @@ const NOTHING = new THREE.BufferGeometry();
 NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
 
 import { applyCut, setCut, cutAbove } from './roofCut.js';
+import { WIND_T } from './groundcover.js';
 import { buildInterior, interiorKind } from './interior.js';
 // Water that knows where the land is: turquoise and clearer over the shallows, deeper blue offshore, and bands
 // of foam that wash in and out along every shore. The distance to land is baked once into a small texture.
@@ -168,6 +169,11 @@ export class LandView {
       const onTop = def.stretch2 ? 0 : this.podium[Math.min(this.b.H - 1, s.y + (h >> 1)) * this.b.W + Math.min(this.b.W - 1, s.x + (w >> 1))];
       const base = def.level ? (def.model === 'stairs' && onTop ? onTop * LEVEL_H : 0) : onTop ? onTop * LEVEL_H : Math.max(0, this.groundY(s.x + (w >> 1), s.y + (h >> 1)));
       m.position.set(s.x + w / 2, base, s.y + h / 2);
+      // a lived-in building has a fire going: smoke from its roof
+      if (this.fxSpots && !s.destroyed && !def.fx && /^(home|inn|forge|barracks)$/.test(interiorKind(s.type) || '')) {
+        const tall = new THREE.Box3().setFromObject(m).max.y - base;
+        if (tall > 1) this.fxSpots.push({ kind: 'chimney', x: s.x + w * 0.3, y: base + tall * 0.92, z: s.y + h * 0.35, r: 0.08 });
+      }
       if (def.fx && this.fxSpots && !s.destroyed) for (const kind of [].concat(def.fx)) this.fxSpots.push({ kind, x: s.x + w / 2, y: base + (def.fxY ?? 0.3), z: s.y + h / 2, r: def.fxR ?? Math.min(w, h) * 0.3 });
       if ((s.rot || 0) % 2 && def.weapon) m.rotation.y = Math.PI / 2;
       this.structModels.push(m);
@@ -1646,7 +1652,7 @@ export class LandView {
   update(alpha, t, dt, speed = 1) {
     const b = this.b;
     if (!b) return;
-    this.time = t; this.speed = speed;
+    this.time = t; this.speed = speed; WIND_T.value = t;
     // roofs and upper floors off round the camera's focus (roofCut.js); new and broken pieces pick up the patch
     const rm = this.roofMode || 'never';
     if (rm !== 'never') {

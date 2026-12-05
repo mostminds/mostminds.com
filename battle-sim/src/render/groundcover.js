@@ -274,8 +274,26 @@ const COVER = {
 
 const geoCache = new Map();
 const kindGeo = (k) => { if (!geoCache.has(k)) geoCache.set(k, KINDS[k]()); return geoCache.get(k); };
-const coverMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
-const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+// the wind: blades, flowers and fronds lean with gusts that roll across the field, their tips most of all
+export const WIND_T = { value: 0 };
+function windy(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = WIND_T;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  { vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+    float gust = sin(ip.x * 0.18 + ip.z * 0.11 - uWind * 1.3) * 0.5 + 0.5;
+    float k = max(0.0, transformed.y) * (0.06 + 0.16 * gust);
+    float flick = sin(uWind * 3.1 + ip.x * 1.7 + ip.z * 2.3) * 0.35;
+    transformed.x += k * (1.0 + flick); transformed.z += k * 0.45 * flick; }
+  #endif`);
+  };
+  m.customProgramCacheKey = () => 'windy';
+  return m;
+}
+const coverMat = windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
+const glowMat = windy(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 
 /**
  * Scatter the ground cover for a battle. `heightAt(x, z)` gives the ground; density scales with the graphics setting.
