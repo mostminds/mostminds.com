@@ -1010,6 +1010,8 @@ with embers. Water knows where the land is: it turns turquoise over the shallows
 out along every shore. Plaster, oak and the light itself are warmer, for a lived-in timber-and-plaster look.
 Grass, flowers and fronds lean in gusts of wind that roll across the field (a vertex shader on the ground cover),
 and homes, inns, forges and barracks have smoke curling from their roofs while they stand.
+Trees bend with the same gusts. Homes and inns hang a glowing lantern by the door and keep a window box of
+flowers, and worn footpaths run from every door to the nearest road.
 
 ### Spells and prayers
 

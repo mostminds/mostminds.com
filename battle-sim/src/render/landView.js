@@ -74,6 +74,30 @@ function shoreWater(b, bio) {
   return m;
 }
 
+// a lantern on a bracket by the door (it glows) and a window box of flowers, on the door (+Z) face
+let DRESS = null;
+function dressing(w, h, seed) {
+  DRESS ||= { iron: new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.6, metalness: 0.6 }), glow: new THREE.MeshStandardMaterial({ color: 0xffd890, emissive: 0xffb050, emissiveIntensity: 1.6 }),
+    box: new THREE.MeshStandardMaterial({ color: 0x6a4424, roughness: 0.9 }), leaf: new THREE.MeshStandardMaterial({ color: 0x3f7a2a, roughness: 0.9 }),
+    bloom: [0xd84a6a, 0xf0c040, 0xe86a2a, 0xb06ad8, 0xf4f0e8].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })),
+    geo: { arm: new THREE.BoxGeometry(0.03, 0.03, 0.16), cage: new THREE.CylinderGeometry(0.055, 0.045, 0.13, 6), cap: new THREE.ConeGeometry(0.07, 0.06, 6), box: new THREE.BoxGeometry(0.5, 0.1, 0.12), bush: new THREE.SphereGeometry(0.05, 6, 4), flower: new THREE.SphereGeometry(0.03, 5, 4) } };
+  const D = DRESS, G = D.geo, g = new THREE.Group(), z = h / 2 + 0.02, k = ((seed % 97) + 97) % 97;
+  const lx = (k % 2 ? 1 : -1) * Math.min(w / 2 - 0.35, 0.35 + (k % 3) * 0.1);
+  const arm = new THREE.Mesh(G.arm, D.iron); arm.position.set(lx, 1.05, z + 0.08);
+  const cage = new THREE.Mesh(G.cage, D.glow); cage.position.set(lx, 0.97, z + 0.15);
+  const cap = new THREE.Mesh(G.cap, D.iron); cap.position.set(lx, 1.06, z + 0.15);
+  g.add(arm, cage, cap);
+  const bx = -lx * 0.9;
+  const box = new THREE.Mesh(G.box, D.box); box.position.set(bx, 0.62, z + 0.06); g.add(box);
+  for (let i = 0; i < 6; i++) {
+    const x = bx - 0.21 + i * 0.084;
+    const b = new THREE.Mesh(G.bush, D.leaf); b.position.set(x, 0.7, z + 0.06); g.add(b);
+    const f = new THREE.Mesh(G.flower, D.bloom[(k + i * 3) % D.bloom.length]); f.position.set(x + 0.02, 0.74 + (i % 2) * 0.02, z + 0.09); g.add(f);
+  }
+  g.userData.noCut = true;
+  return g;
+}
+
 const TREEY = (d) => /tree|pine|oak|thorn/i.test(d.model || '') || /tree|pine|thorn/i.test(d.id || '');
 
 export class LandView {
@@ -148,7 +172,7 @@ export class LandView {
     for (const s of list) { const { w, h, def } = structureFootprint(s); if (def.stretch2 && !s.destroyed) for (let y = s.y; y < s.y + h; y++) for (let x = s.x; x < s.x + w; x++) if (x >= 0 && y >= 0 && x < W && y < this.b.H) this.podium[y * W + x] = Math.max(this.podium[y * W + x], def.level); }
     // small repeated kinds (structures.js `instanced: true`) are gathered as they are built and drawn instanced
     this.instBatches = new Map(); this.instOpen = true; this.instRecs = [];
-    this.fxSpots = []; this.ambient = null;
+    this.fxSpots = []; this.ambient = null; this.swaying = [];
     for (const s of list) this.makeStruct(s);
     // props that steam, bubble, spray or mist (structures.js `fx`)
     this.ambient = makeAmbientFx(this.fxSpots);
@@ -169,6 +193,10 @@ export class LandView {
       const onTop = def.stretch2 ? 0 : this.podium[Math.min(this.b.H - 1, s.y + (h >> 1)) * this.b.W + Math.min(this.b.W - 1, s.x + (w >> 1))];
       const base = def.level ? (def.model === 'stairs' && onTop ? onTop * LEVEL_H : 0) : onTop ? onTop * LEVEL_H : Math.max(0, this.groundY(s.x + (w >> 1), s.y + (h >> 1)));
       m.position.set(s.x + w / 2, base, s.y + h / 2);
+      // trees bend with the wind (those not drawn instanced); see update
+      if (TREEY(def) && !def.instanced && !s.destroyed) { m.userData.sway = { ph: (s.x * 0.18 + s.y * 0.11), k: 0.6 + ((s.x * 7 + s.y * 13) % 5) / 10 }; (this.swaying ||= []).push(m); }
+      // homes and inns hang a lantern by the door and keep a box of flowers under the window
+      if (!s.destroyed && /^(home|inn)$/.test(interiorKind(s.type) || '')) m.add(dressing(w, h, s.x * 31 + s.y));
       // a lived-in building has a fire going: smoke from its roof
       if (this.fxSpots && !s.destroyed && !def.fx && /^(home|inn|forge|barracks)$/.test(interiorKind(s.type) || '')) {
         const tall = new THREE.Box3().setFromObject(m).max.y - base;
@@ -1942,6 +1970,14 @@ export class LandView {
           if (car.userData.fire) car.userData.fire.scale.setScalar(moving ? 0.8 + Math.sin(t * 11) * 0.3 : 0.4);
         }
       }
+    }
+    // trees lean with the same gusts that sweep the grass (groundcover.js windy), tops most of all
+    if (this.swaying && this.swaying.length) for (const m of this.swaying) {
+      const sw = m.userData.sway;
+      if (!sw || m.userData.frac || (this.toppling && this.toppling.some((q) => q.m === m))) continue;
+      const gust = Math.sin(m.position.x * 0.18 + m.position.z * 0.11 - t * 1.3) * 0.5 + 0.5;
+      const a = (0.012 + 0.03 * gust) * sw.k + Math.sin(t * 2.3 + sw.ph * 9) * 0.006;
+      m.rotation.z = -a; m.rotation.x = a * 0.35 * Math.sin(t * 0.7 + sw.ph);
     }
     // trees coming down: they pick up speed as they go, strike the ground, bounce a little, then lie there
     if (this.toppling && this.toppling.length) {

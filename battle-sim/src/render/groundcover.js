@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GRASS, SAND, SHALLOW, DEEP, FORD } from '../engine/terrain.js';
+import { interiorKind } from './interior.js';
 
 const srgb = (hex) => new THREE.Color(hex);
 const rgb = (a) => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
@@ -19,6 +20,38 @@ const GROUND = {
 };
 
 const WARM = new THREE.Color().setRGB(0.86, 0.8, 0.5, THREE.SRGBColorSpace), COOL = new THREE.Color().setRGB(0.12, 0.24, 0.26, THREE.SRGBColorSpace), HSL = { h: 0, s: 0, l: 0 };
+
+/** worn tracks from the door of every home, inn and workshop to the nearest road (or to its neighbour's door) */
+export function footpaths(b) {
+  const W = b.W, H = b.H, out = new Uint8Array(W * H);
+  if (!b.road || !b.structures) return out;
+  const prev = new Int32Array(W * H), seen = new Uint32Array(W * H);
+  let stamp = 0;
+  for (const s of b.structures) {
+    if (s.destroyed || !interiorKind(s.type)) continue;
+    const sx = Math.min(W - 1, s.x + (s.w >> 1)), sy = s.y + s.h; // the door faces +Y
+    if (sy >= H) continue;
+    const start = sy * W + sx;
+    if (b.blockMove[start]) continue;
+    stamp++;
+    const q = [start]; seen[start] = stamp; prev[start] = -1;
+    let hit = -1;
+    for (let h = 0; h < q.length && q.length < 900; h++) {
+      const i = q[h];
+      if (b.road[i] || (h > 3 && out[i])) { hit = i; break; }
+      const x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx;
+        if (seen[j] === stamp || b.blockMove[j] || b.terrain[j] === DEEP || b.terrain[j] === SHALLOW) continue;
+        seen[j] = stamp; prev[j] = i; q.push(j);
+      }
+    }
+    if (hit < 0 || q.length > 600) continue;
+    for (let i = hit; i >= 0; i = prev[i]) if (!b.road[i]) out[i] = 1;
+  }
+  return out;
+}
 
 function hash2(x, y, s) {
   let h = (x * 374761393 + y * 668265263 + s * 1274126177) | 0;
@@ -83,6 +116,7 @@ export function buildGround(b, bio, biomeId) {
       if (n >= 2) b.paved[y * W + x] = 1;
     }
   }
+  const foot = footpaths(b);
   const road = srgb(G.soil).lerp(srgb(0xb89a70), 0.45), road2 = srgb(G.rock).lerp(srgb(0x9a9488), 0.6); // dirt tracks, and stone setts in the towns
   // per tile corner: height, base colour, and how much of it is dry land
   const hc = new Float32Array(V * V), cc = new Float32Array(V * V * 3), land = new Float32Array(V * V), cl = new Float32Array(V * V), rd = new Float32Array(V * V);
@@ -95,6 +129,7 @@ export function buildGround(b, bio, biomeId) {
       if (t === GRASS) d += 0.25;
       if (b.cliff && b.cliff[i]) c += 0.25;
       if (b.road && b.road[i]) rd[k] += 0.25;
+      else if (foot[i]) rd[k] += 0.25; // a worn footpath: lighter than a road
     }
     hc[k] = h; cc[k * 3] = r; cc[k * 3 + 1] = g; cc[k * 3 + 2] = bl; land[k] = d; cl[k] = c;
   }
