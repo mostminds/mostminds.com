@@ -76,7 +76,7 @@ catch (err) { console.info('arctic sea models not available yet', err?.message |
 export const ARCTIC = arctic;
 // island scenery for the other seas: the jungle village and its life, and the temperate, desert, swamp and volcanic sets
 const sets = [arctic];
-for (const f of ['jungleset', 'seascapes']) {
+for (const f of ['jungleset', 'seascapes', 'naturekit']) {
   try { sets.push(await import(`./props/${f}.js`)); }
   catch (err) { console.info(`${f} scenery not available yet`, err?.message || err); }
 }

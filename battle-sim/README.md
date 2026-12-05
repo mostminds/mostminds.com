@@ -975,6 +975,32 @@ node tools/model-shot.cjs --kind ship --id galleon --water 0 --ref 1 --out galle
 node tools/smoke.cjs --preset horde --ticks 40 --zoom 0.55 --out game.png   # the real game, errors reported
 ```
 
+### Roofs, floors and interiors
+
+The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (the buildings round the point the camera
+is looking at) or **Always** (every building on the field). The Floor selector picks the height plane in view: Auto
+cuts just under the eaves of a one-storey house, and 0 to 3 raise the cut a storey at a time, so the floors above
+the one being looked at, and anyone standing on them, are hidden. The walls are cut through cleanly and their
+tops are shaded as a capped trim; the cut is a shader patch on the buildings' materials (`src/render/roofCut.js`),
+so it costs nothing when it is off. Terraces, piers and other ground that units stand on are never cut. With the
+roof off, houses, inns, forges, barracks, temples, banks and studies show furnished rooms (`src/render/interior.js`).
+The Morgrain Vault is the estate's basement: a separate map of its own.
+
+### Everything breaks
+
+Every structure on the field can be destroyed except the ground itself (tiers, piers, stages, floors). Pieces
+that have no strength of their own get one from their size and what they are made of, and are marked `prop`:
+blasts and soldiers cutting a way through break them, but repair crews leave them be. Trees topple away from
+the blow, and plants, fences and clutter caught in a blast are flattened and charred.
+
+### Maps and land
+
+Generated maps are a size smaller than before (village and fort 80, castle 96, city 128) and much denser:
+more plants, beasts and ground cover per tile. The ground is painted: crests catch a warm light, hollows sink
+into cool shade, and long brush-like strokes of colour run across it. Temperate, jungle and swamp lands have
+moss-capped boulder clusters, and the hills of temperate and jungle lands have rock-pool waterfalls
+(`src/render/props/naturekit.js`).
+
 ### Spells and prayers
 
 A caster does not throw the same spell twice running. Each magic attack draws one spell from the school its missile

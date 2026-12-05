@@ -10,13 +10,15 @@ const rgb = (a) => new THREE.Color().setRGB(a[0], a[1], a[2], THREE.SRGBColorSpa
 
 // what each land is made of besides its grass: bare soil, lush growth, dry growth, rock, and what lies on the heights
 const GROUND = {
-  temperate: { soil: 0x6e5a3c, lush: 0x2f6a2a, dry: 0x9a9a4a, rock: 0x8a857a, rock2: 0x6f6a62, top: 0x7f9a52 },
+  temperate: { soil: 0x7a5a36, lush: 0x3a7a26, dry: 0xaaa24a, rock: 0x948a78, rock2: 0x6e665a, top: 0x8aa452 },
   snow:      { soil: 0x8a8f96, lush: 0xe8eef4, dry: 0xb8c4cc, rock: 0x7f8894, rock2: 0x5f6874, top: 0xf4f8fc },
   desert:    { soil: 0xb8884e, lush: 0x9a9a52, dry: 0xd8b874, rock: 0xb0774a, rock2: 0x8a5a3a, top: 0xd8a868 },
   swamp:     { soil: 0x3a3424, lush: 0x2a4a22, dry: 0x5a5a32, rock: 0x5a5a4a, rock2: 0x44443a, top: 0x4a5a2e },
   volcanic:  { soil: 0x2a2020, lush: 0x3a3230, dry: 0x4a3a34, rock: 0x2c2828, rock2: 0x1c1a1a, top: 0x3a3030 },
   jungle:    { soil: 0x5a4226, lush: 0x146a1c, dry: 0x6a8a2a, rock: 0x6a6a5a, rock2: 0x50503e, top: 0x2a7a2a },
 };
+
+const WARM = new THREE.Color().setRGB(0.86, 0.8, 0.5, THREE.SRGBColorSpace), COOL = new THREE.Color().setRGB(0.12, 0.24, 0.26, THREE.SRGBColorSpace), HSL = { h: 0, s: 0, l: 0 };
 
 function hash2(x, y, s) {
   let h = (x * 374761393 + y * 668265263 + s * 1274126177) | 0;
@@ -149,7 +151,18 @@ export function buildGround(b, bio, biomeId) {
         h -= 0.03 * roady;
       }
     }
-    const shade = 0.9 + n3 * 0.2;
+    // painted, not photographed: crests catch a warm light, hollows sink into cool shade, and long brush-like
+    // strokes of lighter and deeper colour run across the land
+    if (dryness > 0.05) {
+      const around = (heightAt(x + 1.5, z) + heightAt(x - 1.5, z) + heightAt(x, z + 1.5) + heightAt(x, z - 1.5)) / 4;
+      const cur = h - around;
+      if (cur > 0) c.lerp(WARM, Math.min(0.22, cur * 1.4) * dryness);
+      else { c.multiplyScalar(1 + Math.max(-0.22, cur * 0.9) * dryness); c.lerp(COOL, Math.min(0.12, -cur * 0.6) * dryness); }
+      const stroke = vnoise(x * 0.55 + z * 0.18, z * 0.12 - x * 0.05, seed + 11), stroke2 = vnoise(x * 0.07, z * 0.21 + x * 0.03, seed + 17);
+      c.multiplyScalar(0.94 + stroke * 0.13);
+      c.getHSL(HSL); c.setHSL(HSL.h + (stroke2 - 0.5) * 0.025, Math.min(1, HSL.s * 1.12), HSL.l);
+    }
+    const shade = 0.92 + n3 * 0.16;
     pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
     col[k * 3] = c.r * shade; col[k * 3 + 1] = c.g * shade; col[k * 3 + 2] = c.b * shade;
     uv[k * 2] = x / 5; uv[k * 2 + 1] = z / 5;

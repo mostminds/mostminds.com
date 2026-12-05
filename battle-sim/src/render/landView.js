@@ -430,7 +430,7 @@ export class LandView {
     this.pointMarks = new Map(); this.crateMarks = new Map(); this.siteMarks = new Map();
     // grasses, flowers, stones and the rest of what lies underfoot, thicker at higher graphics settings
     if (this.cover) { this.root.remove(this.cover); disposeDeep(this.cover); }
-    this.cover = buildCover(b, b.biome, this.heightAt, { low: 0.3, medium: 0.65, high: 1, ultra: 1.4 }[getDetail()] ?? 0.65);
+    this.cover = buildCover(b, b.biome, this.heightAt, { low: 0.45, medium: 1, high: 1.5, ultra: 2 }[getDetail()] ?? 1);
     this.root.add(this.cover);
     this.buildScenery(b);
     this.makeFlags(b);
@@ -633,7 +633,7 @@ export class LandView {
     this.root.add(g);
     const plan = LAND_SCENERY[b.biome];
     if (!plan) return;
-    const W = b.W, H = b.H, T = b.terrain, budget = { low: 50, medium: 110, high: 190, ultra: 280 }[getDetail()] ?? 110;
+    const W = b.W, H = b.H, T = b.terrain, budget = { low: 80, medium: 170, high: 290, ultra: 420 }[getDetail()] ?? 170;
     const tiles = { open: [], sand: [], shallow: [], cliff: [], air: [] };
     const h2 = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 1274126177 + (b.seed | 0)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const nearBuilt = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (y + dy) * W + x + dx; if (b.sid[i] || b.level[i] || b.door[i] >= 0) return true; } return false; };
@@ -651,7 +651,7 @@ export class LandView {
     plan.forEach(([key, per, where, [s0, s1]], li) => {
       const make = SCENERY[key], list = tiles[where];
       if (!make || !list || !list.length) return;
-      const n = Math.min(list.length, Math.max(per >= 1 ? 1 : 0, Math.round(per * (land * 3) / 1000 * (budget / 110))));
+      const n = Math.min(list.length, Math.max(per >= 1 ? 1 : 0, Math.round(per * (land * 5) / 1000 * (budget / 170))));
       for (let k = 0; k < n && made < budget; k++) {
         const i = list[Math.floor(h2(li, k, 7) * list.length)], x = i % W, y = (i / W) | 0, r = h2(x, y, li + 9);
         let o; try { o = make(Math.floor(r * 1000) + li); } catch { o = null; }
@@ -2125,16 +2125,16 @@ export class LandView {
 // What the open country holds besides its trees, by climate: [piece, how many per thousand tiles of land, where, scale range]
 //   where: open ground, sand, the shallows beside land, cliff tiles, or in the air over open ground
 const LAND_SCENERY = {
-  temperate: [['wildflowers', 5, 'open', [0.9, 1.4]], ['deer', 0.6, 'open', [1, 1.2]], ['sheepFlock', 0.4, 'open', [1, 1.1]], ['haystacks', 0.4, 'open', [1, 1.1]], ['stoneWall', 0.8, 'open', [1, 1]], ['gullFlock', 0.4, 'air', [1, 1.3]],
+  temperate: [['mossBoulders', 2, 'open', [0.8, 1.4]], ['rockPool', 0.35, 'cliff', [0.9, 1.2]], ['wildflowers', 5, 'open', [0.9, 1.4]], ['deer', 0.6, 'open', [1, 1.2]], ['sheepFlock', 0.4, 'open', [1, 1.1]], ['haystacks', 0.4, 'open', [1, 1.1]], ['stoneWall', 0.8, 'open', [1, 1]], ['gullFlock', 0.4, 'air', [1, 1.3]],
     ['rowboat', 0.6, 'sand', [1, 1.1]], ['fishingHut', 0.3, 'sand', [1, 1]], ['oak', 2, 'cliff', [0.8, 1.2]], ['pineStand', 2, 'cliff', [0.8, 1.2]], ['reedBed', 2.5, 'shallow', [0.9, 1.2]], ['lilyPatch', 1.5, 'shallow', [1, 1.4]], ['heronGroup', 0.4, 'shallow', [1, 1.2]]],
   snow: [['penguinGroup', 1.4, 'sand', [1.3, 1.7]], ['floe', 7, 'shallow', [0.7, 1.3]], ['pineStand', 2.5, 'cliff', [0.8, 1.2]], ['deer', 0.5, 'open', [1, 1.2]], ['deadTree', 0.8, 'open', [0.8, 1.1]], ['gullFlock', 0.3, 'air', [1, 1.3]]],
   desert: [['saguaro', 3, 'open', [0.8, 1.3]], ['dune', 1.2, 'open', [0.8, 1.2]], ['ruinColumns', 0.25, 'open', [0.9, 1.1]], ['rockArch', 0.5, 'cliff', [0.9, 1.3]], ['camelGroup', 0.3, 'open', [1, 1.1]], ['vultureFlock', 0.5, 'air', [1, 1.3]],
     ['scorpion', 1.2, 'open', [1, 1.6]], ['lizard', 1.2, 'open', [1, 1.5]], ['wreck', 0.3, 'sand', [0.9, 1.1]], ['datePalm', 2, 'sand', [0.8, 1.2]], ['oasisPool', 0.12, 'open', [1, 1.3]], ['reedBed', 1.5, 'shallow', [0.9, 1.2]]],
-  swamp: [['reedBed', 5, 'sand', [0.9, 1.3]], ['reedBed', 4, 'shallow', [0.9, 1.3]], ['cypress', 3.5, 'shallow', [0.8, 1.2]], ['deadTree', 1.5, 'open', [0.8, 1.2]], ['heronGroup', 0.8, 'shallow', [1, 1.3]], ['alligator', 0.9, 'shallow', [1, 1.3]],
+  swamp: [['mossBoulders', 1.5, 'open', [0.8, 1.3]], ['reedBed', 5, 'sand', [0.9, 1.3]], ['reedBed', 4, 'shallow', [0.9, 1.3]], ['cypress', 3.5, 'shallow', [0.8, 1.2]], ['deadTree', 1.5, 'open', [0.8, 1.2]], ['heronGroup', 0.8, 'shallow', [1, 1.3]], ['alligator', 0.9, 'shallow', [1, 1.3]],
     ['lilyPatch', 3, 'shallow', [1, 1.5]], ['fireflies', 0.3, 'open', [1, 1.4]], ['bogMound', 1, 'open', [0.9, 1.3]], ['giantToad', 1, 'open', [1, 1.5]], ['punt', 0.3, 'shallow', [1, 1.1]]],
   volcanic: [['charredTree', 2.5, 'open', [0.8, 1.2]], ['obsidianSpire', 1.2, 'open', [0.8, 1.3]], ['basaltColumns', 2, 'cliff', [0.9, 1.4]], ['basaltColumns', 0.6, 'open', [0.8, 1.1]], ['smokeVent', 0.8, 'open', [1, 1.4]], ['ashDune', 1, 'open', [0.9, 1.3]],
     ['fireLizard', 1.2, 'open', [1, 1.6]], ['emberBats', 0.5, 'air', [1, 1.3]]],
-  jungle: [['coconutPalm', 3.5, 'sand', [0.8, 1.2]], ['bananaTree', 1.5, 'open', [0.9, 1.2]], ['bambooThicket', 1.5, 'cliff', [0.9, 1.2]], ['fernClump', 5, 'open', [0.9, 1.5]], ['elephantEar', 3, 'open', [0.9, 1.4]], ['bromeliad', 3, 'open', [1, 1.5]],
+  jungle: [['mossBoulders', 2.5, 'open', [0.8, 1.5]], ['rockPool', 0.8, 'cliff', [0.9, 1.3]], ['rockPool', 0.2, 'open', [0.9, 1.2]], ['coconutPalm', 3.5, 'sand', [0.8, 1.2]], ['bananaTree', 1.5, 'open', [0.9, 1.2]], ['bambooThicket', 1.5, 'cliff', [0.9, 1.2]], ['fernClump', 5, 'open', [0.9, 1.5]], ['elephantEar', 3, 'open', [0.9, 1.4]], ['bromeliad', 3, 'open', [1, 1.5]],
     ['mossLog', 1, 'open', [0.9, 1.2]], ['mangrove', 3.5, 'shallow', [0.8, 1.2]], ['crocodile', 0.9, 'shallow', [1, 1.3]], ['macaw', 1, 'open', [1.4, 2]], ['monkey', 0.8, 'open', [1.3, 1.8]], ['treeFrog', 0.8, 'open', [1.4, 2]],
     ['dartFrog', 0.8, 'open', [1.5, 2.2]], ['treeSnake', 0.5, 'open', [1, 1.3]], ['giantSpider', 0.4, 'open', [1, 1.4]], ['boar', 0.5, 'open', [1, 1.3]], ['lilyPatch', 1.5, 'shallow', [1, 1.4]]],
 };

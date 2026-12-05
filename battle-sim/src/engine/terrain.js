@@ -35,7 +35,7 @@ export const MAP_SHAPES = {
 };
 
 export const BIOMES = {
-  temperate: { name: 'Temperate', grass: [0.33, 0.5, 0.24], sand: [0.82, 0.74, 0.52], shallow: [0.62, 0.56, 0.4], water: 0x2f6f9a, floor: 0x1f3f55, sky: 0x9fb8c8, outer: 0x4b6a35 },
+  temperate: { name: 'Temperate', grass: [0.36, 0.55, 0.22], sand: [0.82, 0.74, 0.52], shallow: [0.62, 0.56, 0.4], water: 0x2f6f9a, floor: 0x1f3f55, sky: 0x9fb8c8, outer: 0x4b6a35 },
   snow:      { name: 'Frozen north', grass: [0.78, 0.82, 0.88], sand: [0.6, 0.62, 0.65], shallow: [0.55, 0.62, 0.68], water: 0x3a6a8a, floor: 0x1f3448, sky: 0xc8d4de, outer: 0xd8dee6 },
   desert:    { name: 'Desert', grass: [0.8, 0.68, 0.42], sand: [0.88, 0.8, 0.58], shallow: [0.6, 0.62, 0.5], water: 0x2f7f8a, floor: 0x29525a, sky: 0xe0cfa8, outer: 0xc4a466 },
   gothic:    { name: 'Haunted estate', grass: [0.1, 0.15, 0.12], sand: [0.2, 0.2, 0.17], shallow: [0.08, 0.2, 0.18], water: 0x0c3a32, floor: 0x050f0c, sky: 0x0c2a22, outer: 0x08120e },
