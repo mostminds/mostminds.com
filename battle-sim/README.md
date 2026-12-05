@@ -980,6 +980,14 @@ node tools/smoke.cjs --preset horde --ticks 40 --zoom 0.55 --out game.png   # th
 The Crimson Aristocracy hold every generated map by default (the Held by selector starts on them); choose another
 faction there, or Any faction, to change it.
 
+### Time and weather
+
+**Time** in the top bar sets the hour: Day; Dusk, a low orange sun under a rose sky; or Night, pale blue moonlight
+under a deep blue sky, with door lanterns burning bright. **Weather** is Clear, Rain or Snow, or Auto: snow in the
+north, rain often in swamp and jungle and sometimes in temperate lands. Rain and snow are one cloud of a few
+thousand drops that rides with the camera, moved entirely in a shader (`src/render/weather.js`); either greys the
+light and pulls the fog in. Draynor's own haunted light is kept whatever the hour.
+
 ### Roofs, floors and interiors
 
 The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (the buildings round the point the camera

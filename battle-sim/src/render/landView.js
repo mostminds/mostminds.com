@@ -40,6 +40,7 @@ NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 
 
 import { applyCut, setCut, cutAbove } from './roofCut.js';
 import { WIND_T } from './groundcover.js';
+import { makeWeather, autoWeather } from './weather.js';
 import { buildInterior, interiorKind } from './interior.js';
 // Water that knows where the land is: turquoise and clearer over the shallows, deeper blue offshore, and bands
 // of foam that wash in and out along every shore. The distance to land is baked once into a small texture.
@@ -116,7 +117,21 @@ export class LandView {
     loadFracture();
   }
 
-  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.spells?.dispose(); this.spells = null; this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
+  // the hour and the weather (Time and Weather in the top bar): the light, the sky, falling rain or snow, and
+  // lanterns that burn brighter as it gets dark
+  atmosphere() {
+    const b = this.b;
+    if (!b) return;
+    const want = (this.weatherSel || 'auto') === 'auto' ? autoWeather(b) : this.weatherSel;
+    if (!this.weatherNow || this.weatherNow.kind !== want) {
+      if (this.weatherNow) { this.stage.scene.remove(this.weatherNow.obj); this.weatherNow.dispose(); }
+      this.weatherNow = want === 'rain' || want === 'snow' ? makeWeather(want) : null;
+      if (this.weatherNow) this.stage.scene.add(this.weatherNow.obj);
+    }
+    this.stage.setTime(b.gothic ? 'day' : this.tod || 'day', !b.gothic && !!this.weatherNow);
+    if (DRESS) DRESS.glow.emissiveIntensity = { day: 1.6, dusk: 3, night: 4.5 }[this.tod || 'day'];
+  }
+  dispose() { if (this.weatherNow) { this.stage.scene.remove(this.weatherNow.obj); this.weatherNow.dispose(); this.weatherNow = null; } this.stage.setTime('day', false); this.stage.scene.remove(this.root); this.crews?.dispose(); this.spells?.dispose(); this.spells = null; this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
 
   buildTerrain(b) {
     const key = `${b.mode}:${b.W}:${b.shape}:${b.biome}:${hashTerrain(b.terrain)}:${b.height ? hashRelief(b.height, b.cliff) : 0}`;
@@ -388,6 +403,7 @@ export class LandView {
   load(b) {
     this.b = b;
     this.buildTerrain(b);
+    this.atmosphere();
     this.colourStructs = []; this.transients = []; this.campSync = -1;
     this.buildStructures(b.structures);
     this.gunMarks = b.guns.map((g) => this.makeGunMark(g));
@@ -2166,6 +2182,7 @@ export class LandView {
     });
     this.airFx?.update(dt);
     this.ambient?.update(t, this.stage.renderer.domElement.height * 0.9);
+    if (this.weatherNow && this.stage.controls) { const tg = this.stage.controls.target; this.weatherNow.update(t, tg, this.stage.renderer.domElement.height * 0.9, this.stage.camera.position.distanceTo(tg)); }
     fx.update(dt);
     this.spells?.update(dt);
   }

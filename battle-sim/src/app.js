@@ -110,7 +110,7 @@ function buildSim(seed) {
   const b = sim.b, gen = ++buildGen;
   const finish = () => {
     view.speed = state.speed;
-    view.roofMode = $('roofs').value; view.floorPlane = $('floor').value;
+    view.roofMode = $('roofs').value; view.floorPlane = $('floor').value; view.tod = $('tod').value; view.weatherSel = $('weather').value;
     view.time = performance.now() / 1000;
     view.load(b);
     // free the models of battles that are gone: keep one build back on a computer (quick to flip between two
@@ -262,6 +262,10 @@ $('quality').onchange = (e) => { stage.setQuality(e.target.value); store.set('tb
 $('roofs').value = store.get('tb.roofs') || 'selective';
 $('floor').value = store.get('tb.floor') || 'auto';
 $('roofs').onchange = (e) => { store.set('tb.roofs', e.target.value); if (view) view.roofMode = e.target.value; };
+$('tod').value = store.get('tb.tod') || 'day';
+$('weather').value = store.get('tb.weather') || 'auto';
+$('tod').onchange = (e) => { store.set('tb.tod', e.target.value); if (view) { view.tod = e.target.value; view.atmosphere?.(); } };
+$('weather').onchange = (e) => { store.set('tb.weather', e.target.value); if (view) { view.weatherSel = e.target.value; view.atmosphere?.(); } };
 $('floor').onchange = (e) => { store.set('tb.floor', e.target.value); if (view) view.floorPlane = e.target.value; };
 
 function lockEditing(on) {

@@ -77,7 +77,21 @@ export class Stage {
   setMood(mood) {
     if (this.mood === mood) return;
     this.mood = mood;
-    const g = mood === 'gothic';
+    this.applyLight();
+  }
+  /** time of day ('day' | 'dusk' | 'night') and whether it is raining or snowing; the gothic mood keeps its own light */
+  setTime(tod, wet) {
+    if (this.tod === tod && this.wet === !!wet) return;
+    this.tod = tod; this.wet = !!wet;
+    this.applyLight();
+  }
+  applyLight() {
+    const mood = this.mood, g = mood === 'gothic';
+    if (!g && this.tod && this.tod !== 'day' || !g && this.wet) { this.timeLight(); return; }
+    this.timed = false;
+    this.renderer.toneMappingExposure = 1.05;
+    if (this.skyColor !== undefined && this.shownSky !== this.skyColor) { this.shownSky = this.skyColor; this.scene.background = skyTexture(this.skyColor); }
+    if (this.sunBase) this.sun.position.copy(this.sunBase);
     this.sun.color.set(g ? 0x8fe8c0 : 0xffe8c4); this.sun.intensity = g ? 1.5 : 3.4;
     this.hemi.color.set(g ? 0x3a8a6a : 0xe6eeff); this.hemi.groundColor.set(g ? 0x06120c : 0x7a6040); this.hemi.intensity = g ? 0.55 : 0.4;
     this.fill.color.set(g ? 0x2a6a8a : 0xbcd0ff); this.fill.intensity = g ? 0.35 : 0.5;
@@ -87,8 +101,31 @@ export class Stage {
   setSky(color) {
     if (this.skyColor === color) return;
     this.skyColor = color;
-    this.scene.background = skyTexture(color);
-    this.scene.fog.color.set(color).lerp(new THREE.Color(this.mood === 'gothic' ? 0x2aa878 : 0xffffff), this.mood === 'gothic' ? 0.25 : 0.2);
+    this.applyLight();
+  }
+  // dusk: a low orange sun under a rose sky; night: a pale blue moon over a deep blue sky; rain or snow greys and
+  // dims either, and pulls the fog in
+  timeLight() {
+    this.timed = true;
+    const P = {
+      day: { sun: 0xffe8c4, si: 3.4, hemi: 0xe6eeff, hg: 0x7a6040, hi: 0.4, fill: 0xbcd0ff, fi: 0.5, sky: null, k: 0, up: 1 },
+      dusk: { sun: 0xff9050, si: 2.4, hemi: 0xd0a0b0, hg: 0x5a4030, hi: 0.42, fill: 0x8a80c8, fi: 0.45, sky: 0xe89870, k: 0.6, up: 0.3 },
+      night: { sun: 0x9ab4ff, si: 0.8, hemi: 0x4a5a8a, hg: 0x1a1a28, hi: 0.4, fill: 0x5a70b0, fi: 0.3, sky: 0x0e1830, k: 0.88, up: 0.8 },
+    }[this.tod || 'day'] || {};
+    const wet = this.wet ? 0.55 : 1;
+    // the image-based fill from the sky dome lights everything, so the dark comes from the exposure
+    this.renderer.toneMappingExposure = { day: 1.05, dusk: 0.88, night: 0.5 }[this.tod || 'day'] * (this.wet ? 0.9 : 1);
+    this.sun.color.set(P.sun); this.sun.intensity = P.si * wet;
+    this.hemi.color.set(P.hemi); this.hemi.groundColor.set(P.hg); this.hemi.intensity = P.hi * (this.wet ? 1.15 : 1);
+    this.fill.color.set(P.fill); this.fill.intensity = P.fi;
+    if (this.sunBase) { const t = this.sun.target.position; this.sun.position.set(t.x + (this.sunBase.x - t.x) * 1.4, this.sunBase.y * P.up, t.z + (this.sunBase.z - t.z) * 1.4); }
+    const sky = new THREE.Color(this.skyColor ?? 0x9fb8c8);
+    if (P.sky) sky.lerp(new THREE.Color(P.sky), P.k);
+    if (this.wet) sky.lerp(new THREE.Color(this.tod === 'night' ? 0x1a2028 : 0x8a9098), 0.45);
+    const hex = sky.getHex();
+    if (this.shownSky !== hex) { this.shownSky = hex; this.scene.background = skyTexture(hex); }
+    this.scene.fog.color.copy(sky).lerp(new THREE.Color(0xffffff), this.tod === 'night' ? 0.03 : 0.15);
+    if (this.bounds) { const s = Math.max(this.bounds.w, this.bounds.h); this.scene.fog.near = s * (this.wet ? 0.5 : this.tod === 'night' ? 0.8 : 1.2); this.scene.fog.far = s * (this.wet ? 2.2 : 3.2); }
   }
   setBounds(w, h) {
     const s = Math.max(w, h);
@@ -97,6 +134,7 @@ export class Stage {
     cam.updateProjectionMatrix();
     this.sun.position.set(w / 2 - s * 0.4, s * 1.2, h / 2 + s * 0.5);
     this.sun.target.position.set(w / 2, 0, h / 2);
+    this.sunBase = this.sun.position.clone();
     this.controls.target.set(w / 2, 0, h / 2);
     this.camera.position.set(w * 0.3, s * 0.42, h / 2 + s * 0.62);
     this.controls.maxDistance = s * 2.2;
@@ -104,6 +142,7 @@ export class Stage {
     this.bounds = { w, h };
     const g = this.mood === 'gothic';
     this.scene.fog.near = s * (g ? 0.35 : 1.2); this.scene.fog.far = s * (g ? 2.0 : 3.5);
+    if (this.timed) this.timeLight();
   }
   resize() {
     const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
