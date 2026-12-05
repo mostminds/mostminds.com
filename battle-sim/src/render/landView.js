@@ -968,7 +968,14 @@ export class LandView {
     if (u.def.fly) {
       const m = this.models[u.id];
       const want = u.alive && !(u.landedUntil > this.b.tick) ? 2.6 + Math.sin((this.time || 0) * 2 + u.id) * 0.15 : 0; // landed and fallen fliers are on the ground
-      if (m) { m.userData.air = (m.userData.air ?? want) + (want - (m.userData.air ?? want)) * 0.15; gy = Math.max(0, gy) + (u.alive ? m.userData.air : Math.max(0, m.userData.air)); }
+      if (m) {
+        const ud = m.userData, now = this.time || 0, dt = Math.min(0.1, Math.max(0, now - (ud.airT ?? now))) * (this.speed || 1);
+        ud.airT = now;
+        if (ud.air === undefined) ud.air = want;
+        if (u.alive) { ud.airV = 0; ud.air += (want - ud.air) * (1 - Math.exp(-dt * 9)); }
+        else { ud.airV = (ud.airV || 0) + 14 * dt; ud.air = Math.max(0, ud.air - ud.airV * dt); } // a slain flier drops like a stone
+        gy = Math.max(0, gy) + ud.air;
+      }
       else gy += want;
     }
     return out.set(x + s, gy, y + s);
@@ -1681,7 +1688,7 @@ export class LandView {
       if (ud.heroMark) ud.heroMark.visible = u.alive;
       if (u.aboard < 0) {
         if (u.def.size === 1) { m.position.x += (((u.id * 73) % 17) / 17 - 0.5) * 0.3; m.position.z += (((u.id * 137) % 19) / 19 - 0.5) * 0.3; } // not ruler-straight ranks
-        if (died !== undefined) { if (ud.sp) m.position.copy(ud.sp); } // he lies where he actually was
+        if (died !== undefined) { if (ud.sp) { m.position.x = ud.sp.x; m.position.z = ud.sp.z; } } // he lies where he actually was (but a flier falls out of the sky)
         else if (!ud.sp || !(ud.sp.distanceToSquared(m.position) <= 16)) ud.sp = m.position.clone(); // (also when either is not a number)
         else {
           const k = 1 - Math.exp(-dt * speed * (6.5 + (u.id % 5) * 0.5));
@@ -1735,7 +1742,7 @@ export class LandView {
         if (!m.userData.load) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.26), mat(0xa07a48)); l.position.set(0, m.userData.top - 0.02, 0.05); m.add(l); m.userData.load = l; }
         m.userData.load.visible = !!u.carry && u.alive;
       }
-      if (dead >= 0.5) this.layBody(u, m);
+      if (dead >= 0.5 && !(u.def.fly && m.userData.air > 0.01)) this.layBody(u, m); // a flier is laid out only once it is down
     });
     this.updateAir(alpha, t, dt, speed);
     // the hands aboard every ship and airship: fewer as she takes damage or loses crew
