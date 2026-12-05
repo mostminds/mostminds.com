@@ -269,6 +269,7 @@ function lockEditing(on) {
 }
 function modeHint() {
   if (scn().carnival) return 'Carnival of Chaos. Each army forms up in its gate; the carnival between them is hostile to both. Twelve zones, each with a Carnival Banner guarded by a boss: kill the boss, then stand on the banner to take the zone and its perk. Rides shove and carry, mini-games pay out Rancid Tickets (spent on engineers and supply wagons). Win as in a field battle, or on points at the time limit: banners held, +2 a boss, +6 the Leechlord.';
+  if (scn().manor?.map === 'bathhouse') return 'The Morgrain Bathhouse by night: the Grand Karazhan Bathhouse and Thermal Sanctum. The household holds the Astral Lounge, the Upper Colonnade and the reception hall; the host comes up from the south to the main door, the Caldarium\'s west door, the steam chambers, the rotunda and the open mouth of the grotto. Each unclaimed room gives its retainers to the first side to bring five soldiers to it: the Clockwork and Mirror Automata of the Reflecting Atrium (and the thing in its pool), the Ember-Matron of the Obsidian Caldarium, the Lotus Attendants of the steam chambers, the Rime-Seer of the Cold Plunge, the Tide-Witch and Abyssal Divers of the Mineral Grotto, the Obsidian Wardens of the sauna wing, the Shadow-Veiled Dancers and Mud-Alchemist of the suites, the Lyric Muses of the tonic bar, the Star-Weavers and Astral Magus of the astronomy alcove, the Shadow-Hound Handlers and the Sable Mariners outside. Press Morgrain Manor again for the estate.';
   if (scn().manor) return 'Morgrain Manor by night. A small household holds the house; the host comes up the drive from the south gate. Most rally points start unclaimed and each gives a prize to the first side that brings five or more soldiers to it: the Boathouse gives the yachts, the Submarine Pen the diving boats, the Aquarium the sea beasts; the Kitchens, Servants\' Quarters, Armoury and Treasure Vault give stores and troops (kitchen hands, servants, the gold dragon and gilded knights); the Seraglio turns its concubines into succubi; the Kennels turn keepers into werewolves and hounds into war hounds; the Gardens give the monstrous plants; the Crypts give the dead. Many points also give a wizard with its own lore, spells and summons. A demon gate stands open in the Forbidden Library: demons roam, attack both armies and tear new gates open at rally points until soldiers standing at a gate break it. Fighting is on several floors, and under the lake. Hold the rally points and kill the enemy general, or destroy the army.';
   if (scn().ctf) return 'Capture the flag. Each fort keeps a flag at its heart: take the enemy flag and carry it to your own stand to score. Kill the carrier and the flag falls. The fallen return at their fort. First to three, or the higher score when time runs out.';
   return {
@@ -366,7 +367,9 @@ $('carnivalBtn').onclick = () => {
 $('manorBtn').onclick = () => {
   if (sim.started) $('reset').click();
   const was = $('genSite').value;
-  $('genSite').value = 'manor'; $('generate').click(); $('genSite').value = was;
+  // the mode has several maps: each press of the button while one is up brings the next
+  const maps = ['manor', 'bathhouse'], now = scn().manor ? (scn().manor.map || 'manor') : null;
+  $('genSite').value = now ? maps[(maps.indexOf(now) + 1) % maps.length] : maps[0]; $('generate').click(); $('genSite').value = was;
   closePanelOnPhone();
 };
 // the button in the run bar: one press, a new map

@@ -12,8 +12,9 @@ export function manorSpawnTiles(b, scn, side, open) {
       tiles.push({ i: y * W + x, k: Math.hypot(x - gx, (y - d.y) * 1.3) });
     }
   } else {
-    const hx = HOUSE.x + 30, hy = HOUSE.y + 60;
-    for (const r of ROOMS) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+    const own = scn.manor?.rooms; // a map other than the estate names its own rooms
+    const hx = own ? scn.manor.muster.x : HOUSE.x + 30, hy = own ? scn.manor.muster.y : HOUSE.y + 60;
+    for (const r of own || ROOMS) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
       if (!open(x, y) || b.level[y * W + x] > 0) continue;
       tiles.push({ i: y * W + x, k: Math.hypot(x - hx, y - hy) });
     }
@@ -136,7 +137,7 @@ function applyPerk(b, k, p, side) {
   const got = [];
   // what follows the point's holder every time it changes hands
   if (k.assets === 'yacht') for (const s of b.ships) if (s.tag === 'yacht' && s.alive) { if (s.side < 2) b.sides[s.side].ships = Math.max(0, (b.sides[s.side].ships || 1) - 1); s.side = side; s.moored = false; b.sides[side].ships = (b.sides[side].ships || 0) + 1; got.push(s.def.name); b.events.push({ type: 'shipSide', ship: s.id, side }); }
-  if (k.assets === 'subs' || k.assets === 'beasts') for (const e of b.deep?.ents || []) if (e.tag === k.assets && e.alive) { e.side = side; e.home = null; e.target = null; e.dormant = false; got.push(e.name); b.events.push({ type: 'deepSide', ent: e.id, side }); }
+  if (k.assets && k.assets !== 'yacht') for (const e of b.deep?.ents || []) if (e.tag === k.assets && e.alive) { e.side = side; e.home = null; e.target = null; e.dormant = false; got.push(e.name); b.events.push({ type: 'deepSide', ent: e.id, side }); }
   if (first) {
     M.claimed.add(k.pid); M.stats.perks++;
     if (k.supply) addSupply(b, p, side, p.x, p.y, k.supply);

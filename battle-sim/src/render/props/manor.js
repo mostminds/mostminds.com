@@ -386,4 +386,37 @@ Object.assign(structures, {
     k.cyl(0.2, 0.26, 0.08, 0, 0, 0, def.color, 1, 8).cyl(0.035, 0.05, 1.5, 0, 0.08, 0, def.color, 1, 6).box(0.8, 0.04, 0.04, 0, 1.4, 0, def.color).box(0.04, 0.04, 0.8, 0, 1.4, 0, def.color);
     for (const [x, z] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) candle(k, kg, x, x || z ? 1.44 : 1.58, z);
   }),
+  // ---- the bathhouse ----
+  // a brass astrolabe hung from the vault: three nested rings, a ring of candles, a lit star at its heart
+  manorChandelier: (def) => piece('chandelier', (k, kg) => {
+    const Y = 4.4;
+    k.cyl(0.02, 0.02, 3.4, 0, Y + 0.9, 0, IRON, 1, 4);
+    k.ring(0.85, 0.035, 0, Y, 0, Math.PI / 2, 0, def.color, 1.1).ring(0.7, 0.03, 0, Y, 0, 0.5, 0.3, def.color, 1.25).ring(0.56, 0.03, 0, Y, 0, 1.2, -0.6, def.color, 0.9).ring(0.42, 0.025, 0, Y, 0, 0, 0.9, def.color, 1.2);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; candle(k, kg, Math.cos(a) * 0.85, Y + 0.03, Math.sin(a) * 0.85); }
+    kg.ball(0.14, 0, Y, 0, 0xfff0b0).ball(0.05, 0.3, Y + 0.2, 0.1, 0xb8c8ff).ball(0.05, -0.25, Y - 0.15, -0.2, 0xb8c8ff);
+  }),
+  // a stained-glass lancet: a pointed stone frame and lit panes
+  manorLancet: (def) => piece('lancet', (k, kg) => {
+    const Hh = 3.0, PANES = [0x6a3aff, 0x2a6aff, 0xc81a4a, 0xe8b040, 0x3ad8a8];
+    k.box(0.14, Hh, 0.3, -0.42, 0, 0, def.color).box(0.14, Hh, 0.3, 0.42, 0, 0, def.color).box(0.98, 0.2, 0.34, 0, 0, 0, def.color, 0.8).box(0.05, Hh, 0.12, 0, 0, 0, IRON);
+    const top = new THREE.ConeGeometry(0.62, 1.1, 4); top.rotateY(Math.PI / 4); top.scale(1, 1, 0.35); top.translate(0, Hh + 0.55, 0); k.add(top, def.color, 0.9);
+    for (let j = 0; j < 6; j++) for (const sx of [-1, 1]) kg.box(0.3, 0.42, 0.06, sx * 0.2, 0.3 + j * 0.45, 0.02, PANES[(j * 2 + (sx > 0 ? 1 : 0) + (j % 3)) % PANES.length], 0.85);
+    const rose = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 8); rose.rotateX(Math.PI / 2); rose.translate(0, Hh + 0.3, 0.14); kg.add(rose, 0x8a5aff);
+    for (let j = 1; j < 6; j++) k.box(0.74, 0.03, 0.1, 0, 0.28 + j * 0.45, 0.02, IRON);
+  }),
+  // a fall of mineral water over a lip of limestone
+  manorWaterfall: (def) => piece('waterfall', (k, kg) => {
+    k.box(0.9, 0.16, 0.5, 0, 0, 0, def.color, 1.1);
+    const g = new THREE.DodecahedronGeometry(0.3, 0); g.translate(-0.36, 0.2, 0.1); k.add(g, def.color, 0.9);
+    const g2 = new THREE.DodecahedronGeometry(0.24, 0); g2.translate(0.38, 0.16, -0.05); k.add(g2, def.color, 1.05);
+    kg.box(0.5, 0.05, 0.6, 0, 0.14, 0.2, 0x9adff0).box(0.46, 0.9, 0.05, 0, -0.74, 0.52, 0x7ad0ec, 0.9).box(0.3, 0.9, 0.04, 0.05, -0.74, 0.56, 0xd8f4ff);
+    for (let i = 0; i < 4; i++) kg.ball(0.1 + 0.03 * (i % 2), -0.24 + i * 0.16, -0.72, 0.62 + 0.06 * (i % 3), 0xe8fbff);
+  }),
+  // a grate in the floor with heated stones and a curl of steam
+  manorSteamVent: (def) => piece('steamvent', (k, kg) => {
+    k.cyl(0.36, 0.42, 0.14, 0, 0, 0, def.color, 1, 8);
+    for (let i = 0; i < 5; i++) { const a = i * 1.3; const g = new THREE.DodecahedronGeometry(0.11, 0); g.translate(Math.cos(a) * 0.17, 0.2, Math.sin(a) * 0.17); k.add(g, 0x3a3034); }
+    kg.ball(0.07, 0, 0.17, 0, 0xff6a2a).ball(0.05, 0.14, 0.17, 0.08, 0xff9a3a);
+    for (let i = 0; i < 4; i++) kg.ball(0.1 + i * 0.045, 0.05 * Math.sin(i * 2), 0.5 + i * 0.36, 0.05 * Math.cos(i * 2.3), 0x8a94a8, 0.55 - i * 0.08);
+  }),
 });

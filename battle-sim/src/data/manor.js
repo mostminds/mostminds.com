@@ -95,6 +95,20 @@ export const MANOR_STRUCTURES = {
   tierWood2:    tier('Upper loft', 2, 'wood', 0x2c1f16),
   pierWood1:    tier('Pier', 1, 'pier', 0x33241a, { ladder: true, overWater: true }),
   pierWood2:    tier('Viewing gallery', 2, 'pier', 0x2c1f16, { overWater: true }),
+  // ---- the bathhouse (data/bathhouse.js) ----
+  tierBasalt1:  tier('Basalt tier', 1, 'rock', 0x1c1a20),
+  tierBasalt2:  tier('Upper basalt tier', 2, 'rock', 0x16141a),
+  tierLime1:    tier('Limestone basin', 1, 'rock', 0x7a7466),
+  tierLime2:    tier('Limestone step', 2, 'rock', 0x837d6e),
+  tierLime3:    tier('Grotto crag', 3, 'rock', 0x6e695c),
+  tierObsidian1: tier('Lounge colonnade', 1, 'marble', 0x34323c),
+  ironWalk1:    tier('Wrought-iron walkway', 1, 'pier', 0x1c1c22, { ladder: true, overWater: true }),
+  astrolabe:    { name: 'Astrolabe chandelier', instanced: true, w: 1, h: 1, overWater: true, model: 'manorChandelier', color: 0xb08a3a },
+  lancet:       { name: 'Stained-glass lancet', instanced: true, w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, hp: 300, model: 'manorLancet', color: 0x2a2830 },
+  waterfall:    { name: 'Waterfall',         instanced: true, w: 1, h: 1, cover: true, model: 'manorWaterfall', color: 0x7a7466 },
+  steamVent:    { name: 'Steam vent',        instanced: true, w: 1, h: 1, cover: true, model: 'manorSteamVent', color: 0x2a2a30 },
+  massageTable: { name: 'Massage table',     instanced: true, w: 1, h: 2, blocksMove: true, cover: true, hp: 100, model: 'manorBunk', color: 0x4a3a5a },
+  tonicBar:     { name: 'Tea and tonic bar', instanced: true, w: 3, h: 1, blocksMove: true, cover: true, hp: 180, model: 'manorAlchemy', color: 0x2a1a22 },
 };
 
 // ---------- the ground ----------
@@ -139,12 +153,12 @@ export function manorTerrain(S) {
  *        structures (STRUCTURES), units (UNITS), ships (SHIPS), creatures (CREATURES), undersea(id) }
  * returns { name, mode, seed, site, defender, attacker, scn } like the other generators.
  */
-export function generateManor(ctx) {
-  const { r, seed, defId, attId, D, A, site, muster, leaderOf, encodeMask, fp, structures: ST } = ctx;
-  const S = MANOR_SIZE, T = manorTerrain(S);
+/** the building kit a Morgrain map is laid out with (the estate here, the bathhouse in data/bathhouse.js) */
+export function manorKit(ctx, S, T) {
+  const { r, fp, structures: ST } = ctx;
   const occ = new Uint8Array(S * S);   // 1 = something stands here
   const paths = new Uint8Array(S * S); // floors, paving and drives, for drawing (and kept clear of trees)
-  const out = [], points = [], lairs = [];
+  const out = [], points = [];
   const SCENERY = new Set(['tree', 'pine', 'rock']);
 
   // ---- placing ----
@@ -235,6 +249,14 @@ export function generateManor(ctx) {
   const perk = (point, o) => perks.push({ point, ...o });
   const folk = (unit, tag, spots, becomes = unit) => { for (const [x, y] of spots) residents.push({ unit, x, y, tag, becomes }); };
   const scatter = (type, x0, y0, w, h, n, tries = n * 6) => { let k = 0; for (let i = 0; i < tries && k < n; i++) if (place(r.pick([].concat(type)), r.int(x0, x0 + w - 1), r.int(y0, y0 + h - 1))) k++; };
+  return { occ, paths, out, points, perks, residents, place, floor, road, cuts, run, wall, discRects, tierDisc, ring, nearAngle, P, perk, folk, scatter };
+}
+
+export function generateManor(ctx) {
+  const { r, seed, defId, attId, D, A, site, muster, leaderOf, encodeMask } = ctx;
+  const S = MANOR_SIZE, T = manorTerrain(S);
+  const lairs = [];
+  const { occ, paths, out, points, perks, residents, place, floor, road, run, wall, tierDisc, ring, nearAngle, P, perk, folk, scatter } = manorKit(ctx, S, T);
 
   // =====================================================================================================
   // THE HOUSE (from the plan). Local tiles: (0, 0) is its north-west corner; the main door is in the south front.

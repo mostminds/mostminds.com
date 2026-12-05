@@ -754,6 +754,40 @@ Soldiers standing at a gate break it down. Demons keep coming until every gate i
 
 The estate is drawn at night in a dark gothic palette with dead and haunted trees (`scn.gothic`, biome `gothic`).
 
+### The Morgrain Bathhouse (the mode's second map)
+
+Pressing **Morgrain Manor** while the estate is up brings the next map of the mode, the Grand Karazhan Bathhouse
+and Thermal Sanctum (`src/data/bathhouse.js`, site `bathhouse`, 160 by 160 tiles); pressing it again returns to
+the estate. It is built with the estate's kit (`manorKit`) and run by the same engine, so the rules are the
+same: unclaimed rooms give their prize to the first side to bring five soldiers to them. There are no demon gates.
+
+- **The main range**, inside castle walls with a roof walk: the Astral Relaxation Lounge (two raised wings of dark
+  marble, the tea and tonic bar, the astronomy alcove, lancet windows), the Central Reflecting Atrium (a deep dark
+  pool crossed by two wrought-iron walkways, astrolabe chandeliers, an upper colonnade either side), the Cedar and
+  Slate Sauna Wing, and the Massage and Alchemical Mud Suites round the reception hall behind the main door.
+- **West**: the Obsidian Thermal Caldarium, an octagon of black basalt whose tiers step down two levels to the
+  hot spring, and under it the Arcane Steam and Aromatherapy Chambers.
+- **East**: the Starlight Cold Plunge Rotunda (a glacial pool under a glass dome, ringed by changing alcoves) and
+  the Cascading Mineral Grotto, limestone terraces three levels high with waterfalls, basins and a deep plunge.
+- **Outside**: the Shadow-Hound Walk, the Westwind Cellar Court, and the host's ground in the south.
+
+| Rally point | Prize |
+| --- | --- |
+| Central Reflecting Atrium | Clockwork and Mirror Automata; the angler of the reflecting pool |
+| Obsidian Thermal Caldarium | The Ember-Matron (fire) and stores |
+| Arcane Steam Chambers | Lotus Attendants (healers) and stores |
+| Starlight Cold Plunge | The Rime-Seer (frost) and the horned whale of the pool |
+| Cascading Mineral Grotto | The Tide-Witch (water), Abyssal Divers, the squid of the plunge |
+| Cedar & Slate Sauna Wing | Obsidian Wardens and stores |
+| Massage & Mud Suites | Shadow-Veiled Dancers and the Mud-Alchemist (earth) |
+| Tea & Tonic Bar | Lyric Muses of the Velvet Opera, guild artisans, stores |
+| Astronomy Alcove | Astral Courtesans become Star-Weavers; the Astral Magus (storm) and archivists |
+| Shadow-Hound Walk | Shadow-Hound Handlers, black mastiffs, messenger owls |
+| Westwind Cellar Court | Sable Mariners, guild artisans who build defences, stores |
+
+The household musters 1.3 times the map's budget and the host 0.95 times. In headless battles the host won six
+of eight at even odds (1.0) and one of four at 0.95, so the fight is close to even and turns on the match-up.
+
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.
 - **Mercenaries** cost more to hire, come in smaller companies, and draw wages. Unpaid, they desert.

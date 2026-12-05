@@ -62,6 +62,25 @@ const ROSTER = [
   ['manor_demon', 'Lesser Demon', 'hellknight', H({ species: 'demon', outfit: 'loincloth', skin: 0x8a1a1a, cloth: 0x1a0a0a, weapon: 'claws', bare: true }), { k: 0.8 }],
   ['manor_greatDemon', 'Greater Demon', 'pitFiend', H({ species: 'demon', outfit: 'loincloth', skin: 0x6a0a1a, cloth: 0x1a0a0a, weapon: 'greataxe', scale: 1.9, bare: true }), { k: 1.0 }],
   ['manor_demonLord', 'Demon Lord of the Stacks', 'infernalLord', H({ species: 'demon', build: 'tall', outfit: 'loincloth', skin: 0x4a0a2a, cloth: 0x0a0a0a, weapon: 'greataxe', arms: 4, scale: 2.4, bare: true }), { k: 0.9 }],
+  // ---- the retainers of the Bathhouse (data/bathhouse.js) ----
+  ['manor_courtesan', 'Astral Courtesan', 'militia', H({ outfit: 'silkRobe', female: true, skin: 0xe6d2c8, cloth: 0x1a1a4a, trim: 0xd8dcf0, weapon: 'dagger', bare: true }), { k: 0.8 }],
+  ['manor_starWeaver', 'Star-Weaver', 'battlemage', H({ species: 'elf', outfit: 'silkRobe', female: true, skin: 0xe6d2c8, cloth: 0x241a5a, trim: 0xd8dcf0, weapon: 'staff', robe: true }), { k: 1.3, projectile: 'holy', range: 9 }],
+  ['manor_muse', 'Lyric Muse of the Velvet Opera', 'velvet_siren', H({ outfit: 'brocade', female: true, skin: 0xead6cc, cloth: 0x5a0a2a, cloth2: 0x1a0a14, trim: 0xe8c040, weapon: 'staff' }), { k: 1.2 }],
+  ['manor_lotus', 'Lotus Attendant', 'cleric', H({ outfit: 'silkRobe', female: true, skin: 0xe8d4c4, cloth: 0xd8a8c8, trim: 0x6ad8a8, weapon: 'staff', robe: true }), { k: 1.3 }],
+  ['manor_dancer', 'Shadow-Veiled Dancer', 'verdant_wardancer', H({ outfit: 'silkRobe', female: true, skin: 0xd8c4bc, cloth: 0x14101e, trim: 0x8a5aff, weapon: 'dagger', hood: true, bare: true }), { k: 1.4, move: 2, abilities: [{ type: 'charge', mult: 1.5 }, { type: 'poison', damage: 3, chance: 0.35 }] }],
+  ['manor_warden', 'Obsidian Warden', 'halberdier', H({ outfit: 'knight', skin: PALE, cloth: 0x1a0a1e, armor: 0x16161c, trim: 0x6a4aff, weapon: 'halberd', helm: 'full', scale: 1.12 }), { k: 1.9, abilities: [{ type: 'cleave', radius: 1, mult: 0.6 }, { type: 'protect', style: 'ranged', reduction: 0.3 }] }],
+  ['manor_magus', 'Astral Magus', 'battlemage', H({ outfit: 'mage', skin: PALE, cloth: 0x2a1a6a, trim: 0xd8dcf0, weapon: 'staff', hood: true, robe: true }), { k: 2.3, lore: 'storm', projectile: 'holy', range: 10 }],
+  ['manor_archivist', 'Astral Archivist', 'battlemage', H({ outfit: 'mage', skin: PALE, cloth: 0x101a4a, weapon: 'staff', hood: true, robe: true }), { k: 1.1 }],
+  ['manor_handler', 'Shadow-Hound Handler', 'footman', H({ outfit: 'ranger', skin: PALE, cloth: 0x121216, weapon: 'spear', hood: true }), { k: 1.4 }],
+  ['manor_mastiff', 'Shadow Mastiff', 'alphaWolf', Q('hound', 0x0c0c10, 1.3, { glow: 0x8a5aff }), { k: 1.0 }],
+  ['manor_owl', 'Messenger Owl', 'glimmer_owl', { body: 'bird', kind: 'eagle', color: 0x1a1a22, scale: 1.0 }, { k: 1.0 }],
+  ['manor_diver', 'Abyssal Diver', 'pearlfleet_harpooner', H({ outfit: 'knight', skin: PALE, cloth: 0x2a2a30, armor: 0xb08a3a, trim: 0x3ad8e8, weapon: 'repeater', helm: 'full' }), { k: 1.4 }],
+  ['manor_automaton', 'Clockwork Automaton', 'golem', { body: 'golem', stone: 0xb08a3a, scale: 1.0, glow: 0xffe8a0 }, { k: 0.55 }],
+  ['manor_mirror', 'Mirror Automaton', 'footman', H({ outfit: 'knight', skin: 0xf4f0ea, cloth: 0xe8eef4, armor: 0xe8eef4, trim: 0xb08a3a, weapon: 'longsword', shield: true, helm: 'full' }), { k: 1.7, abilities: [{ type: 'protect', style: 'ranged', reduction: 0.5 }] }],
+  ['manor_mariner', 'Sable Mariner', 'westmark_marine', H({ outfit: 'doublet', skin: PALE, cloth: 0x101a3a, cloth2: 0x0a0a14, armor: 0x8a8a96, trim: 0xe8c040, weapon: 'cutlass', cuirass: true }), { k: 1.3 }],
+  ['manor_vintner', 'Westwind Guild Artisan', 'engineer', H({ outfit: 'peasant', skin: PALE, cloth: 0x5a1a3a, weapon: 'hammer' }), { k: 1.2 }],
+  ['manor_emberMatron', 'Ember-Matron of the Caldarium', 'battlemage', H({ outfit: 'mage', female: true, skin: PALE, cloth: 0x6a140a, trim: 0xffb040, weapon: 'staff', hood: true, robe: true }), { k: 2.2, lore: 'fire', projectile: 'fire' }],
+  ['manor_mudMage', 'Mud-Alchemist of the Suites', 'battlemage', H({ outfit: 'mage', female: true, skin: ASH, cloth: 0x4a3a2a, trim: 0x6ad84a, weapon: 'staff', hood: true, robe: true }), { k: 2.3, lore: 'earth', projectile: 'rock' }],
 ];
 
 export const MANOR_DEMONS = ['manor_gateHound', 'manor_demon', 'manor_greatDemon', 'manor_demonLord'];
