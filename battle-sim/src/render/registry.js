@@ -39,7 +39,7 @@ for (const f of ['realmsOrder', 'realmsRuin', 'realmsFar', 'realmsChaos', 'realm
 // the camp a rally point raises, its rings of works and the siege yard (optional until sculpted)
 try { const m = await import('./props/camp.js'); Object.assign(STRUCT, m.structures || {}); }
 catch (err) { console.info('camp models not available yet', err?.message || err); }
-// Morgrain Manor's hedges, galleries, tiers, piers and glass
+// Draynor Manor's hedges, galleries, tiers, piers and glass
 try { const m = await import('./props/manor.js'); Object.assign(STRUCT, m.structures || {}); }
 catch (err) { console.info('manor models not available yet', err?.message || err); }
 // the neutrals: the Morbus carnival, the mercenary camps and the beast lairs (optional until sculpted)

@@ -1,7 +1,7 @@
 // Terrain codes shared by engine, renderer and editor.
-import { manorTerrain } from '../data/manor.js'; // the Morgrain estate (imports nothing)
-import { bathTerrain } from '../data/bathhouse.js'; // the Morgrain bathhouse
-import { vaultTerrain } from '../data/vault.js'; // the Morgrain vault
+import { manorTerrain } from '../data/manor.js'; // the Draynor estate (imports nothing)
+import { bathTerrain } from '../data/bathhouse.js'; // the Draynor bathhouse
+import { vaultTerrain } from '../data/vault.js'; // the Draynor vault
 import { carnivalTerrain } from '../data/carnival.js'; // the Carnival of Chaos grounds (the module imports nothing)
 export const GRASS = 0, SAND = 1, SHALLOW = 2, DEEP = 3;
 // FORD: a gravel crossing through a river. It is the only water land troops will walk through.
@@ -28,9 +28,9 @@ export const MAP_SHAPES = {
   twinIsles: 'Twin isles',
   region: 'Borderland: rivers and a canal',
   carnival: 'Carnival of Chaos grounds',
-  manor: 'Morgrain estate',
-  bathhouse: 'Morgrain bathhouse',
-  vault: 'Morgrain vault',
+  manor: 'Draynor estate',
+  bathhouse: 'Draynor bathhouse',
+  vault: 'Draynor vault',
   isles: 'Island chain and mainland',
 };
 

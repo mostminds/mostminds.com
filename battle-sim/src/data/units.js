@@ -298,7 +298,7 @@ Object.assign(UNITS, mercUnits(UNITS));
 Object.assign(UNITS, carnivalUnits(UNITS));
 // the Carnival of Chaos troupe: performers, animal and mounted acts, fliers, wagons, swarms, shrines (see carnivalTroupe.js)
 Object.assign(UNITS, troupeUnits(UNITS));
-Object.assign(UNITS, manorUnits(UNITS)); // Morgrain Manor's household, wizards and demons (manorUnits.js)
+Object.assign(UNITS, manorUnits(UNITS)); // Draynor Manor's household, wizards and demons (manorUnits.js)
 
 // ---- Generals. Every faction has one: a king, warlord or high priest who stands no taller than the troops of
 // his kind but is worth a company of them. He keeps to his headquarters; to win, the enemy must kill him and

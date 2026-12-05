@@ -1,4 +1,4 @@
-// The Morgrain Bathhouse: the second map of the Morgrain Manor mode. "The Grand Karazhan Bathhouse and Thermal
+// The Draynor Bathhouse: the second map of the Draynor Manor mode. "The Grand Karazhan Bathhouse and Thermal
 // Sanctum", drawn from its plan, north up:
 //
 //                        Astral Relaxation Lounge (tea and tonic bar, astronomy alcove)
@@ -324,10 +324,10 @@ export function generateBathhouse(ctx) {
   const host = muster({ ...A.army, ...A.assault }, (pts * site.edge) / (A.cost || 1), r);
   const sides = [
     { name: `${A.adj} host`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, ships: [] },
-    { name: 'Morgrain bath-wardens', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: [] },
+    { name: 'Draynor bath-wardens', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: [] },
   ];
   return {
-    name: `Morgrain Bathhouse: ${A.adj} assault on the ${D.adj.toLowerCase()} household`,
+    name: `Draynor Bathhouse: ${A.adj} assault on the ${D.adj.toLowerCase()} household`,
     mode: 'field', seed, site: 'bathhouse', defender: defId, attacker: attId,
     scn: {
       size: S, shape: 'bathhouse', biome: 'gothic', terrainSeed: 1 + r.int(0, 9998),

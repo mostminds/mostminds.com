@@ -340,6 +340,6 @@ export function buildCover(b, biomeId, heightAt, density = 1) {
 }
 void DEEP;
 
-// the haunted estate (Morgrain Manor) grows what a swamp grows: reeds, mushrooms, dead wood
+// the haunted estate (Draynor Manor) grows what a swamp grows: reeds, mushrooms, dead wood
 if (typeof GROUND !== 'undefined' && GROUND.swamp) GROUND.gothic = GROUND.swamp;
 if (typeof COVER !== 'undefined' && COVER.swamp) COVER.gothic = COVER.swamp;

@@ -1,4 +1,4 @@
-// Morgrain Manor's own pieces (src/data/manor.js MANOR_STRUCTURES): hedges, balustrades, iron fences, galleries,
+// Draynor Manor's own pieces (src/data/manor.js MANOR_STRUCTURES): hedges, balustrades, iron fences, galleries,
 // the solid tiers that make its upper floors, the piers over its tanks, glass domes, and the furniture.
 //
 //   structures[def.model](def, w, h, place) -> Object3D centred on its footprint, resting on y = 0

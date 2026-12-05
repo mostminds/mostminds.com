@@ -1,4 +1,4 @@
-// Morgrain Manor: a sprawling estate, laid out from the family's plans, fought over on several floors.
+// Draynor Manor: a sprawling estate, laid out from the family's plans, fought over on several floors.
 //
 // The map is 256 tiles square, north at the top. The host comes up the drive from the south edge.
 //
@@ -77,7 +77,7 @@ export const MANOR_STRUCTURES = {
   sarcophagus:  { name: 'Sarcophagus',       instanced: true, w: 1, h: 2, blocksMove: true, cover: true, hp: 400, model: 'manorSarcophagus', color: 0x5a585a },
   weaponRack:   { name: 'Weapon rack',       instanced: true, w: 2, h: 1, blocksMove: true, cover: true, hp: 160, model: 'manorRack', color: 0x2a1c14 },
   hookahLounge: { name: 'Hookah divan',      instanced: true, w: 2, h: 2, cover: true, model: 'manorDivan', color: 0x5a0a2a },
-  manorThrone:  { name: 'Morgrain throne',   w: 2, h: 2, blocksMove: true, cover: true, hp: 600, model: 'manorThrone', color: 0x1c1a20 },
+  manorThrone:  { name: 'Draynor throne',   w: 2, h: 2, blocksMove: true, cover: true, hp: 600, model: 'manorThrone', color: 0x1c1a20 },
   candelabra:   { name: 'Candelabra',        instanced: true, w: 1, h: 1, cover: true, model: 'manorCandelabra', color: 0x2a2a30 },
   orrery:       { name: 'Celestial orrery',  w: 3, h: 3, blocksMove: true, cover: true, hp: 600, model: 'manorOrrery', color: 0xb08a3a },
   sundial:      { name: 'Marble sundial',    w: 6, h: 6, cover: true, model: 'manorSundial', color: 0x8a8890 },
@@ -181,7 +181,7 @@ export function manorTerrain(S) {
  *        structures (STRUCTURES), units (UNITS), ships (SHIPS), creatures (CREATURES), undersea(id) }
  * returns { name, mode, seed, site, defender, attacker, scn } like the other generators.
  */
-/** the building kit a Morgrain map is laid out with (the estate here, the bathhouse in data/bathhouse.js) */
+/** the building kit a Draynor map is laid out with (the estate here, the bathhouse in data/bathhouse.js) */
 export function manorKit(ctx, S, T) {
   const { r, fp, structures: ST } = ctx;
   const occ = new Uint8Array(S * S);   // 1 = something stands here
@@ -528,7 +528,7 @@ export function generateManor(ctx) {
   place('shrine', ISLE.x - 1, ISLE.y - 2);
   scatter('tree', ISLE.x - 5, ISLE.y - 5, 11, 11, 6);
   P(171, 153, 2, 'post', 'Boathouse');
-  perk('Boathouse', { assets: 'yacht', text: 'The boathouse: the Morgrain yachts' });
+  perk('Boathouse', { assets: 'yacht', text: 'The boathouse: the Draynor yachts' });
   // the submarine pen on the lake's south shore
   place('dockhouse', 214, 199); place('pierWood1', 210, 189, { len: 3, wid: 9 }, true);
   floor(206, 197, 14, 6); road(212, 203, 196, 212, 3);
@@ -709,7 +709,7 @@ export function generateManor(ctx) {
   // the diving boats lie in the pen with no crews until someone takes it
   for (const [u, x] of [[aSub, 207], [dSub || aSub, 217], [aSub || dSub, 212]]) if (u) deep.push({ unit: u, side: 2, x, y: x === 212 ? 180 : 186, tag: 'subs', dormant: true });
   const exhibit = (unit, x, y, rad, name) => { if (CR[unit]) deep.push({ unit, side: 2, x, y, home: { x, y, r: rad }, name, tag: 'beasts' }); };
-  exhibit('elasmosaurus', 200, 160, 26, 'The Morgrain lake monster');
+  exhibit('elasmosaurus', 200, 160, 26, 'The Draynor lake monster');
   exhibit('glassAngler', 212, 91, 14, 'Abyssal Trench Tank');
   exhibit('lagoonSquid', 186, 87, 9, 'Kelp Forest Dome');
   exhibit('narwhal', 238, 85, 9, 'Polar Ice Grotto'); exhibit('narwhal', 238, 90, 9, 'Polar Ice Grotto');
@@ -721,10 +721,10 @@ export function generateManor(ctx) {
   const host = muster({ ...A.army, ...A.assault }, (pts * site.edge) / (A.cost || 1), r);
   const sides = [
     { name: `${A.adj} host`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, ships: fleets[0] },
-    { name: 'Morgrain household', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: fleets[1] },
+    { name: 'Draynor household', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: fleets[1] },
   ];
   return {
-    name: `Morgrain Manor: ${A.adj} assault on the ${D.adj.toLowerCase()} household`,
+    name: `Draynor Manor: ${A.adj} assault on the ${D.adj.toLowerCase()} household`,
     mode: 'field', seed, site: 'manor', defender: defId, attacker: attId,
     scn: {
       size: S, shape: 'manor', biome: 'gothic', terrainSeed: 1 + r.int(0, 9998),

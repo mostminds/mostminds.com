@@ -700,7 +700,7 @@ Each army also hires a small troupe of its own.
 
 **Winning.** Win as in any land battle. If time runs out or the fighting dies away, the score decides: banners held, plus 2 for each boss slain and 6 for the Leechlord. Slaying the Leechlord also gives the killer's army a decisive boon.
 
-## Morgrain Manor
+## Draynor Manor
 
 A custom map on its own button beside the Carnival of Chaos (`src/data/manor.js`), laid out from the family's
 plans: a 256 by 256 tile estate, north at the top. The household defends; the host comes up the drive from the
@@ -754,9 +754,9 @@ Soldiers standing at a gate break it down. Demons keep coming until every gate i
 
 The estate is drawn at night in a dark gothic palette with dead and haunted trees (`scn.gothic`, biome `gothic`).
 
-### The Morgrain Bathhouse (the mode's second map)
+### The Draynor Bathhouse (the mode's second map)
 
-Pressing **Morgrain Manor** while the estate is up brings the next map of the mode, the Grand Karazhan Bathhouse
+Pressing **Draynor Manor** while the estate is up brings the next map of the mode, the Grand Karazhan Bathhouse
 and Thermal Sanctum (`src/data/bathhouse.js`, site `bathhouse`, 160 by 160 tiles); pressing it again returns to
 the estate. It is built with the estate's kit (`manorKit`) and run by the same engine, so the rules are the
 same: unclaimed rooms give their prize to the first side to bring five soldiers to them. There are no demon gates.
@@ -802,7 +802,7 @@ The household musters 0.95 times the map's budget and the host 1.1 times; eight 
 split four each.
 
 
-### The Morgrain Vault (the mode's third map)
+### The Draynor Vault (the mode's third map)
 
 The Subterranean Vault, "the Guardian's Repository" (`src/data/vault.js`, site `vault`, 144 x 144). Every room is cut
 from solid rock: whatever is not floor is a level-3 `bedrock` slab. The host comes down by the Private Brass Elevator
@@ -975,6 +975,11 @@ node tools/model-shot.cjs --kind ship --id galleon --water 0 --ref 1 --out galle
 node tools/smoke.cjs --preset horde --ticks 40 --zoom 0.55 --out game.png   # the real game, errors reported
 ```
 
+### Generated maps
+
+The Crimson Aristocracy hold every generated map by default (the Held by selector starts on them); choose another
+faction there, or Any faction, to change it.
+
 ### Roofs, floors and interiors
 
 The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (the buildings round the point the camera
@@ -984,7 +989,7 @@ the one being looked at, and anyone standing on them, are hidden. The walls are 
 tops are shaded as a capped trim; the cut is a shader patch on the buildings' materials (`src/render/roofCut.js`),
 so it costs nothing when it is off. Terraces, piers and other ground that units stand on are never cut. With the
 roof off, houses, inns, forges, barracks, temples, banks and studies show furnished rooms (`src/render/interior.js`).
-The Morgrain Vault is the estate's basement: a separate map of its own.
+The Draynor Vault is the estate's basement: a separate map of its own.
 
 ### Everything breaks
 

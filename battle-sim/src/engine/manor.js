@@ -1,4 +1,4 @@
-// Morgrain Manor: deployment (battle.js createBattle). The host forms up on the drive inside the south edge,
+// Draynor Manor: deployment (battle.js createBattle). The host forms up on the drive inside the south edge,
 // the nearest ground to the estate gate first; the garrison, when it is not spread over its posts, fills the
 // house's rooms from the Banquet Hall outwards. Layout: src/data/manor.js.
 import { DEPLOY, ROOMS, HOUSE } from '../data/manor.js';

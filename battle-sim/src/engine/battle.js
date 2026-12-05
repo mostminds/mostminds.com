@@ -22,7 +22,7 @@ import { burnSupply } from './supply.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
 import { initDeep, deepTick, unitVsDeep, resolveDeepHit } from './deep.js'; // submarines and sea beasts under a land battle's water
-import { manorSpawnTiles, initManor, manorTick, manorUnit } from './manor.js'; // the Morgrain Manor map's forecourt and rooms
+import { manorSpawnTiles, initManor, manorTick, manorUnit } from './manor.js'; // the Draynor Manor map's forecourt and rooms
 import { carnivalDuty } from './minigames.js'; // the carnival's mini-games: errands to the nodes
 
 const INF = 32767;
@@ -636,7 +636,7 @@ export function stepBattle(b) {
   airTick(b);
   commandTick(b);
   frontsTick(b);
-  if (b.manor) manorTick(b); // Morgrain Manor: what a taken point gives, the wizards, the demon gates
+  if (b.manor) manorTick(b); // Draynor Manor: what a taken point gives, the wizards, the demon gates
   if (b.carnival) carnivalTick(b); // the Carnival of Chaos: zones, bosses, tickets, captives, perks
   transitTick(b);
   wavesTick(b);

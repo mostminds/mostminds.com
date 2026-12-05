@@ -1,4 +1,4 @@
-// The Subterranean Vault: the third map of the Morgrain Manor mode. "The Guardian's Repository", from its plan,
+// The Subterranean Vault: the third map of the Draynor Manor mode. "The Guardian's Repository", from its plan,
 // north up. Everything is cut from the rock: what is not a room is solid wall (level-3 `bedrock`).
 //
 //   Brass Elevator landing (the host arrives here)            Rare Manuscripts Chamber
@@ -165,10 +165,10 @@ export function generateVault(ctx) {
   const host = muster({ ...A.army, ...A.assault }, (pts * site.edge) / (A.cost || 1), r);
   const sides = [
     { name: `${A.adj} host`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, ships: [] },
-    { name: 'Morgrain vault-wardens', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: [] },
+    { name: 'Draynor vault-wardens', posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, ships: [] },
   ];
   return {
-    name: `Morgrain Vault: ${A.adj} assault on the ${D.adj.toLowerCase()} repository`,
+    name: `Draynor Vault: ${A.adj} assault on the ${D.adj.toLowerCase()} repository`,
     mode: 'field', seed, site: 'vault', defender: defId, attacker: attId,
     scn: {
       size: S, shape: 'vault', biome: 'gothic', terrainSeed: 1 + r.int(0, 9998),

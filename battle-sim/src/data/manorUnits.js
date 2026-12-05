@@ -1,4 +1,4 @@
-// Morgrain Manor's own people, beasts, wizards and demons (src/data/manor.js places them, src/engine/manor.js
+// Draynor Manor's own people, beasts, wizards and demons (src/data/manor.js places them, src/engine/manor.js
 // drives them). Each is built on an existing unit's stat block, like the mercenaries: [id, name, base, model, mods].
 //   k        strength relative to the base (hit points scale by k, levels and bonuses by its square root)
 //   lore     a wizard's lore of magic: the engine gives it that lore's spells and summons (engine/manor.js)
@@ -103,7 +103,7 @@ export function manorUnits(BASE) {
     const b = BASE[baseId];
     if (!b) throw new Error(`manor: ${id} is based on an unknown unit "${baseId}"`);
     const { k = 1, ...over } = mods, r = Math.sqrt(k);
-    const u = { ...b, name, category: 'Morgrain Manor', model, manor: true };
+    const u = { ...b, name, category: 'Draynor Manor', model, manor: true };
     delete u.id; delete u.trades; delete u.realm; delete u.leader;
     u.hp = Math.max(1, Math.round(b.hp * k));
     for (const s of ['att', 'str', 'def', 'rng', 'mag']) if (b[s] > 1) u[s] = Math.max(1, Math.round(b[s] * r));

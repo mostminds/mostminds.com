@@ -11,7 +11,7 @@ import { SHIPS, CREATURES, FORTS, ROLE_SHIPS } from './naval.js';
 import { realmFactions, LANDMARKS } from './realms.js';
 import { placeNeutrals } from './mercs.js';
 import { generateCarnival } from './carnival.js'; // the Carnival of Chaos mode's map
-import { generateManor } from './manor.js'; // the Morgrain Manor custom map
+import { generateManor } from './manor.js'; // the Draynor Manor custom map
 import { generateBathhouse } from './bathhouse.js'; // its second map: the Grand Bathhouse
 import { generateVault } from './vault.js'; // its third: the Subterranean Vault
 
@@ -109,12 +109,12 @@ export const SITES = {
   isles: { name: 'Island campaign', mode: 'amphibious', shape: ['isles'], size: 256, points: 150000, edge: 1.2, big: true },
   // a mode of its own: two armies fight through a plague carnival of twelve zones (src/data/carnival.js)
   carnival: { name: 'Carnival of Chaos', mode: 'field', shape: ['carnival'], size: 192, points: 30000, edge: 1, carnival: true, maxTicks: 5000 },
-  // a custom map: the Morgrain manor house and its grounds, laid out from the family's plan (src/data/manor.js)
-  manor: { name: 'Morgrain Manor', mode: 'field', shape: ['manor'], size: 256, points: 44000, edge: 1.15, manor: true, maxTicks: 8000 },
+  // a custom map: the Draynor manor house and its grounds, laid out from the family's plan (src/data/manor.js)
+  manor: { name: 'Draynor Manor', mode: 'field', shape: ['manor'], size: 256, points: 44000, edge: 1.15, manor: true, maxTicks: 8000 },
   // the third: the Subterranean Vault, the Guardian's Repository (src/data/vault.js)
-  vault: { name: 'Morgrain Vault', mode: 'field', shape: ['vault'], size: 144, points: 18000, edge: 1.3, hold: 0.6, manor: true, vault: true, maxTicks: 7000 },
-  // the second map of the Morgrain Manor mode: the Grand Bathhouse and Thermal Sanctum (src/data/bathhouse.js)
-  bathhouse: { name: 'Morgrain Bathhouse', mode: 'field', shape: ['bathhouse'], size: 160, points: 26000, edge: 1.1, manor: true, bath: true, maxTicks: 7000 },
+  vault: { name: 'Draynor Vault', mode: 'field', shape: ['vault'], size: 144, points: 18000, edge: 1.3, hold: 0.6, manor: true, vault: true, maxTicks: 7000 },
+  // the second map of the Draynor Manor mode: the Grand Bathhouse and Thermal Sanctum (src/data/bathhouse.js)
+  bathhouse: { name: 'Draynor Bathhouse', mode: 'field', shape: ['bathhouse'], size: 160, points: 26000, edge: 1.1, manor: true, bath: true, maxTicks: 7000 },
 };
 
 // ---------- helpers ----------
