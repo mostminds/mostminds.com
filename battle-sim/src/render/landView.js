@@ -1,4 +1,5 @@
 // Renders a land/amphibious battle state produced by engine/battle.js.
+import { makeAmbientFx } from './ambientFx.js';
 import * as THREE from 'three';
 import { Crews } from './crews.js';
 import { buildSkyModel, animateSky } from './skyParts.js';
@@ -108,7 +109,11 @@ export class LandView {
     for (const s of list) { const { w, h, def } = structureFootprint(s); if (def.stretch2 && !s.destroyed) for (let y = s.y; y < s.y + h; y++) for (let x = s.x; x < s.x + w; x++) if (x >= 0 && y >= 0 && x < W && y < this.b.H) this.podium[y * W + x] = Math.max(this.podium[y * W + x], def.level); }
     // small repeated kinds (structures.js `instanced: true`) are gathered as they are built and drawn instanced
     this.instBatches = new Map(); this.instOpen = true; this.instRecs = [];
+    this.fxSpots = []; this.ambient = null;
     for (const s of list) this.makeStruct(s);
+    // props that steam, bubble, spray or mist (structures.js `fx`)
+    this.ambient = makeAmbientFx(this.fxSpots);
+    if (this.ambient) this.structGroup.add(this.ambient.obj);
     this.instOpen = false; this.flushInstances();
     this.root.add(this.structGroup);
   }
@@ -125,6 +130,7 @@ export class LandView {
       const onTop = def.stretch2 ? 0 : this.podium[Math.min(this.b.H - 1, s.y + (h >> 1)) * this.b.W + Math.min(this.b.W - 1, s.x + (w >> 1))];
       const base = def.level ? (def.model === 'stairs' && onTop ? onTop * LEVEL_H : 0) : onTop ? onTop * LEVEL_H : Math.max(0, this.groundY(s.x + (w >> 1), s.y + (h >> 1)));
       m.position.set(s.x + w / 2, base, s.y + h / 2);
+      if (def.fx && this.fxSpots && !s.destroyed) for (const kind of [].concat(def.fx)) this.fxSpots.push({ kind, x: s.x + w / 2, y: base + (def.fxY ?? 0.3), z: s.y + h / 2, r: def.fxR ?? Math.min(w, h) * 0.3 });
       if ((s.rot || 0) % 2 && def.weapon) m.rotation.y = Math.PI / 2;
       this.structModels.push(m);
       m.userData.meshes = [];
@@ -1974,6 +1980,7 @@ export class LandView {
       return true;
     });
     this.airFx?.update(dt);
+    this.ambient?.update(t, this.stage.renderer.domElement.height * 0.9);
     fx.update(dt);
   }
 

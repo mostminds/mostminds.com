@@ -57,7 +57,11 @@ export function bathTerrain(S) {
 export function generateBathhouse(ctx) {
   const { r, seed, defId, attId, D, A, site, muster, leaderOf, encodeMask } = ctx;
   const S = BATH_SIZE, T = bathTerrain(S);
-  const { occ, paths, out, points, perks, residents, place, floor, road, run, wall, P, perk, folk } = manorKit(ctx, S, T);
+  const { occ, paths, out, points, perks, residents, place, floor, road, run, P, perk, folk } = manorKit(ctx, S, T);
+  /** an inner wall of dark gothic masonry */
+  const wall = (horiz, fixed, from, to, gaps = []) => run('gothicWall', horiz, fixed, from, to, gaps, 8);
+  const pets = [];
+  const pet = (unit, spots, rad = 7) => { for (const [x, y] of spots) pets.push({ unit, x, y, r: rad }); };
   /** every tile of a box that `pred` picks, laid as the fewest rectangles of a stretching piece */
   const area = (type, x0, y0, x1, y1, pred) => {
     const open = new Map();
@@ -78,7 +82,7 @@ export function generateBathhouse(ctx) {
   };
   const blocks = (x0, y0, x1, y1, pred) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (pred(x, y)) place('manorBlock', x, y, {}, true); };
   const put = (type, x, y, extra) => place(type, x, y, extra, true);
-  const cw = (horiz, fixed, from, to, gaps) => run('castleWall', horiz, fixed, from, to, gaps);
+  const cw = (horiz, fixed, from, to, gaps) => run('gothicRampart', horiz, fixed, from, to, gaps);
 
   // =====================================================================================================
   // THE MAIN RANGE: lounge, atrium, sauna wing and suites, inside castle walls whose tops are a roof walk
@@ -87,8 +91,8 @@ export function generateBathhouse(ctx) {
   cw(false, 52, 21, 111, [[54, 60], [82, 86]]);
   cw(false, 109, 21, 111, [[54, 60], [98, 102]]);
   cw(true, 111, 52, 110, [[80, 83]]);
-  put('castleGate', 80, 111, { side: 1 });
-  for (const [tx, ty] of [[50, 18], [109, 18], [50, 111], [109, 111]]) put('castleTower', tx, ty);
+  put('gothicGate', 80, 111, { side: 1 });
+  for (const [tx, ty] of [[50, 18], [109, 18], [50, 111], [109, 111]]) put('gothicTower', tx, ty);
   for (const [sx, sy] of [[54, 109], [106, 109], [54, 74], [106, 74]]) place('stairs', sx, sy);
   floor(53, 21, 56, 90);
 
@@ -98,7 +102,7 @@ export function generateBathhouse(ctx) {
   for (let x = 55; x <= 106; x += 4) if (x < 77 || x > 85) put('lancet', x, 21);
   put('lancet', 79, 21); put('lancet', 83, 21);
   for (const [a, b] of [[56, 77], [86, 106]]) run('balustrade', true, 35, a, b, [[a + 8, a + 12]], 6);
-  for (let x = 58; x <= 104; x += 6) if (Math.abs(x - 81) > 3) place('pillar', x, 37);
+  for (let x = 58; x <= 104; x += 6) if (Math.abs(x - 81) > 3) place('gothicPillar', x, 37);
   // the tea and tonic bar (west wing)
   for (const bx of [59, 63, 67]) { put('tonicBar', bx, 26); put('manorShelf', bx, 23); }
   put('hookahLounge', 60, 30); put('hookahLounge', 66, 31); put('hookahLounge', 72, 29); put('candelabra', 57, 33); put('candelabra', 75, 24);
@@ -106,6 +110,10 @@ export function generateBathhouse(ctx) {
   put('orrery', 94, 26); put('astrolabe', 95, 31); put('curioCabinet', 89, 23); put('curioCabinet', 100, 23); put('bookcase', 104, 25); put('bookcase', 104, 29); put('bookcase', 87, 31);
   put('hookahLounge', 100, 30); put('candelabra', 87, 24); put('candelabra', 104, 33);
   place('manorThrone', 80, 23); place('candelabra', 78, 25); place('candelabra', 83, 25);
+  for (const [bx, by] of [[77, 22], [85, 22], [77, 34], [85, 34], [56, 22], [106, 22]]) place('brazier', bx, by);
+  put('steamUrn', 57, 30); put('steamUrn', 75, 33); put('steamUrn', 87, 34); put('steamUrn', 105, 24);
+  place('cascade', 71, 37, { len: 4 }); place('cascade', 89, 37, { len: 4 });       // water walls falling toward the atrium
+  pet('manor_whitePeacock', [[70, 33], [92, 34]], 6); pet('manor_whiteTiger', [[100, 32], [62, 32]], 5);
   P(81, 29, 1, 'hq', 'Astral Relaxation Lounge');
   P(66, 36, 2, 'post', 'Tea & Tonic Bar');
   P(96, 36, 2, 'post', 'Astronomy Alcove');
@@ -119,12 +127,18 @@ export function generateBathhouse(ctx) {
   // ---- the Central Reflecting Atrium: the dark pool, the iron walkways across it, the colonnade above ----
   place('ironWalk1', 80, 47, { len: 2, wid: 20 });
   put('ironWalk1', 67, 56, { len: 28, wid: 2 });
-  for (const py of [48, 65]) for (const px of [70, 75, 86, 91]) place('pillar', px, py);
-  for (const px of [68, 93]) for (const py of [50, 53, 60, 63]) place('pillar', px, py);
+  for (const py of [48, 65]) for (const px of [70, 75, 86, 91]) place('gothicPillar', px, py);
+  for (const px of [68, 93]) for (const py of [50, 53, 60, 63]) place('gothicPillar', px, py);
   for (const [ax, ay] of [[75, 53], [86, 53], [75, 60], [86, 60]]) put('astrolabe', ax, ay);
   for (const gx of [54, 55, 106, 107]) run('manorGallery', false, gx, 39, 75);
   for (const [cx, cy] of [[58, 40], [103, 40], [58, 73], [103, 73], [64, 57], [97, 57]]) place('candelabra', cx, cy);
-  for (const [sx, sy] of [[62, 44], [99, 44], [62, 69], [99, 69]]) place('statue', sx, sy);
+  for (const [sx, sy] of [[62, 44], [99, 44], [62, 69], [99, 69]]) place('statuary', sx, sy);
+  for (const [fx, fy] of [[59, 46], [100, 46], [59, 64], [100, 64]]) place('grandFountain', fx, fy);
+  for (const [bx, by] of [[73, 52], [88, 52], [73, 61], [88, 61], [78, 54], [83, 59], [77, 62], [84, 51]]) put('bubbler', bx, by);
+  for (const wy of [42, 51, 62, 71]) { place('wallFountain', 57, wy); place('wallFountain', 104, wy); }
+  for (const [ux, uy] of [[66, 39], [95, 39], [66, 74], [95, 74], [68, 57], [93, 56]]) place('steamUrn', ux, uy);
+  for (const [bx, by] of [[72, 48], [89, 48], [72, 65], [89, 65]]) place('brazier', bx, by);
+  pet('manor_peacock', [[64, 42], [97, 42], [64, 70], [97, 70], [76, 45]], 8); pet('manor_panther', [[60, 60], [101, 52]], 6);
   P(81, 42, 1, 'post', 'Upper Colonnade');
   P(81, 70, 2, 'post', 'Central Reflecting Atrium');
   folk('manor_automaton', 'atrium', [[66, 48], [95, 48], [66, 65], [95, 65]]);
@@ -138,6 +152,9 @@ export function generateBathhouse(ctx) {
   for (const [bx, by] of [[54, 78], [54, 91], [62, 91], [88, 78], [88, 91], [98, 78], [104, 78], [98, 91], [104, 91]]) place('theatreBench', bx, by);
   for (const [vx, vy] of [[59, 84], [91, 81], [91, 89], [102, 82], [102, 88], [71, 88]]) place('steamVent', vx, vy);
   place('candelabra', 77, 78); place('candelabra', 85, 91);
+  for (const [ux, uy] of [[54, 85], [64, 78], [87, 79], [94, 91], [107, 85], [77, 91]]) place('steamUrn', ux, uy);
+  for (const [bx, by] of [[70, 81], [72, 83], [71, 82]]) put('bubbler', bx, by);
+  place('wallFountain', 71, 78); place('brazier', 85, 78); place('brazier', 77, 79);
   P(81, 85, 2, 'post', 'Cedar & Slate Sauna Wing');
   folk('manor_warden', 'sauna', [[56, 80], [62, 80], [56, 88], [62, 88], [89, 85], [93, 85], [99, 85], [105, 85], [70, 90], [73, 90]]);
   perk('Cedar & Slate Sauna Wing', { residents: 'sauna', lore: 'death', supply: 10, text: 'The sauna wing: the Obsidian Wardens ground their halberds for a new master' });
@@ -151,7 +168,12 @@ export function generateBathhouse(ctx) {
   for (const mx of [94, 98, 102, 106]) place('massageTable', mx, 95);
   for (const [cx, cy] of [[55, 105], [61, 107], [67, 105], [94, 105], [100, 107], [105, 104]]) place('manorCauldron', cx, cy);
   place('alchemyBench', 56, 109); place('alchemyBench', 96, 109); place('candelabra', 69, 100); place('candelabra', 93, 97);
-  place('tonicBar', 73, 97); place('statue', 73, 108); place('statue', 89, 108); place('candelabra', 88, 96);
+  place('tonicBar', 73, 97); place('statuary', 73, 108); place('statuary', 89, 108); place('candelabra', 88, 96);
+  place('grandFountain', 80, 97);
+  for (const [ux, uy] of [[54, 100], [69, 95], [93, 100], [107, 101], [54, 109], [107, 109]]) place('steamUrn', ux, uy);
+  for (const [bx, by] of [[73, 95], [89, 95], [76, 109], [86, 109]]) place('brazier', bx, by);
+  place('wallFountain', 72, 104); place('wallFountain', 90, 104);
+  pet('manor_peacock', [[76, 100], [86, 106]], 5);
   P(81, 104, 1, 'post', 'Thermal Reception');
   P(62, 99, 2, 'post', 'Massage & Mud Suites');
   folk('manor_dancer', 'suites', [[56, 106], [64, 109], [68, 108], [95, 99], [100, 99], [105, 99], [96, 107], [104, 108]]);
@@ -171,7 +193,10 @@ export function generateBathhouse(ctx) {
       put('steamVent', Math.floor(c.cx + Math.cos(a) * 14), Math.floor(c.cy + Math.sin(a) * 14));
       put('candelabra', Math.floor(c.cx + Math.cos(a) * 10.8), Math.floor(c.cy + Math.sin(a) * 10.8));
     }
-    for (const [sx, sy] of [[25, 51], [36, 51], [25, 62], [36, 62]]) place('pillar', sx, sy);
+    for (const [sx, sy] of [[25, 51], [36, 51], [25, 62], [36, 62]]) place('gothicPillar', sx, sy);
+    for (let k = 0; k < 14; k++) { const a = k * 2.4, rad = 1 + (k % 5) * 1.15; put('bubbler', Math.floor(c.cx + Math.cos(a) * rad), Math.floor(c.cy + Math.sin(a) * rad)); }
+    for (let k = 0; k < 8; k++) { const a = k * (Math.PI / 4) + 0.2; if (k % 2) put('statuary', Math.floor(c.cx + Math.cos(a) * 11.2), Math.floor(c.cy + Math.sin(a) * 11.2)); else put('brazier', Math.floor(c.cx + Math.cos(a) * 8.4), Math.floor(c.cy + Math.sin(a) * 8.4)); }
+    for (const [wx, wy] of [[22, 44], [39, 44], [22, 69], [39, 69]]) put('waterfall', wx, wy);
     wall(true, 53, 48, 52); wall(true, 60, 48, 52); floor(47, 54, 6, 6);          // the passage to the atrium
     P(31, 48, 2, 'post', 'Obsidian Thermal Caldarium');
     perk('Obsidian Thermal Caldarium', { mage: 'manor_emberMatron', supply: 10, text: 'The caldarium: the Ember-Matron and her elementals of the hot spring' });
@@ -189,6 +214,8 @@ export function generateBathhouse(ctx) {
   for (const [vx, vy] of [[16, 80], [24, 86], [16, 95], [24, 90], [38, 95], [46, 90], [38, 80], [46, 87]]) place('steamVent', vx, vy);
   for (const [bx, by] of [[16, 86], [21, 95], [42, 95]]) place('alchemyBench', bx, by);
   place('theatreBench', 16, 79); place('theatreBench', 40, 89); place('candelabra', 30, 80); place('candelabra', 31, 95);
+  for (const [ux, uy] of [[15, 79], [25, 79], [15, 96], [25, 89], [37, 79], [47, 96], [37, 89], [47, 79], [28, 86], [34, 86]]) place('steamUrn', ux, uy);
+  place('wallFountain', 20, 89); place('wallFountain', 42, 79); place('brazier', 28, 79); place('brazier', 33, 96);
   P(31, 91, 2, 'post', 'Arcane Steam Chambers');
   folk('manor_lotus', 'steam', [[17, 84], [22, 81], [23, 84], [17, 93], [22, 93], [39, 93], [45, 93], [39, 83], [44, 84]]);
   perk('Arcane Steam Chambers', { supply: 20, residents: 'steam', lore: 'nature', text: 'The steam chambers: their oils and salts, and the Lotus Attendants, who mend the wounded' });
@@ -205,6 +232,9 @@ export function generateBathhouse(ctx) {
       for (const rad of [9.6, 10.6, 11.6, 12.4]) put('manorBlock', Math.floor(c.cx + Math.cos(a) * rad), Math.floor(c.cy + Math.sin(a) * rad));
       put('candelabra', Math.floor(c.cx + Math.cos(a) * 7.6), Math.floor(c.cy + Math.sin(a) * 7.6));
     }
+    for (const [deg, type] of [[45, 'statuary'], [135, 'statuary'], [225, 'wallFountain'], [315, 'wallFountain'], [270, 'wallFountain']]) { const a = (deg * Math.PI) / 180; put(type, Math.floor(c.cx + Math.cos(a) * 11.4), Math.floor(c.cy + Math.sin(a) * 11.4)); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.05; put('bubbler', Math.floor(c.cx + Math.cos(a) * 2.6), Math.floor(c.cy + Math.sin(a) * 2.6)); }
+    for (let k = 0; k < 4; k++) { const a = k * (Math.PI / 2) + Math.PI / 4; put('brazier', Math.floor(c.cx + Math.cos(a) * 8.6), Math.floor(c.cy + Math.sin(a) * 8.6)); }
     put('glassDome', 124, 50, { len: 14, wid: 14 });
     wall(true, 53, 110, 118); wall(true, 60, 110, 118); floor(110, 54, 8, 6);      // the passage from the atrium
     floor(128, 71, 6, 3);
@@ -216,12 +246,16 @@ export function generateBathhouse(ctx) {
   {
     const g = GBOX;
     for (const [type, lv] of [['tierLime3', 3], ['tierLime2', 2], ['tierLime1', 1]]) area(type, g.x0, g.y0, g.x1, g.y1, (x, y) => grotLevel(x, y) === lv);
-    for (const a of [-2.75, -2.35, -1.2, -0.8, -0.35, 0.1]) for (const rad of [12.6, 16.6, 20.6]) {
+    for (const a of [-2.9, -2.6, -2.3, -2.0, -1.2, -0.95, -0.7, -0.45, -0.2, 0.05, 0.3]) for (const rad of [12.6, 16.6, 20.6]) {
       const x = Math.floor(GROT.cx + Math.cos(a) * rad), y = Math.floor(GROT.cy + Math.sin(a) * rad);
       if (grotLevel(x, y) > 0) put('waterfall', x, y);
     }
     floor(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0); floor(110, 97, 4, 6);
     for (const [sx, sy] of [[119, 104], [141, 104], [124, 86], [137, 86]]) place('candelabra', sx, sy);
+    for (const [bx, by] of [[129, 96], [132, 99], [128, 100], [131, 101], [123, 93], [138, 92], [130, 94]]) put('bubbler', bx, by);
+    for (const [sx, sy] of [[116, 103], [144, 106], [126, 108], [135, 108]]) place('statuary', sx, sy);
+    place('steamUrn', 122, 97); place('steamUrn', 139, 97);
+    pet('manor_silverFox', [[120, 106], [141, 102]], 6); pet('manor_whitePeacock', [[125, 104]], 5);
     P(130, 106, 2, 'post', 'Cascading Mineral Grotto');
     folk('manor_diver', 'grotto', [[119, 99], [121, 103], [140, 100], [142, 96], [118, 95], [139, 104], [124, 89], [136, 90]]);
     perk('Cascading Mineral Grotto', { mage: 'manor_waterMage', residents: 'grotto', lore: 'water', assets: 'grottoBeast', text: 'The grotto: the Tide-Witch, the Abyssal Divers and the many-armed thing of the plunge' });
@@ -255,7 +289,14 @@ export function generateBathhouse(ctx) {
   floor(79, 112, 5, 26);
   road(81, 124, 46, 114, 3); road(81, 124, 114, 123, 3);
   road(31, 98, 32, 104, 3); road(130, 108, 130, 114, 3);
-  for (const [sx, sy] of [[77, 114], [85, 114], [77, 124], [85, 124]]) place('statue', sx, sy);
+  for (const [sx, sy] of [[77, 114], [85, 114], [77, 124], [85, 124]]) place('statuary', sx, sy);
+  place('grandFountain', 72, 117); place('grandFountain', 87, 117); place('grandFountain', 123, 120);
+  for (const [bx, by] of [[77, 112], [85, 112], [78, 130], [84, 130]]) place('brazier', bx, by);
+  for (const [sx, sy] of [[70, 126], [92, 126], [64, 114], [98, 114], [50, 100], [112, 108]]) place('statuary', sx, sy);
+  pet('manor_peacock', [[70, 122], [92, 121], [66, 128], [128, 127]], 8); pet('manor_whiteStag', [[58, 124], [102, 128]], 9); pet('manor_panther', [[136, 124]], 5);
+  // floor mosaics, laid last under whatever stands on them
+  for (const [mx, my] of [[78, 30], [78, 39], [78, 68], [78, 80], [78, 103]]) put('mosaicGreat', mx, my);
+  for (const [mx, my] of [[58, 52], [100, 52], [58, 58], [100, 58], [29, 82], [29, 90], [58, 82], [90, 83], [100, 83], [60, 96], [98, 96], [129, 109], [30, 111]]) put('mosaic', mx, my);
   P(80, 150, 0, 'hq', 'South approach');
   P(60, 146, 0, 'camp', 'West camp');
   P(100, 146, 0, 'camp', 'East camp');
@@ -279,7 +320,7 @@ export function generateBathhouse(ctx) {
 
   // ---- the armies ----
   const pts = site.points;
-  const garrison = muster(D.army, (pts * 1.3) / (D.cost || 1), r); // a full household: this house is small and the host is at its door
+  const garrison = muster(D.army, (pts * 0.95) / (D.cost || 1), r); // a full household: this house is small and the host is at its door
   const host = muster({ ...A.army, ...A.assault }, (pts * site.edge) / (A.cost || 1), r);
   const sides = [
     { name: `${A.adj} host`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, ships: [] },
@@ -298,7 +339,7 @@ export function generateBathhouse(ctx) {
       }),
       sides, points, neutrals: { camps: [], lairs: [] },
       manor: {
-        deploy: DEPLOY, perks, residents, map: 'bathhouse',
+        deploy: DEPLOY, perks, residents, pets, map: 'bathhouse',
         rooms: [{ x: 56, y: 38, w: 50, h: 38 }, { x: 53, y: 77, w: 56, h: 16 }, { x: 72, y: 94, w: 19, h: 17 }, { x: 77, y: 21, w: 9, h: 16 }], muster: { x: 81, y: 44 },
       },
       berths: [[], []], moored: [], deep: { ents: deep }, clearWater: true, gothic: true,

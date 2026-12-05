@@ -610,7 +610,8 @@ function bird(def, o = {}) {
   if (o.kind === 'vultureLord') return vultureLord(def, o);
   const kind = o.kind === 'raven' || o.kind === 'phoenix' ? o.kind : 'eagle';
   const raven = kind === 'raven', phoenix = kind === 'phoenix';
-  const base = col(o.color, raven ? 0x14141a : phoenix ? 0xff8a2a : 0x8a6a40);
+  const peacock = o.kind === 'peacock'; // a ground bird on the eagle's frame: a long neck, a crest, and the train held up in display
+  const base = col(o.color, raven ? 0x14141a : phoenix ? 0xff8a2a : peacock ? 0x1a4ab8 : 0x8a6a40);
   const glow = col(o.glow, phoenix ? tone(base, 0.04, 0, 0.18) : base), cold = phoenix && isCold(glow);
   const rnd = rng(hashStr(def?.id || kind));
   const C = raven
@@ -622,7 +623,12 @@ function bird(def, o = {}) {
         wing: { bone: base, a: tone(base, cold ? 0.02 : -0.03, 0, -0.1), b: mix(base, glow, 0.6), tip: glow, covert: base, shape: 1, glow: 0.45 }, tailA: base, tailB: glow }
       : { body: base, head: mix(base, 0xf6f1e6, 0.88), breast: tone(base, 0.01, 0, 0.05), beak: 0xe9b62a, cere: 0xf0c83a, foot: 0xe2ac28, claw: 0x16120e, eye: 0xf2c838, eyeRim: 0x6a3a08, rough: 0.62,
         wing: { bone: base, a: tone(base, 0, -0.03, -0.06), b: tone(base, -0.01, -0.08, -0.17), tip: tone(base, 0, -0.15, -0.24), covert: tone(base, 0.01, 0.02, 0.04), shape: 0, band: true }, tailA: mix(base, 0xf6f1e6, 0.85), tailB: mix(base, 0xf6f1e6, 0.6) };
-  const K = raven ? { beak: 0.15, hook: 0.012, beakR: 1.0, neck: 0.0, tail: 0.36, span: 0.9 }
+  if (peacock) {
+    const train = col(o.train, 0x1a8a4a), wing = o.white ? base : 0x7a6a52;
+    Object.assign(C, { head: base, breast: tone(base, 0.02, 0, -0.04), beak: 0xd8d0c0, cere: tone(base, 0, 0, 0.1), foot: 0x8a8478, eye: 0x2a1a0a, rough: 0.4, tailA: train, tailB: tone(train, 0.06, 0, 0.08),
+      wing: { bone: wing, a: tone(wing, 0, 0, -0.06), b: tone(wing, 0, -0.05, -0.16), tip: tone(wing, 0, -0.1, -0.24), covert: mix(wing, base, 0.4), shape: 0, band: !o.white } });
+  }
+  const K = peacock ? { beak: 0.055, hook: 0.008, beakR: 0.62, neck: 0.3, tail: 0.3, span: 0.5 } : raven ? { beak: 0.15, hook: 0.012, beakR: 1.0, neck: 0.0, tail: 0.36, span: 0.9 }
     : phoenix ? { beak: 0.11, hook: 0.02, beakR: 0.8, neck: 0.16, tail: 0.3, span: 0.9 }
       : { beak: 0.1, hook: 0.042, beakR: 1.08, neck: 0.03, tail: 0.34, span: 1.0 };
   const fe = (q) => q.color(C.body).bump(0.007, 27, 'scales').tint(0.14, 14).pbr(C.rough);
@@ -638,7 +644,7 @@ function bird(def, o = {}) {
     p.push(...S.mirrorX([fe(S.ellipsoid(0.07, 0.07, 0.12).at(0.1, 0.45, 0.17).blend(0.035))]));
     p.push(fe(S.capsule([0, 0.43, 0.26], [0, 0.47, 0.37], 0.1, 0.085).blend(0.04)));
     if (phoenix) { for (const q of p) q.glow(0.22); p.push(S.ellipsoid(0.1, 0.06, 0.26).at(0, 0.29, 0.08).color(glow).glow(0.6).paint(0.05)); }
-    if (!raven && !phoenix) p.push(S.ellipsoid(0.12, 0.1, 0.1).at(0, 0.46, 0.34).color(C.head).paint(0.03));
+    if (!raven && !phoenix && !peacock) p.push(S.ellipsoid(0.12, 0.1, 0.1).at(0, 0.46, 0.34).color(C.head).paint(0.03));
   }
   // neck and head
   const NB = [0, 0.46, 0.36], NE = [0, 0.5 + K.neck * 0.8, 0.46 + K.neck * 0.45];
@@ -649,6 +655,11 @@ function bird(def, o = {}) {
   const hd = birdHead(kind, C, K);
   const head = N('head', 'neck', [0, 0, 0], { rig: 'head', pos: sub3(add3(NE, [0, 0.015, 0.03]), NB), rot: [8, 0, 0], detail: 1.5 });
   head.prims = hd.p; head.hard = hd.hard;
+  if (peacock) for (let i = 0; i < 5; i++) { // the crest: a fan of bare shafts tipped with blue
+    const a = (i - 2) * 0.28, d = norm3([Math.sin(a) * 0.5, 1, -0.25]), e = add3([0, 0.07, -0.01], mul3(d, 0.11));
+    head.hard.push(H.tube([[0, 0.07, -0.01], add3([0, 0.07, -0.01], mul3(d, 0.055)), e], [0.003, 0.0025, 0.002], 4, 2).color(0x2a2a30));
+    head.hard.push(H.sphere(0.012, 6).scale(1.4, 1, 0.5).at(...e).color(tone(base, 0, 0, 0.12)));
+  }
   const jaw = N('jaw', 'head', hd.hinge, { rig: 'jaw', pos: hd.hinge, detail: 1.5 });
   jaw.prims = hd.jp; jaw.hard = hd.jhard;
   // legs: feathered thigh, bare shank, talons
@@ -663,7 +674,20 @@ function bird(def, o = {}) {
   const TP = [0, 0.415, -0.36];
   const tail = N('tail', 'torso', TP, { rig: 'tail' });
   tail.prims.push(fe(S.ellipsoid(0.07, 0.045, 0.09).at(0, 0.41, -0.38)));
-  const nT = raven ? 7 : 9;
+  if (peacock) {
+    // the train, raised and spread: long plumes, each ending in an eye
+    const nP = 19;
+    for (let i = 0; i < nP; i++) for (let row = 0; row < 2; row++) {
+      const f = (i / (nP - 1)) * 2 - 1, a = f * (row ? 1.15 : 1.45), len = (row ? 0.62 : 0.92) * (1 - Math.abs(f) * 0.1);
+      const d = norm3([Math.sin(a), Math.cos(a) * 0.95 + 0.05, -0.34 - row * 0.1]), b0 = add3(TP, [f * 0.04, 0.02, -0.02]), e = add3(b0, mul3(d, len - 0.05));
+      tail.hard.push(feather(b0, d, len, 0.034, [rgb(C.tailA), rgb(C.tailB)], [0, 0, -1], 0));
+      if (!o.white) {
+        tail.hard.push(H.sphere(0.034, 8).scale(1, 1.25, 0.25).at(...e).color(0xc8a030).glow(0.25));
+        tail.hard.push(H.sphere(0.02, 8).scale(1, 1.2, 0.3).at(e[0], e[1], e[2] + 0.006).color(0x1a2ac8).glow(0.35));
+      } else tail.hard.push(H.sphere(0.026, 8).scale(1, 1.25, 0.25).at(...e).color(0xffffff).glow(0.2));
+    }
+  }
+  const nT = peacock ? 0 : raven ? 7 : 9;
   for (let i = 0; i < nT; i++) {
     const f = (i / (nT - 1)) * 2 - 1, a = f * (phoenix ? 0.35 : 0.5), len = K.tail * (raven ? 1 - Math.abs(f) * 0.28 : 1 - Math.abs(f) * 0.08);
     const h = feather(add3(TP, [f * 0.035, -Math.abs(f) * 0.008, -0.03]), [Math.sin(a), -0.04, -Math.cos(a)], len, 0.045, [rgb(C.tailA), rgb(C.tailB)], [0.2 * (i % 2 ? 1 : -1), 1, 0], C.wing.shape);

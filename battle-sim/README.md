@@ -785,8 +785,21 @@ same: unclaimed rooms give their prize to the first side to bring five soldiers 
 | Shadow-Hound Walk | Shadow-Hound Handlers, black mastiffs, messenger owls |
 | Westwind Cellar Court | Sable Mariners, guild artisans who build defences, stores |
 
-The household musters 1.3 times the map's budget and the host 0.95 times. In headless battles the host won six
-of eight at even odds (1.0) and one of four at 0.95, so the fight is close to even and turns on the match-up.
+Its walls are the bathhouse's own dark gothic masonry (`gothicRampart`, `gothicWall`, `gothicTower`, `gothicGate`,
+`gothicPillar`): black stone, lancet arcades lit from within, buttresses and spires. Its props are bespoke too:
+grand and wall fountains, water walls, four kinds of statue, steaming urns, braziers, floor mosaics, springs,
+basalt-column and travertine tiers (the travertine carries a sheet of water on each step).
+
+Props marked `fx` in their definition (`steam`, `bubbles`, `spray`, `mist`) get a standing particle effect
+(`src/render/ambientFx.js`): one point cloud for the map, animated in the vertex shader.
+
+`scn.manor.pets` lists animals kept for show (peacocks and white peacocks, white tigers, black panthers, white
+stags, silver foxes). They are neutral, harmless, cannot be targeted, and stroll near where they were put. The
+peacock is a new kind of the `bird` body (`kind: 'peacock'`). Neither they nor the residents count toward holding
+a rally point.
+
+The household musters 0.95 times the map's budget and the host 1.1 times; eight headless battles at those odds
+split four each.
 
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.

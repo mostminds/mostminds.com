@@ -208,6 +208,7 @@ export function frontsTick(b) {
       const by = [0, 0]; // (only the two armies take points; side 2, the neutrals and the carnival, never does)
       for (const u of b.units) {
         if (!u.alive || u.x < 0 || u.aboard >= 0 || u.def.fly || distTo(u, p) > HOLD_R) continue;
+        if (u.manor && !u.manor.demon) continue; // the manor's residents and its animals hold nothing
         if (u.side === p.side) mine++; else if (u.side < 2) { theirs++; by[u.side]++; }
       }
       if (!mine && theirs >= 2 && !p.lock && !(p.side > 1 && by[0] && by[1])) { // p.lock: a carnival banner whose boss stands (carnival.js); a neutral banner both armies stand on is contested

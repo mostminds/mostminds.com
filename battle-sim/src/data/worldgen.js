@@ -111,7 +111,7 @@ export const SITES = {
   // a custom map: the Morgrain manor house and its grounds, laid out from the family's plan (src/data/manor.js)
   manor: { name: 'Morgrain Manor', mode: 'field', shape: ['manor'], size: 256, points: 44000, edge: 1.15, manor: true, maxTicks: 8000 },
   // the second map of the Morgrain Manor mode: the Grand Bathhouse and Thermal Sanctum (src/data/bathhouse.js)
-  bathhouse: { name: 'Morgrain Bathhouse', mode: 'field', shape: ['bathhouse'], size: 160, points: 26000, edge: 0.95, manor: true, bath: true, maxTicks: 7000 },
+  bathhouse: { name: 'Morgrain Bathhouse', mode: 'field', shape: ['bathhouse'], size: 160, points: 26000, edge: 1.1, manor: true, bath: true, maxTicks: 7000 },
 };
 
 // ---------- helpers ----------

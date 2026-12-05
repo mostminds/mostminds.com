@@ -62,6 +62,15 @@ export function initManor(b, scn) {
     u.foes = [false, false]; u.rank = 0; u.spec = 'line';
     u.manor = { tag: rz.tag, becomes: rz.becomes || rz.unit, resident: true };
   }
+  // the animals of the house: harmless, wandering near where they were put
+  for (const pz of spec.pets || []) {
+    const def = b.getDef(pz.unit);
+    const spot = def && freeTileNear(b, pz.x, pz.y, def.size || 1, 2);
+    if (!spot) continue;
+    const u = spawnUnit(b, def, 2, spot[0], spot[1]);
+    u.foes = [false, false]; u.rank = 0; u.spec = 'line';
+    u.manor = { pet: true, hx: spot[0], hy: spot[1], r: pz.r || 7, tx: spot[0], ty: spot[1], wait: (u.id * 7) % 40 };
+  }
   b.structures.forEach((s, i) => { if (s.type === 'demonGate' && !s.destroyed) M.gates.push({ si: i, x: s.x + 1, y: s.y + 1, next: 40 + M.gates.length * 30 }); });
 }
 
@@ -320,6 +329,17 @@ function demonTurn(b, u) {
 /** a side-2 manor unit's turn (battle.js): residents stand about; demons hunt. Always uses the turn. */
 export function manorUnit(b, u) {
   if (u.manor.demon) return demonTurn(b, u);
+  if (u.manor.pet) {
+    // stroll to a spot near home, stand a while, pick another; bolt from a fight that comes close
+    const m = u.manor;
+    if (m.wait > 0) { m.wait--; return true; }
+    if (Math.abs(u.x - m.tx) + Math.abs(u.y - m.ty) <= 1 || !stepToward(b, u, m.tx, m.ty)) {
+      const a = b.rng.next() * Math.PI * 2, d = 2 + b.rng.next() * m.r;
+      m.tx = Math.max(2, Math.min(b.W - 3, Math.round(m.hx + Math.cos(a) * d))); m.ty = Math.max(2, Math.min(b.H - 3, Math.round(m.hy + Math.sin(a) * d)));
+      m.wait = 6 + ((b.rng.next() * 50) | 0);
+    }
+    return true;
+  }
   return true;
 }
 
