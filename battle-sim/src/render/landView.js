@@ -1,5 +1,6 @@
 // Renders a land/amphibious battle state produced by engine/battle.js.
 import { makeAmbientFx } from './ambientFx.js';
+import { SpellFx } from './spellFx.js';
 import * as THREE from 'three';
 import { Crews } from './crews.js';
 import { buildSkyModel, animateSky } from './skyParts.js';
@@ -53,7 +54,7 @@ export class LandView {
     loadFracture();
   }
 
-  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
+  dispose() { this.stage.scene.remove(this.root); this.crews?.dispose(); this.spells?.dispose(); this.spells = null; this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
 
   buildTerrain(b) {
     const key = `${b.mode}:${b.W}:${b.shape}:${b.biome}:${hashTerrain(b.terrain)}:${b.height ? hashRelief(b.height, b.cliff) : 0}`;
@@ -329,6 +330,7 @@ export class LandView {
       water: (x, z) => { const bb = this.b, X = Math.floor(x), Y = Math.floor(z); if (X < 0 || Y < 0 || X >= bb.W || Y >= bb.H) return false; const tt = bb.terrain[Y * bb.W + X]; return tt === DEEP || tt === SHALLOW; },
     });
     this.fx.reset(); this.fx.colors = SIDE_COLORS;
+    if (this.spells) this.spells.clear(); else this.spells = new SpellFx(this);
     // what the air wings and the sky-behemoths are seen to do (airFx.js)
     this.airFx ||= new AirFx(this);
     this.airFx.reset();
@@ -996,6 +998,7 @@ export class LandView {
         else { this.unitPos(b.units[e.to], 1, w); w.y += 0.5; }
         // the missile leaves at the loose or the top of the throw, not as the draw begins
         const rel = releaseDelay(this, u, e.delay), from = v.clone(), to = w.clone(), arc = e.proj === 'arrow' || e.proj === 'ranged' ? 0.8 : 0.2;
+        if (e.style === 'magic' && e.to !== undefined && this.spells && this.spells.attack(e, u, b.units[e.to], from, to, rel, e.delay)) continue;
         if (rel > 0) this.later(rel, () => st.projectile(from, to, e.proj, ((e.delay - rel) * TICK_MS) / 1000 / this.speed, arc));
         else st.projectile(from, to, e.proj, (e.delay * TICK_MS) / 1000 / this.speed, arc);
       } else if (e.type === 'gunFire') {
@@ -1032,6 +1035,9 @@ export class LandView {
         msgs.push({ side: e.side, text: `${e.text || e.name}${e.got && e.got.length ? ` (${e.got.join(', ')})` : ''}` });
       } else if (e.type === 'manorSpell') {
         const col = LORE_COLOR[e.lore] || 0xffffff, at = new THREE.Vector3(e.x, 0.08, e.y);
+        const mu = e.from !== undefined ? b.units[e.from] : null;
+        if (mu) { this.unitPos(mu, 0, v); v.y += 0.6; }
+        if (this.spells && this.spells.manor(e, mu, mu ? v.clone() : null)) { st.ring(at, e.r, col, 0.8); continue; }
         if (e.from !== undefined && !e.quiet && b.units[e.from]) {
           this.unitPos(b.units[e.from], 0, v); v.y += 1.1;
           st.puff(v.clone(), col, 0.35, 0.5);
@@ -1116,6 +1122,7 @@ export class LandView {
         this.unitPos(b.units[e.to], 1, v); v.y += this.models[e.to].userData.top + 0.25;
         st.splat(v, e.amount, 'heal');
         st.ring(v.setY(0.05), 0.4, 0x8ff0a0);
+        if (this.spells && b.units[e.from]) { this.unitPos(b.units[e.from], 1, w); this.unitPos(b.units[e.to], 1, v); this.spells.heal(b.units[e.from], b.units[e.to], w, v, this.models[e.to].userData.top || 1); }
       } else if (e.type === 'death') {
         this.deathAt.set(e.id, this.time);
         this.howDied(e);
@@ -1982,6 +1989,7 @@ export class LandView {
     this.airFx?.update(dt);
     this.ambient?.update(t, this.stage.renderer.domElement.height * 0.9);
     fx.update(dt);
+    this.spells?.update(dt);
   }
 
   // ---- editor helpers ----

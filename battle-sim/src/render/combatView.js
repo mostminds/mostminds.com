@@ -114,6 +114,10 @@ export function unitMotion(view, u, m, tickNow, t, speed, moving, lv) {
     // a new blow: count it, and see whether this one earns a leader's flourish
     cv.la = u.lastAttack; fx.n++;
     fx.special = u.def.style === 'melee' && cp && cp.cls && (cp.elite || u.hero || u.rank >= 3) ? specialFor(cp, u.id, fx.n) : null;
+    // a caster's spell names its own pose (spellFx.js)
+    const ca = m.userData.castAs;
+    fx.force = ca && ca.la === u.lastAttack ? ca.v : null;
+    if (fx.force && ca.leap) fx.special = 'leap';
     if (fx.special && lv < 3 && view.stage.ring) view.stage.ring(m.position, 0.8 * u.def.size, 0xffd24a, 0.5);
   }
   let since = ((tickNow - u.lastAttack) * 0.96 - tv.off) * tv.rate;
@@ -125,6 +129,9 @@ export function unitMotion(view, u, m, tickNow, t, speed, moving, lv) {
     if (len > 0.5 && since < 1 + len) fx.re = (since - 1) / len;
   }
   if (fx.special === 'flurry') atk = specialAtk('flurry', atk);
+  // a spell cast outside the ordinary attack (the manor's wizards, a healing prayer) is posed the same way
+  const sc = m.userData.spellCast;
+  if (sc) { const k = ((t - sc.t0) * speed) / sc.dur; if (k >= 1 || !u.alive) m.userData.spellCast = null; else if (k >= 0 && atk < 0) { atk = k; fx.force = sc.v; fx.special = sc.leap ? 'leap' : null; fx.re = -1; } }
   fx.far = lv >= 3;
   // work and loads come before fighting poses
   let em = null;

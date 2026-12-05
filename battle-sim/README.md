@@ -975,6 +975,29 @@ node tools/model-shot.cjs --kind ship --id galleon --water 0 --ref 1 --out galle
 node tools/smoke.cjs --preset horde --ticks 40 --zoom 0.55 --out game.png   # the real game, errors reported
 ```
 
+### Spells and prayers
+
+A caster does not throw the same spell twice running. Each magic attack draws one spell from the school its missile
+belongs to, by how hard the caster hits (`maxHit`), and the caster takes that spell's pose (`src/render/spellFx.js`;
+poses in `combat.js`: `castWave`, `castSurge`, `castAncient`, `castLow`, `castGod`, `castBook`, `castVeil`).
+
+| School (the unit's `projectile`) | Spells |
+| --- | --- |
+| `fire` | fire strike, bolt, blast, wave, surge; skull blast; hell pillar; solar orb |
+| `ice` | water strike to surge; ice rush, burst, blitz, barrage; magic dart; the lock |
+| `lightning` | wind strike to surge; sky strike; magic dart; the lock |
+| `holy` | magic dart, crumble, wind, spectral claws, sky strike, purging surge, solar orb |
+| `shadow` | the six curses; shadow, smoke and blood rush to barrage (blood is drawn back to the caster); the three grasps; demonbane; corruption; the dark mark; the dark lure; revenant bolt; condemn; blood bat |
+| `poison` | bind, snare, entangle; smoke; warped bolt; spectral claws; siphon dart |
+| other | wind and earth strike to surge, magic dart, the lock, crumble |
+
+Strike, bolt and blast gather an orb in one hand; a wave sweeps both arms; a surge leaps. Divine spells raise the
+staff and fall on the target with no missile; the ancient ones cross and throw out the arms; a grasp sweeps low.
+The manor's wizards cast the large versions (ice barrage, blood barrage, entangle, chain sky strikes, a summoning
+vortex, a reanimation circle), and healers answer with a heal column, a cure spiral, a heal dome, or `Zzz` when they
+mend themselves. All of it is for show: no spell changes what the engine does. Far from the camera the plain
+missile is drawn instead.
+
 ## Adding your own units
 
 The built-in roster is an original fantasy roster. Add your own through

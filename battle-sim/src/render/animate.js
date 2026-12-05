@@ -62,8 +62,8 @@ export function upperBody(rig, c, style = rig.attack) {
   if (X) {
     // a blow from combat.js: the weapon arm from its move, the trunk and off arm from its body keys
     const a = atk, m = X.ra ? null : armAt(XMOVES[style], a);
-    if (m) { R(A[1], m[0], 0, m[2]); R(F[1], m[1]); } else { R(A[1], keys(a, X.ra), 0, X.rz || 0); R(F[1], X.rf ? keys(a, X.rf) : -0.4); }
-    R(A[0], keys(a, X.la), 0, X.lz || 0); R(F[0], X.lfk ? keys(a, X.lfk) : X.lf ?? -0.7);
+    if (m) { R(A[1], m[0], 0, m[2]); R(F[1], m[1]); } else { R(A[1], keys(a, X.ra), 0, X.rzk ? keys(a, X.rzk) : X.rz || 0); R(F[1], X.rf ? keys(a, X.rf) : -0.4); }
+    R(A[0], keys(a, X.la), 0, X.lzk ? keys(a, X.lzk) : X.lz || 0); R(F[0], X.lfk ? keys(a, X.lfk) : X.lf ?? -0.7);
     tx = keys(a, X.tx); ty = keys(a, X.ty);
     if (X.pulse) { const p = Math.sin(a * Math.PI * 8) * 0.05 * Math.sin(a * Math.PI); F[0] && (F[0].rotation.x += p); F[1] && (F[1].rotation.x += p); }
     R(rig.head, X.rise ? -0.3 * Math.sin(a * Math.PI) : 0, -ty * 0.55);
