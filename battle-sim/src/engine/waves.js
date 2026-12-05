@@ -9,6 +9,7 @@ import { isWater, FORD } from './terrain.js';
 import { spawnUnit, addSquad, freeTileNear, canStand, canStandAir, newCraft, near, CRAFT_CAPACITY, SQUAD_SIZE } from './battle.js';
 import { addCrate, AMMO } from './command.js';
 import { assignSpecs } from './roles.js';
+import { STRUCTURES } from '../data/structures.js';
 
 /** a tile mask from run lengths (see encodeMask in data/worldgen.js) */
 export function decodeMask(str, N) {
@@ -208,10 +209,10 @@ export function craftWave(b, side, defs, onUnit) {
 // Events: reinforce { side, ids, wave, landing }, hero { id, name, side, champion, squad }
 export const WAVE = {
   capShare: 0.3,      // the cap on a side's units in the field: this share of its whole army...
-  capMin: 40,         // ...but never fewer than this (or the whole army, if smaller)
+  capMin: 30,         // ...but never fewer than this (or the whole army, if smaller)
   capMax: 320,        // ...nor more than this
-  firstShare: 0.9,    // the first deployment fills this much of the cap
-  every: 90,          // ticks between waves (54 s)
+  firstShare: 0.55,   // the first deployment fills this much of the cap: the rest comes in waves
+  every: 45,          // ticks between waves (27 s): many small waves rather than a few great ones
   squads: [2, 5],     // squads in a wave, early → late...
   refill: 0.25,       // ...or this share of the cap, if more (never beyond the room under it)
   ramp: 2400,         // ticks for the tier window to open to the top of the roster
@@ -250,13 +251,15 @@ export function planWaves(b, scn, si, pool) {
   const tierOf = new Map(kinds.map((d, i) => [d.id, kinds.length > 1 ? i / (kinds.length - 1) : 0]));
   const medic = kinds.find((d) => !d.fly && hasAb(d, 'heal')) || null, engineer = kinds.find((d) => !d.fly && hasAb(d, 'repair')) || null;
   const line = kinds.find((d) => !d.fly && d.style === 'melee' && (d.size || 1) === 1 && d.role !== 'siege') || null;
-  const W = { cap, every, start: 0, n: 1, tierOf, medic, engineer, line, supportLeft: Math.round(total * WAVE.supportShare), nextSupport: every >> 1, heroes: [], total };
+  const W = { cap, every, start: 0, n: 1, tierOf, medic, engineer, line, supportLeft: Math.round(total * WAVE.supportShare), nextSupport: every >> 1, heroes: [], total, chest: 0, paidAt: 0, value: 0, posture: scn.sides[si].posture };
   (b.waves ||= [null, null])[si] = W;
   const rest = pool.slice();
   const first = drawDefs(b, W, rest, Math.round(cap * WAVE.firstShare), WAVE.tier0);
   first.sort((a, c) => (ORDER[a.role] ?? 3) - (ORDER[c.role] ?? 3) || (a.id < c.id ? -1 : 1));
   pool.length = 0; pool.push(...first);
   b.reserve[si] = rest.length ? [{ at: every, defs: rest }] : [];
+  for (const d of rest) W.value += price(d);
+  W.chest = W.value * QM.start;
   b.sides[si].initial += rest.length;
   return W;
 }
@@ -386,6 +389,175 @@ function supportPoint(b, side) {
   return best;
 }
 
+// ---------- the quartermaster ----------
+// Every wave is bought. A side's war chest fills at a steady rate (its whole reserve over QM.spend ticks), and the
+// rate rises with the rally points it holds and the Supply stocked at them, and falls when it has lost them.
+// Each wave the quartermaster reads the field (what the enemy fields, what its own side lacks) and makes up small
+// squads of a few kinds from templates, as many as the chest can pay for and the field has room for. A full chest
+// buys the stronger kinds; a thin one buys what it can.
+export const QM = {
+  start: 0.12,          // the chest holds this share of the reserve's worth at the start
+  spend: 1600,          // ticks over which a side at ordinary strength could buy its whole reserve
+  income: [0.35, 2.0],  // the rate's bounds: a side with nothing held, a side holding everything and stocked
+  squads: [1, 6],       // squads in a wave, at most (early, late)
+  shut: 0.25,           // a side whose income is below this share of the ordinary sends nobody (no money, no men)
+};
+export const price = (d) => Math.pow(Math.max(1, d.level || 1), 1.45) * (d.fly ? 1.15 : 1);
+export function classOf(d) {
+  if (d.fly) return 'air';
+  if (d.role === 'siege') return 'siege';
+  if (hasAb(d, 'heal') || hasAb(d, 'repair')) return 'support';
+  if ((d.size || 1) >= 2) return 'heavy';
+  if (d.style === 'magic') return 'magic';
+  if (d.style === 'ranged') return 'ranged';
+  if ((d.move || 1) >= 2 || (d.model && (d.model.mountType || d.model.body === 'rider'))) return 'cavalry';
+  return 'line';
+}
+// a squad's slots; each takes its own class, or the next in FALLBACK the reserve still has
+export const TEMPLATES = {
+  line: ['line', 'line', 'line', 'line', 'ranged'],
+  shieldwall: ['line', 'line', 'line', 'line', 'line', 'support'],
+  archers: ['ranged', 'ranged', 'ranged', 'ranged', 'line'],
+  shock: ['cavalry', 'cavalry', 'cavalry', 'cavalry'],
+  battlemages: ['magic', 'magic', 'magic', 'line', 'line'],
+  antiair: ['ranged', 'ranged', 'magic', 'ranged', 'air'],
+  siege: ['siege', 'line', 'line', 'line', 'ranged'],
+  medics: ['support', 'support', 'line', 'line', 'ranged'],
+  heavy: ['heavy', 'line', 'line', 'magic'],
+  wing: ['air', 'air', 'air', 'air'],
+  skirmish: ['cavalry', 'cavalry', 'ranged', 'ranged'],
+};
+const FALLBACK = { line: ['cavalry', 'heavy', 'ranged', 'magic'], ranged: ['magic', 'line'], magic: ['ranged', 'line'], cavalry: ['line', 'heavy'], air: ['ranged', 'magic'], siege: ['heavy', 'line'], support: ['line'], heavy: ['line', 'magic', 'cavalry'] };
+const NEED_TEXT = { line: 'the line is thin', shieldwall: 'the line is giving', archers: 'too few bows', shock: 'their archers stand unguarded', battlemages: 'heavy foes to break', antiair: 'fliers overhead', siege: 'walls to breach', medics: 'many wounded', heavy: 'great beasts in the field', wing: 'the sky is open', skirmish: 'room to raid', levy: 'the last of the reserve' };
+
+/** what this side's state of things earns per tick */
+function incomeRate(b, side, W) {
+  let held = 0, all = 0, stock = 0;
+  for (const p of (b.cmd && b.cmd.points) || []) { if (p.side > 1 && p.side !== undefined && p.side !== -1) continue; all++; if (p.side === side) { held++; stock += p.stock || 0; } }
+  const share = all ? held / all : 0.5;
+  const m = Math.min(QM.income[1], Math.max(QM.income[0], 0.4 + 1.1 * share + Math.min(0.5, stock / 40)));
+  return { rate: (W.value / QM.spend) * m, m, held, all, stock };
+}
+/** the chest fills for the time since it last did */
+function pay(b, side, W) {
+  const dt = b.tick - (W.paidAt || 0);
+  W.paidAt = b.tick;
+  const inc = incomeRate(b, side, W);
+  W.income = inc;
+  W.chest += inc.rate * dt;
+}
+/** what the field asks of this side: a weight for each template */
+export function assess(b, side) {
+  const own = { n: 0, line: 0, ranged: 0, wounded: 0, support: 0, air: 0 }, foe = { n: 0, air: 0, heavy: 0, ranged: 0, melee: 0 };
+  for (const u of b.units) {
+    if (!u.alive || u.side > 1) continue;
+    const d = u.def, c = classOf(d);
+    if (u.side === side) {
+      own.n++;
+      if (c === 'line' || c === 'cavalry' || c === 'heavy') own.line++;
+      if (c === 'ranged' || c === 'magic') own.ranged++;
+      if (c === 'support') own.support++;
+      if (c === 'air') own.air++;
+      if (u.hp < d.hp * 0.6) own.wounded++;
+    } else {
+      foe.n++;
+      if (d.fly) foe.air++;
+      if ((d.size || 1) >= 2 || d.def >= 80) foe.heavy++;
+      if (d.style !== 'melee') foe.ranged++; else foe.melee++;
+    }
+  }
+  let walls = 0;
+  for (const st of b.structures) { if (st.destroyed || st.side === side) continue; const def = STRUCTURES[st.type]; if (def && (def.blocksMove || def.door) && def.hp) walls++; }
+  const on = Math.max(1, own.n), fn = Math.max(1, foe.n), attacking = b.sides[side].posture !== 'defend';
+  return {
+    line: 1 + Math.max(0, 0.55 - own.line / on) * 4 + (foe.melee / fn) * 0.6,
+    shieldwall: (foe.melee / fn) * 1.2 + (attacking ? 0 : 0.6),
+    archers: 0.7 + Math.max(0, 0.35 - own.ranged / on) * 4,
+    shock: 0.3 + (foe.ranged / fn) * 1.6 + (attacking ? 0.3 : 0),
+    battlemages: 0.4 + (foe.heavy / fn) * 4,
+    antiair: (foe.air / fn) * 7,
+    siege: attacking && walls ? 1 + Math.min(2, walls / 6) : 0,
+    medics: Math.max(0, (own.wounded / on) * 3 - (own.support / on) * 5),
+    heavy: 0.3 + (foe.heavy / fn) * 2,
+    wing: 0.3 + (foe.ranged / fn) * 0.6 - (foe.air / fn) * 0.5,
+    skirmish: 0.4 + (attacking ? 0.3 : 0),
+  };
+}
+/**
+ * The wave: squads [{ kind, defs }] bought from `rest` (taken out of it) with the side's chest.
+ * room: the space under the field cap; t: how far the battle has come.
+ */
+export function quartermaster(b, side, W, rest, room, t) {
+  const out = [];
+  out.need = '';
+  if (!rest.length || room < 3 || (W.income && W.income.m < QM.shut)) return out;
+  // what the reserve still holds, by class: indices into rest
+  const pools = {};
+  rest.forEach((d, i) => { (pools[classOf(d)] ||= []).push(i); });
+  const avail = (c) => (pools[c] ? pools[c].length : 0);
+  const slotClass = (c) => { if (avail(c)) return c; for (const f of FALLBACK[c] || []) if (avail(f)) return f; for (const k in pools) if (avail(k)) return k; return null; };
+  // the strength it can afford: the tier window opens with time and with a full chest
+  const avg = W.value / Math.max(1, rest.length);
+  const rich = W.chest / Math.max(1, avg * 12);
+  const top = Math.min(1, WAVE.tier0 + (1 - WAVE.tier0) * Math.max(t, Math.min(1, rich * 0.6)));
+  const need = assess(b, side);
+  const maxSquads = Math.round(QM.squads[0] + (QM.squads[1] - QM.squads[0]) * Math.min(1, t + rich * 0.3));
+  const used = new Set();
+  let spaceLeft = room;
+  for (let n = 0; n < maxSquads && spaceLeft >= 3; n++) {
+    // a template by need, among those the reserve can fill at least half of
+    const opts = [];
+    let sum = 0;
+    for (const [kind, slots] of Object.entries(TEMPLATES)) {
+      const w = need[kind] || 0;
+      if (w <= 0) continue;
+      let ok = 0; for (const c of slots) if (avail(c)) ok++;
+      if (ok * 2 < slots.length) continue;
+      const x = w * (out.some((q) => q.kind === kind) ? 0.45 : 1); // some variety within a wave
+      opts.push([kind, x]); sum += x;
+    }
+    if (!opts.length) {
+      // nothing on the list can be filled: whatever is left goes as a levy
+      const left = Object.keys(pools).filter((c) => avail(c));
+      if (!left.length) break;
+      opts.push(['levy', 1]); sum = 1;
+      TEMPLATES.levy = Array.from({ length: 4 }, (_, j) => left[j % left.length]);
+    }
+    let r = b.rng.next() * sum, kind = opts[opts.length - 1][0];
+    for (const [k, x] of opts) { r -= x; if (r <= 0) { kind = k; break; } }
+    // fill its slots: the strongest affordable kind within the window, or the cheapest when money is short
+    const defs = [], took = [];
+    let cost = 0;
+    for (const want of TEMPLATES[kind]) {
+      if (defs.length >= spaceLeft) break;
+      const c = slotClass(want);
+      if (!c) break;
+      const list = pools[c];
+      let pick = -1, best = -Infinity;
+      for (let j = 0; j < list.length; j++) {
+        const d = rest[list[j]], q = W.tierOf.get(d.id) ?? 0, pr = price(d);
+        if (cost + pr > W.chest) continue;
+        const sc = (q <= top + 1e-9 ? q : q - 2) * (W.chest > avg * 8 ? 1 : -1) + b.rng.next() * 0.25;
+        if (sc > best) { best = sc; pick = j; }
+      }
+      if (pick < 0) continue;
+      const i = list[pick];
+      list.splice(pick, 1);
+      defs.push(rest[i]); took.push([c, i]); used.add(i); cost += price(rest[i]);
+    }
+    if (defs.length < 2) { for (const [c, i] of took) { used.delete(i); pools[c].push(i); } break; } // could not pay for a squad: the wave stops here
+    W.chest -= cost;
+    spaceLeft -= defs.length;
+    out.push({ kind, defs });
+    if (!out.need) out.need = NEED_TEXT[kind] || '';
+  }
+  // take what was bought out of the reserve
+  let k = 0;
+  for (let i = 0; i < rest.length; i++) if (!used.has(i)) rest[k++] = rest[i];
+  rest.length = k;
+  return out;
+}
+
 // ---------- the tick ----------
 /** mixed squads: fliers and siege engines by kind; the rest dealt round so each squad has a share of every kind */
 function formSquads(b, side, fresh, posture) {
@@ -418,34 +590,46 @@ export function wavesTick(b) {
     R[0].at = b.tick + W.every;
     if (room < Math.min(4, R[0].defs.length)) continue; // the field is full: they wait
     const t = progress(b, W);
-    const want = Math.min(room, Math.max(SQUAD_SIZE * Math.round(WAVE.squads[0] + (WAVE.squads[1] - WAVE.squads[0]) * t), Math.ceil(W.cap * WAVE.refill)));
-    const top = WAVE.tier0 + (1 - WAVE.tier0) * t;
-    const defs = drawDefs(b, W, R[0].defs, want, top);
-    if (!R[0].defs.length) R.length = 0;
-    if (!defs.length) continue;
-    b.sides[side].initial -= defs.length; // they were counted from the start; spawning counts them again
-    let fresh = [], done = false;
-    if (b.mode === 'amphibious' && side === 0) done = craftWave(b, side, defs, (u) => fresh.push(u));
-    if (!done) {
+    pay(b, side, W);
+    let fresh = [], squads = [], plan = null;
+    if (b.mode === 'amphibious' && side === 0) {
+      // a landing goes in the boats as before, bought the same way
+      plan = quartermaster(b, side, W, R[0].defs, room, t);
+      const defs = plan.flatMap((q) => q.defs);
+      if (!R[0].defs.length) R.length = 0;
+      if (!defs.length) continue;
+      b.sides[side].initial -= defs.length;
+      if (!craftWave(b, side, defs, (u) => fresh.push(u))) { const [ax, ay] = homeAnchor(b, side); fresh = placeAround(b, side, defs, ax, ay); }
+      enlist(b, side, fresh);
+      squads = formSquads(b, side, fresh, 'advance');
+    } else {
+      plan = quartermaster(b, side, W, R[0].defs, room, t);
+      if (!R[0].defs.length) R.length = 0;
+      const defs = plan.flatMap((q) => q.defs);
+      if (!defs.length) continue;
+      b.sides[side].initial -= defs.length; // they were counted from the start; spawning counts them again
       const [ax, ay] = homeAnchor(b, side);
       fresh = placeAround(b, side, defs, ax, ay);
       addCrate(b, side, ax + (side === 0 ? 4 : -4), ay, Math.max(1, Math.ceil(fresh.length / 12))); // they bring their stores
+      enlist(b, side, fresh);
+      // each squad as the quartermaster made it up: a small band of its own kinds
+      const posture = b.sides[side].posture === 'defend' ? 'hold' : 'advance';
+      let at = 0;
+      const byIdx = new Map(fresh.map((u, k) => [fresh.from[k], u]));
+      for (const q of plan) {
+        const members = [];
+        for (let k = 0; k < q.defs.length; k++) { const u = byIdx.get(at + k); if (u) members.push(u); }
+        at += q.defs.length;
+        if (!members.length) continue;
+        const sq = addSquad(b, members, posture);
+        if (sq) { sq.kind = q.kind; squads.push(sq); }
+      }
     }
-    if (fresh.length < defs.length) b.sides[side].initial += 0; // those that found no room do not come
-    // ranks: more veterans as the battle goes on, a sergeant at the head of each squad late on
+    // ranks: more veterans as the battle goes on, and more when the chest is full
     const vet = WAVE.vet[0] + (WAVE.vet[1] - WAVE.vet[0]) * t;
     for (const u of fresh) if (!u.def.fly && b.rng.chance(vet)) rankUp(b, u, 1);
-    enlist(b, side, fresh);
-    const squads = formSquads(b, side, fresh, b.sides[side].posture === 'defend' ? 'hold' : 'advance');
-    if (t >= WAVE.sgt) for (const sq of squads) { const lead = b.units[sq.members[0]]; if (lead && !lead.def.fly && (lead.rank || 0) < 2) rankUp(b, lead, 2); }
-    // now and then a hero or champion comes with them, at the head of the strongest squad
-    if (b.rng.chance(WAVE.hero[0] + (WAVE.hero[1] - WAVE.hero[0]) * t)) {
-      let best = null, bs = -Infinity;
-      for (const u of fresh) { if (u.def.fly || (u.def.size || 1) > 2 || u.def.role === 'siege' || u.hero) continue; const sc = (u.def.level || 0) + u.def.hp * 0.01; if (sc > bs) { bs = sc; best = u; } }
-      if (best) makeHero(b, best, t >= WAVE.champion && b.rng.chance(0.5), b.squads[best.squad]);
-    }
     if (b.fronts) b.fronts.teamsAt = -99; // tell them where to go at once
-    b.events.push({ type: 'reinforce', side, ids: fresh.map((u) => u.id), wave: (W.n = (W.n || 1) + 1), landing: b.mode === 'amphibious' && side === 0 });
+    b.events.push({ type: 'reinforce', side, ids: fresh.map((u) => u.id), wave: (W.n = (W.n || 1) + 1), landing: b.mode === 'amphibious' && side === 0, squads: plan.map((q) => q.kind), need: plan.need || '' });
     b.sides[side].wave = W.n;
   }
 }

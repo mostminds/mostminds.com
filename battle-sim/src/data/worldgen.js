@@ -915,8 +915,8 @@ export function generateScenario(opts = {}) {
   const host = [...muster({ ...A.army, ...A.assault }, aAir.rest, r), ...aAir.groups];
   const place = `${r.pick(NAME_A)}${r.pick(NAME_B)}`;
   const sides = [
-    { name: `${A.adj} ${sea ? 'landing' : 'host'}`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId },
-    { name: `${place} ${siteId === 'village' ? 'folk' : 'garrison'}`, posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId },
+    { name: `${A.adj} ${sea ? 'landing' : 'host'}`, posture: 'attack', groups: host, placed: [], leader: leaderOf(attId), faction: attId, waves: 6 },
+    { name: `${place} ${siteId === 'village' ? 'folk' : 'garrison'}`, posture: 'defend', groups: garrison, placed: [], leader: leaderOf(defId), faction: defId, waves: 6 },
   ];
   // airships: the attackers bring one to a big fight; a place with a mooring tower keeps its own
   const zep = (id) => (AIRSHIPS[`${id}Zeppelin`] ? [{ unit: `${id}Zeppelin`, count: 1 }] : []);

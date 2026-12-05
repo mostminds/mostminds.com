@@ -1191,7 +1191,11 @@ export class LandView {
         }
       } else if (e.type === 'reinforce') {
         for (const id of e.ids) this.reviveUnit(id);
-        if (e.wave) msgs.push({ side: e.side, text: e.landing ? `Wave ${e.wave}: ${e.ids.length} put out in the landing craft` : `Wave ${e.wave}: ${e.ids.length} march in with fresh stores` });
+        if (e.wave) {
+          const SQ = { line: 'line', shieldwall: 'shield wall', archers: 'archers', shock: 'shock cavalry', battlemages: 'battle mages', antiair: 'anti-air', siege: 'siege team', medics: 'medics', heavy: 'heavy', wing: 'air wing', skirmish: 'skirmishers', levy: 'levy' };
+          const kinds = [...new Set(e.squads || [])].map((k) => SQ[k] || k).join(', ');
+          msgs.push({ side: e.side, text: e.landing ? `Wave ${e.wave}: ${e.ids.length} put out in the landing craft` : `Wave ${e.wave}: ${(e.squads || []).length || ''} squad${(e.squads || []).length === 1 ? '' : 's'} march in${kinds ? ` (${kinds})` : ''}${e.need ? `: ${e.need}` : ''}` });
+        }
         else if (e.ids.length >= 6 && e.merc === undefined) msgs.push({ side: e.side, text: `${e.ids.length} return to the fight` });
       } else if (['tribute', 'mercsHired', 'campHostile', 'mercRaid', 'lairRaid', 'hoardTaken', 'beastHaul'].includes(e.type) && b.neutrals) { // neutrals.js: mercenary camps and beast lairs
         const N = b.neutrals, camp = N.camps[e.camp], who = b.sides[e.side]?.name || 'Someone', key = `nt:${e.type}:${e.camp ?? e.lair}`;
