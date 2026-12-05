@@ -30,8 +30,8 @@ export class Stage {
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.controls.zoomToCursor = true; // pinch and wheel zoom towards the fingers / pointer, not the middle
     this.bounds = null;
-    const hemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5a40, 0.35);
-    const sun = new THREE.DirectionalLight(0xfff0d8, 3.4);
+    const hemi = new THREE.HemisphereLight(0xe6eeff, 0x7a6040, 0.4);
+    const sun = new THREE.DirectionalLight(0xffe8c4, 3.4);
     sun.castShadow = true;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
     const fill = new THREE.DirectionalLight(0xbcd0ff, 0.5);
@@ -78,8 +78,8 @@ export class Stage {
     if (this.mood === mood) return;
     this.mood = mood;
     const g = mood === 'gothic';
-    this.sun.color.set(g ? 0x8fe8c0 : 0xfff0d8); this.sun.intensity = g ? 1.5 : 3.4;
-    this.hemi.color.set(g ? 0x3a8a6a : 0xdfeaff); this.hemi.groundColor.set(g ? 0x06120c : 0x6a5a40); this.hemi.intensity = g ? 0.55 : 0.35;
+    this.sun.color.set(g ? 0x8fe8c0 : 0xffe8c4); this.sun.intensity = g ? 1.5 : 3.4;
+    this.hemi.color.set(g ? 0x3a8a6a : 0xe6eeff); this.hemi.groundColor.set(g ? 0x06120c : 0x7a6040); this.hemi.intensity = g ? 0.55 : 0.4;
     this.fill.color.set(g ? 0x2a6a8a : 0xbcd0ff); this.fill.intensity = g ? 0.35 : 0.5;
     if (this.skyColor !== undefined) this.scene.fog.color.set(this.skyColor).lerp(new THREE.Color(g ? 0x2aa878 : 0xffffff), g ? 0.25 : 0.2);
     if (this.bounds) { const s = Math.max(this.bounds.w, this.bounds.h); this.scene.fog.near = s * (g ? 0.35 : 1.2); this.scene.fog.far = s * (g ? 2.0 : 3.5); }

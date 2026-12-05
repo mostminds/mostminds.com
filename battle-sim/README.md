@@ -1005,6 +1005,9 @@ more plants, beasts and ground cover per tile. The ground is painted: crests cat
 into cool shade, and long brush-like strokes of colour run across it. Temperate, jungle and swamp lands have
 moss-capped boulder clusters, and the hills of temperate and jungle lands have rock-pool waterfalls
 (`src/render/props/naturekit.js`).
+Deserts have wind-worn ochre stone, the north grey rock under snow caps, and volcanic lands black basalt flecked
+with embers. Water knows where the land is: it turns turquoise over the shallows, and bands of foam wash in and
+out along every shore. Plaster, oak and the light itself are warmer, for a lived-in timber-and-plaster look.
 
 ### Spells and prayers
 

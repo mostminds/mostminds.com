@@ -33,10 +33,16 @@ function mats() {
 }
 
 const C = (h) => new THREE.Color(h);
-const SIDE = [C(0x9a8e7c), C(0x8a8070), C(0xa89c86), C(0x7e766a)], MOSS = [C(0x4f7a2a), C(0x5f8a30), C(0x3e6a24)], LICHEN = C(0xc8c088);
+// what the stones of each land look like: their faces, what caps them, and the flecks on them
+const STONES = {
+  moss: { side: [C(0x9a8e7c), C(0x8a8070), C(0xa89c86), C(0x7e766a)], cap: [C(0x4f7a2a), C(0x5f8a30), C(0x3e6a24)], capAt: 0.72, capP: 0.7, fleck: C(0xc8c088) },
+  sand: { side: [C(0xc89a62), C(0xb5844e), C(0xd4a872), C(0xa87648)], cap: [C(0xe0c08a), C(0xd8b47c)], capAt: 0.8, capP: 0.5, fleck: C(0x8a5a3a) },
+  frost: { side: [C(0x8a929c), C(0x7a828e), C(0x9aa2ac), C(0x6a727e)], cap: [C(0xf2f6fa), C(0xe6eef6)], capAt: 0.5, capP: 0.95, fleck: C(0xc8d8e8) },
+  basalt: { side: [C(0x2e2a2a), C(0x3a3434), C(0x262222), C(0x443c3a)], cap: [C(0x5a4a44)], capAt: 0.85, capP: 0.3, fleck: C(0xff6a20) },
+};
 
 /** one lumpy boulder of radius r, squashed by sy, painted per face */
-function boulder(r, sy, R) {
+function boulder(r, sy, R, P = STONES.moss) {
   const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position;
   // push each corner in or out (the same corner in every face it belongs to)
   const bumps = new Map();
@@ -50,9 +56,9 @@ function boulder(r, sy, R) {
   const n = g.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let f = 0; f < p.count; f += 3) {
     const ny = (n.getY(f) + n.getY(f + 1) + n.getY(f + 2)) / 3;
-    c.copy(SIDE[Math.floor(R() * SIDE.length)]);
-    if (ny > 0.72 && R() < 0.7) c.copy(MOSS[Math.floor(R() * MOSS.length)]);
-    else if (R() < 0.12) c.lerp(LICHEN, 0.5);
+    c.copy(P.side[Math.floor(R() * P.side.length)]);
+    if (P.cap && ny > P.capAt && R() < P.capP) c.copy(P.cap[Math.floor(R() * P.cap.length)]);
+    else if (P.fleck && R() < 0.12) c.lerp(P.fleck, 0.5);
     c.multiplyScalar(0.88 + R() * 0.2 + ny * 0.06);
     for (let k = 0; k < 3; k++) col.set([c.r, c.g, c.b], (f + k) * 3);
   }
@@ -92,23 +98,28 @@ function fern(R, x, z, s = 1) {
 export const scenery = {};
 
 /** three to six boulders huddled together, moss on their backs, a fern or two at their feet */
-scenery.mossBoulders = (seed) => {
+const boulders = (kind, P, fernOn) => (seed) => {
   const v = Math.abs(seed | 0) % 4;
-  const geo = once(`mb${v}`, () => {
+  const geo = once(`${kind}${v}`, () => {
     const R = rng(v + 11), list = [];
     const n = 3 + Math.floor(R() * 4);
     for (let k = 0; k < n; k++) {
       const r = k === 0 ? 0.55 + R() * 0.25 : 0.2 + R() * 0.3, a = R() * Math.PI * 2, d = k === 0 ? 0 : 0.45 + R() * 0.35;
-      list.push(place(boulder(r, 0.62 + R() * 0.25, R), Math.cos(a) * d, r * 0.28, Math.sin(a) * d, R() * 6));
+      list.push(place(boulder(r, 0.62 + R() * 0.25, R, P), Math.cos(a) * d, r * 0.28, Math.sin(a) * d, R() * 6));
     }
-    return { stone: merged(list), fern: fern(R, 0.55, 0.3, 1.1) };
+    return { stone: merged(list), fern: fernOn ? fern(R, 0.55, 0.3, 1.1) : null };
   });
   const M = mats(), g = new THREE.Group();
   const s = new THREE.Mesh(geo.stone, M.stone); s.castShadow = s.receiveShadow = true;
-  g.add(s, new THREE.Mesh(geo.fern, M.leaf));
-  g.userData.kind = 'mossBoulders';
+  g.add(s);
+  if (geo.fern) g.add(new THREE.Mesh(geo.fern, M.leaf));
+  g.userData.kind = kind;
   return g;
 };
+scenery.mossBoulders = boulders('mossBoulders', STONES.moss, true);
+scenery.sandRocks = boulders('sandRocks', STONES.sand, false); // wind-worn ochre stone of the desert
+scenery.frostRocks = boulders('frostRocks', STONES.frost, false); // grey stone under caps of snow
+scenery.basaltRocks = boulders('basaltRocks', STONES.basalt, false); // black volcanic rock with ember flecks
 
 /** a rock-pool waterfall: a tumbled stack of stone, water pouring off its lip into a pool ringed with stones */
 scenery.rockPool = (seed) => {

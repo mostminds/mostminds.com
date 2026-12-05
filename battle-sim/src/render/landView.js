@@ -40,6 +40,39 @@ NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 
 
 import { applyCut, setCut, cutAbove } from './roofCut.js';
 import { buildInterior, interiorKind } from './interior.js';
+// Water that knows where the land is: turquoise and clearer over the shallows, deeper blue offshore, and bands
+// of foam that wash in and out along every shore. The distance to land is baked once into a small texture.
+const WATER_T = { value: 0 };
+function shoreWater(b, bio) {
+  const W = b.W, H = b.H, T = b.terrain, R = 5, dist = new Float32Array(W * H).fill(R + 1), q = [];
+  for (let i = 0; i < W * H; i++) if (T[i] !== DEEP && T[i] !== SHALLOW) { dist[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % W, y = (i / W) | 0, d = dist[i] + 1;
+    if (d > R) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (dist[j] > d) { dist[j] = d; q.push(j); } }
+  }
+  const data = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H; i++) { const v = Math.max(0, 1 - dist[i] / R); data[i * 4] = Math.round(v * 255); data[i * 4 + 3] = 255; }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  const m = new THREE.MeshStandardMaterial({ color: bio.water, transparent: true, opacity: b.clearWater ? 0.5 : 0.8, roughness: 0.18, metalness: 0.25 });
+  const shallowCol = new THREE.Color(bio.water).lerp(new THREE.Color(0x6ad8c8), 0.55);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uShore = { value: tex }; sh.uniforms.uMap = { value: new THREE.Vector2(W, H) }; sh.uniforms.uT = WATER_T; sh.uniforms.uShallow = { value: shallowCol };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWW;').replace('#include <project_vertex>', '#include <project_vertex>\nvWW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWW;\nuniform sampler2D uShore;\nuniform vec2 uMap;\nuniform float uT;\nuniform vec3 uShallow;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float sh = (vWW.x < 0.0 || vWW.y < 0.0 || vWW.x > uMap.x || vWW.y > uMap.y) ? 0.0 : texture2D(uShore, vWW / uMap).r;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uShallow, smoothstep(0.1, 0.85, sh));
+  float wob = sin(vWW.x * 1.7 + uT * 0.9) * 0.04 + sin(vWW.y * 2.3 - uT * 0.7) * 0.04;
+  float band = fract(sh * 2.2 - uT * 0.22 + wob);
+  float foam = smoothstep(0.55, 0.95, sh) * 0.85 + smoothstep(0.08, 0.0, abs(band - 0.5) - 0.03) * smoothstep(0.25, 0.7, sh) * 0.7;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.98, 1.0), clamp(foam, 0.0, 0.9));
+  diffuseColor.a = mix(diffuseColor.a, 1.0, clamp(foam, 0.0, 0.6));`);
+  };
+  m.customProgramCacheKey = () => 'shoreWater';
+  return m;
+}
+
 const TREEY = (d) => /tree|pine|oak|thorn/i.test(d.model || '') || /tree|pine|thorn/i.test(d.id || '');
 
 export class LandView {
@@ -79,7 +112,7 @@ export class LandView {
       const wg = new THREE.PlaneGeometry(S * 4, S * 4, 96, 96);
       wg.rotateX(-Math.PI / 2);
       this.waterBase = Float32Array.from(wg.attributes.position.array);
-      this.water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: bio.water, transparent: true, opacity: b.clearWater ? 0.5 : 0.8, roughness: 0.18, metalness: 0.25 }));
+      this.water = new THREE.Mesh(wg, shoreWater(b, bio));
       this.water.position.set(S / 2, -0.12, S / 2);
       this.water.receiveShadow = true;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(S * 4, S * 4), mat(bio.floor));
@@ -1706,6 +1739,7 @@ export class LandView {
       } else setBar(m.userData.bar, sh.hp / sh.maxHp);
     });
     if (this.water) {
+      WATER_T.value = t;
       const p = this.water.geometry.attributes.position, base = this.waterBase;
       for (let k = 0; k < p.count; k++) p.array[k * 3 + 1] = Math.sin(base[k * 3] * 0.35 + t * 1.3) * 0.045 + Math.cos(base[k * 3 + 2] * 0.3 + t * 1.0) * 0.04;
       p.needsUpdate = true;
@@ -2127,12 +2161,12 @@ export class LandView {
 const LAND_SCENERY = {
   temperate: [['mossBoulders', 2, 'open', [0.8, 1.4]], ['rockPool', 0.35, 'cliff', [0.9, 1.2]], ['wildflowers', 5, 'open', [0.9, 1.4]], ['deer', 0.6, 'open', [1, 1.2]], ['sheepFlock', 0.4, 'open', [1, 1.1]], ['haystacks', 0.4, 'open', [1, 1.1]], ['stoneWall', 0.8, 'open', [1, 1]], ['gullFlock', 0.4, 'air', [1, 1.3]],
     ['rowboat', 0.6, 'sand', [1, 1.1]], ['fishingHut', 0.3, 'sand', [1, 1]], ['oak', 2, 'cliff', [0.8, 1.2]], ['pineStand', 2, 'cliff', [0.8, 1.2]], ['reedBed', 2.5, 'shallow', [0.9, 1.2]], ['lilyPatch', 1.5, 'shallow', [1, 1.4]], ['heronGroup', 0.4, 'shallow', [1, 1.2]]],
-  snow: [['penguinGroup', 1.4, 'sand', [1.3, 1.7]], ['floe', 7, 'shallow', [0.7, 1.3]], ['pineStand', 2.5, 'cliff', [0.8, 1.2]], ['deer', 0.5, 'open', [1, 1.2]], ['deadTree', 0.8, 'open', [0.8, 1.1]], ['gullFlock', 0.3, 'air', [1, 1.3]]],
-  desert: [['saguaro', 3, 'open', [0.8, 1.3]], ['dune', 1.2, 'open', [0.8, 1.2]], ['ruinColumns', 0.25, 'open', [0.9, 1.1]], ['rockArch', 0.5, 'cliff', [0.9, 1.3]], ['camelGroup', 0.3, 'open', [1, 1.1]], ['vultureFlock', 0.5, 'air', [1, 1.3]],
+  snow: [['frostRocks', 2, 'open', [0.8, 1.5]], ['frostRocks', 1.5, 'cliff', [1, 1.7]], ['penguinGroup', 1.4, 'sand', [1.3, 1.7]], ['floe', 7, 'shallow', [0.7, 1.3]], ['pineStand', 2.5, 'cliff', [0.8, 1.2]], ['deer', 0.5, 'open', [1, 1.2]], ['deadTree', 0.8, 'open', [0.8, 1.1]], ['gullFlock', 0.3, 'air', [1, 1.3]]],
+  desert: [['sandRocks', 2.5, 'open', [0.8, 1.6]], ['sandRocks', 1.5, 'cliff', [1, 1.8]], ['saguaro', 3, 'open', [0.8, 1.3]], ['dune', 1.2, 'open', [0.8, 1.2]], ['ruinColumns', 0.25, 'open', [0.9, 1.1]], ['rockArch', 0.5, 'cliff', [0.9, 1.3]], ['camelGroup', 0.3, 'open', [1, 1.1]], ['vultureFlock', 0.5, 'air', [1, 1.3]],
     ['scorpion', 1.2, 'open', [1, 1.6]], ['lizard', 1.2, 'open', [1, 1.5]], ['wreck', 0.3, 'sand', [0.9, 1.1]], ['datePalm', 2, 'sand', [0.8, 1.2]], ['oasisPool', 0.12, 'open', [1, 1.3]], ['reedBed', 1.5, 'shallow', [0.9, 1.2]]],
-  swamp: [['mossBoulders', 1.5, 'open', [0.8, 1.3]], ['reedBed', 5, 'sand', [0.9, 1.3]], ['reedBed', 4, 'shallow', [0.9, 1.3]], ['cypress', 3.5, 'shallow', [0.8, 1.2]], ['deadTree', 1.5, 'open', [0.8, 1.2]], ['heronGroup', 0.8, 'shallow', [1, 1.3]], ['alligator', 0.9, 'shallow', [1, 1.3]],
+  swamp: [['rockPool', 0.2, 'cliff', [0.9, 1.1]], ['mossBoulders', 1.5, 'open', [0.8, 1.3]], ['reedBed', 5, 'sand', [0.9, 1.3]], ['reedBed', 4, 'shallow', [0.9, 1.3]], ['cypress', 3.5, 'shallow', [0.8, 1.2]], ['deadTree', 1.5, 'open', [0.8, 1.2]], ['heronGroup', 0.8, 'shallow', [1, 1.3]], ['alligator', 0.9, 'shallow', [1, 1.3]],
     ['lilyPatch', 3, 'shallow', [1, 1.5]], ['fireflies', 0.3, 'open', [1, 1.4]], ['bogMound', 1, 'open', [0.9, 1.3]], ['giantToad', 1, 'open', [1, 1.5]], ['punt', 0.3, 'shallow', [1, 1.1]]],
-  volcanic: [['charredTree', 2.5, 'open', [0.8, 1.2]], ['obsidianSpire', 1.2, 'open', [0.8, 1.3]], ['basaltColumns', 2, 'cliff', [0.9, 1.4]], ['basaltColumns', 0.6, 'open', [0.8, 1.1]], ['smokeVent', 0.8, 'open', [1, 1.4]], ['ashDune', 1, 'open', [0.9, 1.3]],
+  volcanic: [['basaltRocks', 2.5, 'open', [0.8, 1.6]], ['basaltRocks', 1.5, 'cliff', [1, 1.8]], ['charredTree', 2.5, 'open', [0.8, 1.2]], ['obsidianSpire', 1.2, 'open', [0.8, 1.3]], ['basaltColumns', 2, 'cliff', [0.9, 1.4]], ['basaltColumns', 0.6, 'open', [0.8, 1.1]], ['smokeVent', 0.8, 'open', [1, 1.4]], ['ashDune', 1, 'open', [0.9, 1.3]],
     ['fireLizard', 1.2, 'open', [1, 1.6]], ['emberBats', 0.5, 'air', [1, 1.3]]],
   jungle: [['mossBoulders', 2.5, 'open', [0.8, 1.5]], ['rockPool', 0.8, 'cliff', [0.9, 1.3]], ['rockPool', 0.2, 'open', [0.9, 1.2]], ['coconutPalm', 3.5, 'sand', [0.8, 1.2]], ['bananaTree', 1.5, 'open', [0.9, 1.2]], ['bambooThicket', 1.5, 'cliff', [0.9, 1.2]], ['fernClump', 5, 'open', [0.9, 1.5]], ['elephantEar', 3, 'open', [0.9, 1.4]], ['bromeliad', 3, 'open', [1, 1.5]],
     ['mossLog', 1, 'open', [0.9, 1.2]], ['mangrove', 3.5, 'shallow', [0.8, 1.2]], ['crocodile', 0.9, 'shallow', [1, 1.3]], ['macaw', 1, 'open', [1.4, 2]], ['monkey', 0.8, 'open', [1.3, 1.8]], ['treeFrog', 0.8, 'open', [1.4, 2]],

@@ -1230,7 +1230,7 @@ function bastion(hex) {
 }
 
 // ---------- timber ----------
-const OAK = 0x4b3423;
+const OAK = 0x5a3820; // warm, honey-dark oak
 const TERRACOTTA = [rgb(0xb5502f), rgb(0xa8452a), rgb(0xc0603a), rgb(0x9a4830), rgb(0xbb6b42), rgb(0x8f4a38)];
 const SHINGLE = [rgb(0x7a6650), rgb(0x8a7862), rgb(0x6a5a4a), rgb(0x94826a), rgb(0x5e5248)];
 /** a round log up +Y from the origin: ridged bark, sawn ends that show the heartwood */
