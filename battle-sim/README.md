@@ -988,6 +988,14 @@ north, rain often in swamp and jungle and sometimes in temperate lands. Rain and
 thousand drops that rides with the camera, moved entirely in a shader (`src/render/weather.js`); either greys the
 light and pulls the fog in. Draynor's own haunted light is kept whatever the hour.
 
+### Fire
+
+Timber, thatch and canvas burn (`src/engine/fire.js`). A badly hurt wooden building, or one caught by a heavy
+blow, may catch fire; it then burns for a while, losing strength as it goes, while embers carried on the wind can
+set light to anything burnable within a couple of tiles. Stone does not burn. Repair crews throw water on a fire
+they are mending, and a building that comes down puts out its own fire. Flames, black smoke and embers rise from
+whatever is burning. Rain soaks the ground: it turns darker and glossy enough to catch the sky.
+
 ### Roofs, floors and interiors
 
 The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (the buildings round the point the camera

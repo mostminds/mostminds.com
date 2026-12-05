@@ -129,6 +129,12 @@ export class LandView {
       if (this.weatherNow) this.stage.scene.add(this.weatherNow.obj);
     }
     this.stage.setTime(b.gothic ? 'day' : this.tod || 'day', !b.gothic && !!this.weatherNow);
+    // rain soaks the ground: darker, and glossy enough to catch the sky
+    const ground = this.terrain && this.terrain.children[0], gm = ground && ground.material;
+    if (gm && gm.isMeshStandardMaterial) {
+      const rain = !!this.weatherNow && this.weatherNow.kind === 'rain';
+      gm.roughness = rain ? 0.42 : 0.96; gm.color.setScalar(rain ? 0.8 : 1); gm.envMapIntensity = rain ? 1.6 : 1;
+    }
     if (DRESS) DRESS.glow.emissiveIntensity = { day: 1.6, dusk: 3, night: 4.5 }[this.tod || 'day'];
   }
   dispose() { if (this.weatherNow) { this.stage.scene.remove(this.weatherNow.obj); this.weatherNow.dispose(); this.weatherNow = null; } this.stage.setTime('day', false); this.stage.scene.remove(this.root); this.crews?.dispose(); this.spells?.dispose(); this.spells = null; this.fx?.dispose(); this.fx = null; this.airFx = null; disposeDeep(this.terrain); disposeDeep(this.structGroup); disposeDeep(this.cover); disposeDeep(this.sceneryGroup); this.terrain = this.structGroup = this.cover = this.sceneryGroup = null; }
@@ -1280,6 +1286,10 @@ export class LandView {
         const sh = b.ships[e.ship];
         st.ring(v.set(e.x + 0.5, 0.05, e.y + 0.5), 2, 0xffffff, 0.8);
         msgs.push({ side: sh.side, text: `${sh.def.name} comes ashore: ${e.n} troops${e.gun ? ' and a siege weapon' : ''} landed` });
+      } else if (e.type === 'fire') {
+        const st = b.structures[e.s];
+        if (e.on) { (this.burning ||= new Set()).add(e.s); if (st && !STRUCTURES[st.type].prop) msgs.push({ side: 0, text: `The ${STRUCTURES[st.type].name.toLowerCase()} is on fire` }); }
+        else if (this.burning) this.burning.delete(e.s);
       } else if (e.type === 'blastAt') {
         this.wreckScenery(e.x, e.y, e.r + 0.4);
       } else if (e.type === 'explode') {
@@ -2029,6 +2039,22 @@ export class LandView {
         }
         return true;
       });
+    }
+    // buildings on fire: flames along the roof, black smoke above, embers on the wind
+    if (this.burning && this.burning.size && this.fx) {
+      this.fireT = (this.fireT || 0) + dt;
+      if (this.fireT > 0.12) {
+        this.fireT = 0;
+        for (const i of this.burning) {
+          const s = b.structures[i], m = this.structModels[i];
+          if (!s || s.destroyed || !m || !m.visible) { this.burning.delete(i); continue; }
+          const top = Math.max(0.6, (m.userData.tall || 1) * 0.8), F = this.fx, PP = P;
+          const x = s.x + Math.random() * s.w, z = s.y + Math.random() * s.h;
+          F.emit(PP.FIRE, x, top * (0.45 + Math.random() * 0.5), z, 4, 0, 1, 0, 1.4, 1.6 + Math.min(1.6, s.w * 0.35));
+          if (Math.random() < 0.5) F.emit(PP.BLACK, x, top + 0.3, z, 1, 0.3, 1, 0.1, 1.4, 1 + s.w * 0.15);
+          if (Math.random() < 0.6) F.emit(PP.EMBER, x, top, z, 2, 0.5, 1, 0.2, 2.2, 1);
+        }
+      }
     }
     // wounded buildings and guns smoke
     if ((this.smokeT += dt) > 0.25) {

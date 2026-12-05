@@ -19,6 +19,7 @@ import { planTransit, initTransit, transitTick, transitDuty } from './transit.js
 import { decodeMask, islands, planWaves, spreadDefenders, craftWave, wavesTick, reserveCount } from './waves.js';
 import { initNeutrals, neutralTick, neutralDuty, neutralUnit } from './neutrals.js';
 import { burnSupply } from './supply.js';
+import { fireTick, maybeIgnite } from './fire.js';
 import { initCarnival, carnivalTick, carnivalLate, carnivalUnit, carnivalWinner, carnivalSpawnTiles, carnivalSteps, buffMult, breakTicks, carnivalBite } from './carnival.js'; // the Carnival of Chaos mode
 import { bossDuty, bossDeath, hexedHeal } from './bosses.js';
 import { initDeep, deepTick, unitVsDeep, resolveDeepHit } from './deep.js'; // submarines and sea beasts under a land battle's water
@@ -450,7 +451,8 @@ export function damageStructure(b, idx, dmg, from) {
   }
   s.hp = Math.max(0, s.hp - dmg);
   b.events.push({ type: 'structHit', s: idx, dmg });
-  if (s.hp > 0) return;
+  if (s.hp > 0) { if (from !== null || dmg >= 30) maybeIgnite(b, idx, dmg); return; } // fire.js
+  if (s.fire) { s.fire = 0; b.events.push({ type: 'fire', s: idx, on: false }); }
   s.destroyed = true;
   const before = b.level.slice();
   rebuildGrid(b);
@@ -640,6 +642,7 @@ export function stepBattle(b) {
   if (b.carnival) carnivalTick(b); // the Carnival of Chaos: zones, bosses, tickets, captives, perks
   transitTick(b);
   wavesTick(b);
+  fireTick(b, damageStructure); // burning timber spreads (fire.js)
   neutralTick(b); // mercenary camps and beast lairs (neutrals.js)
   ctfTick(b);
   for (const sq of b.squads) if ((b.tick + sq.id) % 3 === 0) updateSquad(b, sq);
@@ -895,6 +898,7 @@ function repairDuty(b, u, mend) {
   if (Math.max(gapX, gapY) <= 1) {
     if (u.cd > 0) return true;
     box.hp = Math.min(box.maxHp, box.hp + (j.g !== undefined ? mend.amount : mend.amount * 3));
+    if (j.g === undefined && box.fire) box.fire = Math.max(1, box.fire - 12); // buckets on the flames
     u.cd = u.def.speed; u.lastAttack = b.tick;
     face(u, box.x + (box.w >> 1), box.y + (box.h >> 1));
     b.events.push({ type: 'repair', from: u.id, s: j.s, gun: j.g, hp: box.hp });
