@@ -38,6 +38,8 @@ const STRUCT_LOD = [34, 80, 150];
 const NOTHING = new THREE.BufferGeometry();
 NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
 
+import { applyCut, setCut, cutAbove } from './roofCut.js';
+import { buildInterior, interiorKind } from './interior.js';
 const TREEY = (d) => /tree|pine|oak|thorn/i.test(d.model || '') || /tree|pine|thorn/i.test(d.id || '');
 
 export class LandView {
@@ -190,6 +192,7 @@ export class LandView {
       im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true;
       im.computeBoundingSphere();
       bt.im = im; bt.zero = zero;
+      im.userData.level = !!STRUCTURES[this.b.structures[bt.recs[0]].type].level;
       this.structGroup.add(im);
     }
   }
@@ -915,6 +918,25 @@ export class LandView {
     return m.userData.frac;
   }
 
+  // the works of the field take the roof cut; walkable ground (tiers, piers, stages) is never cut
+  cutWorks() {
+    const b = this.b;
+    if (!b || !this.structModels) return;
+    this.structModels.forEach((m, i) => {
+      const s = b.structures[i];
+      if (!m || !s || m.userData.cutDone === m.children.length) return;
+      if (STRUCTURES[s.type].level) { m.userData.cutDone = m.children.length; return; }
+      // a building's rooms are furnished the first time its roof can come off
+      if (m.userData.inside === undefined) {
+        const k = interiorKind(s.type);
+        m.userData.inside = k && !s.destroyed ? buildInterior(k, s.w, s.h, i + 1) : null;
+        if (m.userData.inside) m.add(m.userData.inside);
+      }
+      applyCut(m); m.userData.cutDone = m.children.length;
+    });
+    for (const c of this.structGroup.children) if (c.isInstancedMesh && !c.userData.cutDone) { const lv = c.userData.level; if (!lv) applyCut(c); c.userData.cutDone = 1; }
+  }
+
   // Set dressing caught in a blast is wrecked: flattened, knocked askew and darkened, with splinters thrown up.
   wreckScenery(x, y, r) {
     if (!this.sceneryAt) return;
@@ -1592,6 +1614,17 @@ export class LandView {
     const b = this.b;
     if (!b) return;
     this.time = t; this.speed = speed;
+    // roofs and upper floors off round the camera's focus (roofCut.js); new and broken pieces pick up the patch
+    const rm = this.roofMode || 'never';
+    if (rm !== 'never') {
+      const st = this.stage, tg = st.controls ? st.controls.target : null;
+      if (tg) setCut(rm, this.floorPlane, tg, st.camera.position.distanceTo(tg));
+      if (((this.cutTurn = (this.cutTurn || 0) + 1) % 30) === 1) this.cutWorks();
+      if (!this.insideOn) { this.insideOn = true; for (const m of this.structModels || []) if (m && m.userData.inside) m.userData.inside.visible = true; }
+    } else {
+      setCut('never');
+      if (this.insideOn) { this.insideOn = false; for (const m of this.structModels || []) if (m && m.userData.inside) m.userData.inside.visible = false; }
+    }
     if (this.timers.length) {
       const due = this.timers.filter((x) => x.at <= t);
       this.timers = this.timers.filter((x) => x.at > t);
@@ -1745,6 +1778,7 @@ export class LandView {
           m.position.copy(ud.sp);
         }
       } else { ud.sp = null; ud.vel = 0; }
+      if (!u.def.fly && cutAbove(m.position.x, m.position.z) < m.position.y - 0.1) { m.visible = false; return; } // on a floor above the one in view
       const dth = m.userData.death;
       if (dth && dth.fling && dead > 0) {
         // thrown by the blast: out along its line, up and down again

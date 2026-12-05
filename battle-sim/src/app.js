@@ -110,6 +110,7 @@ function buildSim(seed) {
   const b = sim.b, gen = ++buildGen;
   const finish = () => {
     view.speed = state.speed;
+    view.roofMode = $('roofs').value; view.floorPlane = $('floor').value;
     view.time = performance.now() / 1000;
     view.load(b);
     // free the models of battles that are gone: keep one build back on a computer (quick to flip between two
@@ -257,6 +258,11 @@ $('quality').value = store.get('tb.quality') || 'auto';
 stage.setQuality($('quality').value);
 stage.onDetailChange = () => { resetModelCache(); if (sim.b && !sim.started) buildSim(sim.seed); };
 $('quality').onchange = (e) => { stage.setQuality(e.target.value); store.set('tb.quality', e.target.value); };
+// roofs off round the camera's focus or everywhere, and which floor of the buildings is in view (roofCut.js)
+$('roofs').value = store.get('tb.roofs') || 'selective';
+$('floor').value = store.get('tb.floor') || 'auto';
+$('roofs').onchange = (e) => { store.set('tb.roofs', e.target.value); if (view) view.roofMode = e.target.value; };
+$('floor').onchange = (e) => { store.set('tb.floor', e.target.value); if (view) view.floorPlane = e.target.value; };
 
 function lockEditing(on) {
   document.querySelectorAll('#panel input, #panel select, #panel button, #panel textarea').forEach((el) => {
