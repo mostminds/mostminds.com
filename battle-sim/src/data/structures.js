@@ -245,4 +245,15 @@ Object.assign(STRUCTURES, TROUPE_STRUCTURES); // Carnival of Chaos: rides, attra
 Object.assign(STRUCTURES, MANOR_STRUCTURES); // Morgrain Manor: hedges, galleries, tiers, piers, glass (manor.js)
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)
 for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
+// Everything that stands on the field can be broken: a def without its own strength gets one from what it
+// is made of and how big it is. Ground that units stand on (tiers, piers, stages, floors, mosaics, wards) and
+// set pieces that are part of the land (waterfalls, vents, lifts) stay whole.
+const KEEP = /^(tier|pier|bedrock|ironWalk|bellTier|theatreStage|mosaic|runeWard|containCircle|waterfall|steamVent|brassElevator|rail$|sundial|garden|graveyard)/;
+const NATURE = { tree: 90, pine: 80, hauntedTree: 120, deadTree: 60, graveThorn: 40, rock: 400 };
+for (const [id, d] of Object.entries(STRUCTURES)) {
+  if (d.hp || d.level || d.floor || d.walkOn || d.weapon || KEEP.test(id)) continue;
+  const area = (d.w || 1) * (d.h || 1);
+  d.hp = NATURE[id] ?? Math.round(Math.min(1500, (d.blocksMove ? 80 : 45) * Math.sqrt(area) * (/keep|wreck|Tower|Dome|House/.test(id) ? 3 : 1)));
+  d.prop = true; // broke by blasts and by anyone cutting a way through; nobody sets out to tear it down
+}
 export const isWeapon = (type) => !!STRUCTURES[type]?.weapon;

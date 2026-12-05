@@ -38,6 +38,8 @@ const STRUCT_LOD = [34, 80, 150];
 const NOTHING = new THREE.BufferGeometry();
 NOTHING.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
 
+const TREEY = (d) => /tree|pine|oak|thorn/i.test(d.model || '') || /tree|pine|thorn/i.test(d.id || '');
+
 export class LandView {
   constructor(stage) {
     this.stage = stage;
@@ -137,7 +139,7 @@ export class LandView {
       m.userData.meshes = [];
       m.traverse((c) => { if (c.isMesh) m.userData.meshes.push(c); });
       m.userData.tall = new THREE.Box3().setFromObject(m).max.y - base;
-      if (def.hp && !def.weapon) {
+      if (def.hp && !def.weapon && !def.prop) {
         const bar = makeBar(0xd8b04a);
         bar.position.y = (def.level || def.losHeight || 1) * LEVEL_H + 0.7;
         setBar(bar, s.hp / (s.maxHp || def.hp), Math.min(3, 0.6 + Math.max(w, h) * 0.3));
@@ -624,7 +626,7 @@ export class LandView {
   /** plants, beasts and oddments of the land, by its climate: decoration only, thinner at lower graphics settings */
   buildScenery(b) {
     if (this.sceneryGroup) { this.root.remove(this.sceneryGroup); disposeDeep(this.sceneryGroup); }
-    const g = (this.sceneryGroup = new THREE.Group()); this.scenery = [];
+    const g = (this.sceneryGroup = new THREE.Group()); this.scenery = []; this.sceneryAt = new Map();
     this.root.add(g);
     const plan = LAND_SCENERY[b.biome];
     if (!plan) return;
@@ -655,6 +657,7 @@ export class LandView {
         o.position.set(px, wet ? -0.11 : this.heightAt ? this.heightAt(px, pz) : 0, pz);
         o.rotation.y = r * Math.PI * 2; o.scale.multiplyScalar(s0 + (s1 - s0) * h2(x, y, li + 21));
         g.add(o); this.scenery.push(o); made++;
+        const key = (x >> 1) * 4096 + (y >> 1); (this.sceneryAt ||= new Map()).has(key) ? this.sceneryAt.get(key).push(o) : this.sceneryAt.set(key, [o]);
       }
     });
   }
@@ -849,6 +852,7 @@ export class LandView {
   structStage(i) {
     const b = this.b, s = b.structures[i], m = this.structModels[i], def = STRUCTURES[s.type];
     if (!m || !s.maxHp) return;
+    if (TREEY(def)) return; // a tree stands whole until it falls
     const g = def.weapon ? b.guns.find((x) => x.si === i) : null;
     const r = g ? g.hp / g.maxHp : s.hp / s.maxHp;
     const stage = r > 0.66 ? 0 : r > 0.33 ? 1 : 2;
@@ -909,6 +913,37 @@ export class LandView {
     m.add(group);
     m.userData.frac = { chunks, order, mat, group };
     return m.userData.frac;
+  }
+
+  // Set dressing caught in a blast is wrecked: flattened, knocked askew and darkened, with splinters thrown up.
+  wreckScenery(x, y, r) {
+    if (!this.sceneryAt) return;
+    for (let gy = (Math.floor(y - r)) >> 1; gy <= (Math.ceil(y + r)) >> 1; gy++) for (let gx = (Math.floor(x - r)) >> 1; gx <= (Math.ceil(x + r)) >> 1; gx++) {
+      const list = this.sceneryAt.get(gx * 4096 + gy);
+      if (!list) continue;
+      for (const o of list) {
+        if (o.userData.wrecked || Math.hypot(o.position.x - x, o.position.z - y) > r) continue;
+        o.userData.wrecked = true;
+        const k = o.id;
+        o.scale.y *= 0.3; o.rotation.x += ((k % 7) - 3) * 0.12; o.rotation.z += ((k % 5) - 2) * 0.15;
+        o.traverse((c) => { if (c.isMesh && c.material && c.material.color && !c.userData.charred) { c.material = c.material.clone(); c.material.color.multiplyScalar(0.45); c.userData.charred = true; } });
+        this.fx?.splinters?.(o.position.clone().setY(o.position.y + 0.4), new THREE.Vector3(o.position.x - x, 1, o.position.z - y).normalize(), 5, 0.8, 0x5a4a32);
+      }
+    }
+  }
+
+  // A tree comes down: it leans away from the blow, then crashes over, throwing leaves and splinters.
+  fell(i, e) {
+    const m = this.structModels[i], s = this.b.structures[i];
+    this.uninstance(i);
+    if (m.userData.lod) { setLod(m, 0); m.userData.lod = null; }
+    const cx = s.x + s.w / 2, cz = s.y + s.h / 2;
+    let ax = Math.sin(i * 2.17), az = Math.cos(i * 2.17);
+    const src = e && e.from !== undefined && e.from !== null ? this.b.units[e.from] : null;
+    if (src) { const dx = cx - src.x, dz = cz - src.y, l = Math.hypot(dx, dz); if (l > 0.1) { ax = dx / l; az = dz / l; } }
+    this.toppling ||= [];
+    this.toppling.push({ m, ax, az, a: 0, w: 0.15, rx: m.rotation.x, rz: m.rotation.z, done: false, x: cx, z: cz, h: m.userData.tall || 3 });
+    this.fx?.splinters?.(new THREE.Vector3(cx, 0.5, cz), new THREE.Vector3(ax, 0.6, az), 8, 1, 0x6a4a2a);
   }
 
   // The first n chunks in falling order come down (or go back up, when repairs have been made).
@@ -1114,12 +1149,13 @@ export class LandView {
         if (e.dmg > 0) st && this.stage.splat(v.set(st.x + st.w / 2, (STRUCTURES[st.type].level || 1) * LEVEL_H + 0.9, st.y + st.h / 2), e.dmg);
         if (st && e.dmg >= 20) st && this.stage.puff(v.set(st.x + st.w / 2, 0.6, st.y + st.h / 2), 0xb0a898, 0.4, 0.7);
       } else if (e.type === 'structDestroyed') {
-        const st = b.structures[e.s], m = this.structModels[e.s];
-        const fr = m && !STRUCTURES[st.type].weapon ? this.fracture(e.s) : null;
+        const st = b.structures[e.s], m = this.structModels[e.s], sd = STRUCTURES[st.type];
+        if (m && TREEY(sd)) { this.fell(e.s, e); continue; }
+        const fr = m && !sd.weapon ? this.fracture(e.s) : null;
         if (fr) { fr.mat.color.setScalar(0.55); this.dropChunks(fr, fr.chunks.length); if (m.userData.bar) m.userData.bar.visible = false; m.userData.stage = 3; } // it comes down in pieces and lies there
         else { if (m) m.visible = false; this.addRubble(st); }
         for (let k = 0; k < 4; k++) st && this.stage.puff(v.set(st.x + Math.random() * st.w, 0.5 + Math.random(), st.y + Math.random() * st.h).clone(), 0xb0a898, 0.8, 1.6);
-        msgs.push({ side: e.side >= 0 ? e.side : 0, text: `${STRUCTURES[st.type].name} ${STRUCTURES[st.type].door ? 'is broken open' : 'collapses'}` });
+        if (!sd.prop) msgs.push({ side: e.side >= 0 ? e.side : 0, text: `${sd.name} ${sd.door ? 'is broken open' : 'collapses'}` });
       } else if (e.type === 'hit') {
         const u = b.units[e.id];
         this.unitPos(u, 1, v); v.y += this.models[u.id].userData.top + 0.25;
@@ -1139,7 +1175,10 @@ export class LandView {
         const sh = b.ships[e.ship];
         st.ring(v.set(e.x + 0.5, 0.05, e.y + 0.5), 2, 0xffffff, 0.8);
         msgs.push({ side: sh.side, text: `${sh.def.name} comes ashore: ${e.n} troops${e.gun ? ' and a siege weapon' : ''} landed` });
+      } else if (e.type === 'blastAt') {
+        this.wreckScenery(e.x, e.y, e.r + 0.4);
       } else if (e.type === 'explode') {
+        this.wreckScenery(e.x, e.y, e.r);
         v.set(e.x, 0.6, e.y);
         st.ring(v.clone().setY(0.05), e.r, 0x9a6aff, 0.8);
         for (let k = 0; k < 7; k++) st.puff(v.clone().add(new THREE.Vector3((Math.random() - 0.5) * e.r, Math.random() * 2, (Math.random() - 0.5) * e.r)), [0x9a6aff, 0x6aff9a, 0xffb040][k % 3], 0.8, 1.4);
@@ -1829,6 +1868,24 @@ export class LandView {
           if (car.userData.fire) car.userData.fire.scale.setScalar(moving ? 0.8 + Math.sin(t * 11) * 0.3 : 0.4);
         }
       }
+    }
+    // trees coming down: they pick up speed as they go, strike the ground, bounce a little, then lie there
+    if (this.toppling && this.toppling.length) {
+      const h = Math.min(0.05, dt) * Math.max(1, Math.min(3, speed));
+      this.toppling = this.toppling.filter((q) => {
+        if (q.done) return false;
+        q.w += 3.2 * h; q.a += q.w * h;
+        if (q.a >= Math.PI / 2 - 0.08) {
+          q.a = Math.PI / 2 - 0.08; q.done = true;
+          const tip = new THREE.Vector3(q.x + q.ax * q.h * 0.7, 0.3, q.z + q.az * q.h * 0.7);
+          for (let k = 0; k < 3; k++) this.stage.puff(tip.clone().add(new THREE.Vector3((k - 1) * 0.5, 0, (k - 1) * 0.3)), 0x8a7a5a, 0.6, 1.2);
+          this.fx?.splinters?.(tip, new THREE.Vector3(0, 1, 0), 10, 1, 0x4a6a2a);
+        }
+        // lean about the horizontal axis at right angles to the fall
+        q.m.rotation.set(0, 0, 0);
+        q.m.rotateOnWorldAxis(new THREE.Vector3(q.az, 0, -q.ax), q.a);
+        return true;
+      });
     }
     // masonry in the air
     if (this.tumbling.length) {

@@ -479,6 +479,7 @@ export function damageStructure(b, idx, dmg, from) {
 // blast damage to anything built within r tiles of (x, y)
 export function hitStructuresAt(b, x, y, r, dmg) {
   burnSupply(b, x, y, r, dmg); // blasts burn stockpiles and crates (supply.js)
+  if (dmg >= 20) b.events.push({ type: 'blastAt', x, y, r }); // the view flattens the shrubs, fences and clutter there
   const seen = new Set();
   for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
     if (xx < 0 || yy < 0 || xx >= b.W || yy >= b.H) continue;
@@ -874,7 +875,7 @@ function repairDuty(b, u, mend) {
   if (!u.job || b.tick % 10 === 0) {
     let best = null, bd = Infinity;
     b.structures.forEach((s, idx) => {
-      if (s.destroyed || !s.maxHp || STRUCTURES[s.type].weapon || s.hp >= s.maxHp || !mine(s.side)) return;
+      if (s.destroyed || !s.maxHp || STRUCTURES[s.type].weapon || STRUCTURES[s.type].prop || s.hp >= s.maxHp || !mine(s.side)) return;
       const d = Math.hypot(s.x + s.w / 2 - u.x, s.y + s.h / 2 - u.y) - (1 - s.hp / s.maxHp) * 6;
       if (d < bd) { bd = d; best = { s: idx }; }
     });

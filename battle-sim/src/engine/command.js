@@ -360,7 +360,7 @@ function engineerDuty(b, u) {
   // nothing to haul or build: wait at the nearest held point rather than wander into the fighting
   const home = byDist[0];
   if (home && b.cmd.fighters[u.side] >= 4 && (b.tick + u.id) % 3) {
-    if (gapTo(u, home.x, home.y) <= 3) return b.structures.every((st) => st.destroyed || !st.maxHp || st.hp >= st.maxHp); // unless something needs mending
+    if (gapTo(u, home.x, home.y) <= 3) return b.structures.every((st) => st.destroyed || !st.maxHp || STRUCTURES[st.type].prop || st.hp >= st.maxHp); // unless something needs mending
     return goTo(b, u, `pt${home.id}`, home.x, home.y);
   }
   return false;
