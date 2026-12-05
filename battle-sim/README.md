@@ -801,6 +801,30 @@ a rally point.
 The household musters 0.95 times the map's budget and the host 1.1 times; eight headless battles at those odds
 split four each.
 
+
+### The Morgrain Vault (the mode's third map)
+
+The Subterranean Vault, "the Guardian's Repository" (`src/data/vault.js`, site `vault`, 144 x 144). Every room is cut
+from solid rock: whatever is not floor is a level-3 `bedrock` slab. The host comes down by the Private Brass Elevator
+in the north-west; the wardens hold the Central Rotunda Gallery, the Spatial-Loop Security Corridor round it and the
+hall behind the Circular Astrolabe Vault Door. Three ways lead in: the great door (it must be broken), the narrow
+service passage beside it, and a sappers' tunnel to the Private Viewing Salon.
+
+| Room | What the first side to hold it gains |
+| --- | --- |
+| Astrolabe Sentinel Guardroom | supply, the Astrolabe Sentinels |
+| Rare Manuscripts Chamber | the Astral Magus, the archivists |
+| Reliquaries & Fine Art Wing | supply, the Reliquary Guardians |
+| Gemstones & Bullion Treasury | supply, the Gem-Clad Hoard Dragon, six Gilded Knights, three Gemstone Golems |
+| Private Viewing Salon | supply, the Shadow-Veiled Dancers, the courtesans as Star-Weavers |
+| Arcane Containment Alcove | the Warlock; its failed circle is an open demon gate |
+
+New props (`src/render/props/manor.js`): the astrolabe vault door, the brass elevator, bullion stacks, gem chests, the
+strongbox, display cases, reliquaries, paintings, scroll racks, lecterns, rune wards and the containment circle. The
+treasury's units are the estate's Treasure Vault units, remodelled for both maps: the dragon has gold horns, spines and
+claws and jewels set in its plates (`hoard` option in `bodies/monsters.js`), and the knights wear full sun-gold plate.
+The wardens start with 0.6 of the points and the host with 1.3, because the wardens reach most rooms first.
+
 ## Balance notes
 - **Ammunition first.** Three Supply at every rally point are held back for ammunition and medicine; building, repairs and tribute cannot take them.
 - **Mercenaries** cost more to hire, come in smaller companies, and draw wages. Unpaid, they desert.

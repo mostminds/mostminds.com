@@ -104,6 +104,15 @@ function tierGeo(k, def, w, h) {
     }
     return k;
   }
+  if (skin === 'vault') {
+    // the living rock a vault is cut from, faced with dressed black stone: a plinth, pilasters, a brass course
+    k.box(w, top, h, 0, 0, 0, hex, 0.85).box(w + 0.1, 0.24, h + 0.1, 0, 0, 0, hex, 0.6).box(w + 0.06, 0.07, h + 0.06, 0, top * 0.62, 0, BRASS, 0.9).box(w + 0.08, 0.12, h + 0.08, 0, top - 0.12, 0, hex, 1.3);
+    if (w * h < 400) {
+      for (let x = 2; x < w; x += 4) for (const sd of [-1, 1]) k.box(0.5, top - 0.12, 0.14, -w / 2 + x, 0, sd * (h / 2 + 0.03), hex, 1.12);
+      for (let z = 2; z < h; z += 4) for (const sd of [-1, 1]) k.box(0.14, top - 0.12, 0.5, sd * (w / 2 + 0.03), 0, -h / 2 + z, hex, 1.12);
+    }
+    return k;
+  }
   if (skin === 'basalt') {
     // black basalt: a solid step whose rim is a palisade of six-sided columns
     k.box(w, top - 0.06, h, 0, 0, 0, hex, 0.8).box(w - 0.3, 0.06, h - 0.3, 0, top - 0.06, 0, hex, 1.25);
@@ -624,5 +633,113 @@ Object.assign(structures, {
     k.cyl(0.33, 0.33, 0.07, 0, 1.2, 0, BRASS, 1.2, 10).cyl(0.33, 0.33, 0.07, 0, 2.2, 0, BRASS, 1.2, 10);
     k.cyl(0.5, 0.3, 0.34, 0, 3.08, 0, c, 1.25, 8).box(0.98, 0.14, 0.98, 0, 3.42, 0, c, 0.95);
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const g = new THREE.ConeGeometry(0.07, 0.22, 4); g.translate(Math.cos(a) * 0.42, 3.2, Math.sin(a) * 0.42); k.add(g, c, 1.4); }
+  }),
+  // ---- the Subterranean Vault ----
+  // the Circular Astrolabe Vault Door: a great brass wheel of rings and gear teeth set in a stone frame
+  manorVaultDoor: (def, w, h) => piece(`vdoor:${w}x${h}`, (k, kg) => {
+    const along = w >= h, L = Math.max(w, h), R = 1.75, CY = 1.85, c = 0x26242c;
+    const B = (lu, hh, dv, u, y, v, col, kk) => (along ? k.box(lu, hh, dv, u, y, v, col, kk) : k.box(dv, hh, lu, v, y, u, col, kk));
+    const disc = (K2, r0, th, off, col, kk, seg = 28) => { const g = new THREE.CylinderGeometry(r0, r0, th, seg); if (along) g.rotateX(Math.PI / 2); else g.rotateZ(Math.PI / 2); g.translate(along ? 0 : off, CY, along ? off : 0); K2.add(g, col, kk); };
+    for (const sd of [-1, 1]) B(0.5, 4.1, 1.2, sd * (L / 2 + 0.2), 0, 0, c, 0.85);
+    B(L + 0.9, 0.5, 1.2, 0, 3.75, 0, c, 1.0); B(L + 0.9, 0.12, 1.3, 0, 0, 0, c, 0.6);
+    disc(k, R, 0.34, 0, def.color, 0.75); disc(k, R * 0.86, 0.44, 0, def.color, 1.05); disc(k, R * 0.55, 0.54, 0, 0x3a3842, 1.1); disc(k, R * 0.3, 0.66, 0, def.color, 1.25, 12);
+    for (const sd of [-1, 1]) { disc(kg, R * 0.7, 0.02, sd * 0.235, 0x6a3aff, 0.55); disc(k, R * 0.66, 0.03, sd * 0.24, def.color, 0.9); disc(kg, 0.16, 0.04, sd * 0.35, 0xb8c8ff, 1, 8); }
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2, u = Math.cos(a) * (R + 0.08), y = CY + Math.sin(a) * (R + 0.08);
+      const g = new THREE.BoxGeometry(0.2, 0.26, 0.3); g.rotateZ(a - Math.PI / 2); if (!along) g.rotateY(Math.PI / 2); g.translate(along ? u : 0, y, along ? 0 : u); k.add(g, def.color, 0.9);
+      if (i % 5 === 0) for (const sd of [-1, 1]) { const uu = Math.cos(a + 0.3) * R * 0.7, yy = CY + Math.sin(a + 0.3) * R * 0.7; (along ? kg.ball(0.07, uu, yy, sd * 0.3, 0xc8a0ff) : kg.ball(0.07, sd * 0.3, yy, uu, 0xc8a0ff)); }
+    }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI; const g = new THREE.BoxGeometry(R * 1.7, 0.09, 0.5); g.rotateZ(a); if (!along) g.rotateY(Math.PI / 2); g.translate(0, CY, 0); k.add(g, IRON, 1.6); }
+  }),
+  // the Private Brass Elevator: a cage on its platform, the winding gear above
+  manorElevator: (def, w, h) => piece(`lift:${w}x${h}`, (k, kg) => {
+    const c = def.color, Hh = 3.4;
+    k.box(w - 0.2, 0.2, h - 0.2, 0, 0, 0, 0x2a2428, 1).box(w - 0.5, 0.05, h - 0.5, 0, 0.2, 0, c, 0.6).box(w - 0.1, 0.16, h - 0.1, 0, Hh, 0, c, 0.9);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.cyl(0.1, 0.12, Hh, sx * (w / 2 - 0.25), 0.2, sz * (h / 2 - 0.25), c, 1.1, 8);
+    for (let i = 1; i < w * 2; i++) { const x = -w / 2 + 0.25 + i * ((w - 0.5) / (w * 2)); k.box(0.04, Hh - 0.3, 0.04, x, 0.3, -h / 2 + 0.25, c, 1.2); if (Math.abs(x) > 0.8) k.box(0.04, Hh - 0.3, 0.04, x, 0.3, h / 2 - 0.25, c, 1.2); }
+    for (let i = 1; i < h * 2; i++) for (const sx of [-1, 1]) k.box(0.04, Hh - 0.3, 0.04, sx * (w / 2 - 0.25), 0.3, -h / 2 + 0.25 + i * ((h - 0.5) / (h * 2)), c, 1.2);
+    for (const y of [1.2, 2.4]) k.ring(Math.min(w, h) / 2 - 0.3, 0.03, 0, y, 0, Math.PI / 2, 0, c, 1.3);
+    k.ring(0.7, 0.09, -0.5, Hh + 0.75, 0, 0, 0, c, 0.9).ring(0.45, 0.07, 0.6, Hh + 0.6, 0, 0, 0, c, 1.1).cyl(0.03, 0.03, 4, 0, Hh + 0.2, 0, IRON, 1.5, 4);
+    kg.ball(0.14, 0, Hh - 0.25, 0, 0xfff0b0).ball(0.06, -0.5, Hh + 0.75, 0.1, 0xb8c8ff);
+  }),
+  manorBullion: (def, w, h) => piece(`bullion:${w}x${h}`, (k) => {
+    const ax = w >= h;
+    for (let l = 0; l < 4; l++) for (let i = 0; i < 5 - l; i++) for (let j = 0; j < 2; j++) { const u = -0.72 + l * 0.18 + i * 0.36, v = -0.2 + j * 0.4; k.box(ax ? 0.32 : 0.36, 0.13, ax ? 0.36 : 0.32, ax ? u : v, l * 0.14, ax ? v : u, def.color, 0.85 + 0.25 * hash(l, i, j)); }
+    k.box(ax ? 1.9 : 0.9, 0.05, ax ? 0.9 : 1.9, 0, -0.02, 0, 0x2a1c14);
+  }),
+  manorGemChest: (def) => piece('gemchest', (k, kg) => {
+    k.box(0.8, 0.42, 0.56, 0, 0, 0, 0x3a2418, 1).box(0.84, 0.06, 0.6, 0, 0.16, 0, BRASS, 1.1).box(0.1, 0.42, 0.6, -0.3, 0, 0, BRASS, 1).box(0.1, 0.42, 0.6, 0.3, 0, 0, BRASS, 1);
+    const lid = new THREE.CylinderGeometry(0.28, 0.28, 0.8, 10, 1, false, 0, Math.PI); lid.rotateZ(Math.PI / 2); lid.rotateX(-1.9); lid.translate(0, 0.55, -0.34); k.add(lid, 0x3a2418, 0.9);
+    const G = [0xff3a5a, 0x3ad8a8, 0x4a8aff, 0xe8c040, 0xc86aff, 0xffffff];
+    for (let i = 0; i < 12; i++) { const g = new THREE.OctahedronGeometry(0.07 + 0.03 * hash(i, 3)); g.translate((hash(i, 1) - 0.5) * 0.6, 0.44 + 0.08 * hash(i, 7), (hash(i, 2) - 0.5) * 0.4); kg.add(g, G[i % G.length], 0.9); }
+    for (let i = 0; i < 5; i++) k.cyl(0.05, 0.05, 0.015, 0.5 + 0.08 * hash(i, 4), 0.01, (hash(i, 5) - 0.5) * 0.6, 0xe8c040, 1, 8);
+  }),
+  manorStrongbox: (def, w, h) => piece('strongbox', (k, kg) => {
+    k.box(1.7, 2.0, 1.5, 0, 0, 0, def.color, 0.9).box(1.8, 0.14, 1.6, 0, 0, 0, def.color, 0.6).box(1.8, 0.12, 1.6, 0, 2.0, 0, def.color, 1.2).box(1.4, 1.7, 0.06, 0, 0.16, 0.76, def.color, 1.25);
+    for (const x of [-0.75, 0.75]) for (const y of [0.2, 1.0, 1.8]) for (const z of [-0.7, 0.7]) k.ball(0.06, x, y, z, BRASS, 1.2);
+    const d = new THREE.CylinderGeometry(0.3, 0.3, 0.08, 16); d.rotateX(Math.PI / 2); d.translate(0, 1.1, 0.83); k.add(d, BRASS, 1.1);
+    for (let i = 0; i < 4; i++) { const g = new THREE.BoxGeometry(0.75, 0.05, 0.05); g.rotateZ((i * Math.PI) / 4); g.translate(0, 1.1, 0.88); k.add(g, BRASS, 1.3); }
+    kg.ball(0.05, 0, 1.1, 0.92, 0x8a5aff);
+  }),
+  // a relic under glass on a plinth
+  manorDisplay: (def, w, h, place) => { const v = vOf(place, 5); return piece(`display:${v}`, (k, kg) => {
+    k.box(0.8, 0.9, 0.8, 0, 0, 0, def.color, 0.9).box(0.9, 0.08, 0.9, 0, 0.9, 0, BRASS, 1.1).box(0.9, 0.06, 0.9, 0, 1.75, 0, BRASS, 1.1);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.04, 0.8, 0.04, sx * 0.41, 0.97, sz * 0.41, BRASS, 1.2);
+    k.box(0.5, 0.05, 0.5, 0, 0.98, 0, BLOOD, 1.3);
+    const col = [0xe8c040, 0x3ad8a8, 0xc86aff, 0xff5a6a, 0xb8c8ff][v];
+    if (v === 0) { k.ring(0.16, 0.035, 0, 1.22, 0, Math.PI / 2, 0, 0xe8c040, 1.2); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const g = new THREE.ConeGeometry(0.03, 0.14, 4); g.translate(Math.cos(a) * 0.16, 1.32, Math.sin(a) * 0.16); k.add(g, 0xe8c040, 1.2); } kg.ball(0.04, 0.16, 1.24, 0, 0xff3a5a); }
+    else if (v === 1) { const g = new THREE.OctahedronGeometry(0.2); g.scale(1, 1.4, 1); g.translate(0, 1.36, 0); kg.add(g, col, 0.9); }
+    else if (v === 2) { k.cyl(0.04, 0.1, 0.08, 0, 1.03, 0, BRASS, 1, 6).cyl(0.02, 0.02, 0.22, 0, 1.1, 0, BRASS, 1, 5); const g = new THREE.SphereGeometry(0.16, 10, 8); g.translate(0, 1.44, 0); kg.add(g, col, 0.8); }
+    else if (v === 3) { k.box(0.06, 0.5, 0.02, 0, 1.05, 0, 0xd8dce4, 1.2).box(0.22, 0.04, 0.04, 0, 1.12, 0, 0xe8c040, 1).cyl(0.02, 0.02, 0.1, 0, 1.0, 0, BLOOD, 1, 5); kg.ball(0.03, 0, 1.14, 0.03, col); }
+    else { k.ball(0.15, 0, 1.2, 0, BONE, 1).box(0.16, 0.1, 0.16, 0, 1.02, 0.02, BONE, 0.9); kg.ball(0.03, -0.05, 1.22, 0.13, 0x8aff6a).ball(0.03, 0.05, 1.22, 0.13, 0x8aff6a); }
+    kg.box(0.78, 0.02, 0.78, 0, 1.74, 0, 0xb8dce8, 0.35);
+  }); },
+  manorReliquary: (def) => piece('reliquary', (k, kg) => {
+    const g0 = 0xe8c040;
+    k.box(1.6, 0.5, 1.2, 0, 0, 0, 0x26242c, 1).box(1.3, 0.9, 0.8, 0, 0.5, 0, g0, 0.8).box(1.4, 0.08, 0.9, 0, 1.4, 0, g0, 1.1);
+    const roof = new THREE.ConeGeometry(0.85, 0.7, 4); roof.rotateY(Math.PI / 4); roof.scale(1, 1, 0.62); roof.translate(0, 1.83, 0); k.add(roof, g0, 0.95);
+    for (const sx of [-1, 1]) { const pin = new THREE.ConeGeometry(0.08, 0.6, 4); pin.translate(sx * 0.62, 1.75, 0); k.add(pin, g0, 1.2); }
+    k.box(0.04, 0.4, 0.04, 0, 2.15, 0, g0, 1.2).box(0.24, 0.04, 0.04, 0, 2.4, 0, g0, 1.2);
+    for (let i = 0; i < 4; i++) { kg.box(0.16, 0.5, 0.02, -0.45 + i * 0.3, 0.7, 0.41, [0xff3a5a, 0x3ad8a8, 0x4a8aff, 0xc86aff][i], 0.8); kg.box(0.16, 0.5, 0.02, -0.45 + i * 0.3, 0.7, -0.41, [0xc86aff, 0x4a8aff, 0x3ad8a8, 0xff3a5a][i], 0.8); }
+    candle(k, kg, -0.7, 0.5, 0.45); candle(k, kg, 0.7, 0.5, 0.45);
+  }),
+  // a framed painting on a stand, lit by its own lamp
+  manorPainting: (def, w, h, place) => { const v = vOf(place, 4); return piece(`painting:${v}:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, P = [[0x1a2a4a, 0xc8a040, 0x6a1a2a], [0x2a1a3a, 0xd8d0c0, 0x1a3a2a], [0x3a1414, 0xe8c040, 0x14141c], [0x14303a, 0xb8c8ff, 0x3a2a1a]][v];
+    const B = (K2, lu, hh, dv, u, y, v2, col, kk) => (ax ? K2.box(lu, hh, dv, u, y, v2, col, kk) : K2.box(dv, hh, lu, v2, y, u, col, kk));
+    B(k, 1.8, 1.5, 0.1, 0, 0.7, 0, 0xb08a3a, 1.0); B(k, 1.56, 1.26, 0.12, 0, 0.82, 0, P[0], 1.2);
+    for (const sd of [-1, 1]) { B(k, 1.0, 0.5, 0.02, -0.2, 0.86, sd * 0.065, P[2], 1.3); B(k, 0.4, 0.9, 0.02, 0.4, 0.95, sd * 0.07, P[1], 0.9); B(kg, 0.14, 0.14, 0.02, -0.5, 1.7, sd * 0.075, P[1], 0.9); }
+    B(k, 0.08, 0.7, 0.3, -0.7, 0, 0, 0x2a1c14, 1); B(k, 0.08, 0.7, 0.3, 0.7, 0, 0, 0x2a1c14, 1); B(k, 0.5, 0.05, 0.3, 0, 2.3, 0, BRASS, 1); (ax ? kg.ball(0.06, 0, 2.26, 0, FLAME) : kg.ball(0.06, 0, 2.26, 0, FLAME));
+  }); },
+  // pigeonholes of scrolls and codices
+  manorScrollRack: (def, w, h) => piece(`scrolls:${w}x${h}`, (k, kg) => {
+    const ax = w >= h, L = Math.max(w, h) - 0.1;
+    const B = (lu, hh, dv, u, y, v, col, kk) => (ax ? k.box(lu, hh, dv, u, y, v, col, kk) : k.box(dv, hh, lu, v, y, u, col, kk));
+    B(L, 1.9, 0.6, 0, 0, 0, def.color, 0.75); B(L + 0.08, 0.08, 0.68, 0, 1.9, 0, def.color, 1.2);
+    for (let r = 0; r < 5; r++) for (let i = 0; i < Math.round(L * 3); i++) {
+      const u = -L / 2 + 0.17 + i * ((L - 0.34) / (Math.round(L * 3) - 1)), y = 0.16 + r * 0.36;
+      for (const sd of [-1, 1]) { const g = new THREE.CylinderGeometry(0.07, 0.07, 0.1, 7); if (ax) g.rotateX(Math.PI / 2); else g.rotateZ(Math.PI / 2); g.translate(ax ? u : sd * 0.3, y + 0.08, ax ? sd * 0.3 : u); k.add(g, hash(i, r, sd + 2) > 0.3 ? 0xd8cfb0 : BOOKS[(i + r) % BOOKS.length], 0.9 + 0.2 * hash(i, r)); }
+    }
+    (ax ? kg.ball(0.05, L / 2 - 0.2, 2.06, 0, 0x8a5aff) : kg.ball(0.05, 0, 2.06, L / 2 - 0.2, 0x8a5aff));
+  }),
+  manorLectern: (def) => piece('lectern', (k, kg) => {
+    k.box(0.5, 0.1, 0.5, 0, 0, 0, def.color, 0.8).cyl(0.07, 0.1, 1.0, 0, 0.1, 0, def.color, 1, 6);
+    const top = new THREE.BoxGeometry(0.7, 0.06, 0.5); top.rotateX(0.5); top.translate(0, 1.2, 0); k.add(top, def.color, 1.1);
+    for (const sx of [-1, 1]) { const pg = new THREE.BoxGeometry(0.28, 0.03, 0.4); pg.rotateX(0.5); pg.translate(sx * 0.15, 1.25, 0.01); k.add(pg, 0xe8e2d0, 1); }
+    kg.ball(0.05, 0, 1.5, 0, 0xb8a0ff).ball(0.03, 0.12, 1.42, 0.05, 0xb8a0ff).ball(0.03, -0.1, 1.6, -0.03, 0xb8a0ff);
+    candle(k, kg, 0.3, 1.3, -0.2);
+  }),
+  // a ward cut into the floor: rings and sigils that glow
+  manorWard: (def, w, h) => piece(`ward:${w}x${h}`, (k, kg) => {
+    const R = Math.min(w, h) / 2 - 0.1, col = def.color;
+    for (const [r, t] of [[R, 0.035], [R * 0.72, 0.025], [R * 0.4, 0.02]]) { const g = new THREE.TorusGeometry(r, t, 4, 40); g.rotateX(Math.PI / 2); g.translate(0, 0.03, 0); kg.add(g, col, 0.9); }
+    const n = R > 2 ? 12 : 6;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const g = new THREE.BoxGeometry(R * 0.26, 0.012, 0.035); g.rotateY(-a + (i % 2 ? 0.6 : -0.6)); g.translate(Math.cos(a) * R * 0.86, 0.03, Math.sin(a) * R * 0.86); kg.add(g, col, 1);
+      const g2 = new THREE.BoxGeometry(R * 1.3, 0.01, 0.025); g2.rotateY(a); g2.translate(0, 0.03, 0); if (i < n / 2) kg.add(g2, col, 0.6);
+      if (R > 2 && i % 3 === 0) { k.cyl(0.14, 0.2, 1.5, Math.cos(a) * R, 0, Math.sin(a) * R, 0x26242c, 1, 6); const cr = new THREE.OctahedronGeometry(0.16); cr.scale(1, 1.6, 1); cr.translate(Math.cos(a) * R, 1.85, Math.sin(a) * R); kg.add(cr, col, 1); }
+    }
+    k.box(0.02, 0.01, 0.02, 0, 0, 0, 0x101014);
   }),
 });

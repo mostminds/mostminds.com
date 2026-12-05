@@ -34,8 +34,11 @@ const ROSTER = [
   ['manor_abomination', 'Zombie Abomination', 'troll', H({ species: 'ogre', outfit: 'tatters', skin: 0x6a7a5a, cloth: 0x3a2a2a, weapon: 'cleaver', scale: 2.2, bare: true }), { k: 1.6, abilities: [{ type: 'cleave', radius: 1, mult: 0.6 }, { type: 'poison', damage: 4, chance: 0.4 }] }],
   ['manor_raised', 'Raised Dead', 'skeleton', { body: 'skeleton', weapon: 'sword', glow: 0x8a5aff }, { k: 0.9 }],
   // ---- the treasure room ----
-  ['manor_goldKnight', 'Gilded Knight', 'knight', H({ outfit: 'knight', skin: PALE, cloth: 0x6a0a1a, armor: 0xe8c040, trim: 0x3ad8a8, weapon: 'longsword', shield: true, helm: 'full', scale: 1.1 }), { k: 1.5, abilities: [{ type: 'protect', style: 'ranged', reduction: 0.3 }] }],
-  ['manor_goldDragon', 'Gem-Clad Hoard Dragon', 'drake', { body: 'dragon', scale: 1.5, scales: 0xe8c040, belly: 0x3ad8a8, glow: 0xff4a6a }, { k: 1.2 }],
+  ['manor_goldKnight', 'Gilded Knight', 'knight', H({ outfit: 'sunGold', skin: PALE, cloth: 0x6a0a1a, cloth2: 0x3a0612, armor: 0xf0c040, trim: 0x3ad8a8, gem: 0xff2a4a, weapon: 'longsword', shield: true, helm: 'full', plume: 0xc81a3a, cloak: true, glow: 0xffe08a, scale: 1.18 }), { k: 1.5, abilities: [{ type: 'protect', style: 'ranged', reduction: 0.3 }] }],
+  ['manor_goldDragon', 'Gem-Clad Hoard Dragon', 'drake', { body: 'dragon', scale: 1.7, scales: 0xe8b830, belly: 0x3ad8a8, glow: 0xff4a6a, hoard: true }, { k: 1.2 }],
+  ['manor_gemGolem', 'Gemstone Golem', 'golem', { body: 'golem', stone: 0x2ab89a, scale: 1.25, glow: 0xb8fff0 }, { k: 0.8, abilities: [{ type: 'protect', style: 'ranged', reduction: 0.4 }] }],
+  ['manor_reliquary', 'Reliquary Guardian', 'knight', H({ outfit: 'knight', skin: 0xd8d0c0, cloth: 0x2a1a4a, armor: 0xd8dce4, trim: 0xe8c040, weapon: 'greatsword', helm: 'full', plume: 0x6a3aff, cloak: true, scale: 1.12 }), { k: 1.3 }],
+  ['manor_sentinel', 'Astrolabe Sentinel', 'golem', { body: 'golem', stone: 0x8a6a2a, scale: 1.1, glow: 0x9a6aff }, { k: 0.6 }],
   // ---- the wizards ----
   ['manor_necromancer', 'Crypt Necromancer', 'necromancer', H({ outfit: 'necromancer', skin: 0xb8b8a8, cloth: 0x140f1e, weapon: 'staff', hood: true, robe: true }), { k: 2.2, lore: 'death', projectile: 'shadow' }],
   ['manor_natureMage', 'Thorn-Warden', 'cleric', H({ outfit: 'mage', skin: PALE, cloth: 0x1e3a1a, weapon: 'staff', hood: true, robe: true }), { k: 2.2, lore: 'nature', projectile: 'holy', maxHit: 12 }],

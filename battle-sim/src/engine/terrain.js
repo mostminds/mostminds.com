@@ -1,6 +1,7 @@
 // Terrain codes shared by engine, renderer and editor.
 import { manorTerrain } from '../data/manor.js'; // the Morgrain estate (imports nothing)
 import { bathTerrain } from '../data/bathhouse.js'; // the Morgrain bathhouse
+import { vaultTerrain } from '../data/vault.js'; // the Morgrain vault
 import { carnivalTerrain } from '../data/carnival.js'; // the Carnival of Chaos grounds (the module imports nothing)
 export const GRASS = 0, SAND = 1, SHALLOW = 2, DEEP = 3;
 // FORD: a gravel crossing through a river. It is the only water land troops will walk through.
@@ -29,6 +30,7 @@ export const MAP_SHAPES = {
   carnival: 'Carnival of Chaos grounds',
   manor: 'Morgrain estate',
   bathhouse: 'Morgrain bathhouse',
+  vault: 'Morgrain vault',
   isles: 'Island chain and mainland',
 };
 
@@ -178,6 +180,7 @@ export function generateTerrain(shape, size, seed = 7) {
   if (shape === 'carnival') return carnivalTerrain(size);
   if (shape === 'manor') return manorTerrain(size);
   if (shape === 'bathhouse') return bathTerrain(size);
+  if (shape === 'vault') return vaultTerrain(size);
   const t = new Uint8Array(size * size);
   const S = size, f = 6 / S;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

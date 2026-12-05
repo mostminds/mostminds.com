@@ -227,6 +227,11 @@ function dragon(def, o = {}) {
   const old = def?.id === 'drake' || (o.scale ?? 1) >= 1.2;
   const rnd = rng(hashStr(def?.id || 'dragon'));
   const C = dragonPalette(o, old);
+  // a hoard dragon (o.hoard): horns, spines and claws of gold, cut gems set down the back, neck and tail
+  const GEMS = [0xff2a4a, 0x2ad8a0, 0x3a7aff, 0xc85aff, 0xfff0b0];
+  const jewel = (at, r, i) => H.sphere(r, 8).scale(1, 0.75, 1).at(...at).color(GEMS[i % GEMS.length]).pbr(0.1, 0.3).glow(0.55).lod(1);
+  const bezel = (at, r) => H.sphere(r * 1.35, 8).scale(1, 0.45, 1).at(at[0], at[1] - r * 0.25, at[2]).color(0xf0c040).pbr(0.25, 1).lod(1);
+  if (o.hoard) Object.assign(C, { horn: [0xffe08a, 0xe8b830, 0x9a6a14], spine: [0xf0c040, 0x2ad8a0], claw: 0xd8a020, deep: mix(C.deep, 0xb07a10, 0.5), frillA: 0xb01a3a, frillB: 0xff5a7a });
   // proportions: the wyrmling is a youngster (big head and eyes, short muzzle, stubby horns, small wings)
   const K = old
     ? { chest: [0.22, 0.25, 0.3], neck: [0.155, 0.128, 0.108, 0.098], snout: 0.37, headS: 1.0, head: 1.36, wing: 1.0, spineH: 0.115, tailR: 1.08, leg: 1.2, det: 0.97 }
@@ -278,6 +283,7 @@ function dragon(def, o = {}) {
     for (let i = 0; i < 9; i++) {
       const z = 0.4 - i * 0.105, y = 0.775 + 0.03 * Math.sin((i / 8) * Math.PI) - (i > 6 ? 0.015 : 0) + (i < 1 ? -0.02 : 0);
       p.push(...S.mirrorX([S.ellipsoid(0.03, 0.016, 0.04).rot(0, 0, -24).at(0.058, y, z).color(C.deep).pbr(0.42).blend(0.008)]));
+      if (o.hoard) for (const sx of [1, -1]) { torso.hard.push(bezel([sx * 0.062, y + 0.014, z], 0.017), jewel([sx * 0.062, y + 0.02, z], 0.017, i + (sx > 0 ? 0 : 2))); if (i % 2 === 0) torso.hard.push(bezel([sx * 0.15, y - 0.07, z], 0.022), jewel([sx * 0.15, y - 0.062, z], 0.022, i + 1)); }
     }
     // dorsal spines
     for (let i = 0; i < 9; i++) {
@@ -314,6 +320,7 @@ function dragon(def, o = {}) {
     for (let k = 0; k < nsp; k++) {
       const f = (k + 0.35) / nsp, c = lerp3(a, b, f), r = lerp(ra, rb, f) * 1.12;
       const hgt = K.spineH * (0.85 + 0.25 * (i + f) / 3);
+      if (o.hoard) { const g = add3(c, mul3(dor, r * 0.62)); for (const sx of [1, -1]) n.hard.push(jewel([g[0] + sx * r * 0.62, g[1], g[2]], 0.016, i * 3 + k + (sx > 0 ? 0 : 1))); }
       n.hard.push(spike(add3(c, mul3(dor, r * 0.86)), add3(dor, mul3(t, -0.55)), hgt, hgt * 0.3, C.spine[0], mul3(t, -1), 0.35, 0.34).shade((x, yy) => (yy > 0.55 ? C.spine[1] : null)).lod(1));
     }
   }
@@ -373,6 +380,7 @@ function dragon(def, o = {}) {
     for (let k = 0; k < 2; k++) {
       const f = (k + 0.3) / 2, c = lerp3(a, b, f), r = lerp(ra, rb, f);
       const hgt = K.spineH * lerp(0.95, 0.4, (i + f) / 5);
+      if (o.hoard) { const g = add3(c, mul3(dor, r * 0.6)); for (const sx of [1, -1]) n.hard.push(jewel([g[0] + sx * r * 0.66, g[1], g[2]], Math.max(0.008, r * 0.2), i * 2 + k + (sx > 0 ? 1 : 3))); }
       n.hard.push(spike(add3(c, mul3(dor, r * 0.86)), add3(dor, mul3(t, -0.6)), hgt, hgt * 0.3, C.spine[0], mul3(t, -1), 0.35, 0.34).shade((x, yy) => (yy > 0.55 ? C.spine[1] : null)).lod(1));
     }
     if (i === 4) dragonTailEnd(n, b, tr[5], C, old);
