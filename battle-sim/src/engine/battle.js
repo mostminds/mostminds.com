@@ -72,6 +72,13 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
     maxTicks: scn.maxTicks || 3000, winner: null, structures: [],
     buckets: new Map(),
   };
+  // stairs between the floors of a many-storeyed house (data/draynor.js): each floor is its own plate of the map and
+  // a stair joins a tile on one plate to a tile on another. Soldiers path and walk through them like any step.
+  if (scn.links && scn.links.length) {
+    b.links = new Map(); b.plates = scn.plates || null;
+    const tie = (i, j) => { if (!b.links.has(i)) b.links.set(i, []); b.links.get(i).push(j); };
+    for (const l of scn.links) { const i = l.a[1] * W + l.a[0], j = l.b[1] * W + l.b[0]; tie(i, j); tie(j, i); }
+  }
   const defs = {};
   const getDef = (id) => (defs[id] ||= roster[id] ? prepareDef(roster[id]) : null);
   b.getDef = getDef;
@@ -547,7 +554,7 @@ function bfs(b, sources, side, maxD = INF) {
     b.passCache.set(side, pc);
   }
   const { open, brk } = pc, level = b.level, ladder = b.ladder;
-  const pcost = b.pathCost || null; // the carnival's ride hazards cost extra steps to cross (rides.js)
+  const pcost = b.pathCost || null, links = b.links || null; // the carnival's ride hazards cost extra steps to cross (rides.js)
   const dist = new Int16Array(N).fill(INF);
   const buckets = [[]];
   for (const s of sources) if (dist[s] === INF) { dist[s] = 0; buckets[0].push(s); }
@@ -580,6 +587,9 @@ function bfs(b, sources, side, maxD = INF) {
         const nd = d + cost;
         if (nd < dist[n] && nd < INF) { dist[n] = nd; (buckets[nd] ||= []).push(n); }
       }
+      // the stairs to another floor
+      const lk = links && iOpen ? links.get(i) : null;
+      if (lk) for (const n of lk) { if (open[n] !== 1) continue; const nd = d + 3; if (nd < dist[n]) { dist[n] = nd; (buckets[nd] ||= []).push(n); } }
     }
   }
   return dist;
@@ -1209,6 +1219,9 @@ export function walk(b, u, f, range, stop = null) {
       if (v < bv && canStand(b, nx, ny, u.def.size, u.id, u.side)) { bv = v; best = 1; bx = nx; by = ny; }
       else if (best < 0 && f[n] === here && !side && canStand(b, nx, ny, u.def.size, u.id, u.side)) side = [nx, ny];
     }
+    // up or down a stair to another floor, if that is the shorter way
+    let jump = false;
+    if (b.links && !(b.tick - (u.stairT ?? -99) < 24)) { const lk = b.links.get(hi); if (lk) for (const n of lk) { const nx = n % b.W, ny = (n - nx) / b.W; if (f[n] + 1 < bv && canStand(b, nx, ny, u.def.size, u.id, u.side)) { bv = f[n]; best = 1; bx = nx; by = ny; jump = true; side = null; } } }
     // blocked by a crowd: sometimes step sideways to flow around it
     if (best < 0 && side && b.rng.next() < 0.4) { best = 1; bx = side[0]; by = side[1]; }
     if (best < 0 && u.heavy && (side = shove(b, u, f, here))) { best = 1; bx = side[0]; by = side[1]; } // heavy troops push lesser ones aside (roles.js)
@@ -1217,10 +1230,12 @@ export function walk(b, u, f, range, stop = null) {
       return;
     }
     occupy(b, u, 0);
-    face(u, bx, by);
+    if (!jump) face(u, bx, by);
     { const from = u.y * b.W + u.x, to = by * b.W + bx; if (!b.span[to]) u.under = false; else if (!b.span[from]) u.under = b.level[from] < 2; }
     u.x = bx; u.y = by; u.moved++;
+    if (jump) { u.px = bx; u.py = by; u.under = false; u.stairT = b.tick; b.events.push({ type: 'stair', id: u.id }); }
     occupy(b, u, 1);
+    if (jump) return;
   }
 }
 

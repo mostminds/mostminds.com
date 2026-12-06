@@ -1,6 +1,7 @@
 import { readyLandmarks } from './realms.js';
 import { BOSS_STRUCTURES } from './carnivalUnits.js';
 import { MANOR_STRUCTURES } from './manor.js';
+import { DRAYNOR_STRUCTURES } from './draynor.js';
 import { TROUPE_STRUCTURES } from './carnivalTroupe.js';
 // Placeable map objects. w/h in tiles. Flags drive the engine:
 //  blocksMove: impassable        blocksLos: stops arrows/spells (losHeight: how tall, in levels)
@@ -243,6 +244,7 @@ Object.assign(STRUCTURES, CARNIVAL_STRUCTURES);
 Object.assign(STRUCTURES, BOSS_STRUCTURES); // Carnival of Chaos: Festerglut's vats, tent-pole walls (carnivalUnits.js)
 Object.assign(STRUCTURES, TROUPE_STRUCTURES); // Carnival of Chaos: rides, attractions, food stalls and set dressing (carnivalTroupe.js)
 Object.assign(STRUCTURES, MANOR_STRUCTURES); // Draynor Manor: hedges, galleries, tiers, piers, glass (manor.js)
+Object.assign(STRUCTURES, DRAYNOR_STRUCTURES); // the Main House: its walls, floors, roofs and furniture (draynor.js)
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)
 for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
 // Buildings at the scale of the people on the field: a soldier stands about a tile tall, so a cottage, an inn, a
@@ -250,7 +252,7 @@ for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
 // model was made for; the view scales the model up to the footprint (landView makeStruct). The hand-laid maps
 // (Draynor and the Carnival) keep their rooms as they were drawn.
 export const BUILD_K = 1.6;
-const HANDLAID = new Set([...Object.keys(CARNIVAL_STRUCTURES), ...Object.keys(BOSS_STRUCTURES), ...Object.keys(TROUPE_STRUCTURES), ...Object.keys(MANOR_STRUCTURES)]);
+const HANDLAID = new Set([...Object.keys(CARNIVAL_STRUCTURES), ...Object.keys(BOSS_STRUCTURES), ...Object.keys(TROUPE_STRUCTURES), ...Object.keys(MANOR_STRUCTURES), ...Object.keys(DRAYNOR_STRUCTURES)]);
 const NOT_A_BUILDING = /wall|Wall|gate|Gate|fence|Fence|palisade|Palisade|hedge|Hedge|rail|Rail|barricade|Barricade|sandbag|crates|rock|Rock|statue|Statue|fountain|Fountain|drum|Drum|pit|Pit|ring|Ring|nest|perch|hoard|Hoard|balloon|Balloon|wheel|Wheel|idol|Idol|altar|Altar|herdstone|monolith|Monolith|sphinx|Sphinx|mirror|Mirror|lantern|Lantern|siegeYard|bones|Bones/;
 for (const [id, d] of Object.entries(STRUCTURES)) {
   if (HANDLAID.has(id) || !d.blocksMove || d.stretch || d.stretch2 || d.level || d.weapon || d.door || (d.w || 1) < 2 || (d.h || 1) < 2 || NOT_A_BUILDING.test(id)) continue;

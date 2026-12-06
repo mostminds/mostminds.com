@@ -42,6 +42,9 @@ catch (err) { console.info('camp models not available yet', err?.message || err)
 // Draynor Manor's hedges, galleries, tiers, piers and glass
 try { const m = await import('./props/manor.js'); Object.assign(STRUCT, m.structures || {}); }
 catch (err) { console.info('manor models not available yet', err?.message || err); }
+// the Draynor Main House: its walls, papers, floors, roofs, stairs and furniture
+try { const m = await import('./props/draynor.js'); Object.assign(STRUCT, m.structures || {}); }
+catch (err) { console.warn('Draynor house models not available', err?.message || err); }
 // the neutrals: the Morbus carnival, the mercenary camps and the beast lairs (optional until sculpted)
 try { const m = await import('./props/carnival.js'); Object.assign(STRUCT, m.structures || {}); }
 catch (err) { console.info('carnival and camp models not available yet', err?.message || err); }

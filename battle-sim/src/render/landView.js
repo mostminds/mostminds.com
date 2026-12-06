@@ -208,7 +208,7 @@ export class LandView {
       // a railway laid for a line of supply is drawn as one curving track with the line (see load)
       // a camp's works know their rally point: tents turn their doors to it, ring works face out from it and
       // are built as stoutly as the ring they belong to (campPlace)
-      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, ...this.campPlace(s, w, h) });
+      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, face: s.face, skin: s.skin, tall: s.tall, ...this.campPlace(s, w, h) });
       if (s.point !== undefined) m.userData.out = this.campPlace(s, w, h).out;
       // a building enlarged to the scale of the soldiers (structures.js BUILD_K): its model was made for the old footprint
       const grow = def.w0 && !def.weapon ? Math.min(Math.max(w, h) / Math.max(def.w0, def.h0), Math.min(w, h) / Math.min(def.w0, def.h0)) : 1;
@@ -322,6 +322,21 @@ export class LandView {
   }
 
   /** where a camp work stands against its rally point: { out: [dx, dz] from the point to it, tier: its ring } */
+  /** move the camera to the plate of the floor the Floor selector names, keeping its place over the house */
+  toPlate(plates) {
+    const want = { auto: null, 0: '0', 1: '1', 2: '2', 3: '2', b1: 'b1', b2: 'b2' }[this.floorPlane] ?? null;
+    if (want === this.plateWant) return;
+    this.plateWant = want;
+    const st = this.stage, tg = st.controls ? st.controls.target : null;
+    const to = plates.find((p) => p.key === want);
+    if (!tg || !to) { this.plateKey = want; return; }
+    const from = plates.find((p) => tg.x >= p.x && tg.z >= p.y && tg.x < p.x + p.w && tg.z < p.y + p.h);
+    const d = from ? new THREE.Vector3(to.x - from.x, 0, to.y - from.y) : new THREE.Vector3(to.x + to.w / 2 - tg.x, 0, to.y + to.h / 2 - tg.z);
+    tg.add(d); st.camera.position.add(d); st.controls.update?.();
+    this.plateKey = want;
+    this.say?.(`${to.name}`);
+  }
+
   campPlace(s, w, h) {
     const p = s.point !== undefined && this.b.cmd ? this.b.cmd.points[s.point] : null;
     if (!p) return {};
@@ -1713,10 +1728,14 @@ export class LandView {
     if (!b) return;
     this.time = t; this.speed = speed; WIND_T.value = t;
     // roofs and upper floors off round the camera's focus (roofCut.js); new and broken pieces pick up the patch
-    const rm = this.roofMode || 'never';
+    // a house of many floors (data/draynor.js): the Floor selector carries the camera to that floor's plate
+    const plates = b.plates;
+    if (plates) this.toPlate(plates);
+    const fp = plates || isNaN(Number(this.floorPlane)) ? 'auto' : this.floorPlane;
+    const rm = plates && (this.roofMode || 'never') === 'never' && this.plateKey === '0' ? 'selective' : this.roofMode || 'never';
     if (rm !== 'never') {
       const st = this.stage, tg = st.controls ? st.controls.target : null;
-      if (tg) setCut(rm, this.floorPlane, tg, st.camera.position.distanceTo(tg));
+      if (tg) setCut(rm, fp, tg, st.camera.position.distanceTo(tg));
       if (((this.cutTurn = (this.cutTurn || 0) + 1) % 30) === 1) this.cutWorks();
       if (!this.insideOn) { this.insideOn = true; for (const m of this.structModels || []) if (m && m.userData.inside) m.userData.inside.visible = true; }
     } else {
