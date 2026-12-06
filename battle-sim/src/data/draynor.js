@@ -41,7 +41,8 @@ export const DRAYNOR_STRUCTURES = {
   drTurret:    F('Bay tower', 'drTurret', 5, 5, { blocksMove: true, blocksLos: true, losHeight: 3, hp: 2400, instanced: false, color: 0x7a4a3e }),
   drRoof:      F('Slate roof', 'drRoof', 4, 4, { stretch: true, stretch2: true, floor: true, instanced: false, color: 0x3a3438 }),
   drEndBay:    F('End pavilion', 'drEndBay', 12, 2, { blocksMove: true, blocksLos: true, losHeight: 3, hp: 4000, instanced: false, color: 0x9c9078 }),
-  drConservatory: F('Conservatory', 'drConservatory', 18, 6, { floor: true, instanced: false, hp: 1500, color: 0xa8c8cc }),
+  drCryptDome: F('Crypt dome', 'drCryptDome', 26, 26, { floor: true, instanced: false, hp: 4000, color: 0x50545e }),
+  drConservatory: F('Conservatory', 'drConservatory', 18, 10, { floor: true, instanced: false, hp: 1500, color: 0xa8c8cc, noCut: true, instanced: false }),
   drGable:     F('Entrance pavilion', 'drGable', 9, 2, { floor: true, instanced: false, color: 0x7a4a3e }),
   drFloor:     F('Floor', 'drFloor', 4, 4, { stretch: true, stretch2: true, floor: true, color: 0x3a2418 }),
   drVoid:      F('The void', 'drVoid', 4, 4, { stretch: true, stretch2: true, floor: true, blocksMove: true, blocksLos: true, losHeight: 3, color: 0x050408 }),
@@ -134,10 +135,10 @@ export const DRAYNOR_STRUCTURES = {
   drEstateGate: F('Estate gate', 'drEstateGate', 6, 1, { door: true, hp: 1400, instanced: false, color: 0x16161a, noCut: true, instanced: false }),
   drBench2:    F('Garden bench', 'drGardenBench', 2, 1, { cover: true, color: 0x1a1a1e }),
   drClockTower: F('Clock tower', 'drClockTower', 7, 7, { floor: true, instanced: false, color: 0x8a8880 }),
-  drGateTower: F('Gate tower', 'drGateTower', 5, 5, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x8a8880 }),
+  drGateTower: F('Gate tower', 'drGateTower', 5, 5, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x8a8880, noCut: true, instanced: false }),
   drGatePier:  F('Gate pier', 'drGatePier', 2, 2, { ...solid, blocksLos: true, losHeight: 2, hp: 1200, color: 0x8a8880, noCut: true, instanced: false }),
-  drScreenWall: F('Balustraded screen', 'drScreenWall', 4, 1, { stretch: true, ...solid, instanced: false, hp: 500, color: 0x8a8880 }),
-  drPavilion:  F('Domed pavilion', 'drPavilion', 6, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 2600, instanced: false, color: 0x8a8880 }),
+  drScreenWall: F('Balustraded screen', 'drScreenWall', 4, 1, { stretch: true, ...solid, instanced: false, hp: 500, color: 0x8a8880, noCut: true, instanced: false }),
+  drPavilion:  F('Domed pavilion', 'drPavilion', 6, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 2600, instanced: false, color: 0x8a8880, noCut: true, instanced: false }),
   drRotunda:   F('The rotunda', 'drRotunda', 16, 16, { floor: true, overWater: true, instanced: false, color: 0x8a8880 }),
   drBlank:     F('Rotunda pier', 'drBlank', 2, 2, { floor: true, overWater: true, blocksMove: true, blocksLos: true, losHeight: 3, instanced: false, color: 0x8a8880 }),
   drColonnade: F('Colonnade', 'drColonnade', 4, 1, { stretch: true, cover: true, color: 0x8a8880 }),
@@ -394,7 +395,7 @@ export function generateDraynorHouse(ctx) {
     flr('crimson', 52, 30, 3, 8); put('drWall', 51, 33, { len: 5, rot: 1, skin: 'slate' }); put('drWall', 55, 33, { len: 5, rot: 1, skin: 'slate' });
     put('drDoor', 52, 37, { side: 1 });                                            // the mourners' door, to the garden
     flr('flag', 31, 22, 3, 3);                                                     // the passage from the opera wing
-    place('glassDome', ox + 32, oy + 11, { len: 26, wid: 26 }, true);
+    place('drCryptDome', ox + 32, oy + 11, SK({}), true);
     put('drDais', 41, 20, { len: 7, wid: 7 }); put('drCanopy', 43, 22);
     for (const [px, py] of [[55, 23], [44, 12], [44, 35]]) put('drColumn', px, py);
     for (const [px, py] of [[37, 17], [51, 17], [37, 30], [50, 30]]) put('drObelisk', px, py);
@@ -456,7 +457,7 @@ export function generateDraynorHouse(ctx) {
   for (const tx of [B2.ox - 2, MX - 3, MX + HW - 2, OW.ox + 41]) place0('drTurret', tx, HY + HD - 2, SK({}), true); // bay towers where the wings meet
   place('drGable', HX + 29, HY + HD - 1, SK({}), true);
   for (const bx of [HX + 4, HX + HW - 16]) place('drEndBay', bx, HY + HD, SK({}), true);   // the end pavilions of the south front
-  place0('drConservatory', 133, HY + HD, SK({}), true);   // the conservatory against the east wing's garden front
+  place0('drConservatory', 117, HY - 11, SK({}), true);   // the conservatory in the back yard, north of the house
   place('drClockTower', HX + 30, HY + HD - 8, SK({}), true);            // the clock tower over the entrance
   // the Master's Courtyard, in the arms of the U
   {

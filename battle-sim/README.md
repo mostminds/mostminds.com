@@ -731,9 +731,14 @@ Vault. The household defends; the host forms up in the south. No railway or ball
   - The roofscape follows the house's own from the air: on each block a ring of steep grey slate ranges with hipped
     corners, cross gables breaking out to the eaves, a lead flat in the middle crossed by lesser ranges, glazed
     lantern lights on the flat, a roof-walk rail, arcaded chimney stacks and iron cresting.
-  - A glass conservatory (`drConservatory`) stands against the east wing's garden front: a stone plinth, a white iron
+  - A glass conservatory (`drConservatory`) stands in the back yard, north of the house: a stone plinth, a white iron
     frame of arched lights, three hipped glass roofs with the middle one raised, palms and ferns in tubs. Units walk
     through it; it is scenery with a floor, not walls.
+  - The Count's crypt stands under `drCryptDome`: a sixteen-sided ashlar drum with a mullioned light and a rose in
+    every face between pinnacled buttresses, a ribbed lead dome with lucarnes, a balustraded gallery and a columned
+    lantern under an ogee cap. The entrance arch of the house holds a great oak door.
+  - Garden ornaments, the gate and the front screens are marked `noCut` in data/draynor.js: the roof cutaway leaves
+    them whole.
   - The balustraded screens that sweep from the gate towers to the corner pavilions keep their curve and are drawn
     unbroken: each tile of the sweep carries a pier and the wall run on to the next tile (`jx`, `jy` on the piece).
     `tools/smoke.cjs --shots file.json` takes further pictures (`[{post, out}]`) from one run.
