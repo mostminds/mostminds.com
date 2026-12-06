@@ -731,6 +731,9 @@ Vault. The household defends; the host forms up in the south. No railway or ball
   - The roofscape follows the house's own from the air: on each block a ring of steep grey slate ranges with hipped
     corners, cross gables breaking out to the eaves, a lead flat in the middle crossed by lesser ranges, glazed
     lantern lights on the flat, a roof-walk rail, arcaded chimney stacks and iron cresting.
+  - A glass conservatory (`drConservatory`) stands against the east wing's garden front: a stone plinth, a white iron
+    frame of arched lights, three hipped glass roofs with the middle one raised, palms and ferns in tubs. Units walk
+    through it; it is scenery with a floor, not walls.
   - Furniture, doors, garden pieces and fittings are drawn in fine in `render/props/draynorFine1.js` to
     `draynorFine3.js`, which replace the plainer builders of the same name. A grain shader on the shared prop material
     gives every surface a fine texture up close. `node tools/modelshot.cjs --models drBed,drDesk --out shot.png`

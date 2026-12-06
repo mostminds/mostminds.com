@@ -664,6 +664,60 @@ export const structures = {
       }
     }, alongZ ? 1 : 0);
   },
+  // the conservatory against the garden front: a stone plinth, a white iron frame of arched lights, three hipped
+  // glass roofs side by side with the middle one raised under a lantern, iron cresting; palms and ferns in tubs inside
+  drConservatory: (def, w, h) => piece(`conservatory:${w}x${h}`, (k, kg, tk, gl) => {
+    const FR = 0xd8dcd6, GL = 0xa8c8cc, a = w / 2 - 0.15, b = h / 2 - 0.15, He = 3.5;
+    // the floor and the plinth
+    for (let x = -w / 2; x < w / 2; x++) for (let z = -h / 2; z < h / 2; z++) k.box(0.98, 0.05, 0.98, x + 0.5, 0, z + 0.5, (x + z) & 1 ? 0x8e8a80 : 0x4a4640);
+    const wallRun = (x0, z0, x1, z1, door) => {
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 1.5), ry = Math.atan2(-(z1 - z0), x1 - x0);
+      const put = (g) => { g.rotateY(ry); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); return g; };
+      for (let i = 0; i <= n; i++) { const u = -len / 2 + i * len / n; k.add(put(bx(0.12, He, 0.12, u, 0, 0)), FR); k.add(put(bx(0.2, 0.12, 0.2, u, He - 0.5, 0)), FR, 0.94); }
+      for (let i = 0; i < n; i++) {
+        const u = -len / 2 + (i + 0.5) * len / n, pw = len / n - 0.12, dr = door && Math.abs(u) < 1.6;
+        if (!dr) { const pl = bx(pw + 0.12, 0.6, 0.3, u, 0, 0); tk.geo(put(planarUV(pl, 1.4)), 'honey'); k.add(put(bx(pw + 0.16, 0.06, 0.36, u, 0.6, 0)), HONEY, 1.08); }
+        const y0 = dr ? 0.05 : 0.66;
+        if (!dr) gl.add(put(bx(pw, He - 0.9 - y0, 0.03, u, y0, 0)), GL);
+        k.add(put(bx(0.04, He - 0.9 - y0, 0.05, u, y0, 0)), FR); for (const y of [y0 + (He - 0.9 - y0) / 3, y0 + 2 * (He - 0.9 - y0) / 3]) if (!dr) k.add(put(bx(pw, 0.04, 0.05, u, y, 0)), FR);
+        // the arched head of each light
+        const ar = archGeo(pw, 0.2, pw / 2, 0.07); ar.translate(0, He - 0.9, -0.035); ar.translate(u, 0, 0); k.add(put(ar), FR);
+        gl.add(put(bx(pw, 0.5, 0.03, u, He - 0.9, 0)), GL);
+      }
+      k.add(put(bx(len + 0.2, 0.14, 0.22, 0, He - 0.3, 0)), FR); k.add(put(bx(len + 0.3, 0.08, 0.3, 0, He - 0.04, 0)), FR, 0.94);
+      for (let i = 0; i < n * 3; i++) k.add(put(bx(0.06, 0.1, 0.06, -len / 2 + (i + 0.5) * len / (n * 3), He - 0.16, 0.14)), FR, 0.88);
+    };
+    wallRun(-a, b, a, b, true); wallRun(a, b, a, -b); wallRun(-a, -b, -a, b); wallRun(a, -b, -a, -b);
+    // the three hipped roofs
+    const bw = (2 * a) / 3;
+    for (let i = 0; i < 3; i++) {
+      const cx = -a + (i + 0.5) * bw, mid = i === 1, y0 = He + (mid ? 0.9 : 0), hx = bw / 2, rise = mid ? 2.3 : 1.9, rz = Math.max(0.4, b - hx), yt = y0 + rise;
+      if (mid) for (const [x0, z0, x1, z1] of [[-hx, b, hx, b], [hx, b, hx, -b], [-hx, -b, -hx, b], [hx, -b, -hx, -b]]) {
+        const len = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), put = (g) => { g.rotateY(ry); g.translate(cx + (x0 + x1) / 2, 0, (z0 + z1) / 2); return g; };
+        gl.add(put(bx(len, 0.9, 0.03, 0, He, 0)), GL); for (let u = -len / 2; u <= len / 2 + 0.01; u += len / Math.round(len / 0.75)) k.add(put(bx(0.06, 0.9, 0.06, u, He, 0)), FR); k.add(put(bx(len + 0.16, 0.08, 0.16, 0, y0 - 0.04, 0)), FR);
+      }
+      gl.add(faces([[[cx - hx, y0, b], [cx + hx, y0, b], [cx, yt, rz]], [[cx - hx, y0, -b], [cx + hx, y0, -b], [cx, yt, -rz]],
+        [[cx + hx, y0, -b], [cx + hx, y0, b], [cx, yt, rz], [cx, yt, -rz]], [[cx - hx, y0, -b], [cx - hx, y0, b], [cx, yt, rz], [cx, yt, -rz]]]), GL);
+      const bar = (x0, z0, x1, z1) => { const d = new THREE.Vector3(x1 - x0, rise, z1 - z0), bl = d.length(), g = bx(0.05, 0.05, bl, 0, 0, bl / 2); g.lookAt(d); g.translate(cx + x0, y0, z0); k.add(g, FR); };
+      for (const sx of [-1, 1]) { for (let z = -b; z <= b + 0.01; z += (2 * b) / 8) bar(sx * hx, z, 0, Math.sign(z) * Math.min(Math.abs(z), rz)); for (const sz of [-1, 1]) bar(sx * hx * 0.5, sz * b, 0, sz * rz); }
+      for (const sz of [-1, 1]) bar(0, sz * b, 0, sz * rz);
+      k.box(0.1, 0.1, 2 * rz + 0.1, cx, yt - 0.03, 0, FR);
+      for (let z = -rz; z <= rz + 0.01; z += 0.4) k.box(0.03, 0.2, 0.03, cx, yt + 0.05, z, FR).cone(0.05, 0.12, cx, yt + 0.25, z, FR, 1, 4);
+      for (const sz of [-1, 1]) k.cyl(0.03, 0.05, 0.8, cx, yt, sz * rz, FR, 1, 5).ball(0.08, cx, yt + 0.85, sz * rz, GILT);
+      if (i < 2) k.box(0.24, 0.1, 2 * b, cx + hx, He + 0.02, 0, 0x8c9099);   // the lead gutter between two roofs
+      // a hanging lamp under each roof
+      k.box(0.02, 1.2, 0.02, cx, He - 0.2, 0, IRON).box(0.22, 0.26, 0.22, cx, He - 0.5, 0, IRON); kg.box(0.16, 0.2, 0.16, cx, He - 0.47, 0, 0xffc070);
+    }
+    // palms and ferns in tubs, a bench between
+    const tub = (x, z, kind) => {
+      k.box(0.7, 0.5, 0.7, x, 0.05, z, 0x5a4630).box(0.76, 0.06, 0.76, x, 0.5, z, 0x3c2e20).box(0.76, 0.06, 0.76, x, 0.14, z, 0x3c2e20);
+      if (kind) { k.cyl(0.07, 0.11, 2.0, x, 0.55, z, 0x5c4a34, 1, 6); for (let j = 0; j < 9; j++) { const an = j * 0.7 + x, g = bx(0.24, 0.03, 1.3, 0, 0, 0.65); g.rotateX(0.35 + (j % 3) * 0.22); g.rotateY(an); g.translate(x, 2.5, z); k.add(g, j % 2 ? 0x2e6a34 : 0x24562c); } }
+      else for (let j = 0; j < 10; j++) { const an = j * 0.63 + z, g = bx(0.16, 0.03, 0.8, 0, 0, 0.4); g.rotateX(-0.5 - (j % 3) * 0.2); g.rotateY(an); g.translate(x, 0.56, z); k.add(g, j % 2 ? 0x3a7a3c : 0x2c6230); }
+    };
+    for (let i = 0; i < 3; i++) { const cx = -a + (i + 0.5) * bw; tub(cx - bw * 0.3, -b + 0.9, 1); tub(cx + bw * 0.3, -b + 0.9, i !== 1); tub(cx - bw * 0.36, b - 0.9, 0); if (i !== 1) tub(cx + bw * 0.36, b - 0.9, 0); }
+    k.box(1.8, 0.07, 0.5, 0, 0.45, -b + 0.8, 0x4a3420).box(1.8, 0.5, 0.06, 0, 0.5, -b + 0.56, 0x4a3420); for (const sx of [-1, 1]) k.box(0.08, 0.45, 0.5, sx * 0.85, 0, -b + 0.8, IRON);
+    k.box(3.4, 0.07, 1.0, 0, 0, b + 0.6, 0x6e6a62).box(3.0, 0.07, 0.6, 0, 0.07, b + 0.4, 0x7a766c);
+  }),
   // the frontispiece: the arched door between two slim octagonal turrets with ogee caps and spikes, a canted oriel
   // of three tiers rising over the door to a lettered parapet, the family's arms on its corbel, lanterns, steps.
   // The clock tower rises behind it.
