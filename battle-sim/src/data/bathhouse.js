@@ -118,11 +118,11 @@ export function generateBathhouse(ctx) {
   P(66, 36, 2, 'post', 'Tea & Tonic Bar');
   P(96, 36, 2, 'post', 'Astronomy Alcove');
   folk('manor_muse', 'bar', [[60, 28], [64, 28], [68, 28], [72, 32], [62, 31], [70, 25]]);
-  folk('manor_vintner', 'bar', [[58, 25], [62, 25], [66, 25]]);
+  folk('manor_bathMaid', 'bar', [[58, 25], [62, 25], [66, 25]]);
   folk('manor_courtesan', 'astral', [[90, 28], [98, 28], [102, 31], [92, 32], [98, 30], [90, 25], [101, 26]], 'manor_starWeaver');
-  folk('manor_archivist', 'astral', [[88, 29], [103, 27], [97, 24]]);
-  perk('Tea & Tonic Bar', { supply: 25, residents: 'bar', lore: 'feast', text: 'The tea and tonic bar: its cellar, the Lyric Muses of the Velvet Opera and the vintners' });
-  perk('Astronomy Alcove', { residents: 'astral', lore: 'storm', mage: 'manor_magus', text: 'The astronomy alcove: the Astral Courtesans become Star-Weavers, and the Astral Magus and his archivists join them' });
+  folk('manor_courtesan', 'astral', [[88, 29], [103, 27], [97, 24]], 'manor_starWeaver');
+  perk('Tea & Tonic Bar', { supply: 25, residents: 'bar', lore: 'feast', text: 'The tea and tonic bar: its cellar, the Lyric Muses of the Velvet Opera and the bath maids' });
+  perk('Astronomy Alcove', { residents: 'astral', lore: 'storm', mage: 'manor_starMistress', text: 'The astronomy alcove: the Astral Courtesans become Star-Weavers, and the Star-Mistress joins them' });
 
   // ---- the Central Reflecting Atrium: the dark pool, the iron walkways across it, the colonnade above ----
   place('ironWalk1', 80, 47, { len: 2, wid: 20 });
@@ -141,9 +141,9 @@ export function generateBathhouse(ctx) {
   pet('manor_peacock', [[64, 42], [97, 42], [64, 70], [97, 70], [76, 45]], 8); pet('manor_panther', [[60, 60], [101, 52]], 6);
   P(81, 42, 1, 'post', 'Upper Colonnade');
   P(81, 70, 2, 'post', 'Central Reflecting Atrium');
-  folk('manor_automaton', 'atrium', [[66, 48], [95, 48], [66, 65], [95, 65]]);
-  folk('manor_mirror', 'atrium', [[72, 67], [89, 67], [60, 57], [101, 57], [70, 46], [91, 46]]);
-  perk('Central Reflecting Atrium', { residents: 'atrium', lore: 'storm', assets: 'poolBeast', text: 'The atrium: the Clockwork and Mirror Automata wake, and the thing in the reflecting pool obeys' });
+  folk('manor_bathMaid', 'atrium', [[66, 48], [95, 48], [66, 65], [95, 65]]);
+  folk('manor_bather', 'atrium', [[72, 67], [89, 67], [60, 57], [101, 57], [70, 46], [91, 46]], 'manor_succubus');
+  perk('Central Reflecting Atrium', { residents: 'atrium', lore: 'storm', assets: 'poolBeast', text: 'The atrium: the bathing concubines become succubi, the maids join them, and the thing in the reflecting pool obeys' });
 
   // ---- the Cedar and Slate Sauna Wing ----
   wall(true, 76, 53, 109, [[78, 85], [57, 61], [100, 104]]);
@@ -156,8 +156,9 @@ export function generateBathhouse(ctx) {
   for (const [bx, by] of [[70, 81], [72, 83], [71, 82]]) put('bubbler', bx, by);
   place('wallFountain', 71, 78); place('brazier', 85, 78); place('brazier', 77, 79);
   P(81, 85, 2, 'post', 'Cedar & Slate Sauna Wing');
-  folk('manor_warden', 'sauna', [[56, 80], [62, 80], [56, 88], [62, 88], [89, 85], [93, 85], [99, 85], [105, 85], [70, 90], [73, 90]]);
-  perk('Cedar & Slate Sauna Wing', { residents: 'sauna', lore: 'death', supply: 10, text: 'The sauna wing: the Obsidian Wardens ground their halberds for a new master' });
+  folk('manor_bather', 'sauna', [[56, 80], [62, 80], [56, 88], [62, 88], [89, 85], [93, 85], [99, 85]], 'manor_succubus');
+  folk('manor_bathMaid', 'sauna', [[105, 85], [70, 90], [73, 90]]);
+  perk('Cedar & Slate Sauna Wing', { residents: 'sauna', lore: 'death', supply: 10, text: 'The sauna wing: the bathing concubines become succubi, and the maids who keep the stones hot join them' });
 
   // ---- the Private Massage and Alchemical Mud Suites, and the reception hall behind the main door ----
   wall(false, 71, 94, 111, [[100, 104]]);
@@ -239,7 +240,7 @@ export function generateBathhouse(ctx) {
     wall(true, 53, 110, 118); wall(true, 60, 110, 118); floor(110, 54, 8, 6);      // the passage from the atrium
     floor(128, 71, 6, 3);
     P(131, 48, 2, 'post', 'Starlight Cold Plunge');
-    perk('Starlight Cold Plunge', { mage: 'manor_frostMage', assets: 'plungeBeast', text: 'The cold plunge: the Rime-Seer, his rime elementals and the horned whale of the glacial pool' });
+    perk('Starlight Cold Plunge', { mage: 'manor_rimeMistress', assets: 'plungeBeast', text: 'The cold plunge: the Rime-Mistress, her rime elementals and the horned whale of the glacial pool' });
   }
 
   // ---- the Cascading Mineral Grotto (south-east): limestone steps, waterfalls, basins and the grotto plunge ----
@@ -257,8 +258,9 @@ export function generateBathhouse(ctx) {
     place('steamUrn', 122, 97); place('steamUrn', 139, 97);
     pet('manor_silverFox', [[120, 106], [141, 102]], 6); pet('manor_whitePeacock', [[125, 104]], 5);
     P(130, 106, 2, 'post', 'Cascading Mineral Grotto');
-    folk('manor_diver', 'grotto', [[119, 99], [121, 103], [140, 100], [142, 96], [118, 95], [139, 104], [124, 89], [136, 90]]);
-    perk('Cascading Mineral Grotto', { mage: 'manor_waterMage', residents: 'grotto', lore: 'water', assets: 'grottoBeast', text: 'The grotto: the Tide-Witch, the Abyssal Divers and the many-armed thing of the plunge' });
+    folk('manor_bather', 'grotto', [[119, 99], [121, 103], [140, 100], [142, 96], [124, 89]], 'manor_succubus');
+    folk('manor_bathMaid', 'grotto', [[118, 95], [139, 104], [136, 90]]);
+    perk('Cascading Mineral Grotto', { mage: 'manor_waterMage', residents: 'grotto', lore: 'water', assets: 'grottoBeast', text: 'The grotto: the Tide-Witch, the bathing concubines (who become succubi), the maids and the many-armed thing of the plunge' });
   }
 
   // =====================================================================================================
@@ -269,10 +271,8 @@ export function generateBathhouse(ctx) {
   for (const [kx, ky] of [[21, 107], [21, 112], [21, 118], [41, 107], [41, 119], [27, 120]]) place('kennel', kx, ky);
   place('theatreBench', 36, 106); place('weaponRack', 30, 121); place('candelabra', 32, 110);
   P(32, 114, 2, 'post', 'Shadow-Hound Walk');
-  folk('manor_mastiff', 'hounds', [[24, 108], [24, 113], [24, 119], [39, 108], [39, 120], [30, 119], [26, 110], [38, 111]]);
-  folk('manor_handler', 'hounds', [[22, 110], [43, 110], [43, 121], [23, 122]]);
-  folk('manor_owl', 'hounds', [[19, 105], [45, 105], [45, 123]]);
-  perk('Shadow-Hound Walk', { residents: 'hounds', lore: 'death', text: 'The hound walk: the Shadow-Hound Handlers, their black mastiffs and their owls' });
+  folk('manor_bathMaid', 'hounds', [[24, 108], [39, 108], [30, 119], [39, 120]]);
+  perk('Shadow-Hound Walk', { residents: 'hounds', lore: 'death', text: 'The hound walk, empty of hounds (they live at the stables now): the maids who keep it' });
 
   run('gardenWall', true, 114, 114, 147, [[127, 133]], 6); run('gardenWall', true, 132, 114, 147, [[127, 133]], 6);
   run('gardenWall', false, 114, 115, 132, [[121, 125]], 6); run('gardenWall', false, 146, 115, 132, [], 6);
@@ -281,9 +281,8 @@ export function generateBathhouse(ctx) {
   place('tent', 137, 126);
   floor(115, 115, 31, 17);
   P(130, 123, 2, 'post', 'Westwind Cellar Court');
-  folk('manor_mariner', 'court', [[118, 119], [121, 119], [118, 122], [141, 120], [141, 123], [138, 121]]);
-  folk('manor_vintner', 'court', [[120, 129], [125, 129], [135, 119], [139, 119]]);
-  perk('Westwind Cellar Court', { supply: 35, residents: 'court', lore: 'feast', text: 'The cellar court: the Westwind vintage, the guild artisans who build defences, and the Sable Mariners' });
+  folk('manor_bathMaid', 'court', [[118, 119], [121, 119], [141, 120], [138, 121], [125, 129], [135, 119]]);
+  perk('Westwind Cellar Court', { supply: 35, residents: 'court', lore: 'feast', text: 'The cellar court: the Westwind vintage and the maids who keep it' });
 
   // the approach and the host's ground
   floor(79, 112, 5, 26);

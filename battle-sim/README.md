@@ -826,19 +826,23 @@ same: unclaimed rooms give their prize to the first side to bring five soldiers 
   the Cascading Mineral Grotto, limestone terraces three levels high with waterfalls, basins and a deep plunge.
 - **Outside**: the Shadow-Hound Walk, the Westwind Cellar Court, and the host's ground in the south.
 
+The bathhouse keeps only its bathing women and its servants: bathing concubines (who become succubi for whoever
+takes their room), bath maids, the Lotus Attendants, the Muses, Courtesans and Dancers, and the mistresses of the rooms.
+The hound walk and cellar court are to move to the stables.
+
 | Rally point | Prize |
 | --- | --- |
-| Central Reflecting Atrium | Clockwork and Mirror Automata; the angler of the reflecting pool |
+| Central Reflecting Atrium | Bathing concubines (become succubi) and bath maids; the angler of the reflecting pool |
 | Obsidian Thermal Caldarium | The Ember-Matron (fire) and stores |
 | Arcane Steam Chambers | Lotus Attendants (healers) and stores |
-| Starlight Cold Plunge | The Rime-Seer (frost) and the horned whale of the pool |
-| Cascading Mineral Grotto | The Tide-Witch (water), Abyssal Divers, the squid of the plunge |
-| Cedar & Slate Sauna Wing | Obsidian Wardens and stores |
+| Starlight Cold Plunge | The Rime-Mistress (frost) and the horned whale of the pool |
+| Cascading Mineral Grotto | The Tide-Witch (water), bathing concubines and maids, the squid of the plunge |
+| Cedar & Slate Sauna Wing | Bathing concubines (become succubi), bath maids and stores |
 | Massage & Mud Suites | Shadow-Veiled Dancers and the Mud-Alchemist (earth) |
-| Tea & Tonic Bar | Lyric Muses of the Velvet Opera, guild artisans, stores |
-| Astronomy Alcove | Astral Courtesans become Star-Weavers; the Astral Magus (storm) and archivists |
-| Shadow-Hound Walk | Shadow-Hound Handlers, black mastiffs, messenger owls |
-| Westwind Cellar Court | Sable Mariners, guild artisans who build defences, stores |
+| Tea & Tonic Bar | Lyric Muses of the Velvet Opera, bath maids, stores |
+| Astronomy Alcove | Astral Courtesans become Star-Weavers; the Star-Mistress (storm) |
+| Shadow-Hound Walk | Bath maids (the hounds now belong to the stables) |
+| Westwind Cellar Court | Bath maids, stores |
 
 Its walls are the bathhouse's own dark gothic masonry (`gothicRampart`, `gothicWall`, `gothicTower`, `gothicGate`,
 `gothicPillar`): black stone, lancet arcades lit from within, buttresses and spires. Its props are bespoke too:

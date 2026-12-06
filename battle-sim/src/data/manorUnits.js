@@ -83,6 +83,11 @@ const ROSTER = [
   ['manor_mariner', 'Sable Mariner', 'westmark_marine', H({ outfit: 'doublet', skin: PALE, cloth: 0x101a3a, cloth2: 0x0a0a14, armor: 0x8a8a96, trim: 0xe8c040, weapon: 'cutlass', cuirass: true }), { k: 1.3 }],
   ['manor_vintner', 'Westwind Guild Artisan', 'engineer', H({ outfit: 'peasant', skin: PALE, cloth: 0x5a1a3a, weapon: 'hammer' }), { k: 1.2 }],
   ['manor_emberMatron', 'Ember-Matron of the Caldarium', 'battlemage', H({ outfit: 'mage', female: true, skin: PALE, cloth: 0x6a140a, trim: 0xffb040, weapon: 'staff', hood: true, robe: true }), { k: 2.2, lore: 'fire', projectile: 'fire' }],
+  // the bathhouse keeps only its bathing women and its servants: the mistresses of the rooms are its head servants
+  ['manor_bather', 'Bathing Concubine', 'militia', H({ outfit: 'silkRobe', female: true, skin: 0xead8cc, cloth: 0xf2ece4, trim: 0xc8162e, weapon: 'dagger', bare: true }), { k: 0.8 }],
+  ['manor_bathMaid', 'Bath Maid', 'militia', H({ outfit: 'peasant', female: true, skin: PALE, cloth: 0x2a1a2e, trim: 0xe8e0d0, weapon: 'club' }), { k: 1.3 }],
+  ['manor_rimeMistress', 'Rime-Mistress of the Plunge', 'battlemage', H({ outfit: 'mage', female: true, skin: 0xd8e4ea, cloth: 0x9ac8e0, weapon: 'staff', hood: true, robe: true }), { k: 2.2, lore: 'frost', projectile: 'holy' }],
+  ['manor_starMistress', 'Star-Mistress of the Alcove', 'battlemage', H({ outfit: 'mage', female: true, skin: PALE, cloth: 0x2a1a6a, trim: 0xd8dcf0, weapon: 'staff', hood: true, robe: true }), { k: 2.3, lore: 'storm', projectile: 'holy', range: 10 }],
   ['manor_mudMage', 'Mud-Alchemist of the Suites', 'battlemage', H({ outfit: 'mage', female: true, skin: ASH, cloth: 0x4a3a2a, trim: 0x6ad84a, weapon: 'staff', hood: true, robe: true }), { k: 2.3, lore: 'earth', projectile: 'rock' }],
   // ---- the animals kept for show: harmless, they wander (engine/manor.js pets) ----
   ['manor_peacock', 'Peacock', 'wolf', { body: 'bird', kind: 'peacock', scale: 0.85, alt: Q('fox', 0x1a4ab8, 0.8) }, { k: 0.4 }],
