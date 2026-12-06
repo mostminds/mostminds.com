@@ -22,6 +22,7 @@ import { structureFootprint } from '../engine/battle.js';
 import { GRASS, DEEP, SHALLOW, SAND, BIOMES } from '../engine/terrain.js';
 import { LORE_COLOR } from '../engine/manor.js';
 import { buildGround, buildCover } from './groundcover.js';
+import { deepWood } from './props/draynor.js'; // the wood beyond the Main House's map
 import { SCENERY, animateScenery, BOOTHS } from './registry.js';
 import { REALMS } from '../data/realms.js';
 import { getDetail } from './rigkit.js';
@@ -170,6 +171,7 @@ export class LandView {
       outer.rotation.x = -Math.PI / 2; outer.position.set(S / 2, -0.12, S / 2); outer.receiveShadow = true;
       g.add(outer);
     }
+    if (b.shape === 'manorHouse') g.add(deepWood(S, bio.grass)); // the manor stands deep in a haunted wood
     this.stage.setMood(b.gothic ? 'gothic' : null);
     this.stage.setSky(bio.sky);
     // faint tile grid for placement, only while editing

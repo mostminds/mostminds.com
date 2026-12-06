@@ -92,6 +92,82 @@ function runner(g, n, field, border, ink, kind) {
   for (let k = 0; k < 16; k++) { const t = (k + 0.5) / 16 * n; for (const [x, y] of [[t, b * 0.5], [t, n - b * 0.5], [b * 0.5, t], [n - b * 0.5, t]]) { g.beginPath(); g.arc(x, y, n / 90, 0, Math.PI * 2); g.fill(); } }
   if (kind === 'rug') for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(n / 2, n / 2, n * (0.08 + k * 0.07), n * (0.05 + k * 0.05), 0, 0, Math.PI * 2); g.strokeStyle = k % 2 ? ink : border; g.lineWidth = n / 50; g.stroke(); }
 }
+/** coursed ashlar: blocks of uneven length, weather runs down the face, lichen and soot */
+function ashlar(g, n, base, line, rows, jitter, weather) {
+  g.fillStyle = base; g.fillRect(0, 0, n, n);
+  const bh = n / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = -rnd() * n * 0.2;
+    while (x < n) {
+      const bw = n * (0.1 + rnd() * 0.16), v = (rnd() - 0.5) * jitter * 2;
+      g.fillStyle = v > 0 ? `rgba(255,246,226,${v})` : `rgba(10,8,6,${-v})`; g.fillRect(x, r * bh, bw, bh);
+      g.fillStyle = 'rgba(255,255,240,0.10)'; g.fillRect(x + 1, r * bh + 1, bw - 2, 2);       // a lit top arris
+      g.fillStyle = 'rgba(0,0,0,0.20)'; g.fillRect(x + 1, (r + 1) * bh - 3, bw - 2, 2);       // a shadowed bed
+      g.strokeStyle = line; g.lineWidth = 1.6; g.strokeRect(x + 0.8, r * bh + 0.8, bw - 1.6, bh - 1.6);
+      if (weather && rnd() < 0.12) { g.strokeStyle = 'rgba(20,18,16,0.5)'; g.lineWidth = 1; g.beginPath(); let cx = x + rnd() * bw, cy = r * bh; g.moveTo(cx, cy); for (let k = 0; k < 4; k++) { cx += (rnd() - 0.5) * 10; cy += bh / 4; g.lineTo(cx, cy); } g.stroke(); } // a crack
+      x += bw;
+    }
+  }
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,250,235'},${rnd() * 0.07})`; g.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 1 + rnd() * 2); }
+  if (weather) {
+    for (let i = 0; i < 34; i++) { const x = rnd() * n, w = 3 + rnd() * 14, y = rnd() * n * 0.5, h = n * (0.2 + rnd() * 0.6), q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, 'rgba(12,14,12,0.34)'); q.addColorStop(1, 'rgba(12,14,12,0)'); g.fillStyle = q; g.fillRect(x, y, w, h); } // rain runs
+    for (let i = 0; i < 46; i++) { const x = rnd() * n, y = rnd() * n, r = 5 + rnd() * 16, q = g.createRadialGradient(x, y, 0, x, y, r), c = rnd() < 0.5 ? '120,128,88' : rnd() < 0.5 ? '70,90,60' : '170,150,90'; q.addColorStop(0, `rgba(${c},0.45)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } // lichen
+  }
+}
+/** leaded glass: diamond quarries in lead cames; lit, the panes glow unevenly and one or two are broken dark */
+function leaded(g, n, pane, lead, lit) {
+  g.fillStyle = pane; g.fillRect(0, 0, n, n);
+  const s = n / 8;
+  for (let y = -1; y < 17; y++) for (let x = -1; x < 9; x++) {
+    const cx = x * s + (y % 2 ? s / 2 : 0), cy = y * s / 2, v = rnd();
+    g.fillStyle = lit ? (v < 0.07 ? 'rgba(0,0,0,0.75)' : `rgba(255,240,190,${v * 0.32})`) : (v < 0.12 ? 'rgba(120,150,170,0.22)' : `rgba(60,80,100,${v * 0.14})`);
+    g.beginPath(); g.moveTo(cx, cy - s / 2); g.lineTo(cx + s / 2, cy); g.lineTo(cx, cy + s / 2); g.lineTo(cx - s / 2, cy); g.closePath(); g.fill();
+  }
+  g.strokeStyle = lead; g.lineWidth = 2.2;
+  for (let k = -9; k < 18; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s + n, n); g.stroke(); g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s - n, n); g.stroke(); }
+  if (lit) { const q = g.createRadialGradient(n / 2, n * 0.6, 0, n / 2, n * 0.6, n * 0.7); q.addColorStop(0, 'rgba(255,230,160,0.35)'); q.addColorStop(1, 'rgba(0,0,0,0.25)'); g.fillStyle = q; g.fillRect(0, 0, n, n); }
+}
+/** a carved frieze of strapwork: linked rings and lozenges cut in relief */
+function strapwork(g, n) {
+  g.fillStyle = '#9a968a'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.08})`; g.fillRect(rnd() * n, rnd() * n, 2, 2); }
+  const cut = (dx, dy, col, lw) => {
+    g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round';
+    for (let k = 0; k < 2; k++) {
+      const cx = n / 4 + k * n / 2 + dx, cy = n / 2 + dy;
+      g.beginPath(); g.arc(cx, cy, n * 0.17, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(cx + n / 4, cy - n * 0.26); g.lineTo(cx + n / 4 + n * 0.1, cy); g.lineTo(cx + n / 4, cy + n * 0.26); g.lineTo(cx + n / 4 - n * 0.1, cy); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(cx - n * 0.17, cy); g.lineTo(cx - n / 4 + n * 0.1, cy); g.moveTo(cx + n * 0.17, cy); g.lineTo(cx + n / 4 - n * 0.1, cy); g.stroke();
+      g.beginPath(); g.arc(cx, cy, n * 0.05, 0, Math.PI * 2); g.stroke();
+    }
+    g.beginPath(); g.moveTo(0, n * 0.1 + dy); g.lineTo(n, n * 0.1 + dy); g.moveTo(0, n * 0.9 + dy); g.lineTo(n, n * 0.9 + dy); g.stroke();
+  };
+  cut(2, 3, 'rgba(20,18,14,0.75)', 9); cut(-1, -1.5, '#c2beb0', 7); cut(0, 0, '#aeaa9c', 4);
+}
+/** a carved panel: a shield in a scrolled cartouche, the family's device on it */
+function cartouche(g, n) {
+  g.fillStyle = '#928e82'; g.fillRect(0, 0, n, n);
+  g.strokeStyle = '#3a3832'; g.lineWidth = 6; g.strokeRect(8, 8, n - 16, n - 16); g.strokeStyle = '#c0bcae'; g.lineWidth = 2; g.strokeRect(13, 13, n - 26, n - 26);
+  const sc = (m, col, lw, o) => { g.save(); g.translate(n / 2 + o, n / 2 + o); g.scale(m, 1); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, -84); g.bezierCurveTo(96, -90, 108, -30, 74, -26); g.bezierCurveTo(54, -24, 52, -50, 70, -50); g.moveTo(74, -26); g.bezierCurveTo(104, 0, 100, 60, 50, 88); g.bezierCurveTo(30, 98, 14, 86, 22, 74); g.stroke(); g.restore(); };
+  for (const m of [1, -1]) { sc(m, 'rgba(20,18,14,0.7)', 12, 3); sc(m, '#bcb8aa', 8, 0); }
+  g.fillStyle = '#2a2824'; g.beginPath(); g.moveTo(n / 2 - 44, n / 2 - 56); g.lineTo(n / 2 + 44, n / 2 - 56); g.lineTo(n / 2 + 44, n / 2 + 6); g.quadraticCurveTo(n / 2 + 40, n / 2 + 52, n / 2, n / 2 + 72); g.quadraticCurveTo(n / 2 - 40, n / 2 + 52, n / 2 - 44, n / 2 + 6); g.closePath(); g.fill();
+  g.fillStyle = '#6a1420'; g.beginPath(); g.moveTo(n / 2 - 36, n / 2 - 48); g.lineTo(n / 2 + 36, n / 2 - 48); g.lineTo(n / 2 + 36, n / 2 + 4); g.quadraticCurveTo(n / 2 + 32, n / 2 + 44, n / 2, n / 2 + 62); g.quadraticCurveTo(n / 2 - 32, n / 2 + 44, n / 2 - 36, n / 2 + 4); g.closePath(); g.fill();
+  g.strokeStyle = '#c8a040'; g.lineWidth = 5; g.beginPath(); g.moveTo(n / 2 - 30, n / 2 - 40); g.lineTo(n / 2 + 30, n / 2 + 30); g.moveTo(n / 2 + 30, n / 2 - 40); g.lineTo(n / 2 - 30, n / 2 + 30); g.stroke();
+  g.fillStyle = '#c8a040'; g.beginPath(); g.arc(n / 2, n / 2 - 6, 9, 0, Math.PI * 2); g.fill();
+}
+/** ivy: a spray of dark leaves climbing from the foot, cut out of nothing */
+function ivyLeaves(g, n) {
+  g.clearRect(0, 0, n, n);
+  const stems = [];
+  for (let k = 0; k < 9; k++) { let x = n * (0.1 + rnd() * 0.8), y = n; const pts = [[x, y]]; const top = n * (0.05 + rnd() * 0.5); while (y > top) { x += (rnd() - 0.5) * 50; y -= 22 + rnd() * 20; pts.push([x, y]); } stems.push(pts); }
+  g.strokeStyle = '#1a140c'; g.lineWidth = 3;
+  for (const pts of stems) { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts) g.lineTo(...p); g.stroke(); }
+  for (const pts of stems) for (const [px, py] of pts) for (let j = 0; j < 9; j++) {
+    const x = px + (rnd() - 0.5) * 70, y = py + (rnd() - 0.5) * 50, r = 7 + rnd() * 8, a = rnd() * 6.3, v = rnd();
+    g.fillStyle = v < 0.1 ? '#5a2a1a' : `rgb(${14 + v * 30},${40 + v * 46},${18 + v * 22})`;
+    g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.5, -r * 0.3); g.lineTo(r, -r * 0.4); g.lineTo(r * 0.6, r * 0.3); g.lineTo(0, r); g.lineTo(-r * 0.6, r * 0.3); g.lineTo(-r, -r * 0.4); g.lineTo(-r * 0.5, -r * 0.3); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -r * 0.7); g.lineTo(0, r * 0.8); g.stroke(); g.restore();
+  }
+}
 const PAPERS = {
   crimson: ['#4a0810', '#6e1420', '#a07a3a'], gold: ['#b89a5c', '#8a6a34', '#d8c088'], grey: ['#34343a', '#4a4a52', '#6a6a74'],
   violet: ['#24162e', '#3a2448', '#6a4a7a'], green: ['#16281c', '#24402c', '#5a6a3a'],
@@ -104,9 +180,16 @@ function tex(name) {
   else if (name === 'stone' || name === 'check') t = canvasTex(256, (g, n) => blocks(g, n, '#5a5660', '#2a282e', 6, 3, 0.18));
   else if (name === 'slate') t = canvasTex(256, (g, n) => blocks(g, n, '#2e2c34', '#141218', 5, 2, 0.2));
   else if (name === 'timber') t = canvasTex(256, (g, n) => boards(g, n, '#3a2618', '#1a0e08', 10));
-  else if (name === 'sandstone') t = canvasTex(256, (g, n) => blocks(g, n, '#8a8880', '#3e3c38', 8, 3, 0.22));
-  else if (name === 'honey') t = canvasTex(256, (g, n) => blocks(g, n, '#a8a498', '#56544c', 8, 2, 0.15));
-  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#3a3a44'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } });
+  else if (name === 'sandstone') t = canvasTex(512, (g, n) => ashlar(g, n, '#8a8880', '#34322e', 14, 0.2, true));
+  else if (name === 'honey') t = canvasTex(512, (g, n) => ashlar(g, n, '#a8a498', '#4e4c44', 12, 0.12, false));
+  else if (name === 'leadD') t = canvasTex(256, (g, n) => leaded(g, n, '#0c1016', '#05070a', 0));
+  else if (name === 'leadL') t = canvasTex(256, (g, n) => leaded(g, n, '#c8862a', '#2a1808', 1));
+  else if (name === 'leadG') t = canvasTex(256, (g, n) => leaded(g, n, '#3aa85a', '#06200e', 1));
+  else if (name === 'strap') t = canvasTex(256, (g, n) => strapwork(g, n));
+  else if (name === 'carve') t = canvasTex(256, (g, n) => cartouche(g, n), false);
+  else if (name === 'ivy') t = canvasTex(512, (g, n) => ivyLeaves(g, n), false);
+  else if (name === 'mist') t = canvasTex(256, (g, n) => { const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(190,230,210,0.55)'); gr.addColorStop(0.5, 'rgba(160,210,190,0.22)'); gr.addColorStop(1, 'rgba(150,200,180,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); for (let i = 0; i < 40; i++) { const x = rnd() * n, y = rnd() * n, r = 10 + rnd() * 30, d = Math.hypot(x - n / 2, y - n / 2) / (n / 2); if (d > 0.75) continue; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(210,240,225,0.18)'); q.addColorStop(1, 'rgba(210,240,225,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }, false);
+  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#34343e'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } for (let i = 0; i < 26; i++) { const x = rnd() * n, y = rnd() * n, r = 8 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${60 + rnd() * 30},${90 + rnd() * 30},50,0.5)`); q.addColorStop(1, 'rgba(60,90,50,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * n, 0, 2 + rnd() * 5, n); } });
   else if (name === 'parquet') t = canvasTex(256, (g, n) => boards(g, n, '#3a2010', '#160a04', 0, true));
   else if (name === 'boards') t = canvasTex(256, (g, n) => boards(g, n, '#4a3420', '#1c1208', 8));
   else if (name === 'flag') t = canvasTex(256, (g, n) => blocks(g, n, '#4e4c52', '#222026', 3, 2, 0.24));
@@ -136,7 +219,9 @@ function tmat(name, opts = {}) {
   const key = name + JSON.stringify(opts);
   if (TMATS[key]) return TMATS[key];
   const t = tex(name);
-  return (TMATS[key] = new THREE.MeshStandardMaterial({ map: t, color: t ? 0xffffff : 0x5a4040, roughness: opts.rough ?? 0.85, metalness: 0.02, transparent: !!opts.cut, alphaTest: opts.cut ? 0.4 : 0, polygonOffset: !!opts.lift, polygonOffsetFactor: opts.lift ? -2 : 0, polygonOffsetUnits: opts.lift ? -2 : 0 }));
+  if (opts.glow) return (TMATS[key] = new THREE.MeshBasicMaterial({ map: t, color: t ? 0xffffff : 0xc8862a, fog: false }));
+  if (opts.mist) return (TMATS[key] = new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, transparent: true, opacity: t ? 0.8 : 0, depthWrite: false, fog: false }));
+  return (TMATS[key] = new THREE.MeshStandardMaterial({ side: opts.cut ? THREE.DoubleSide : THREE.FrontSide, map: t, color: t ? 0xffffff : 0x5a4040, roughness: opts.rough ?? 0.85, metalness: 0.02, transparent: !!opts.cut, alphaTest: opts.cut ? 0.4 : 0, polygonOffset: !!opts.lift, polygonOffsetFactor: opts.lift ? -2 : 0, polygonOffsetUnits: opts.lift ? -2 : 0 }));
 }
 /** texture coordinates from position: one repeat per `per` world units, laid on whichever plane a face faces */
 function planarUV(g, per = 1) {
@@ -199,7 +284,7 @@ function piece(key, make, face = 0) {
   }
   const g = new THREE.Group();
   if (c.geo) g.add(new THREE.Mesh(c.geo, MAT));
-  for (const t of c.tex) { const m = new THREE.Mesh(t.geo, t.mat); m.receiveShadow = true; g.add(m); }
+  for (const t of c.tex) { const m = new THREE.Mesh(t.geo, t.mat); if (t.mat.isMeshBasicMaterial || t.mat.alphaTest) noShadow(m); else m.receiveShadow = true; g.add(m); }
   if (c.glow) g.add(noShadow(new THREE.Mesh(c.glow, GLOW)));
   if (c.glass) { const m = noShadow(new THREE.Mesh(c.glass, GLASS)); m.renderOrder = 3; g.add(m); g.userData.noInstance = true; }
   return g;
@@ -229,6 +314,46 @@ function archShape(w, h, spring) {
 }
 function archGeo(w, h, spring, depth) { const g = new THREE.ExtrudeGeometry(archShape(w, h, spring), { depth, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -depth / 2); return g; }
 
+// ---------- stonework ----------
+const idt = (g) => g;
+function bx(w, h, d, x, y, z) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return g; }
+/**
+ * a mullioned window on a wall face at z, looking +z: leaded lights in a stone frame, mullions and transoms, a sill
+ * on brackets and a label-mould over it. lit: 0 dark, 1 lamplit, 2 the green light. `put` turns and places each part.
+ */
+function mullion(k, tk, u, y0, w, h, z, cols, rows, lit, put = idt, label = true) {
+  const gl = new THREE.PlaneGeometry(w, h); gl.translate(u, y0 + h / 2, z + 0.015);
+  tk.geo(put(planarUV(gl, 0.8)), lit === 2 ? 'leadG' : lit ? 'leadL' : 'leadD', lit ? { glow: true } : { rough: 0.25 });
+  const S = (g, kk = 1) => k.add(put(g), HONEY, kk);
+  for (const sx of [-1, 1]) S(bx(0.07, h + 0.08, 0.1, u + sx * (w / 2 + 0.035), y0 - 0.04, z + 0.04));
+  S(bx(w + 0.14, 0.07, 0.1, u, y0 + h, z + 0.04)); S(bx(w + 0.26, 0.08, 0.16, u, y0 - 0.1, z + 0.06), 1.08);
+  for (let c = 1; c < cols; c++) S(bx(0.05, h, 0.07, u - w / 2 + (c * w) / cols, y0, z + 0.035), 0.92);
+  for (let r = 1; r < rows; r++) S(bx(w, 0.045, 0.07, u, y0 + (r * h) / rows - 0.02, z + 0.035), 0.92);
+  if (label) { S(bx(w + 0.34, 0.06, 0.16, u, y0 + h + 0.1, z + 0.07), 1.1); for (const sx of [-1, 1]) S(bx(0.06, 0.2, 0.14, u + sx * (w / 2 + 0.14), y0 + h - 0.08, z + 0.06), 1.1); }
+  for (const sx of [-1, 1]) S(bx(0.08, 0.1, 0.1, u + sx * (w / 2 - 0.05), y0 - 0.2, z + 0.05), 0.85);
+}
+/** a shaped gable: straight shoulders, a concave sweep, a step, an ogee sweep and a pediment; hw its half width */
+function shapedGable(hw, rise, depth) {
+  const s = new THREE.Shape();
+  s.moveTo(-hw, 0); s.lineTo(-hw, rise * 0.16);
+  s.quadraticCurveTo(-hw * 0.98, rise * 0.42, -hw * 0.66, rise * 0.44); s.lineTo(-hw * 0.66, rise * 0.54);
+  s.quadraticCurveTo(-hw * 0.34, rise * 0.58, -hw * 0.3, rise * 0.86); s.lineTo(-hw * 0.3, rise * 0.94); s.lineTo(0, rise * 1.14);
+  s.lineTo(hw * 0.3, rise * 0.94); s.lineTo(hw * 0.3, rise * 0.86); s.quadraticCurveTo(hw * 0.34, rise * 0.58, hw * 0.66, rise * 0.54);
+  s.lineTo(hw * 0.66, rise * 0.44); s.quadraticCurveTo(hw * 0.98, rise * 0.42, hw, rise * 0.16); s.lineTo(hw, 0); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 5 }); g.translate(0, 0, -depth / 2); return g;
+}
+const len2 = (w) => (w - 2) / 2 - 0.3;
+/** an obelisk pinnacle on a small die */
+function pinnacle(k, x, y, z, hh = 0.6, r = 0.09, put = null) {
+  if (put) { k.add(put(bx(r * 2.6, r * 1.6, r * 2.6, x, y, z)), HONEY, 0.95); const c = new THREE.CylinderGeometry(0.015, r, hh, 4); c.translate(x, y + r * 1.6 + hh / 2, z); k.add(put(c), HONEY, 1.05); return; }
+  k.box(r * 2.6, r * 1.6, r * 2.6, x, y, z, HONEY, 0.95).cyl(0.015, r, hh, x, y + r * 1.6, z, HONEY, 1.05, 4);
+}
+/** a wall lantern on an iron bracket, looking +z from the face at z */
+function lantern(k, kg, x, y, z) {
+  k.box(0.04, 0.04, 0.3, x, y + 0.34, z + 0.15, IRON).box(0.03, 0.12, 0.03, x, y + 0.24, z + 0.28, IRON).box(0.2, 0.03, 0.2, x, y + 0.22, z + 0.28, IRON).box(0.16, 0.03, 0.16, x, y - 0.04, z + 0.28, IRON).cone(0.12, 0.1, x, y + 0.25, z + 0.28, IRON, 1, 4);
+  kg.box(0.13, 0.24, 0.13, x, y - 0.01, z + 0.28, 0xffc870, 0.95);
+}
+
 // ---------- walls ----------
 /** the inner face of a wall: wainscot and chair rail, the paper above, a cornice; along x, facing +z from z0 */
 function papered(k, tk, len, skin, z0, dir) {
@@ -241,6 +366,88 @@ function papered(k, tk, len, skin, z0, dir) {
   k.box(len, 0.16, 0.14, 0, H - 0.16, z0 + dir * 0.07, MAHOG, 1.1).box(len, 0.04, 0.17, 0, H - 0.2, z0 + dir * 0.085, GOLD, 0.7);
 }
 
+// ---------- the deep wood ----------
+const BARK = 0x15110d, NEEDLE = [0x0a1a12, 0x0c2016, 0x08160e, 0x10261a], LEAF = [0x0c1a10, 0x101e12, 0x0a140c, 0x16241a];
+/** a tall black fir: a bare lower trunk with dead snags, then tier on tier of drooping boughs */
+function gloomFir(k, kg, v) {
+  const R = (a) => hash(v * 31 + a, 77), Hh = 6.2 + R(1) * 2.6, tiers = 6, lean = (R(2) - 0.5) * 0.3;
+  k.cyl(0.07, 0.24, Hh * 0.9, 0, 0, 0, BARK, 1, 6);
+  for (let i = 0; i < 4; i++) k.tilt(0.05, 0.5 + R(10 + i) * 0.5, 0.05, 0, 0.9 + i * 0.45, 0, 1.2 + R(20 + i) * 0.4, i * 1.9 + R(30 + i), BARK, 1.2);
+  for (let i = 0; i < tiers; i++) {
+    const t = i / (tiers - 1), y = Hh * (0.3 + t * 0.52), r = (1.55 - t * 1.15) * (0.9 + R(40 + i) * 0.25), hh = Hh * 0.24 * (1 - t * 0.35);
+    const g = new THREE.ConeGeometry(r, hh, 7, 1, true); g.rotateY(R(50 + i) * 6); g.translate(lean * t + (R(60 + i) - 0.5) * 0.14, y + hh / 2, lean * t * 0.6); k.add(g, NEEDLE[(i + v) % 4], 0.85 + R(70 + i) * 0.4);
+  }
+  if (v === 0) for (const sx of [-0.09, 0.09]) kg.box(0.05, 0.035, 0.02, sx, 2.2, 0.7, 0xb8ffb0, 1);
+}
+/** a gnarled oak: a thick leaning bole, crooked limbs, a low dark crown hung with moss */
+function gloomOak(k, kg, v) {
+  const R = (a) => hash(v * 53 + a, 91), Hh = 3.0 + R(1) * 0.9;
+  k.cyl(0.26, 0.5, Hh, 0, 0, 0, BARK, 1.1, 7);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 + R(i); k.tilt(0.16, 0.7, 0.16, Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3, 1.25, a, BARK, 0.9); }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.283 + R(10 + i) * 0.8, rx = 0.75 + R(20 + i) * 0.5, ln = 1.7 + R(30 + i) * 1.3, y = Hh - 0.5 + R(40 + i) * 0.5;
+    k.tilt(0.15, ln, 0.15, 0, y, 0, rx, a, BARK, 1.05);
+    const ex = Math.sin(a) * Math.sin(rx) * ln, ey = y + Math.cos(rx) * ln, ez = Math.cos(a) * Math.sin(rx) * ln;
+    k.tilt(0.08, ln * 0.6, 0.08, ex, ey, ez, rx * 0.5, a + 0.7, BARK, 1.1);
+    if (v !== 3 || i % 2) { const b = new THREE.IcosahedronGeometry(0.95 + R(50 + i) * 0.6, 0); b.scale(1.2, 0.62, 1.2); b.rotateY(R(60 + i) * 6); b.translate(ex * 1.05, ey + 0.5, ez * 1.05); k.add(b, LEAF[(i + v) % 4], 0.8 + R(70 + i) * 0.45); }
+    if (R(80 + i) < 0.6) k.box(0.03, 0.5 + R(90 + i) * 0.7, 0.03, ex, ey - 0.75, ez, 0x2a3626, 1);
+  }
+  const c = new THREE.IcosahedronGeometry(1.3, 0); c.scale(1.2, 0.7, 1.2); c.translate(0, Hh + 1.5, 0); k.add(c, LEAF[v % 4], 0.9);
+  if (v === 1) { for (const sx of [-0.11, 0.11]) kg.box(0.06, 0.04, 0.02, sx, 1.7, 0.36, 0xffd060, 1); k.box(0.2, 0.1, 0.03, 0, 1.38, 0.38, 0x040404, 1); }
+}
+/** a bare snag for the wood beyond */
+function snag(k, v) {
+  const R = (a) => hash(v * 17 + a, 13);
+  k.cyl(0.06, 0.2, 4.2, 0, 0, 0, BARK, 1.1, 5);
+  for (let i = 0; i < 6; i++) k.tilt(0.06, 1.0 + R(i) * 1.2, 0.06, 0, 1.8 + i * 0.4, 0, 0.6 + R(10 + i) * 0.7, i * 2.1 + R(20 + i), BARK, 1.15);
+}
+/**
+ * The wood the manor stands in, drawn beyond the edge of the map: a floor of dead leaves out to the fog, rank on rank
+ * of firs, oaks and snags, and ground mist lying between the trunks and across the gardens. It is scenery only.
+ */
+export function deepWood(S, grass = [0.1, 0.15, 0.12]) {
+  const grp = new THREE.Group();
+  const floorMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(grass[0] * 0.62, grass[1] * 0.62, grass[2] * 0.62, THREE.SRGBColorSpace), roughness: 1 });
+  const far = S * 2.4;
+  for (const [x0, z0, x1, z1] of [[-far, -far, S + far, 0], [-far, S, S + far, S + far], [-far, 0, 0, S], [S, 0, S + far, S]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), floorMat); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, -0.03, (z0 + z1) / 2); m.receiveShadow = true; grp.add(m);
+  }
+  const kinds = [];
+  for (let v = 0; v < 3; v++) { const k = new Kit(), kg = new Kit(); gloomFir(k, kg, v + 1); kinds.push({ geo: k.geo(), share: 5 }); }
+  for (let v = 0; v < 2; v++) { const k = new Kit(), kg = new Kit(); gloomOak(k, kg, v + 2); kinds.push({ geo: k.geo(), share: 3 }); }
+  { const k = new Kit(); snag(k, 1); kinds.push({ geo: k.geo(), share: 2 }); }
+  const B = Math.min(110, S * 0.55), N = 5600, tot = kinds.reduce((a, c) => a + c.share, 0), lists = kinds.map(() => []);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  for (let i = 0, n = 0; n < N && i < N * 6; i++) {
+    const x = -B + hash(i, 1) * (S + 2 * B), z = -B + hash(i, 2) * (S + 2 * B);
+    const d = Math.max(-x, x - S, -z, z - S);
+    if (d < 1.2 || hash(i, 3) < (d / B) * 0.55) continue;
+    let pick = hash(i, 4) * tot, ki = 0; while (pick > kinds[ki].share) { pick -= kinds[ki].share; ki++; }
+    const sc = (0.95 + hash(i, 5) * 0.75) * (1 + Math.min(1, d / 40) * 0.35);
+    Q.setFromAxisAngle(UP, hash(i, 6) * 6.283); P.set(x, -0.03, z); Sc.set(sc * (0.9 + hash(i, 7) * 0.25), sc, sc * (0.9 + hash(i, 8) * 0.25));
+    lists[ki].push(M.compose(P, Q, Sc).clone()); n++;
+  }
+  kinds.forEach((kd, ki) => {
+    const im = new THREE.InstancedMesh(kd.geo, MAT, lists[ki].length); lists[ki].forEach((m, j) => im.setMatrixAt(j, m)); im.instanceMatrix.needsUpdate = true;
+    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; grp.add(im);
+  });
+  // eyes in the dark, will-o'-the-wisps, and the mist
+  const kg = new Kit();
+  for (let i = 0; i < 90; i++) {
+    const side = Math.floor(hash(i, 21) * 4), t = hash(i, 22) * S, d = 3 + hash(i, 23) * 26, x = side === 0 ? -d : side === 1 ? S + d : t, z = side === 2 ? -d : side === 3 ? S + d : t;
+    if (i % 3 === 0) kg.ball(0.14, x, 0.8 + hash(i, 24) * 1.6, z, i % 2 ? 0x7affc0 : 0x9ad0ff, 0.9);
+    else { const dx = side < 2 ? 0 : 0.11, dz = side < 2 ? 0.11 : 0, y = 1 + hash(i, 25) * 2.2, col = i % 5 === 0 ? 0xff5030 : 0xd8ff90; kg.box(0.07, 0.05, 0.07, x - dx, y, z - dz, col, 1).box(0.07, 0.05, 0.07, x + dx, y, z + dz, col, 1); }
+  }
+  grp.add(new THREE.Mesh(kg.geo(), GLOW));
+  const mm = tmat('mist', { mist: true }), parts = [];
+  const patch = (x, z, r, y) => { const g = new THREE.PlaneGeometry(r * 2, r * 2); g.rotateX(-Math.PI / 2); g.rotateY(hash(x, z) * 6); g.translate(x, y, z); parts.push(g); };
+  for (let i = 0; i < 150; i++) { const x = -B * 0.8 + hash(i, 31) * (S + 1.6 * B), z = -B * 0.8 + hash(i, 32) * (S + 1.6 * B), d = Math.max(-x, x - S, -z, z - S); if (d < 0) continue; patch(x, z, 9 + hash(i, 33) * 16, 0.5 + hash(i, 34) * 1.6); }
+  for (let i = 0; i < 70; i++) { const x = hash(i, 41) * S, z = hash(i, 42) * S; if (z > S * 0.2 && z < S * 0.57) continue; patch(x, z, 3.5 + hash(i, 43) * 6, 0.3 + hash(i, 44) * 0.5); }
+  const mist = new THREE.Mesh(mergeGeometries(parts, false), mm); mist.renderOrder = 4; mist.frustumCulled = false; grp.add(mist);
+  grp.userData.mist = mist;
+  return grp;
+}
+
 export const structures = {
   // an inner wall: the same paper both sides, a doorway's jambs where it ends
   drWall: (def, w, h, place) => {
@@ -251,103 +458,159 @@ export const structures = {
       k.box(len, 0.06, 0.38, 0, H - 0.03, 0, MAHOG, 0.8);
     }, w >= h ? 0 : 1);
   },
-  // the outer wall: sandstone and honey dressings outside, three storeys of lancets on the ground floor, the room's
-  // paper inside
+  // the outer wall: pale ashlar in three storeys. Bays of mullioned, leaded windows under label-moulds stand between
+  // pilaster strips; a plinth, string courses, a carved frieze and a dentilled cornice run its length, and a pierced
+  // parapet with obelisk pinnacles tops it. Ivy, downpipes, lanterns and gargoyles come by chance. Inside, the room's paper.
   drOuter: (def, w, h, place) => {
-    const len = Math.max(w, h), skin = (place && place.skin) || 'crimson', f = faceOf(place), tall = place && place.tall ? 3 : 1, ph = place ? (place.x + place.y) & 1 : 0;
-    return piece(`outer:${len}:${skin}:${tall}:${ph}`, (k, kg, tk) => {
-      const top = tall * STOREY - 0.2;
+    const len = Math.max(w, h), skin = (place && place.skin) || 'crimson', f = faceOf(place), tall = place && place.tall ? 3 : 1, ph = place ? (place.x + place.y) & 1 : 0, vr = vOf(place, 3);
+    return piece(`outer:${len}:${skin}:${tall}:${ph}:${vr}`, (k, kg, tk) => {
+      const top = tall * STOREY - 0.2, Z = 0.23;
       k.box(len, top, 0.3, 0, 0, 0.03, 0x3a3834, 1);
-      tk.box('sandstone', len, top, 0.06, 0, 0, 0.2, 2.2);
+      tk.box('sandstone', len, top, 0.06, 0, 0, 0.2, 2.6);
       papered(k, tk, len, skin, -0.12, -1);
       if (tall > 1) tk.box('stone', len, top - H, 0.05, 0, H, -0.14, 2);
-      // the plinth, the string courses, the parapet
-      tk.box('honey', len + 0.02, 0.34, 0.14, 0, 0, 0.25, 1.4);
-      for (let s = 1; s < tall; s++) tk.box('honey', len + 0.02, 0.12, 0.12, 0, s * STOREY - 0.12, 0.25, 1.4);
-      tk.box('honey', len + 0.04, 0.22, 0.2, 0, top - 0.2, 0.2, 1.4);
-      for (let u = -len / 2 + 0.25; u < len / 2; u += 0.5) k.box(0.22, 0.18, 0.16, u, top, 0.16, HONEY, 0.9);
-      // the lancets: a pair of pointed lights under a hood-mould, in honey stone, lit amber at night
+      // the plinth with its chamfer, the string courses with a shadow under each
+      tk.box('honey', len + 0.02, 0.3, 0.16, 0, 0, 0.26, 1.4); k.box(len + 0.02, 0.06, 0.1, 0, 0.3, 0.25, HONEY, 1.1);
+      for (let s = 1; s < tall; s++) { tk.box('honey', len + 0.02, 0.1, 0.13, 0, s * STOREY - 0.12, 0.25, 1.4); k.box(len, 0.03, 0.08, 0, s * STOREY - 0.15, 0.25, 0x2c2a26, 1); }
+      // the frieze of strapwork, the dentils, the cornice
+      { const fr = bx(len, 0.3, 0.05, 0, top - 0.56, 0.235); tk.geo(planarUV(fr, 0.3), 'strap'); }
+      for (let u = -len / 2 + 0.125; u < len / 2; u += 0.25) k.box(0.1, 0.08, 0.1, u, top - 0.26, 0.27, HONEY, 0.9);
+      tk.box('honey', len + 0.04, 0.18, 0.26, 0, top - 0.18, 0.24, 1.4); k.box(len + 0.04, 0.04, 0.3, 0, top, 0.25, HONEY, 1.12);
+      // the pierced parapet
+      k.box(len, 0.05, 0.14, 0, top + 0.42, 0.18, HONEY, 1.05);
+      for (let u = -len / 2 + 0.1; u < len / 2; u += 0.2) k.cyl(0.03, 0.05, 0.38, u, top + 0.04, 0.18, HONEY, 0.92, 5);
       for (let i = 0; i < len; i++) {
-        if ((i + ph) % 2) continue;
-        const u = -len / 2 + i + 0.5;
+        const u = -len / 2 + i + 0.5, hv = (a) => hash(i * 7 + a * 13 + ph * 31 + vr * 57, len);
+        if ((i + ph) % 2) {
+          // a pier: the pilaster strip with a cap at each floor, a pedestal and pinnacle on the parapet
+          tk.box('honey', 0.34, top - 0.6, 0.07, u, 0.3, Z + 0.02, 1.4);
+          for (let s = 1; s <= tall; s++) k.box(0.44, 0.07, 0.13, u, s * STOREY - (s === tall ? 0.72 : 0.24), Z + 0.03, HONEY, 1.08);
+          k.box(0.3, 0.5, 0.24, u, top + 0.04, 0.18, HONEY, 0.98); pinnacle(k, u, top + 0.54, 0.18, 0.55, 0.08);
+          if (tall > 1 && hv(1) < 0.55) { const cg = new THREE.PlaneGeometry(0.5, 0.5); cg.translate(u, STOREY + 0.9, Z + 0.062); const uv = cg.attributes.uv; tk.geo(cg, 'carve'); void uv; }
+          if (tall > 1 && hv(2) < 0.22) { const hh = 2.6 + hv(3) * 3.4, ig = new THREE.PlaneGeometry(1.9, hh); ig.translate(u + (hv(4) - 0.5) * 0.5, hh / 2, Z + 0.1); tk.geo(ig, 'ivy', { cut: true }); }
+          else if (hv(5) < 0.2) { k.cyl(0.035, 0.035, top - 0.5, u + 0.27, 0.1, Z + 0.07, 0x20201e, 1, 5).box(0.16, 0.14, 0.14, u + 0.27, top - 0.5, Z + 0.09, 0x2a2a26).box(0.1, 0.1, 0.16, u + 0.27, 0, Z + 0.1, 0x20201e); for (let y = 1; y < top - 0.6; y += 1.1) k.box(0.1, 0.03, 0.06, u + 0.27, y, Z + 0.05, IRON); }
+          if (hv(6) < 0.2) lantern(k, kg, u, 1.25, Z + 0.05);
+          if (tall > 1 && hv(7) < 0.3) { k.tilt(0.12, 0.5, 0.12, u, top - 0.2, Z + 0.1, 1.25, 0, 0x6e6a60).box(0.16, 0.14, 0.16, u, top - 0.1, Z + 0.56, 0x646056).box(0.03, 0.1, 0.03, u - 0.06, top + 0.03, Z + 0.52, 0x646056).box(0.03, 0.1, 0.03, u + 0.06, top + 0.03, Z + 0.52, 0x646056); }
+          continue;
+        }
+        // a window bay: three lights wide, the tallest on the first floor
         for (let s = 0; s < tall; s++) {
-          const y0 = s * STOREY + (s ? 0.45 : 0.6), wh = s === tall - 1 && tall > 1 ? 1.1 : 1.25;
-          const surround = archGeo(0.86, wh + 0.2, wh - 0.18, 0.1); surround.translate(u, y0 - 0.08, 0.25); tk.geo(planarUV(surround, 1.4), 'honey');
-          const hv = hash(i * 7 + s * 13 + ph * 31, len);
-          for (const dx of [-0.17, 0.17]) { const lg = archGeo(0.28, wh, wh - 0.12, 0.02); lg.translate(u + dx, y0, 0.31); if (hv < 0.3) kg.add(lg, hv < 0.06 ? GHOST : AMBER, 1); else k.add(lg, 0x12141a, 1); }
-          k.box(0.05, wh - 0.06, 0.04, u, y0, 0.32, HONEY, 0.8).box(0.62, 0.04, 0.04, u, y0 + wh * 0.45, 0.32, IRON, 1);
-          k.box(0.9, 0.06, 0.16, u, y0 - 0.12, 0.3, HONEY, 1.05);
+          const y0 = s * STOREY + (s === 0 ? 0.62 : 0.34), wh = s === 0 ? 1.22 : s === 1 ? 1.4 : 0.98, v = hv(20 + s);
+          mullion(k, tk, u, y0, 0.8, wh, Z, 3, s === 2 ? 2 : 3, v < 0.2 ? 1 : v < 0.26 ? 2 : 0);
+          if (s === 1) k.box(0.5, 0.12, 0.05, u, y0 - 0.42, Z + 0.02, HONEY, 0.9).box(0.3, 0.06, 0.07, u, y0 - 0.39, Z + 0.03, 0x6e6a60);
         }
       }
     }, f);
   },
-  // the bay towers at the front corners: an octagon of honey stone and glass, a tall slate spire
-  drTurret: (def, w) => piece(`turret:${w}`, (k, kg, tk) => {
-    const R = w / 2 - 0.2, top = 3 * STOREY;
-    const oct = new THREE.CylinderGeometry(R, R, top, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(0, top / 2, 0); tk.geo(planarUV(oct, 2.2), 'sandstone');
-    for (let s = 0; s < 3; s++) for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8 + Math.PI / 8, x = Math.cos(a) * (R + 0.02), z = Math.sin(a) * (R + 0.02), y0 = s * STOREY + 0.5;
-      const win = new THREE.PlaneGeometry(0.9, 1.25); win.rotateY(Math.PI / 2 - a); win.translate(x, y0 + 0.62, z); if (hash(s * 8 + i, 5) < 0.35) kg.add(win, AMBER, 0.9); else k.add(win, 0x12141a, 1);
-      k.tilt(1.1, 0.08, 0.18, x, y0 - 0.1, z, 0, Math.PI / 2 - a, HONEY, 1).tilt(1.1, 0.12, 0.18, x, y0 + 1.25, z, 0, Math.PI / 2 - a, HONEY, 1);
-      k.tilt(0.05, 1.25, 0.06, x, y0, z, 0, Math.PI / 2 - a, IRON, 1);
+  // the bay towers where the wings meet: an octagon of ashlar with a mullioned window in every face of every floor,
+  // shafts up its angles, a carved parapet with pinnacles, an ogee cap of lead, an open lantern and a gilt vane
+  drTurret: (def, w, h, place) => { const vr = vOf(place, 2); return piece(`turret:${w}:${vr}`, (k, kg, tk) => {
+    const R = w / 2 - 0.2, top = 3 * STOREY + 0.5, ap = R * Math.cos(Math.PI / 8);
+    const oct = new THREE.CylinderGeometry(R, R, top, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(0, top / 2, 0); tk.geo(planarUV(oct, 2.6), 'sandstone');
+    const base = new THREE.CylinderGeometry(R + 0.1, R + 0.16, 0.34, 8); base.rotateY(Math.PI / 8); base.translate(0, 0.17, 0); tk.geo(planarUV(base, 1.4), 'honey');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, put = (g) => g.rotateY(a);
+      for (let s = 0; s < 3; s++) { const v = hash(s * 8 + i + vr * 40, 5); mullion(k, tk, 0, s * STOREY + (s ? 0.36 : 0.62), 0.9, s === 0 ? 1.22 : s === 1 ? 1.4 : 1.1, ap + 0.01, 2, s === 2 ? 2 : 3, v < 0.26 ? 1 : v < 0.33 ? 2 : 0, put); }
+      const ca = a + Math.PI / 8; k.cyl(0.07, 0.08, top, Math.sin(ca) * (R + 0.02), 0, Math.cos(ca) * (R + 0.02), HONEY, 1.05, 5);
+      pinnacle(k, Math.sin(ca) * (R + 0.02), top + 0.5, Math.cos(ca) * (R + 0.02), 0.7, 0.1);
+      { const g = bx(R * 0.765, 0.3, 0.05, 0, top - 0.42, ap + 0.03); tk.geo(planarUV(g, 0.3).rotateY(a), 'strap'); }
+      for (let u = -0.6; u <= 0.61; u += 0.2) { const b = new THREE.CylinderGeometry(0.03, 0.05, 0.4, 5); b.translate(u, top + 0.26, ap - 0.02); k.add(b.rotateY(a), HONEY, 0.92); }
+      k.add(bx(R * 0.8, 0.05, 0.14, 0, top + 0.46, ap - 0.02).rotateY(a), HONEY, 1.05);
     }
-    for (let s = 1; s <= 3; s++) { const band = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.16, 8); band.rotateY(Math.PI / 8); band.translate(0, s * STOREY - 0.1, 0); tk.geo(planarUV(band, 1.4), 'honey'); }
-    const spire = ogee(R + 0.35, 4.4, 8); spire.rotateY(Math.PI / 8); spire.translate(0, top, 0); tk.geo(planarUV(spire, 1.4), 'roof', { rough: 0.6 });
-    k.cyl(0.05, 0.05, 1, 0, top + 4.5, 0, IRON, 1, 6).box(0.4, 0.05, 0.05, 0, top + 5.2, 0, IRON, 1).ball(0.08, 0, top + 5.5, 0, GOLD, 1);
-  }),
-  // the slate roof over a range: steep gables, dormers, chimney stacks, iron cresting along the ridge
+    for (let s = 1; s <= 3; s++) { const y = s < 3 ? s * STOREY - 0.1 : top - 0.06, band = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.13, 8); band.rotateY(Math.PI / 8); band.translate(0, y, 0); tk.geo(planarUV(band, 1.4), 'honey'); }
+    const spire = ogee(R - 0.1, 3.6, 8); spire.rotateY(Math.PI / 8); spire.translate(0, top + 0.06, 0); tk.geo(planarUV(spire, 1.4), 'roof', { rough: 0.6 });
+    const y1 = top + 3.2;
+    k.cyl(0.62, 0.7, 0.16, 0, y1, 0, HONEY, 1, 8);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.cyl(0.04, 0.05, 0.85, Math.cos(a) * 0.5, y1 + 0.16, Math.sin(a) * 0.5, HONEY, 1, 5); }
+    k.cyl(0.66, 0.6, 0.12, 0, y1 + 1.0, 0, HONEY, 1.05, 8);
+    kg.ball(0.16, 0, y1 + 0.55, 0, vr ? GHOST : 0xffc060, 0.85);
+    const cap = ogee(0.62, 1.3, 8); cap.translate(0, y1 + 1.12, 0); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
+    k.cyl(0.025, 0.025, 0.9, 0, y1 + 2.4, 0, IRON, 1, 5).box(0.5, 0.04, 0.04, 0, y1 + 2.95, 0, IRON).box(0.04, 0.04, 0.5, 0, y1 + 2.95, 0, IRON).tilt(0.34, 0.16, 0.02, 0, y1 + 3.08, 0, 0, 0.6, GILT).cone(0.05, 0.14, 0, y1 + 3.3, 0, GILT, 1, 4);
+  }); },
+  // the slate roof over a range: shaped gables at its ends with a window and a finial, stone gablets along both eaves,
+  // arcaded chimney stacks (separate flues under one cap), a lead ridge with iron cresting
   drRoof: (def, w, h) => {
     const alongZ = h >= w, L = alongZ ? h : w, Wd = alongZ ? w : h;
     return piece(`roof:${L}x${Wd}`, (k, kg, tk) => {
       const base = 3 * STOREY - 0.2, rise = Math.min(6, Wd * 0.42), half = Wd / 2 + 0.35;
       const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
       for (const sgn of [1, -1]) {
-        const g = new THREE.BoxGeometry(L + 0.5, 0.12, slope); g.translate(0, 0, -slope / 2); g.rotateX(-sgn * ang); if (sgn < 0) g.rotateY(Math.PI); g.translate(0, base + rise, 0);
+        const g = new THREE.BoxGeometry(L + 0.3, 0.12, slope); g.translate(0, 0, -slope / 2); g.rotateX(-sgn * ang); if (sgn < 0) g.rotateY(Math.PI); g.translate(0, base + rise, 0);
         tk.geo(planarUV(g, 1.6), 'roof', { rough: 0.6 });
       }
-      // the gable ends in sandstone, with a rose window
+      // the gable ends
       for (const e of [-1, 1]) {
-        const s = new THREE.Shape(); s.moveTo(-half + 0.35, 0); s.lineTo(0, rise); s.lineTo(half - 0.35, 0); s.closePath();
-        const g = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(e * (L / 2 - 0.05) - 0.15, base, 0);
-        tk.geo(planarUV(g, 2.2), 'sandstone');
-        const rose = new THREE.CircleGeometry(Math.min(0.9, rise * 0.18), 14); rose.rotateY(e * Math.PI / 2); rose.translate(e * (L / 2 + 0.12), base + rise * 0.4, 0); kg.add(rose, AMBER, 0.9);
-        k.ring(Math.min(0.9, rise * 0.18) + 0.06, 0.06, e * (L / 2 + 0.12), base + rise * 0.4, 0, 0, Math.PI / 2, HONEY, 1);
-        k.cyl(0.05, 0.05, 0.9, e * (L / 2 + 0.1), base + rise, 0, IRON).ball(0.09, e * (L / 2 + 0.1), base + rise + 0.95, 0, IRON).box(0.35, 0.05, 0.05, e * (L / 2 + 0.1), base + rise + 0.7, 0, IRON);
+        const put = (g) => { g.rotateY(e * Math.PI / 2); g.translate(e * (L / 2 + 0.02), base, 0); return g; };
+        tk.geo(planarUV(put(shapedGable(half - 0.2, rise, 0.36)), 2.6), 'sandstone');
+        const ww = Math.min(2.2, half * 0.5), wh = Math.min(1.5, rise * 0.3);
+        mullion(k, tk, 0, rise * 0.1, ww, wh, 0.18, ww > 1.4 ? 4 : 2, 2, hash(L, Wd + e) < 0.4 ? 1 : 0, put);
+        if (rise > 3) { const cg = new THREE.PlaneGeometry(0.8, 0.8); cg.translate(0, rise * 0.62, 0.19); tk.geo(put(cg), 'carve'); }
+        k.add(put(bx(half * 0.62, 0.08, 0.46, 0, rise * 0.94, 0)), HONEY, 1.1);
+        pinnacle(k, 0, rise * 1.14, 0, 0.9, 0.12, put);
+        for (const sx of [-1, 1]) { pinnacle(k, sx * (half - 0.35), rise * 0.16, 0, 0.7, 0.11, put); pinnacle(k, sx * (half - 0.2) * 0.66, rise * 0.54, 0, 0.55, 0.09, put); }
       }
-      for (let u = -L / 2 + 0.3; u < L / 2; u += 0.35) k.box(0.04, 0.18, 0.04, u, base + rise + 0.02, 0, IRON).ball(0.04, u, base + rise + 0.22, 0, IRON);
-      k.box(L + 0.5, 0.1, 0.22, 0, base + rise - 0.05, 0, IRON, 1.3);
-      // dormers, alternating sides
-      for (let i = 0, u = -L / 2 + 3; u < L / 2 - 2; u += 5, i++) {
-        const sgn = i % 2 ? 1 : -1, z = sgn * half * 0.55, y = base + rise * 0.45;
-        tk.box('sandstone', 1.4, 1.3, 1.2, u, y, z, 2.2);
-        const sh = new THREE.Shape(); sh.moveTo(-0.85, 0); sh.lineTo(0, 0.9); sh.lineTo(0.85, 0); sh.closePath();
-        const gg = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }); gg.translate(0, 0, -0.7); gg.rotateY(Math.PI / 2); gg.translate(u, y + 1.3, z); tk.geo(planarUV(gg, 1.6), 'roof', { rough: 0.6 });
-        const win = new THREE.PlaneGeometry(0.7, 0.95); if (sgn < 0) win.rotateY(Math.PI); win.translate(u, y + 0.62, z + sgn * 0.61); kg.add(win, AMBER, 0.8);
-        k.box(0.05, 0.95, 0.05, u, y + 0.15, z + sgn * 0.63, HONEY).cone(0.1, 0.5, u, y + 2.2, z, IRON, 1, 6);
+      // the ridge
+      k.box(L + 0.3, 0.1, 0.24, 0, base + rise - 0.05, 0, 0x2a2c30, 1.2);
+      for (let u = -L / 2 + 0.3; u < L / 2; u += 0.4) k.box(0.03, 0.2, 0.03, u, base + rise + 0.03, 0, IRON).cone(0.05, 0.12, u, base + rise + 0.23, 0, IRON, 1, 4);
+      k.box(L, 0.025, 0.025, 0, base + rise + 0.14, 0, IRON);
+      // gablets along the eaves, staggered from side to side
+      for (let i = 0, u = -L / 2 + 2.5; u < L / 2 - 1.5; u += 3.5, i++) {
+        const sgn = i % 2 ? 1 : -1, z = sgn * (half - 0.75), put = (g) => { if (sgn < 0) g.rotateY(Math.PI); g.translate(u, base + 0.3, z); return g; };
+        tk.geo(planarUV(put(shapedGable(0.85, 1.9, 0.3)), 2.6), 'sandstone');
+        mullion(k, tk, 0, 0.25, 0.7, 0.8, 0.15, 2, 2, hash(i, L * 3 + Wd) < 0.3 ? 1 : 0, put, false);
+        pinnacle(k, 0, 2.16, 0, 0.45, 0.07, put);
+        const rg = new THREE.CylinderGeometry(0.75, 0.75, 2.0, 3, 1); rg.rotateX(Math.PI / 2); rg.rotateZ(Math.PI); rg.scale(1, 0.9, 1); rg.translate(0, 0.9, -1.1); tk.geo(planarUV(put(rg), 1.6), 'roof', { rough: 0.6 });
       }
-      // chimney stacks: clustered flues of red brick with clay pots
-      for (const u of [-L / 2 + 2.5, L / 2 - 2.5, 0].slice(0, L > 20 ? 3 : 2)) {
-        const z = u === 0 ? half * 0.25 : -half * 0.3, y = base + rise * (u === 0 ? 0.75 : 0.62);
-        k.box(1.3, rise * 0.5 + 2.2, 0.8, u, y - 0.4, z, 0x7a766c, 1).box(1.5, 0.2, 1.0, u, y + rise * 0.5 + 1.8, z, HONEY, 1);
-        for (const dx of [-0.4, 0, 0.4]) k.cyl(0.13, 0.16, 0.5, u + dx, y + rise * 0.5 + 2.0, z, 0x5a5650, 1, 8);
+      // chimney stacks
+      const nst = Math.max(2, Math.round(L / 7));
+      for (let c = 0; c < nst; c++) {
+        const u = -L / 2 + (c + 0.5) * (L / nst) + (c % 2 ? 0.9 : -0.9), z = (c % 2 ? 1 : -1) * half * 0.3, y = base + rise * 0.55, hh = rise * 0.45 + 0.9, n = 3 + (c % 2);
+        tk.box('sandstone', 0.44 * n + 0.3, hh, 0.74, u, y, z, 2.6); k.box(0.44 * n + 0.42, 0.1, 0.86, u, y + hh, z, HONEY, 1.08);
+        for (let j = 0; j < n; j++) { const fx = u + (j - (n - 1) / 2) * 0.44; k.box(0.3, 1.5, 0.3, fx, y + hh + 0.1, z, HONEY, 0.96).box(0.36, 0.06, 0.36, fx, y + hh + 0.5, z, HONEY, 1.06); k.cyl(0.09, 0.11, 0.3, fx, y + hh + 1.82, z, 0x4e4a44, 1, 6); }
+        k.box(0.44 * n + 0.2, 0.14, 0.5, u, y + hh + 1.6, z, HONEY, 1.1).box(0.44 * n + 0.3, 0.06, 0.6, u, y + hh + 1.74, z, HONEY, 1.0);
       }
     }, alongZ ? 1 : 0);
   },
-  // the entrance pavilion over the great door: a gabled front, a pointed doorcase, a niche with a figure, pinnacles
+  // the entrance front: a doorcase of paired columns under a carved entablature and balcony, a canted oriel of two
+  // storeys over it, the family's arms, lanterns by the door, buttress piers with obelisks, a shaped gable above
   drGable: (def, w, h) => piece(`gable:${w}x${h}`, (k, kg, tk) => {
-    const top = 3 * STOREY, z = 0.4;
-    tk.box('sandstone', w - 2, top, 0.5, 0, 0, z, 2.2);
+    const top = 3 * STOREY, z = 0.4, hw = (w - 2) / 2;
+    tk.box('sandstone', w - 2, top, 0.5, 0, 0, z, 2.6);
     const door = archGeo(4.2, 3.0, 2.0, 0.6); door.translate(0, 0, z + 0.05); tk.geo(planarUV(door, 1.4), 'honey');
-    const rose = new THREE.CircleGeometry(0.75, 16); rose.translate(0, 2.35, z + 0.36); kg.add(rose, AMBER, 1);
-    k.ring(0.78, 0.07, 0, 2.35, z + 0.37, 0, 0, HONEY);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.tilt(0.03, 0.75, 0.03, 0, 2.35, z + 0.4, 0, 0, IRON).box(0.02, 0.02, 0.02, Math.cos(a) * 0.4, 2.35 + Math.sin(a) * 0.4, z + 0.4, IRON); }
-    for (const s of [1, 2]) { const lg = archGeo(0.5, 1.4, 1.1, 0.04); lg.translate(-1.8, s * STOREY + 0.4, z + 0.27); kg.add(lg, AMBER, 0.8); const lg2 = lg.clone(); lg2.translate(3.6, 0, 0); kg.add(lg2, AMBER, 0.8); }
-    const niche = archGeo(0.9, 1.8, 1.3, 0.3); niche.translate(0, STOREY + 0.6, z + 0.2); k.add(niche, 0x1a1418, 1);
-    k.cyl(0.14, 0.18, 1.1, 0, STOREY + 0.7, z + 0.3, MARBLE, 0.9).ball(0.13, 0, STOREY + 1.95, z + 0.3, MARBLE, 0.9);
-    const s = new THREE.Shape(); s.moveTo(-(w - 2) / 2, 0); s.lineTo(0, 3.2); s.lineTo((w - 2) / 2, 0); s.closePath();
-    const gg = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false }); gg.translate(0, top, z - 0.25); tk.geo(planarUV(gg, 2.2), 'sandstone');
-    k.cyl(0.05, 0.05, 1.0, 0, top + 3.2, z, IRON).box(0.5, 0.06, 0.06, 0, top + 3.9, z, IRON);
-    for (const sx of [-(w - 2) / 2, (w - 2) / 2]) { tk.box('honey', 0.5, top + 0.8, 0.5, sx, 0, z, 1.4); k.cone(0.3, 1.4, sx, top + 0.8, z, HONEY, 1, 4).ball(0.1, sx, top + 2.25, z, HONEY); }
+    // the doorcase
+    for (const sx of [-1, 1]) for (const dx of [2.45, 3.05]) {
+      k.box(0.44, 0.6, 0.44, sx * dx, 0, z + 0.55, 0x7e7a70).cyl(0.14, 0.17, 2.3, sx * dx, 0.6, z + 0.55, 0x9a968a, 1, 10).box(0.4, 0.14, 0.4, sx * dx, 2.9, z + 0.55, HONEY, 1.05);
+      for (const y of [1.2, 1.9]) k.cyl(0.18, 0.18, 0.1, sx * dx, y, z + 0.55, HONEY, 0.9, 10);
+    }
+    { const en = bx(w - 2.2, 0.36, 0.7, 0, 3.04, z + 0.45); tk.geo(planarUV(en, 0.36), 'strap'); }
+    k.box(w - 1.9, 0.08, 0.86, 0, 3.4, z + 0.47, HONEY, 1.1);
+    for (let u = -hw + 0.3; u <= hw - 0.29; u += 0.22) if (Math.abs(u) > 1.45) k.cyl(0.035, 0.055, 0.42, u, 3.48, z + 0.8, HONEY, 0.92, 5);
+    for (const sx of [-1, 1]) k.box(hw - 1.5, 0.06, 0.14, sx * (hw + 1.4) / 2, 3.9, z + 0.8, HONEY, 1.05);
+    for (const sx of [-1, 1]) { lantern(k, kg, sx * 1.75, 1.9, z + 0.3); k.box(0.5, 0.5, 0.5, sx * 3.9, 0, z + 1.2, 0x7e7a70).cyl(0.2, 0.12, 0.3, sx * 3.9, 0.5, z + 1.2, 0x8e8a80, 1, 8).ball(0.26, sx * 3.9, 1.0, z + 1.2, YEW, 1, 1.1); }
+    k.box(w - 3, 0.07, 1.5, 0, 0, z + 1.0, 0x6e6a62).box(w - 4, 0.07, 1.1, 0, 0.07, z + 0.8, 0x7a766c);
+    // the oriel
+    const oc = z + 0.2, R = 1.45, ap = R * Math.cos(Math.PI / 8), oy = 3.48, oh = 2 * STOREY - 1.0;
+    const bay = new THREE.CylinderGeometry(R, R, oh, 8, 1, false); bay.rotateY(Math.PI / 8); bay.translate(0, oy + oh / 2, oc); tk.geo(planarUV(bay, 2.6), 'sandstone');
+    const cb = new THREE.CylinderGeometry(R + 0.1, 0.5, 0.6, 8); cb.rotateY(Math.PI / 8); cb.translate(0, oy - 0.3, oc); tk.geo(planarUV(cb, 1.4), 'honey');
+    for (const a of [-Math.PI / 4, 0, Math.PI / 4]) {
+      const put = (g) => { g.rotateY(a); g.translate(0, 0, oc); return g; };
+      mullion(k, tk, 0, oy + 0.25, 0.86, 1.25, ap + 0.01, 2, 3, a === 0 ? 1 : 0, put); mullion(k, tk, 0, oy + 1.95, 0.86, 1.1, ap + 0.01, 2, 2, a === 0 ? 2 : 1, put);
+      { const g = bx(R * 0.765, 0.26, 0.05, 0, oy + oh - 0.3, ap + 0.03); tk.geo(put(planarUV(g, 0.26)), 'strap'); }
+    }
+    for (const y of [oy, oy + 1.72, oy + oh]) { const b = new THREE.CylinderGeometry(R + 0.1, R + 0.1, 0.1, 8); b.rotateY(Math.PI / 8); b.translate(0, y, oc); tk.geo(planarUV(b, 1.4), 'honey'); }
+    const ocap = ogee(R, 1.2, 8); ocap.rotateY(Math.PI / 8); ocap.translate(0, oy + oh + 0.05, oc); tk.geo(planarUV(ocap, 1.4), 'roof', { rough: 0.6 });
+    // the flanking lights, the arms
+    for (const sx of [-1, 1]) for (const s of [1, 2]) mullion(k, tk, sx * 2.55, s * STOREY + (s === 1 ? 1.5 : 0.4), 0.8, s === 1 ? 0.9 : 1.2, z + 0.25, 2, 2, hash(s, sx + 3) < 0.5 ? 1 : 0);
+    { const cg = new THREE.PlaneGeometry(1.5, 1.5); cg.translate(0, top + 1.3, z + 0.27); tk.geo(cg, 'carve'); }
+    tk.geo(planarUV(shapedGable(hw, 3.3, 0.5).translate(0, top, z), 2.6), 'sandstone');
+    k.box(hw * 0.62, 0.08, 0.6, 0, top + 3.1, z, HONEY, 1.1); pinnacle(k, 0, top + 3.76, z, 1.1, 0.14);
+    for (const sx of [-1, 1]) {
+      tk.box('honey', 0.56, top + 0.7, 0.56, sx * hw, 0, z + 0.02, 1.4);
+      for (const y of [2.2, 4.4, top + 0.3]) k.box(0.68, 0.1, 0.68, sx * hw, y, z + 0.02, HONEY, 1.08);
+      pinnacle(k, sx * hw, top + 0.7, z + 0.02, 1.3, 0.2); pinnacle(k, sx * hw * 0.66, top + 3.3 * 0.54, z, 0.6, 0.1);
+    }
+    for (let u = -len2(w) ; u <= len2(w); u += 0.25) k.box(0.1, 0.08, 0.1, u, top - 0.14, z + 0.3, HONEY, 0.9);
+    k.box(w - 1.9, 0.12, 0.62, 0, top - 0.06, z + 0.02, HONEY, 1.08);
   }),
   // floors: a patterned surface laid flat; runners and rugs are stretched over their piece
   drFloor: (def, w, h, place) => {
@@ -901,6 +1164,16 @@ export const structures = {
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.cyl(0.16, 0.18, 2.4, Math.cos(a) * 1.6, y1, Math.sin(a) * 1.6, HONEY, 1, 8); }
     const ent = new THREE.CylinderGeometry(1.95, 1.95, 0.3, 8); ent.translate(0, y1 + 2.55, 0); tk.geo(planarUV(ent, 1.4), 'honey');
     kg.ball(0.3, 0, y1 + 1.2, 0, GHOST, 0.7);
+    k.cyl(0.2, 0.62, 0.9, 0, y1 + 1.2, 0, BRONZE, 1.6, 10).cyl(0.03, 0.03, 0.4, 0, y1 + 2.1, 0, IRON, 1, 5);
+    for (let f2 = 0; f2 < 4; f2++) {
+      const a = f2 * Math.PI / 2, put = (g) => g.rotateY(a);
+      tk.geo(planarUV(bx(4.4, 0.4, 0.05, 0, b + 4.7, 2.23), 0.4).rotateY(a), 'strap');
+      tk.geo(planarUV(bx(4.4, 0.4, 0.05, 0, b + 1.75, 2.23), 0.4).rotateY(a), 'strap');
+      for (let u = -2.1; u <= 2.11; u += 0.3) k.add(put(bx(0.12, 0.1, 0.12, u, b + 5.08, 2.3)), HONEY, 0.9);
+      k.add(put(bx(3.0, 0.1, 0.2, 0, b + 2.05, 2.3)), HONEY, 1.1);
+      mullion(k, tk, 0, b + 0.3, 1.5, 1.2, 2.21, 3, 2, f2 === 0 ? 2 : 0, put);
+      for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2, g = bx(0.05, 0.16, 0.02, 0, 0.98, 0.02); g.rotateZ(t); g.translate(0, b + 3.4, 2.23); k.add(put(g), IRON); }
+    }
     const cap = ogee(1.9, 3.0, 8); cap.translate(0, y1 + 2.7, 0); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
     k.cyl(0.04, 0.04, 1.2, 0, y1 + 5.6, 0, IRON, 1, 6).box(0.6, 0.05, 0.05, 0, y1 + 6.4, 0, IRON).ball(0.09, 0, y1 + 6.85, 0, GOLD);
   }),
@@ -951,6 +1224,9 @@ export const structures = {
     kg.ball(0.45, 0, 3.4, 0, 0x48c898, 0.6);
   }),
   drBlank: () => new THREE.Group(),
+  // the trees of the deep wood
+  drGloomFir: (def, w, h, place) => { const v = vOf(place, 4); return piece(`gfir:${v}`, (k, kg) => gloomFir(k, kg, v)); },
+  drGloomOak: (def, w, h, place) => { const v = vOf(place, 4); return piece(`goak:${v}`, (k, kg) => gloomOak(k, kg, v)); },
   // a colonnade: columns under a deep entablature, open between
   drColonnade: (def, w, h) => piece(`colonnade:${Math.max(w, h)}`, (k, kg, tk) => {
     const len = Math.max(w, h);

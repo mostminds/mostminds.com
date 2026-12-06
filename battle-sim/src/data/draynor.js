@@ -141,6 +141,8 @@ export const DRAYNOR_STRUCTURES = {
   drTorch:     F('Torch', 'drTorch', 1, 1, { cover: true, color: 0xffb24a }),
   drGrotto:    F('The unicorn grotto', 'drGrotto', 10, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x6a6670 }),
   drGiltBust:  F('Gilded colossus', 'drGiltBust', 2, 2, { ...solid, color: 0xc8a040 }),
+  drGloomFir:  { instanced: true, name: 'Black fir', w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'drGloomFir', color: 0x0c2016 },
+  drGloomOak:  { instanced: true, name: 'Hanging oak', w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'drGloomOak', color: 0x101e12 },
   drObeliskTall: F('Garden obelisk', 'drObeliskTall', 1, 1, { ...solid, blocksLos: true, losHeight: 3, color: 0x8a8880 }),
   drStep:      F('Terrace', 'drStep', 4, 4, { stretch: true, stretch2: true, level: 1, ladder: true, color: 0x8a8478 }),
 };
@@ -580,10 +582,10 @@ export function generateDraynorHouse(ctx) {
 
   // ---- the dead wood round it all ----
   {
-    const KEEP = [[B2.ox - 6, HY - 6, 190, HD + 16], [AW.ox - 4, AW.oy - 4, 33, 32], [TW.ox + 20, TW.oy + 11, 27, 30], [26 + OX, 10, 82, 62], [6 + OX, 100, 124, 74], [158, 106, 38, 48], [DEPLOY.x + OX - 6, DEPLOY.y - 6, DEPLOY.w + 12, DEPLOY.h + 10]];
+    const KEEP = [[B2.ox - 3, HY - 3, 186, HD + 12], [AW.ox - 2, AW.oy - 2, 29, 28], [TW.ox + 21, TW.oy + 12, 25, 28], [29 + OX, 12, 76, 60], [9 + OX, 100, 118, 72], [160, 108, 36, 44], [DEPLOY.x + OX - 6, DEPLOY.y - 6, DEPLOY.w + 12, DEPLOY.h + 10]];
     const clear = (x, y) => KEEP.some(([kx, ky, kw, kh]) => x >= kx && y >= ky && x < kx + kw && y < ky + kh);
     const pathNear = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (paths[(y + j) * S + x + i]) return true; return false; };
-    for (let k = 0, n = 0; k < 9000 && n < 900; k++) {
+    for (let k = 0, n = 0; k < 40000 && n < 2400; k++) {
       const x = r.int(2, S - 3), y = r.int(2, S - 3);
       if (clear(x, y) || pathNear(x, y)) continue;
       if (place(r.chance(0.25) ? 'pine' : 'tree', x, y)) n++;
@@ -611,7 +613,7 @@ export function generateDraynorHouse(ctx) {
       roads: encodeMask(paths), relief: { hills: 0, cliffs: 0 },
       structures: out.map((st) => {
         let type = st.type;
-        if (type === 'tree' || type === 'pine') { const h = ((st.x * 73856093) ^ (st.y * 19349663)) >>> 0; type = h % 5 === 0 ? 'hauntedTree' : h % 5 === 4 ? 'graveThorn' : 'deadTree'; }
+        if (type === 'tree' || type === 'pine') { const h = ((st.x * 73856093) ^ (st.y * 19349663)) >>> 0; const q = h % 20; type = q < 7 ? 'drGloomFir' : q < 12 ? 'drGloomOak' : q < 14 ? 'hauntedTree' : q < 16 ? 'graveThorn' : 'deadTree'; }
         return { style: 'kingdom', look: 'kingdom', ...st, type };
       }),
       sides, points, neutrals: { camps: [], lairs },

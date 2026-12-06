@@ -718,6 +718,14 @@ Vault. The household defends; the host forms up in the south. No railway or ball
   - Bay towers stand where the wings meet. The menagerie, the opera and the crypt have their own terrace doors.
   - The look follows the family's pictures: pale weathered limestone, mostly dark windows with a few lit amber or
     green, ogee-capped bay towers, and a clock tower with an open belfry over the entrance.
+  - The stonework is drawn in fine: bays of mullioned, leaded windows under label-moulds between pilaster strips; a
+    plinth, string courses, a carved strapwork frieze, a dentilled cornice and a pierced parapet with obelisk
+    pinnacles; carved arms, ivy, downpipes, wall lanterns and gargoyles by chance. The roofs end in shaped gables,
+    carry stone gablets along the eaves and arcaded chimney stacks; the bay towers have a window in every face, a
+    lead ogee cap and an open lantern; the entrance has a columned doorcase, a two-storey oriel and the family's arms.
+  - The manor stands deep in a haunted wood. Black firs, hanging oaks, dead and haunted trees fill the map's edges,
+    and the wood runs on past the edge of the map into the fog (scenery only: `deepWood` in render/props/draynor.js),
+    with ground mist, will-o'-the-wisps and eyes in the dark.
   - Round it: the dead wood, the gallows hill and graves behind. In front, the gatehouse (iron gates between two
     piers and two gate towers carrying bronze beasts, balustraded screens sweeping back to domed pavilions), the
     oval carriage sweep round the Great Fountain, the unicorn terrace with its grotto, obelisks and gilded
