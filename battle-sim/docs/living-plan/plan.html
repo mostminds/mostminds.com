@@ -1,0 +1,465 @@
+<title>Draynor Living Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design brief for the game, read by the person building it
+   IDEA an architect's plan sheet for a vampire's house, drawn in bone ink on night paper, chores marked in blood red
+   PICTURE the ground-floor plan of the main block with proposed furniture, chore spots and the servants' routes
+   COLOUR night #14111a ground, bone #e8e0d0 ink, blood #c8162e accent, gilt #c9a24a for walls and frames
+   TYPE Cormorant Garamond 700 display + Inter text
+   LAYOUT title across the top, plan full width beneath; then concept scenes two up, room table, animation plan */
+:root{color-scheme:dark;--bg:#14111a;--bg2:#1c1824;--ink:#e8e0d0;--dim:#a79e90;--line:#3a3344;--blood:#c8162e;--gilt:#c9a24a;--ghost:#79d6a0;--floor:#221d2a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;letter-spacing:-.01em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:24px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;color:var(--dim);max-width:70ch;margin-top:10px}
+.top{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:end}}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--dim)}
+.key span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.plan{display:block;width:100%;min-width:760px;height:auto;margin-top:18px;background:var(--bg2);border:1px solid var(--line);border-radius:6px}
+.plan text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--bg2);stroke-width:.22px}
+#estate text{stroke-width:.9px}
+.note{font-size:14px;color:var(--dim)}
+.scenes{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.scenes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:0}
+figure svg{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px;border:1px solid var(--line)}
+figcaption{margin-top:10px}
+figcaption b{font-family:"Cormorant Garamond",serif;font-size:22px;display:block;line-height:1.1;margin-bottom:4px}
+figcaption span{font-size:15px;color:var(--dim)}
+.alt{background:var(--bg2)}
+.rules{display:grid;gap:14px 32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rules div{border-top:1px solid var(--line);padding-top:12px}
+.rules b{color:var(--gilt);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--gilt);border-bottom:1px solid var(--gilt);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+.chip{display:inline-block;background:#3a1219;color:#ffd6dc;border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;font-size:13px;white-space:nowrap}
+.flow{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:18px 0 8px}
+@media(min-width:760px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.flow div{background:var(--floor);border:1px solid var(--line);border-radius:6px;padding:16px}
+.flow h3{font-size:22px}
+.flow .calm{color:var(--ghost)}.flow .alarm{color:var(--gilt)}.flow .war{color:#ff6a7a}
+ol.ms{padding-left:22px;margin:0}
+ol.ms li{margin-bottom:12px;max-width:80ch}
+ol.ms b{color:var(--gilt)}
+code{font-size:14px;background:#262130;padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.two{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--gilt)}td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.walk{animation:none!important}}
+.walk{animation:dash 3s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+</style>
+
+<section class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Draynor Manor, lived in</h1>
+        <p class="lede">A plan for reworking the rooms so they read as somebody's home, and for the household's "quiet hour": what every defender is doing before anyone notices the siege.</p>
+      </div>
+      <div class="key">
+        <span><i class="sw" style="background:#2c2636;border:1px solid var(--gilt)"></i>Room as built</span>
+        <span><i class="sw" style="background:#5a4a6a"></i>Proposed furniture</span>
+        <span><i class="sw" style="background:var(--blood);border-radius:50%"></i>Chore spot</span>
+        <span><i class="sw" style="background:none;border-top:2px dashed var(--ghost);border-radius:0;height:2px"></i>Servants' route</span>
+      </div>
+    </div>
+    <div class="scroll"><svg class="plan" id="plan" viewBox="-2 -3 62 45" role="img" aria-label="Ground floor plan of the main block with proposed furniture and chore spots"></svg></div>
+    <p class="note" style="margin-top:10px">Main block, ground floor, 58 by 38 tiles, north at the top. Room outlines and doors are taken from the current map (<code>src/data/draynor.js</code>); furniture and chores are proposals.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Concept art: the quiet hour</h2>
+    <p>Four moments from before the alarm. Each one is a chore the engine can loop at a fixed spot, with a prop in hand and a small effect.</p>
+    <div class="scenes" style="margin-top:18px">
+      <figure><svg id="s1" viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Zombies washing dishes and sweeping in the scullery"></svg>
+        <figcaption><b>The scullery after supper</b><span>One zombie scrubs plates at the stone sink and stacks them dripping on the rack; another sweeps the flags in slow arcs, raising dust. The range glows, a pot steams.</span></figcaption></figure>
+      <figure><svg id="s2" viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Skeleton guards drinking at the banquet table, wine running through their ribs"></svg>
+        <figcaption><b>The guard at table</b><span>Skeleton guards off duty at the foot of the banquet table. Each swig runs straight down through the ribs and pelvis into a spreading puddle on the chair. One laughs with its jaw hanging open.</span></figcaption></figure>
+      <figure><svg id="s3" viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A skeleton throws its own arm for a hound while others drill in the back yard"></svg>
+        <figcaption><b>The back yard</b><span>A skeleton pulls off its forearm and throws it; the hound bounds after it and trots back with it in its jaws. Behind, a file of guards drills: shoulder spears, about turn, present.</span></figcaption></figure>
+      <figure><svg id="s4" viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Two necromancers talk on a garden bench while a zombie trims a topiary"></svg>
+        <figcaption><b>The garden bench</b><span>Two necromancers gossip under the lamp, one turning the glowing pages of a tome. Past them a zombie clips a yew ball, sprigs flying from the shears.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>What makes a room look lived in</h2>
+      <div class="rules" style="grid-template-columns:minmax(0,1fr)">
+        <div><b>Furniture in groups, not along walls.</b> Chairs face each other round a fire or a table; a reading chair has a lamp, a side table and a footstool. Leave clear lanes between groups so troops still path through.</div>
+        <div><b>Every room has a job, and the job leaves things out.</b> Half-laid tables, an open ledger, a pan on the hob, a chess game mid-move, a coat over a chair back.</div>
+        <div><b>Light where people sit.</b> Candles and lamps sit by desks, beds and the table, not evenly spaced. Dark corners stay dark.</div>
+        <div><b>Wear.</b> Rugs worn along the routes servants walk, scuffed flags by the range, wax drips under candelabra, a stain where the wine always spills.</div>
+        <div><b>The owner's habits.</b> Mirrors draped or turned to the wall, shutters closed on east windows, a coffin at the foot of the four-poster, the blood decanter kept warm by the fire.</div>
+      </div>
+    </div>
+    <div>
+      <h2>The grounds</h2>
+      <div class="scroll"><svg class="plan" id="estate" viewBox="18 14 178 186" style="min-width:0" role="img" aria-label="Plan of the estate with outdoor chore zones"></svg></div>
+      <p class="note" style="margin-top:10px">Estate in map tiles, north at the top. Outdoor chores cluster where they can be seen from the default camera: the back yard, the front garden and the drive.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Room by room</h2>
+    <p>Footprints, doors and posts stay as they are, so rally points and pathing don't change. Only the furniture and its arrangement move.</p>
+    <div class="scroll"><table class="stack" id="rooms"><thead><tr><th>Room</th><th>Proposed layout</th><th>Story clues</th><th>Chores here</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The quiet hour: animation plan</h2>
+    <p>The household starts every manor battle unaware. Each defender loops a chore at its own spot until the alarm reaches it, then drops what it holds and takes up its post.</p>
+    <div class="flow">
+      <div><h3 class="calm">Calm</h3><p>From the start until the first sighting. Defenders hold a chore spot and loop a chore clip with a prop. They do not target or move to posts. Peacocks and pets wander.</p></div>
+      <div><h3 class="alarm">Alarm</h3><p>Triggered when an attacker comes within sight of any defender (about 12 tiles, line of sight), when anything of the house is damaged, or when the estate gate is forced. The spotter shouts; the clock tower bell rings. The alarm spreads outward about 3 tiles a tick, so far rooms keep working a few seconds longer.</p></div>
+      <div><h3 class="war">Battle</h3><p>On hearing it, a defender plays a short startle (props drop and stay on the floor as debris), swaps the prop for its weapon and runs to its post. From then on the normal battle AI runs unchanged.</p></div>
+    </div>
+    <h3 style="margin-top:26px">Chore catalogue</h3>
+    <div class="scroll"><table class="stack" id="chores"><thead><tr><th>Who</th><th>Chores</th><th>Where</th><th>Props and effects</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>How it gets built</h2>
+      <ol class="ms" id="build"></ol>
+    </div>
+    <div>
+      <h2>Milestones</h2>
+      <ol class="ms" id="miles"></ol>
+      <h3 style="margin-top:20px">Risks</h3>
+      <ol class="ms" id="risks"></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- the main block plan (local tiles) ---------- */
+const ROOMS = [
+  ['Kitchen and scullery', 1, 1, 23, 6], ['Banquet hall', 1, 8, 23, 10], ['Pantry', 9, 19, 15, 4], ["Guardian's study", 9, 24, 15, 13],
+  ['Bedchamber', 1, 19, 7, 18], ['Long hall', 25, 16, 17, 6], ['Grand foyer', 25, 23, 17, 14], ['Eastern gallery', 43, 1, 14, 21], ['Morning room', 43, 23, 14, 9], ['Garden passage', 43, 33, 14, 4]
+];
+const COURT = [25, 0, 17, 15];
+// furniture: [x, y, w, h, label, round?]
+const FURN = [
+  [2, 2.4, 7, 1.4, 'range and hearth'], [11, 3, 8, 1.6, 'scrubbed table'], [17, 2.6, 4, 1.3, 'sink, rack'], [1, 4.5, 1.2, 1.8, ''], [21.5, 4.5, 2, 1.6, 'copper'],
+  [5, 11, 14, 2.2, 'banquet table'], [1, 9, 1.2, 7, 'sideboard'], [10, 16.4, 4, 1, 'fireplace'], [9, 14.6, 1.2, 1.2, '', 1], [14, 14.6, 1.2, 1.2, '', 1], [20.5, 9, 3, 2.4, 'decanters'],
+  [13, 21.2, 6, 1, 'shelves'], [20, 20.5, 3.5, 2, 'casks'],
+  [10, 25, 4, 1.6, 'desk'], [12, 30.5, 5, 3, 'map table'], [18, 33.5, 4, 2.6, 'fire, chairs'], [20, 24, 4, 6, 'locked closet'],
+  [2, 20.5, 4.5, 4, 'four-poster'], [2.8, 25.4, 3, 1.4, 'coffin'], [1, 30, 1.2, 2.4, 'draped mirror'], [5.8, 33, 1.6, 3, 'wardrobe'], [2, 34.5, 3, 1.4, 'writing desk'],
+  [27, 18, 13, 1.6, 'portrait runner'], [26, 24, 2.4, 7, 'stair'], [38.6, 24, 2.4, 7, 'stair'], [30, 28, 7, 5, 'great rug'], [31, 24.4, 5, 1, 'hall table'], [28.5, 34, 1.4, 1.4, 'porter', 1],
+  [45, 3, 2, 3, 'case'], [45, 8, 2, 3, 'case'], [52, 3, 3, 1.4, 'chaise'], [46, 12, 3, 3, '', 1], [52, 15, 3, 3, 'harp'],
+  [44.5, 25, 5, 3, 'table'], [53.5, 29, 2.2, 2, 'piano']
+];
+// chore spots: [x, y, label]
+const SPOTS = [
+  [21, 2.6, 'wash dishes'], [15, 4.8, 'chop'], [3, 5.2, 'stir pot'], [9, 5.4, 'sweep'],
+  [18.5, 13.6, 'drink'], [19.5, 11.2, 'drink'], [11.8, 15.6, 'hound by fire'],
+  [3.5, 33.6, 'write letters'], [19.5, 32.2, 'read tome'], [14.5, 29.6, 'study map'],
+  [33.5, 34.5, 'sweep'], [29.4, 33.2, 'doze'], [47.5, 13.5, 'cards'], [50, 6.5, 'dust cases'], [49, 26.6, 'lay table']
+];
+const ROUTES = [
+  [[14, 5.6], [12, 7.5], [9, 10.2], [18, 10.2], [18, 14], [9, 14], [9, 10.2]],      // plates from kitchen round the table
+  [[26.5, 36], [26.5, 22.8], [41, 22.8], [41, 36]],                                // candle-lighter round the foyer
+  [[44, 21], [44, 2], [56, 2], [56, 21]]                                           // duster round the gallery
+];
+const DOORS = [[31, 37, 5, 'h'], [10, 0, 3, 'h'], [0, 14, 3, 'v'], [0, 32, 2, 'v'], [57, 16, 3, 'v'], [57, 26, 3, 'v'], [42, 6, 1.5, 'v'], [6, 7, 11, 'h'], [15, 18, 3, 'h'], [12, 23, 3, 'h']];
+
+function plan() {
+  const s = document.getElementById('plan');
+  let h = '';
+  // the shell of the block: a U open to the north
+  h += `<path d="M0 0H25V15H42V0H58V38H0Z" fill="#191520" stroke="var(--gilt)" stroke-width=".5"/>`;
+  h += `<rect x="${COURT[0]}" y="${COURT[1]}" width="${COURT[2]}" height="${COURT[3]}" fill="#1a2a22" stroke="none"/>`;
+  h += `<text x="33.5" y="7.5" font-size="1.3" fill="#7fb894" text-anchor="middle">Master's courtyard</text>`;
+  for (const [n, x, y, w, hh] of ROOMS) {
+    h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="#2c2636" stroke="var(--gilt)" stroke-width=".18"/>`;
+    h += `<text x="${x + .5}" y="${y + 1.25}" font-size="1.05" font-weight="600" fill="var(--gilt)">${esc(n)}</text>`;
+  }
+  for (const [x, y, len, o] of DOORS) h += o === 'h' ? `<rect x="${x}" y="${y - .15}" width="${len}" height=".5" fill="#191520"/>` : `<rect x="${x - .15}" y="${y}" width=".5" height="${len}" fill="#191520"/>`;
+  for (const [x, y, w, hh, l, r] of FURN) {
+    h += r ? `<ellipse cx="${x + w / 2}" cy="${y + hh / 2}" rx="${w / 2}" ry="${hh / 2}" fill="#5a4a6a"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx=".2" fill="#5a4a6a"/>`;
+    if (l && w > 2.2) h += `<text x="${x + w / 2}" y="${y + hh / 2 + .3}" font-size=".78" fill="#ddd2e6" text-anchor="middle" style="stroke:#5a4a6a;stroke-width:.25px">${esc(l)}</text>`;
+  }
+  // chairs round the banquet table
+  for (let x = 5.6; x < 19; x += 1.6) for (const y of [10.4, 13.6]) h += `<rect x="${x}" y="${y}" width=".8" height=".6" fill="#7a6488"/>`;
+  for (const r of ROUTES) h += `<polyline class="walk" points="${r.map((p) => p.join(',')).join(' ')}" fill="none" stroke="var(--ghost)" stroke-width=".22" stroke-dasharray=".8 .6" opacity=".85"/>`;
+  for (const [x, y, l] of SPOTS) {
+    h += `<circle cx="${x}" cy="${y}" r=".55" fill="var(--blood)" stroke="#ffd6dc" stroke-width=".12"/>`;
+    h += `<text x="${x + .85}" y="${y + .35}" font-size=".85" fill="#ffd6dc">${esc(l)}</text>`;
+  }
+  h += `<text x="33.5" y="40.2" font-size="1.1" fill="var(--dim)" text-anchor="middle">front door, to the garden</text>`;
+  h += `<text x="58.6" y="20" font-size="1" fill="var(--dim)" transform="rotate(90 58.6 20)">to the east wing</text>`;
+  h += `<text x="-.6" y="12" font-size="1" fill="var(--dim)" transform="rotate(-90 -.6 12)" text-anchor="end">to the library wing</text>`;
+  s.innerHTML = h;
+}
+
+/* ---------- the estate ---------- */
+function estate() {
+  const s = document.getElementById('estate');
+  const Z = [
+    // [x, y, w, h, label, fill]
+    [69, 70, 58, 38, 'Main block', '#2c2636'], [44, 70, 25, 38, 'Library', '#2c2636'], [127, 70, 42, 38, 'East and opera wings', '#2c2636'], [36, 44, 24, 26, 'Laboratory', '#2c2636'],
+    [13, 70, 31, 37, 'Menagerie', '#2c2636'], [161, 85, 26, 26, '', '#2c2636'], [117, 59, 18, 10, 'Glasshouse', '#263a40'],
+    [70, 22, 50, 30, 'Back yard and gallows', '#1d2a20'], [62, 44, 30, 18, 'Herb garden', '#1f3322'], [12, 20, 40, 40, 'Dead wood', '#151c16'],
+    [82, 134, 8, 10, '', '#4a0f18'], [115, 134, 8, 10, '', '#4a0f18'], [82, 147, 8, 10, '', '#4a0f18'], [115, 147, 8, 10, '', '#4a0f18'],
+    [130, 116, 30, 28, 'Hedge maze', '#173020'], [40, 120, 30, 26, 'Unicorn terrace', '#24302a']
+  ];
+  let h = `<rect x="0" y="0" width="200" height="200" fill="#141a16"/>`;
+  h += `<ellipse cx="103" cy="123" rx="16" ry="9" fill="none" stroke="#3a3a30" stroke-width="3"/>`;
+  h += `<rect x="99" y="108" width="6" height="64" fill="#2a2820"/>`;
+  for (const [x, y, w, hh, l, f] of Z) {
+    h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${f}" stroke="${f === '#2c2636' ? 'var(--gilt)' : '#3a4a3c'}" stroke-width=".6"/>`;
+    if (l) h += `<text x="${x + 1.5}" y="${y + 5}" font-size="3.6" fill="${f === '#2c2636' ? 'var(--gilt)' : '#9fc4a8'}">${esc(l)}</text>`;
+  }
+  h += `<circle cx="174" cy="98" r="11" fill="#2c2636" stroke="var(--gilt)" stroke-width=".6"/><text x="174" y="99" font-size="3.4" fill="var(--gilt)" text-anchor="middle">Crypt</text>`;
+  h += `<circle cx="103" cy="123" r="3" fill="#4a6a7a"/><text x="103" y="117" font-size="3.4" fill="#9fc4a8" text-anchor="middle">fountain</text>`;
+  h += `<path d="M60 172H146" stroke="#6a6458" stroke-width="2"/><text x="103" y="179" font-size="3.6" fill="var(--dim)" text-anchor="middle">gate and drive</text>`;
+  const C = [
+    [96, 32, 'drill'], [80, 30, 'fetch'], [104, 40, 'dig graves'], [72, 50, 'weed'], [125, 64, 'water palms'], [28, 40, 'chop wood'],
+    [128, 142, 'bench talk'], [145, 128, 'trim hedges'], [103, 132, 'rake gravel'], [86, 140, 'skim pool'], [55, 132, 'groom unicorns'], [100, 166, 'gate watch'], [174, 92, 'tend candles']
+  ];
+  for (const [x, y, l] of C) { h += `<circle cx="${x}" cy="${y}" r="1.8" fill="var(--blood)" stroke="#ffd6dc" stroke-width=".4"/><text x="${x + 2.8}" y="${y + 1.2}" font-size="3.4" fill="#ffd6dc" style="paint-order:stroke;stroke:#141a16;stroke-width:1.2px">${esc(l)}</text>`; }
+  h += `<polyline class="walk" points="64,60 64,132 100,132 100,150 128,150" fill="none" stroke="var(--ghost)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  s.innerHTML = h;
+}
+
+/* ---------- figures for the concept art ---------- */
+const BONE = '#e6dcc4', BONE2 = '#b9ad94', ZSKIN = '#8fa27e', ZSK2 = '#6c7d5e', RAG = '#5a4a3a', ROBE = '#2a1f3a', ROBE2 = '#3d2d55', WINE = '#a3102a';
+function skel(x, y, s, o = {}) {
+  // x, y: hips; s: scale; o: { seated, armR: angle deg, armL, noArmR, cup, laugh, spear }
+  const L = (x1, y1, x2, y2, w = 5) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${BONE}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const arm = (side, ang, len = 30) => { const sx = side * 11, a = ang * Math.PI / 180, ex = sx + Math.sin(a) * 26 * side, ey = -52 + Math.cos(a) * 26; const hx = ex + Math.sin(a + side * .5) * len * side * .9, hy = ey + Math.cos(a + side * .5) * len * .9; return [L(sx, -54, ex, ey, 4.5) + L(ex, ey, hx, hy, 4) + `<circle cx="${hx}" cy="${hy}" r="4" fill="${BONE}"/>`, hx, hy]; };
+  let g = '';
+  // legs
+  if (o.seated) g += L(-6, 0, -6 + 24, 2) + L(18, 2, 18, 30) + L(6, 0, 28, 3) + L(28, 3, 28, 30) + `<ellipse cx="20" cy="32" rx="7" ry="3" fill="${BONE}"/><ellipse cx="30" cy="32" rx="7" ry="3" fill="${BONE}"/>`;
+  else g += L(-6, 0, -9, 34) + L(-9, 34, -8, 66) + L(6, 0, 9, 34) + L(9, 34, 9, 66) + `<ellipse cx="-11" cy="68" rx="8" ry="3" fill="${BONE}"/><ellipse cx="12" cy="68" rx="8" ry="3" fill="${BONE}"/>`;
+  // pelvis, spine, ribs
+  g += `<path d="M-13 -4 Q0 8 13 -4 Q0 2 -13 -4Z" fill="${BONE}"/>` + L(0, -4, 0, -60, 4);
+  for (let i = 0; i < 5; i++) { const yy = -52 + i * 7, w = 15 - Math.abs(i - 1.5) * 1.6; g += `<path d="M0 ${yy} Q${-w} ${yy + 2} ${-w + 3} ${yy + 7}" fill="none" stroke="${BONE}" stroke-width="3"/><path d="M0 ${yy} Q${w} ${yy + 2} ${w - 3} ${yy + 7}" fill="none" stroke="${BONE}" stroke-width="3"/>`; }
+  g += L(-13, -56, 13, -56, 4);
+  // arms
+  let hand = null;
+  if (!o.noArmL) { const [a] = arm(-1, o.armL ?? 10); g += a; }
+  if (!o.noArmR) { const [a, hx, hy] = arm(1, o.armR ?? 10); g += a; hand = [hx, hy]; }
+  else g += `<circle cx="11" cy="-54" r="3.5" fill="${BONE2}"/>`;
+  // skull
+  const hy = -76;
+  g += `<ellipse cx="0" cy="${hy}" rx="13" ry="14" fill="${BONE}"/><rect x="-8" y="${hy + 8}" width="16" height="${o.laugh ? 5 : 7}" rx="2" fill="${BONE}"/>`;
+  if (o.laugh) g += `<path d="M-8 ${hy + 15} h16 v6 q-8 4 -16 0Z" fill="${BONE}"/>`;
+  g += `<ellipse cx="-5" cy="${hy - 1}" rx="4" ry="4.6" fill="#1a1414"/><ellipse cx="5" cy="${hy - 1}" rx="4" ry="4.6" fill="#1a1414"/><path d="M0 ${hy + 3} l-2 4 h4z" fill="#1a1414"/>`;
+  g += `<circle cx="-5" cy="${hy - 1}" r="1.4" fill="#ff3a3a"/><circle cx="5" cy="${hy - 1}" r="1.4" fill="#ff3a3a"/>`;
+  for (let i = -3; i <= 3; i++) g += `<line x1="${i * 2}" y1="${hy + 8}" x2="${i * 2}" y2="${hy + 11}" stroke="#7a705c" stroke-width=".8"/>`;
+  if (o.cup && hand) g += `<g transform="translate(${hand[0]},${hand[1] - 6}) rotate(${o.cupTilt || 0})"><path d="M-6 -8 h12 l-2 9 h-8z" fill="#c9a24a"/><rect x="-1" y="1" width="2" height="7" fill="#c9a24a"/><rect x="-5" y="8" width="10" height="2" fill="#c9a24a"/></g>`;
+  if (o.spear && hand) g += `<line x1="${hand[0]}" y1="${hand[1] + 30}" x2="${hand[0]}" y2="${hand[1] - 70}" stroke="#6a5a48" stroke-width="3"/><path d="M${hand[0]} ${hand[1] - 84} l-4 14 h8z" fill="#9aa4ac"/>`;
+  return `<g transform="translate(${x},${y}) scale(${s})">${g}</g>`;
+}
+function zombie(x, y, s, o = {}) {
+  let g = '';
+  g += `<path d="M-10 0 L-14 62 h11 L-2 10 L2 10 L4 62 h11 L10 0Z" fill="#3e3428"/>`;
+  g += `<ellipse cx="-8" cy="64" rx="8" ry="3.4" fill="#2a221a"/><ellipse cx="10" cy="64" rx="8" ry="3.4" fill="#2a221a"/>`;
+  g += `<path d="M-18 -58 Q0 -66 18 -58 L16 4 L10 -2 L4 6 L-3 -1 L-10 6 L-16 2Z" fill="${RAG}"/>`;
+  g += `<path d="M-14 -40 l8 3 M6 -30 l9 -2 M-8 -14 l6 2" stroke="#3a2e22" stroke-width="2"/>`;
+  // arms as given: [shoulder angle, elbow angle]
+  const arm = (side, a1, a2) => { const sx = side * 16, r1 = a1 * Math.PI / 180, ex = sx + Math.sin(r1) * 24, ey = -54 + Math.cos(r1) * 24, r2 = a2 * Math.PI / 180, hx = ex + Math.sin(r2) * 22, hy = ey + Math.cos(r2) * 22; return [`<line x1="${sx}" y1="-54" x2="${ex}" y2="${ey}" stroke="${RAG}" stroke-width="9" stroke-linecap="round"/><line x1="${ex}" y1="${ey}" x2="${hx}" y2="${hy}" stroke="${ZSKIN}" stroke-width="7" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="5" fill="${ZSKIN}"/>`, hx, hy]; };
+  const [aL, lx, ly] = arm(-1, ...(o.armL || [-10, 10])); const [aR, rx, ry] = arm(1, ...(o.armR || [10, -10]));
+  g += aL;
+  // head, hunched forward
+  g += `<g transform="translate(${o.lean || 6},-70)"><ellipse cx="0" cy="0" rx="12" ry="13" fill="${ZSKIN}"/><path d="M-12 -4 Q0 -16 12 -5 Q6 -10 0 -9 Q-6 -10 -12 -4Z" fill="#3a3a2a"/><circle cx="-4" cy="-1" r="3" fill="#f0ecc0"/><circle cx="5" cy="0" r="2.4" fill="#f0ecc0"/><circle cx="-4" cy="-1" r="1.1" fill="#222"/><circle cx="5" cy="0" r="1" fill="#222"/><path d="M-5 7 q5 3 10 0" stroke="#3a3a2a" stroke-width="1.6" fill="none"/><path d="M8 -8 l4 6" stroke="${ZSK2}" stroke-width="2"/></g>`;
+  g += aR;
+  g += (o.hold || '').replace(/HX/g, rx).replace(/HY/g, ry).replace(/LX/g, lx).replace(/LY/g, ly);
+  return `<g transform="translate(${x},${y}) scale(${s})">${g}</g>`;
+}
+function necro(x, y, s, o = {}) {
+  let g = '';
+  if (o.seated) g += `<path d="M-18 -4 L-16 30 h40 L24 18 L20 -4Z" fill="${ROBE}"/><path d="M-14 30 v18 h10 v-18z M14 30 v18 h10 v-18z" fill="${ROBE}"/>`;
+  g += `<path d="M-20 0 Q-22 -50 -12 -66 Q0 -74 12 -66 Q22 -50 20 0Z" fill="${ROBE}"/><path d="M-6 -66 L0 0 L6 -66" fill="${ROBE2}" opacity=".7"/>`;
+  g += `<path d="M-14 -66 Q-16 -92 0 -98 Q16 -92 14 -66 Q8 -60 0 -60 Q-8 -60 -14 -66Z" fill="${ROBE2}"/><ellipse cx="${o.turn || 0}" cy="-76" rx="7.5" ry="9" fill="#cfc8b8"/><circle cx="${(o.turn || 0) - 3}" cy="-78" r="1.4" fill="#7fe0a8"/><circle cx="${(o.turn || 0) + 3}" cy="-78" r="1.4" fill="#7fe0a8"/>`;
+  g += o.hands || '';
+  return `<g transform="translate(${x},${y}) scale(${s})">${g}</g>`;
+}
+function hound(x, y, s, o = {}) {
+  const leap = o.leap ? -12 : 0;
+  let g = `<g transform="translate(0,${leap})">`;
+  g += `<path d="M-40 -30 Q-10 -44 26 -36 Q40 -32 44 -22 Q30 -16 -30 -18 Q-44 -20 -40 -30Z" fill="#2a2630"/>`;
+  g += `<path d="M-38 -28 Q-60 -40 -66 -54" stroke="#2a2630" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  const legs = o.leap ? [[-30, -20, -50, -6], [-22, -20, -38, 0], [22, -22, 44, -4], [30, -22, 52, -10]] : [[-30, -20, -32, 4], [-20, -20, -18, 4], [22, -22, 20, 4], [32, -22, 36, 4]];
+  for (const [a, b, c, d] of legs) g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#2a2630" stroke-width="6" stroke-linecap="round"/>`;
+  g += `<path d="M30 -36 Q40 -56 56 -54 Q70 -50 74 -42 Q66 -36 50 -34Z" fill="#2a2630"/><path d="M44 -54 l2 -14 l8 12z" fill="#2a2630"/><circle cx="58" cy="-48" r="2" fill="#ff4a4a"/>`;
+  g += (o.mouth || '') + `</g>`;
+  return `<g transform="translate(${x},${y}) scale(${s})">${g}</g>`;
+}
+const ashlar = (id, a, b) => `<pattern id="${id}" width="60" height="30" patternUnits="userSpaceOnUse"><rect width="60" height="30" fill="${a}"/><path d="M0 0H60M0 15H60M0 0V15M30 15V30" stroke="${b}" stroke-width="1.5"/></pattern>`;
+
+function scene1() {
+  let h = `<defs>${ashlar('st1', '#3a3540', '#2a2630')}<radialGradient id="fire1" cx=".5" cy=".7"><stop offset="0" stop-color="#ffb24a"/><stop offset="1" stop-color="#ffb24a" stop-opacity="0"/></radialGradient><linearGradient id="moon1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6d8"/><stop offset="1" stop-color="#3a4a6a"/></linearGradient></defs>`;
+  h += `<rect width="800" height="450" fill="url(#st1)"/><rect y="340" width="800" height="110" fill="#2a2430"/>`;
+  for (let i = 0; i < 14; i++) h += `<path d="M${i * 60} 340 L${i * 60 - 40} 450" stroke="#1f1a24" stroke-width="2"/>`;
+  h += `<path d="M330 120 v-40 q40 -40 80 0 v40z" fill="url(#moon1)" stroke="#1e1a22" stroke-width="8"/><path d="M370 80 v40 M330 100 h80" stroke="#1e1a22" stroke-width="4"/>`;
+  // range and fire
+  h += `<rect x="30" y="170" width="200" height="170" fill="#1e1a20"/><rect x="60" y="230" width="140" height="80" fill="#140f10"/><ellipse cx="130" cy="300" rx="110" ry="70" fill="url(#fire1)" opacity=".8"/>`;
+  for (let i = 0; i < 6; i++) h += `<path d="M${85 + i * 18} 308 q8 -${26 + (i % 3) * 10} 14 0z" fill="${i % 2 ? '#ffcf5a' : '#ff7a2a'}"/>`;
+  h += `<path d="M95 200 h70 l-6 34 h-58z" fill="#2a2a2a"/><ellipse cx="130" cy="200" rx="36" ry="6" fill="#3a3a3a"/>`;
+  for (let i = 0; i < 3; i++) h += `<path d="M${115 + i * 15} 192 q-10 -20 0 -40 q10 -20 0 -40" stroke="#cfd6e0" stroke-width="6" fill="none" opacity=".25"/>`;
+  // hanging pans
+  h += `<line x1="250" y1="40" x2="560" y2="40" stroke="#1e1a22" stroke-width="5"/>`;
+  for (let i = 0; i < 5; i++) { const x = 270 + i * 64; h += `<line x1="${x}" y1="40" x2="${x}" y2="${60 + (i % 2) * 10}" stroke="#555" stroke-width="2"/><circle cx="${x}" cy="${82 + (i % 2) * 10}" r="${16 + (i % 3) * 4}" fill="#b5652e"/><circle cx="${x - 4}" cy="${78 + (i % 2) * 10}" r="${8 + (i % 3) * 2}" fill="#d98a4a" opacity=".6"/>`; }
+  // sink and rack
+  h += `<rect x="470" y="250" width="230" height="90" fill="#5a5560"/><rect x="480" y="252" width="210" height="34" fill="#2a3a44"/>`;
+  for (let i = 0; i < 8; i++) h += `<circle cx="${495 + i * 26}" cy="${256 + (i % 3) * 3}" r="${6 + (i % 2) * 3}" fill="#e8eef4" opacity=".7"/>`;
+  h += `<rect x="620" y="150" width="120" height="8" fill="#3a2a1a"/><rect x="620" y="200" width="120" height="8" fill="#3a2a1a"/>`;
+  for (let i = 0; i < 7; i++) h += `<ellipse cx="${632 + i * 16}" cy="${178}" rx="5" ry="20" fill="#d8d0c0" stroke="#8a8070"/>`;
+  for (let i = 0; i < 5; i++) h += `<path d="M${640 + i * 20} 200 q2 10 0 16" stroke="#7ab6d8" stroke-width="2" fill="none"/>`;
+  // zombies
+  h += zombie(560, 282, 1.15, { armR: [70, 120], armL: [40, 100], lean: 10, hold: `<ellipse cx="HX" cy="HY" rx="16" ry="5" fill="#e8e0d0" stroke="#8a8070" transform="rotate(-20 HX HY)"/>` });
+  h += zombie(300, 300, 1.05, { armL: [30, 60], armR: [40, 40], lean: -4, hold: `<line x1="LX" y1="LY" x2="${-30}" y2="62" stroke="#6a4a2a" stroke-width="4"/><path d="M-50 60 l40 0 l-6 10 h-30z" fill="#8a6a3a"/>` });
+  for (let i = 0; i < 9; i++) h += `<circle cx="${245 + i * 9}" cy="${360 + Math.sin(i) * 6}" r="${5 + (i % 3) * 3}" fill="#b0a690" opacity="${.12 + (i % 3) * .06}"/>`;
+  h += `<rect x="380" y="320" width="56" height="20" fill="#e8e0d0" rx="3"/><rect x="384" y="306" width="48" height="16" fill="#d8d0c0" rx="3"/><rect x="388" y="292" width="40" height="16" fill="#e8e0d0" rx="3"/>`;
+  document.getElementById('s1').innerHTML = h;
+}
+function scene2() {
+  let h = `<defs><pattern id="pap2" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#3a0e16"/><path d="M20 6 q8 8 0 16 q-8 -8 0 -16z" fill="#4a1420"/></pattern><radialGradient id="cg2"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>`;
+  h += `<rect width="800" height="450" fill="url(#pap2)"/><rect y="0" width="800" height="22" fill="#1e0a10"/><rect y="250" width="800" height="200" fill="#20141a"/>`;
+  for (const [x, w] of [[60, 120], [560, 150]]) h += `<rect x="${x}" y="60" width="${w}" height="${w * 1.1}" fill="#c9a24a"/><rect x="${x + 10}" y="70" width="${w - 20}" height="${w * 1.1 - 20}" fill="#1e1620"/><ellipse cx="${x + w / 2}" cy="${60 + w * .45}" rx="${w * .2}" ry="${w * .26}" fill="#cfc0b0" opacity=".5"/>`;
+  // chandelier glow and candles
+  h += `<ellipse cx="400" cy="160" rx="300" ry="160" fill="url(#cg2)"/><line x1="400" y1="0" x2="400" y2="60" stroke="#c9a24a" stroke-width="3"/><path d="M330 70 q70 30 140 0" stroke="#c9a24a" stroke-width="5" fill="none"/>`;
+  for (let i = 0; i < 5; i++) { const x = 340 + i * 30; h += `<rect x="${x - 2}" y="${66 + Math.abs(i - 2) * -3}" width="4" height="14" fill="#f0e6d0"/><path d="M${x} ${58 + Math.abs(i - 2) * -3} q4 6 0 10 q-4 -4 0 -10z" fill="#ffcf5a"/>`; }
+  // table
+  h += `<rect x="0" y="268" width="800" height="22" fill="#4a1a12"/><rect x="0" y="262" width="800" height="10" fill="#e8dcc8"/><rect x="0" y="290" width="800" height="160" fill="#2a1410"/>`;
+  for (let i = 0; i < 6; i++) h += `<ellipse cx="${90 + i * 130}" cy="262" rx="30" ry="6" fill="#d8d0c0"/>`;
+  h += `<rect x="452" y="200" width="8" height="62" fill="#c9a24a"/><path d="M430 210 h52 M436 200 v10 M476 200 v10" stroke="#c9a24a" stroke-width="5"/>`;
+  for (const x of [436, 456, 476]) h += `<rect x="${x - 3}" y="180" width="6" height="20" fill="#f0e6d0"/><path d="M${x} 170 q5 6 0 10 q-5 -4 0 -10z" fill="#ffcf5a"/>`;
+  h += `<path d="M610 255 q-6 -30 6 -40 v-20 h8 v20 q12 10 6 40z" fill="#1a3a22"/>`;
+  // chairs
+  for (const x of [170, 300]) h += `<rect x="${x - 40}" y="150" width="80" height="150" rx="6" fill="#5a1a22"/><rect x="${x - 34}" y="158" width="68" height="100" rx="4" fill="#7a2230"/>`;
+  // drinking skeleton: wine down the bones
+  h += skel(170, 300, 1.25, { seated: true, armR: 150, cup: true, cupTilt: -140, armL: 30 });
+  h += `<path d="M170 205 C172 230 168 250 172 268 C174 285 168 296 171 306" stroke="${WINE}" stroke-width="5" fill="none" opacity=".95"/>`;
+  for (let i = 0; i < 5; i++) h += `<circle cx="${171 + (i % 2 ? 3 : -2)}" cy="${226 + i * 15}" r="3.2" fill="${WINE}"/>`;
+  h += `<ellipse cx="180" cy="318" rx="40" ry="7" fill="${WINE}" opacity=".85"/><path d="M200 320 q3 30 0 60" stroke="${WINE}" stroke-width="3" opacity=".7"/>`;
+  h += skel(300, 300, 1.2, { seated: true, laugh: true, armR: 170, armL: 60 });
+  h += `<rect x="330" y="236" width="18" height="26" fill="#2a4a2a" opacity=".8"/><rect x="335" y="226" width="8" height="12" fill="#2a4a2a"/>`;
+  document.getElementById('s2').innerHTML = h;
+}
+function scene3() {
+  let h = `<defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0f1e"/><stop offset="1" stop-color="#2a2a44"/></linearGradient></defs>`;
+  h += `<rect width="800" height="450" fill="url(#sky3)"/><circle cx="640" cy="80" r="40" fill="#e8e4d0"/><circle cx="626" cy="72" r="8" fill="#cfcab4"/>`;
+  // house silhouette
+  h += `<path d="M0 250 V150 h60 v-30 l30 -30 l30 30 v30 h120 v-40 h40 v40 h160 v-50 l20 -30 l20 30 v50 h160 v80 h160 v40Z" fill="#14121c"/>`;
+  for (let i = 0; i < 18; i++) { const x = 20 + i * 42, y = 168 + (i % 3) * 22; h += `<rect x="${x}" y="${y}" width="12" height="18" fill="${i % 4 === 0 ? '#e0a850' : i % 7 === 0 ? '#5ac078' : '#22202c'}"/>`; }
+  h += `<rect y="250" width="800" height="200" fill="#1e2a20"/><path d="M0 250 Q400 236 800 252" stroke="#2c3a2a" stroke-width="10" fill="none"/>`;
+  for (let i = 0; i < 40; i++) h += `<path d="M${(i * 97) % 800} ${290 + (i * 37) % 150} l3 -10 l3 10" stroke="#2c4a30" stroke-width="2" fill="none"/>`;
+  // drill line behind
+  for (let i = 0; i < 6; i++) h += skel(70 + i * 46, 300, .62, { armR: -5, spear: true, armL: 6 });
+  // thrower, arm in flight, hound
+  h += skel(470, 360, 1.15, { noArmR: true, armL: 160 });
+  h += `<path d="M490 270 Q590 170 700 260" stroke="#e6dcc4" stroke-width="2" stroke-dasharray="6 6" fill="none" opacity=".7"/>`;
+  h += `<g transform="translate(620,200) rotate(40)"><line x1="-18" y1="0" x2="18" y2="0" stroke="${BONE}" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="0" r="6" fill="${BONE}"/><circle cx="-20" cy="0" r="5" fill="${BONE}"/></g>`;
+  h += hound(690, 400, 1.2, { leap: true });
+  document.getElementById('s3').innerHTML = h;
+}
+function scene4() {
+  let h = `<defs><radialGradient id="lamp4" cx=".5" cy=".3"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient><radialGradient id="book4"><stop offset="0" stop-color="#7fe0a8" stop-opacity=".8"/><stop offset="1" stop-color="#7fe0a8" stop-opacity="0"/></radialGradient></defs>`;
+  h += `<rect width="800" height="450" fill="#0e1418"/>`;
+  for (let i = 0; i < 9; i++) h += `<path d="M${i * 100 - 20} 260 l50 -${120 + (i % 3) * 40} l50 ${120 + (i % 3) * 40}z" fill="#101c16"/>`;
+  h += `<rect y="250" width="800" height="200" fill="#1a241c"/><rect y="300" width="800" height="40" fill="#3a3a30"/>`;
+  h += `<ellipse cx="250" cy="200" rx="260" ry="220" fill="url(#lamp4)"/>`;
+  // lamp post
+  h += `<rect x="96" y="120" width="8" height="200" fill="#1a1a1e"/><path d="M84 120 h32 l-4 -36 h-24z" fill="#ffd27a"/><path d="M80 84 h40 l-20 -18z" fill="#1a1a1e"/>`;
+  // bench and necromancers
+  h += `<rect x="170" y="268" width="230" height="10" fill="#4a3420"/><rect x="170" y="230" width="230" height="8" fill="#4a3420"/><rect x="170" y="244" width="230" height="8" fill="#4a3420"/>`;
+  h += `<path d="M176 278 q-6 20 2 40 M394 278 q6 20 -2 40" stroke="#1a1a1e" stroke-width="7" fill="none"/>`;
+  h += necro(230, 270, 1, { seated: true, turn: 3, hands: `<path d="M8 -30 q20 -16 34 -6 l-6 8 q-12 -6 -24 4z" fill="#cfc8b8"/><ellipse cx="36" cy="-38" rx="8" ry="5" fill="#cfc8b8"/>` });
+  h += necro(330, 270, 1, { seated: true, turn: -3, hands: `<ellipse cx="-4" cy="-26" rx="70" ry="44" fill="url(#book4)"/><path d="M-30 -28 l26 -6 l26 6 v14 l-26 -6 l-26 6z" fill="#e8e0c8"/><path d="M-4 -34 v14" stroke="#6a5a3a" stroke-width="2"/><path d="M-26 -24 h16 M-26 -20 h14 M2 -24 h16 M2 -20 h14" stroke="#4a7a5a" stroke-width="1.4"/>` });
+  // topiary and zombie with shears
+  h += `<rect x="600" y="270" width="16" height="40" fill="#3a2a1a"/><circle cx="608" cy="232" r="56" fill="#1f4a2a"/><circle cx="592" cy="214" r="20" fill="#2a5a34" opacity=".6"/>`;
+  h += zombie(700, 300, 1.05, { armL: [-150, -170], armR: [-140, -150], lean: -6, hold: `<path d="MHX HY l-34 -14 M LX LY l-34 6" stroke="#9aa4ac" stroke-width="4"/>` });
+  for (let i = 0; i < 9; i++) h += `<path d="M${650 - (i * 13) % 70} ${190 + (i * 23) % 70} l6 -4" stroke="#3a7a44" stroke-width="3"/>`;
+  document.getElementById('s4').innerHTML = h;
+}
+
+/* ---------- tables and lists ---------- */
+const ROOMTAB = [
+  ['Kitchen and scullery', 'Range and hearth on the north wall, a long scrubbed table in the middle, the stone sink and dish rack in the east corner by the back door, a coal bin and mop bucket by the arches.', 'A pot on the hob, flour on the table, plates stacked wet, a cleaver left in a joint.', ['wash dishes', 'chop', 'stir pot', 'sweep', 'carry plates']],
+  ['Banquet hall', 'The table moved north to leave a serving lane along the south; a sideboard of decanters on the west wall; a fireplace on the south wall with two armchairs and the hounds\' rug.', 'Half the table laid, the far end littered: goblets on their sides, a wine stain on the cloth, bones for the dogs.', ['drink', 'lay places', 'carry plates', 'hound by fire']],
+  ['Pantry', 'Shelves along the north wall, casks stacked in the east, hams and game hung from a rack overhead.', 'A sack slit and spilling grain, a ledger of stores on a barrel.', ['count stores', 'roll casks']],
+  ["Guardian's study", 'Desk under the window, a map table in the middle with pins, two chairs at the fire; the locked closet as is.', 'Maps of the attackers\' lands, a half-written letter, a cold cup of tea.', ['study map', 'read tome']],
+  ['Secret bedchamber', 'Four-poster against the north wall with the coffin at its foot, a vanity whose mirror is draped, wardrobe, a writing desk by the hidden bookcase.', 'Letters sealed in red wax, the blood decanter, a cape over the chair.', ['write letters', 'dress']],
+  ['Long hall', 'A carpet runner the length of the hall, benches between portraits, a suit of armour at each end.', 'One portrait slashed, one turned to the wall.', ['dust portraits']],
+  ['Grand foyer', 'Twin stairs, a great rug, a hall table with a salver of calling cards, coat stand, the porter\'s hooded chair by the door.', 'Muddy prints from the door to the stair, a cloak dropped on the newel.', ['sweep', 'light candles', 'doze by the door']],
+  ['Eastern gallery', 'Display cases of curios along the west wall, a chaise and a harp at the east windows, a card table in the middle.', 'A hand of cards face up, coins in the pot, a dropped glove.', ['cards', 'dust cases', 'play harp']],
+  ['Morning room', 'Breakfast table for four, a piano in the corner, a writing slope by the window.', 'Toast nobody ate, a newspaper months old.', ['lay table', 'play piano']],
+  ['Wings beyond', 'Library: reading tables with lamps between the stacks, a ladder left out. Laboratory: benches of glassware, a coil humming. Washroom: a bath drawn and steaming. Opera: chairs in rows, a rehearsal on stage. Crypt: candles and flowers at the tomb. Menagerie: feed buckets, straw, a keeper\'s stool.', 'Each wing keeps the clue of its master.', ['shelve books', 'mix potions', 'draw bath', 'rehearse', 'tend candles', 'feed beasts']]
+];
+document.querySelector('#rooms tbody').innerHTML = ROOMTAB.map(([r, l, c, ch]) => `<tr><td data-l="Room">${esc(r)}</td><td data-l="Proposed layout">${esc(l)}</td><td data-l="Story clues">${esc(c)}</td><td data-l="Chores here">${ch.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</td></tr>`).join('');
+
+const CHORES = [
+  ['Zombies and crypt zombies', 'sweep, wash dishes, carry plates, beat rugs, rake gravel, push a wheelbarrow, dig graves, trim hedges', 'kitchen, foyer, drive, back yard, maze', 'broom with dust puffs, plates and suds, carpet beater, rake, barrow, spade, shears with flying sprigs'],
+  ['Necromancers', 'read a tome, mix potions, talk on a bench, tend crypt candles', 'study, library, laboratory, garden bench, crypt', 'book with turning glowing pages, two flasks pouring with a colour change, hand gestures, taper'],
+  ['Skeleton guards (rusted skeletons, grave guard)', 'drink at table, play fetch with an arm, drill in formation, dice, polish armour, stand watch', 'banquet hall, back yard, gatehouse', 'goblet with wine running through the ribs into a puddle, detachable forearm, spears in step, dice cup, rag'],
+  ['Guard dogs and dire wolves', 'fetch, sleep by the fire, scratch, gnaw a bone, follow a keeper', 'back yard, banquet hall, menagerie', 'arm carried in the jaws, bone, curled sleeping pose with slow breathing'],
+  ['Vampire counts', 'write letters, dine alone, play the organ, stand at a window, read in the bath', 'bedchamber, banquet hall, opera, washroom', 'quill and sealing wax, blood goblet, organ keys'],
+  ['Bats', 'roost upside down, flutter between rafters', 'banquet hall rafters, gate towers, crypt', 'they burst out together when the alarm sounds'],
+  ['Wraiths', 'drift and dust, play cards with each other', 'long hall, eastern gallery', 'feather duster, cards floating in the air'],
+  ['Blood knights', 'groom their horses, sharpen lances', 'by the drive', 'brush, whetstone with sparks'],
+  ['Servants, cooks and the animated household', 'light candles, lay tables, chop, plates stacking themselves, the teapot pouring, cutlery polishing itself', 'kitchen, banquet hall, foyer', 'taper, tray, cleaver, self-moving plates and knives'],
+  ['Gardeners and the Thorn-Warden', 'weed, water, prune roses, skim the blood pools', 'herb garden, glasshouse, front garden', 'watering can with drops, secateurs, long net']
+];
+document.querySelector('#chores tbody').innerHTML = CHORES.map((r) => `<tr>${r.map((c, i) => `<td data-l="${['Who', 'Chores', 'Where', 'Props and effects'][i]}">${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const BUILD = [
+  ['Chore spots in the map data.', 'Each room in <code>src/data/draynor.js</code> lists spots: <code>chore(kind, x, y, face, unitKinds)</code>. When defenders are placed at a post, each is given the nearest free spot whose kinds fit it. Spots outdoors are listed the same way.'],
+  ['A calm state in the engine.', 'In <code>src/engine/battle.js</code> a defender carries <code>u.calm</code> and <code>u.chore</code>. While calm it stays at its spot, does not pick targets and is not counted as on watch. A sight check every few ticks (about 12 tiles, line of sight) or any damage to the house raises <code>b.alarm</code> with its origin; units hear it when <code>alarm age × 3 ≥ their distance</code>. The startle lasts about one second, then the normal AI takes over. All of it uses the battle\'s seeded random, so replays and the 1,000-battle simulator stay deterministic.'],
+  ['Chore clips in the animator.', '<code>src/render/animate.js</code> gains a clip table: each chore is a loop of a few keyed poses per bone (spine, head, upper and lower arms, hands, legs), eased and phase-offset per unit so a room never moves in step. Clips blend into the walk or the weapon stance over a quarter second.'],
+  ['Held props.', 'A small prop kit (broom, plate stack, tome, flask, goblet, shears, rake, spade, quill, taper, tray, dice cup) built once and instanced, parented to the hand bone while calm. On the startle the prop is dropped into the scene as debris and the unit\'s own weapon is shown.'],
+  ['Effects.', 'Short particle and ribbon effects in the existing effects layer: wine through the ribs, dust from brooms, suds, steam, sprigs from shears, potion colour and fumes, glowing pages. The detachable forearm is a separate bone mesh that flies on an arc, is carried by the hound and snaps back.'],
+  ['Sound and the alarm.', 'A shout above the spotter, the clock tower bell, and a log line naming who raised it. A "Quiet hour" setting (on by default for the manor) and a "Sound the alarm" button for players who want to skip it.']
+];
+document.getElementById('build').innerHTML = BUILD.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+const MILES = [
+  ['Calm and alarm.', 'Engine state, sight check, spreading alarm, startle and run to post; units stand idle at spots. Tests: alarm timing, replay determinism, no change to battles once alarmed.'],
+  ['First eight clips.', 'Sweep, carry plates, wash dishes, drink, read, mix potions, bench talk, sleep, with their props. The kitchen, banquet hall and garden bench come alive first.'],
+  ['The set pieces.', 'Fetch with the thrown arm, drill in formation, wine through the ribs, trimming hedges, bats roosting and bursting out.'],
+  ['The rooms rework.', 'Rearrange every room in the table above, add the story clutter, re-check pathing and rally points with the reachability test.'],
+  ['The rest of the household.', 'Remaining clips for every defender kind in the catalogue, then a pass on timing and variety.']
+];
+document.getElementById('miles').innerHTML = MILES.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+const RISKS = [
+  ['Frame rate.', 'Hundreds of defenders animating at once. Only units within about 60 tiles of the camera play full clips; the rest hold a key pose. Props are instanced.'],
+  ['Phones.', 'Prop and clip memory counts against the phone budget; drop props first on low settings.'],
+  ['Balance.', 'A calm household is slower to man its posts, which favours the attacker. Tune the sight range and the spread speed with the simulator before shipping.'],
+  ['Pathing.', 'Furniture groups must leave lanes; the reachability test runs after every room change.']
+];
+document.getElementById('risks').innerHTML = RISKS.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+
+try { plan(); estate(); scene1(); scene2(); scene3(); scene4(); } catch (e) { console.error(e); }
+}
+</script>

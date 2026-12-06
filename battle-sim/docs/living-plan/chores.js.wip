@@ -1,0 +1,1 @@
+export class ChoreLife { constructor(scene) { this.scene = scene; } unit() {} frame() {} }

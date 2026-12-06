@@ -1,0 +1,313 @@
+diff --git a/battle-sim/src/data/draynor.js b/battle-sim/src/data/draynor.js
+index 4b5fa70..ddb9a4e 100644
+--- a/battle-sim/src/data/draynor.js
++++ b/battle-sim/src/data/draynor.js
+@@ -176,7 +176,7 @@ export function houseTerrain(S) {
+ export function generateDraynorHouse(ctx) {
+   const { r, seed, defId, attId, D, A, site, muster, leaderOf, encodeMask } = ctx;
+   const S = HOUSE_SIZE, T = houseTerrain(S);
+-  const { occ, paths, out, points, perks, residents, place, floor, road, run, P, perk, folk } = manorKit(ctx, S, T);
++  const { occ, paths, out, points, perks, residents, place, floor, road, run, P, perk, folk, chores, chore, choreGroup } = manorKit(ctx, S, T);
+   const lairs = [], rooms = [], pets = [];
+   const pet = (unit, spots, rad = 7) => { for (const [x, y] of spots) pets.push({ unit, x, y, r: rad }); };
+   const SK = (o) => ({ style: 'kingdom', look: 'kingdom', ...o });
+@@ -632,6 +632,8 @@ export function generateDraynorHouse(ctx) {
+     perk('The Dead Wood', { residents: 'wood', lore: 'death', text: 'The dead wood: its keeper turns werewolf, its hounds become war hounds' });
+   }
+ 
++  quietHour(B2, G, LW, EW, OW, AW, TW, B1, chore, choreGroup);
++
+   // ---- the armies ----
+   const pts = site.points;
+   const garrison = muster(D.army, (pts * 0.8) / (D.cost || 1), r);
+@@ -652,10 +654,134 @@ export function generateDraynorHouse(ctx) {
+         return { style: 'kingdom', look: 'kingdom', ...st, type };
+       }),
+       sides, points, neutrals: { camps: [], lairs },
+-      manor: { deploy: { ...DEPLOY, x: DEPLOY.x + OX }, perks, residents, pets, map: 'manor', rooms, muster: { x: MX + 33, y: HY + 30 } },
++      manor: { deploy: { ...DEPLOY, x: DEPLOY.x + OX }, perks, residents, pets, map: 'manor', rooms, muster: { x: MX + 33, y: HY + 30 }, chores },
+       berths: [[], []], moored: [], deep: { ents: [] }, clearWater: true, gothic: true,
+       style: defId, look: D.look || defId, maxTicks: site.maxTicks || 8000,
+       transit: false,
+     },
+   };
+ }
++
++// =====================================================================================================
++// THE QUIET HOUR: where the household is found at its chores before the alarm (engine/quiet.js)
++// =====================================================================================================
++// Each spot is a standing tile: chore(kind, x, y, face, who, group). Within a wing the tiles are the wing's own
++// (the same as its furniture above); `face` is a compass letter or [tx, ty], a tile to face. A defender takes the
++// nearest free spot that suits it within reach of its post; spots on a tile that is not free at the start are
++// left out by the engine. Spots sharing a group move in step (the drill, the card table, the bench talk).
++function quietHour(B2, G, LW, EW, OW, AW, TW, B1, chore, choreGroup) {
++  const at = (blk) => (kind, lx, ly, face, who, group, more) => chore(kind, blk.ox + lx, blk.oy + ly, Array.isArray(face) ? [blk.ox + face[0], blk.oy + face[1]] : face, who, group, more);
++  const gr = (kind, x, y, face, who, group, more) => chore(kind, x + OX, y, Array.isArray(face) ? [face[0] + OX, face[1]] : face, who, group, more); // the grounds, drawn 32 tiles west of where they stand
++  // ---- the main block ----
++  {
++    const c = at(G);
++    // the Scullery: the ranges on the north wall, the two cauldrons, the counters and the butcher's block
++    c('stirPot', 4, 2, 'n'); c('stirPot', 15, 2, 'n'); c('stirPot', 10, 3, [9, 3]); c('stirPot', 14, 3, [15, 3]);
++    c('washDishes', 20, 5, [21, 5]); c('washDishes', 2, 6, [1, 6]);
++    c('chop', 12, 5, 'n'); c('chop', 13, 3, 's');
++    c('sweep', 6, 5); c('sweep', 18, 6, 'w');
++    c('carryPlates', 11, 6, 's'); c('carryPlates', 7, 6, 's');
++    // the Banquet Hall: skeletons drinking at the long table, the Count at its head, hounds at the fire, bats above
++    const feast = choreGroup();
++    for (const [x, y, f] of [[8, 11, 's'], [10, 11, 's'], [12, 11, 's'], [8, 14, 'n'], [10, 14, 'n'], [12, 14, 'n']]) c('drink', x, y, f, null, feast);
++    c('drink', 5, 12, 'e', ['noble']); c('drink', 14, 13, 'w', ['noble', 'skel']);
++    c('layTable', 6, 14, 'n'); c('layTable', 13, 15, 'n'); c('carryPlates', 16, 15, 'w');
++    c('sleep', 2, 12, 'e'); c('sleep', 2, 14, 'e'); c('sleep', 3, 13, 'e'); c('gnawBone', 3, 11, 'se');
++    c('polish', 16, 10, 'n');
++    c('roost', 18, 10, 's'); c('roost', 19, 12, 's'); c('roost', 20, 10, 's'); c('roost', 4, 9, 's');
++    // the Pantry
++    c('sweep', 12, 21); c('polish', 17, 21, 's'); c('carryPlates', 14, 21, 'w');
++    // the Guardian's Study: the map on the round table, tomes in the armchairs, the letter at the desk
++    c('studyMap', 13, 31, 'n'); c('studyMap', 14, 28, 's'); c('readTome', 12, 29, 'e'); c('readTome', 15, 30, 'w');
++    c('writeLetters', 17, 26, 'n'); c('shelveBooks', 10, 25, 'n'); c('dust', 15, 25, 'n');
++    // the Secret Bedchamber
++    c('writeLetters', 4, 26, 'e', ['noble']); c('readTome', 4, 30, 's'); c('dust', 2, 27, 'w');
++    // the Central Spine (the long hall): dusting the portraits, the wraiths' card game
++    c('dust', 27, 17, 'n'); c('dust', 31, 17, 'n');
++    const spineCards = choreGroup();
++    for (const [x, y, f] of [[37, 19, 'e'], [40, 19, 'w'], [38, 18, 's'], [39, 21, 'n']]) c('cards', x, y, f, null, spineCards);
++    // the Grand Foyer: sweeping the flags, candles lit on the stair, the porter asleep by the door, a watch on it
++    c('sweep', 30, 34); c('sweep', 36, 27, 'e'); c('doze', 29, 35, 'e'); c('watch', 34, 35, 's', ['skel', 'soldier', 'construct']);
++    c('lightCandles', 27, 24, 'n'); c('lightCandles', 39, 24, 'n');
++    // the Eastern Gallery: dusting the cases, a card table, the harp at the east windows, a doze on the chaise
++    c('dust', 45, 3, 'w'); c('dust', 45, 7, 'w'); c('dust', 45, 15, 'w');
++    const galleryCards = choreGroup();
++    for (const [x, y, f] of [[49, 9, 'e'], [51, 9, 'w'], [50, 8, 's'], [50, 10, 'n']]) c('cards', x, y, f, null, galleryCards);
++    c('playHarp', 54, 15, 'w'); c('doze', 45, 13, 'w');
++    // the morning room
++    c('layTable', 48, 27, 'n'); c('layTable', 50, 27, 'n'); c('playPiano', 53, 29, 'e');
++  }
++  // ---- the wings ----
++  {
++    const c = at(LW); // the Repository Library
++    c('shelveBooks', 7, 27, 'n'); c('shelveBooks', 11, 27, 'n'); c('shelveBooks', 15, 31, 'n'); c('shelveBooks', 19, 27, 'n'); c('shelveBooks', 2, 8, 'w'); c('shelveBooks', 21, 11, 'e');
++    c('readTome', 9, 13, 'e'); c('readTome', 14, 13, 'w'); c('readTome', 11, 15, 'n'); c('dust', 21, 23, 'e'); c('sweep', 12, 22);
++  }
++  {
++    const c = at(AW); // the Celestial Laboratory
++    c('mixPotion', 2, 15, 'w'); c('mixPotion', 20, 7, 'e'); c('mixPotion', 16, 22, 's'); c('mixPotion', 5, 22, 's');
++    c('readTome', 12, 3, 'n'); c('sweep', 17, 12);
++  }
++  {
++    const c = at(EW); // the Guest Chambers and the Haunted Washroom
++    const dice = choreGroup();
++    for (const [x, y] of [[48, 8], [51, 8], [48, 11], [51, 11]]) c('dice', x, y, [49, 9], null, dice);
++    c('sleep', 44, 11, 'e'); c('doze', 45, 13, 'w'); c('dust', 53, 18, 's');
++    c('washDishes', 55, 24, 'e'); c('polish', 55, 28, 'e'); c('sweep', 48, 29);
++  }
++  {
++    const c = at(OW); // the Opera Hall: a rehearsal on the sunken floor
++    const troupe = choreGroup();
++    for (const [x, y] of [[31, 30], [33, 29], [35, 30]]) c('rehearse', x, y, 'n', null, troupe);
++    c('playPiano', 38, 34, 'w'); c('tendCandles', 27, 35, 'w'); c('sweep', 33, 22);
++  }
++  {
++    const c = at(TW); // the Netherspace Rift (a watch on the portal) and the Gamesman's Watchroom
++    c('watch', 36, 21, 'w'); c('watch', 38, 19, 'w');
++    const chess = choreGroup();
++    c('cards', 32, 30, 's', null, chess); c('cards', 33, 32, 'n', null, chess);
++    c('doze', 36, 31, 'w'); c('polish', 26, 31, 'w');
++  }
++  {
++    const c = at(B1); // the Count's Crypt: candles at the tomb, bats in the dome
++    c('tendCandles', 42, 23, 'e'); c('tendCandles', 46, 23, 'w'); c('tendCandles', 44, 21, 's');
++    c('roost', 38, 22, 'e'); c('roost', 50, 22, 'w'); c('roost', 44, 15, 's');
++    c('sweep', 39, 25); c('sweep', 49, 25); c('watch', 44, 32, 'n');
++  }
++  {
++    const c = at(B2); // the Menagerie: feeding through the bars, the keepers' hounds
++    c('feed', 7, 10, 'n'); c('feed', 16, 10, 'n'); c('feed', 25, 19, 'n');
++    c('gnawBone', 2, 6, 'e'); c('sleep', 11, 24, 's'); c('sleep', 20, 15, 'e'); c('sweep', 11, 30);
++  }
++  // ---- the grounds (in the coordinates they were drawn in) ----
++  // the Master's Courtyard: two pairs talking on the benches, dice by the fountain
++  const talkA = choreGroup(), talkB = choreGroup(), bones = choreGroup();
++  gr('benchTalk', 64, 73, 'e', null, talkA); gr('benchTalk', 65, 73, 'w', null, talkA);
++  gr('benchTalk', 75, 81, 'e', null, talkB); gr('benchTalk', 76, 81, 'w', null, talkB);
++  gr('dice', 73, 76, 'e', null, bones); gr('dice', 75, 76, 'w', null, bones);
++  gr('sweep', 70, 74);
++  // the back yard and the gallows garden: the drill, fetch with a thrown arm, graves dug, wood chopped, herbs weeded
++  const drill = choreGroup();
++  for (const y of [36, 38]) for (const x of [54, 56, 58, 60, 62]) gr('drill', x, y, 's', null, drill);
++  const fetch = choreGroup();
++  gr('fetchThrow', 76, 44, 'e', null, fetch); gr('fetchRun', 78, 44, 'w', null, fetch);
++  const fetch2 = choreGroup();
++  gr('fetchThrow', 40, 36, 'e', null, fetch2); gr('fetchRun', 42, 36, 'w', null, fetch2);
++  gr('digGrave', 51, 50, 'n'); gr('digGrave', 54, 54, 'n'); gr('digGrave', 75, 50, 'n'); gr('digGrave', 81, 54, 'n');
++  gr('chopWood', 36, 30, 'e'); gr('chopWood', 98, 36, 'w');
++  gr('weed', 44, 50, 's'); gr('weed', 48, 56, 'n'); gr('weed', 38, 45, 'n'); gr('weed', 92, 50, 'w');
++  gr('water', 95, 29, 'e'); gr('water', 98, 31, 'w');                             // in the ruined orangery
++  chore('water', 121, 62, 'e'); chore('water', 128, 64, 'w');                     // in the conservatory
++  gr('watch', 68, 31, 's'); gr('sharpen', 62, 33, 's');                            // on the gallows hill
++  gr('gnawBone', 84, 44, 'w'); gr('sleep', 70, 46, 's');
++  // the fountain garden: knights at their horses by the drive, the gravel raked, the blood pools skimmed
++  gr('groom', 58, 123, 'e'); gr('groom', 82, 123, 'w'); gr('sharpen', 60, 118, 'e'); gr('sharpen', 80, 128, 'w');
++  gr('rakeGravel', 70, 115, 's'); gr('rakeGravel', 70, 131, 'n'); gr('rakeGravel', 56, 127, 'e'); gr('rakeGravel', 84, 119, 'w');
++  gr('skimPool', 49, 139, 'e'); gr('skimPool', 82, 139, 'e'); gr('skimPool', 49, 152, 'e'); gr('skimPool', 91, 152, 'w');
++  gr('trimHedge', 93, 116, 'w'); gr('trimHedge', 112, 140, 's'); gr('trimHedge', 115, 118, 'e');                // the hedge maze
++  const talkC = choreGroup(), talkD = choreGroup();
++  gr('benchTalk', 30, 142, 'e', null, talkC); gr('benchTalk', 31, 142, 'w', null, talkC);
++  gr('benchTalk', 96, 142, 'e', null, talkD); gr('benchTalk', 97, 142, 'w', null, talkD);
++  gr('watch', 25, 136, 'e'); gr('polish', 22, 128, 's');                           // on the unicorn terrace
++  gr('watch', 64, 160, 's', null, 0, { r: 40 }); gr('watch', 77, 160, 's', null, 0, { r: 40 }); // the watch on the gate
++}
+diff --git a/battle-sim/src/data/manor.js b/battle-sim/src/data/manor.js
+index 82bb456..fe3cfbc 100644
+--- a/battle-sim/src/data/manor.js
++++ b/battle-sim/src/data/manor.js
+@@ -277,7 +277,66 @@ export function manorKit(ctx, S, T) {
+   const perk = (point, o) => perks.push({ point, ...o });
+   const folk = (unit, tag, spots, becomes = unit) => { for (const [x, y] of spots) residents.push({ unit, x, y, tag, becomes }); };
+   const scatter = (type, x0, y0, w, h, n, tries = n * 6) => { let k = 0; for (let i = 0; i < tries && k < n; i++) if (place(r.pick([].concat(type)), r.int(x0, x0 + w - 1), r.int(y0, y0 + h - 1))) k++; };
+-  return { occ, paths, out, points, perks, residents, place, floor, road, cuts, run, wall, discRects, tierDisc, ring, nearAngle, P, perk, folk, scatter };
++  // the quiet hour: where the household stands at its chores before the alarm (engine/quiet.js). `face` is radians
++  // (the unit's own convention: 0 east, PI/2 south) or a compass letter; `who` the unit tags that may take the spot
++  // (CHORE_WHO[kind] by default); `group` a non-zero number shared by spots whose units move in step; `r` how far
++  // from its post a defender may come to take it (the engine's default when left out).
++  const chores = [];
++  const chore = (kind, x, y, face = 's', who = null, group = 0, more = {}) => {
++    if (!CHORE_WHO[kind]) throw new Error(`manor: unknown chore "${kind}"`);
++    const f = Array.isArray(face) ? Math.atan2(face[1] - y, face[0] - x) : typeof face === 'number' ? face : COMPASS[face] ?? 0; // [tx, ty]: facing that tile
++    chores.push({ kind, x, y, face: f, who: who || CHORE_WHO[kind], group, ...more });
++  };
++  let groups = 0;
++  const choreGroup = () => ++groups;
++  return { occ, paths, out, points, perks, residents, place, floor, road, cuts, run, wall, discRects, tierDisc, ring, nearAngle, P, perk, folk, scatter, chores, chore, choreGroup };
++}
++
++// ---------- the quiet hour: who does which chore ----------
++const COMPASS = { e: 0, se: Math.PI / 4, s: Math.PI / 2, sw: (3 * Math.PI) / 4, w: Math.PI, nw: (-3 * Math.PI) / 4, n: -Math.PI / 2, ne: -Math.PI / 4 };
++/** each chore and the kinds of unit that may do it (tags from choreTags) */
++export const CHORE_WHO = {
++  sweep: ['zombie', 'labour', 'soldier'], washDishes: ['zombie', 'cook', 'labour'], carryPlates: ['zombie', 'cook', 'labour', 'household'],
++  stirPot: ['cook', 'zombie', 'mage'], chop: ['cook', 'zombie', 'labour'], layTable: ['labour', 'cook', 'zombie', 'household'],
++  drink: ['skel', 'noble', 'soldier'], readTome: ['mage', 'noble'], mixPotion: ['mage'], benchTalk: ['mage', 'noble', 'artist'],
++  writeLetters: ['noble', 'mage'], studyMap: ['noble', 'mage'], dust: ['wraith', 'labour'], lightCandles: ['labour', 'mage', 'zombie'],
++  doze: ['labour', 'zombie', 'soldier'], cards: ['wraith', 'skel', 'soldier'], playHarp: ['wraith', 'artist', 'noble'],
++  playPiano: ['noble', 'artist', 'wraith'], trimHedge: ['gardener', 'zombie'], rakeGravel: ['zombie', 'gardener', 'labour'],
++  weed: ['gardener', 'zombie'], water: ['gardener', 'zombie'], digGrave: ['zombie', 'gardener'], skimPool: ['gardener', 'zombie'],
++  drill: ['skel', 'soldier'], fetchThrow: ['skel'], fetchRun: ['beast'], sleep: ['beast'], gnawBone: ['beast'], roost: ['bat'],
++  watch: ['skel', 'soldier', 'keeper', 'construct'], polish: ['skel', 'soldier', 'household', 'construct'], dice: ['skel', 'soldier'],
++  groom: ['knight'], sharpen: ['knight', 'soldier', 'skel'], feed: ['keeper', 'labour', 'zombie'], tendCandles: ['mage', 'labour', 'wraith'],
++  chopWood: ['zombie', 'labour', 'soldier'], shelveBooks: ['labour', 'mage', 'wraith'], rehearse: ['artist', 'wraith', 'noble'],
++};
++// the Crimson Aristocracy's own troops and the household of Draynor, by name
++const CHORE_TAGS = {
++  zombie: ['zombie'], rustSkel: ['skel'], graveGuard: ['skel'], direWolf: ['beast'], fellBat: ['bat'], terrorBat: ['bat'],
++  wraith: ['wraith'], bloodKnight: ['knight'], vampire: ['noble'], necroC: ['mage'], zombieDragon: [],
++  manor_servant: ['labour'], manor_cook: ['cook', 'labour'], manor_gardener: ['gardener', 'labour'], manor_keeper: ['keeper'],
++  manor_hound: ['beast'], manor_warHound: ['beast'], manor_mastiff: ['beast'], manor_gateHound: ['beast'], manor_werewolf: ['beast'],
++  manor_concubine: ['artist'], manor_courtesan: ['artist'], manor_dancer: ['artist'], manor_muse: ['artist'], manor_succubus: ['artist'],
++  manor_zombie: ['zombie'], manor_ghoul: ['zombie'], manor_raised: ['skel'], manor_abomination: [],
++  manor_plate: ['household'], manor_cutlery: ['household'], manor_teapot: ['household'], manor_breadGolem: [],
++  manor_automaton: ['construct'], manor_sentinel: ['construct'], manor_mirror: ['construct'], manor_gemGolem: ['construct'],
++  manor_goldKnight: ['soldier'], manor_reliquary: ['soldier'], manor_warden: ['soldier'], manor_handler: ['keeper'], manor_mariner: ['soldier'],
++  manor_vintner: ['labour'], manor_lotus: ['labour'], manor_archivist: ['mage'], manor_starWeaver: ['mage'], manor_owl: ['bat'],
++  manor_diver: ['soldier'],
++};
++/** the chore tags of a unit kind: by name for the Crimson Aristocracy and the household, else by its body and arms */
++export function choreTags(def) {
++  const id = def.id || '', short = id.includes('_') && !id.startsWith('manor_') ? id.slice(id.indexOf('_') + 1) : id;
++  if (CHORE_TAGS[id]) return CHORE_TAGS[id];
++  if (id.startsWith('crimson_') && CHORE_TAGS[short]) return CHORE_TAGS[short];
++  if (def.leader || (def.size || 1) > 2) return [];
++  if (def.lore) return ['mage'];
++  const m = def.model || {}, body = m.body || '';
++  if (def.fly) return body === 'bat' || body === 'bird' ? ['bat'] : [];
++  if (body === 'quadruped' || body === 'beast') return ['beast'];
++  if (body === 'rider' || m.mountType) return ['knight'];
++  if (def.style === 'magic') return ['mage'];
++  if (body === 'skeleton') return ['skel'];
++  if (body === 'humanoid' || !body) return ['soldier'];
++  return [];
+ }
+ 
+ export function generateManor(ctx) {
+diff --git a/battle-sim/tools/modelshot.cjs b/battle-sim/tools/modelshot.cjs
+index 4c422b0..0c93d0b 100644
+--- a/battle-sim/tools/modelshot.cjs
++++ b/battle-sim/tools/modelshot.cjs
+@@ -35,9 +35,68 @@ const cam = new THREE.PerspectiveCamera(40, 1500 / 900, 0.1, 500), w = Math.max(
+ cam.position.set(w / 2 + d * 0.35, high || Math.max(maxH * 0.9, d * 0.55), d); cam.lookAt(w / 2, q.get('ty') ? +q.get('ty') : maxH * 0.4, 0);
+ r.render(sc, cam); window.__out = out;
+ </script></body></html>`;
++// --units: units posed in their chores (render/chores.js), each cell "unitId:chore[:seed[:group]]", e.g.
++//   node tools/modelshot.cjs --units crimson_zombie:sweep,crimson_rustSkel:drink --t 1.4 --out /tmp/c.png
++//   --t seconds of the clip to show (the frames before it are run, so effects have built up), --cols per row,
++//   --startle <s>: the alarm is heard at that time (the prop drops, the unit flinches), --dump 1 prints rig keys,
++//   --ang camera azimuth in degrees (default 30), --dist / --high as above, --gap tiles between units (default 2.2)
++const UNITS_PAGE = `<!doctype html><html><head><script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script></head>
++<body style="margin:0;background:#222;font:13px system-ui;color:#eee"><script type="module">
++import * as THREE from 'three';
++import { buildUnitModel, animateUnit, setLod } from './src/render/models.js';
++import { prepareDef } from './src/engine/battle.js';
++import { UNITS } from './src/data/units.js';
++import { ChoreLife } from './src/render/chores.js';
++const q = new URLSearchParams(location.search), cells = q.get('units').split(','), T = +q.get('t') || 1, cols = +q.get('cols') || Math.min(6, cells.length);
++const gap = +q.get('gap') || 2.2, startle = q.get('startle') ? +q.get('startle') : -1;
++const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(1500, 900); r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
++const sc = new THREE.Scene(); sc.background = new THREE.Color(0x2a2c32);
++sc.add(new THREE.HemisphereLight(0xe6eeff, 0x504030, 1.1)); const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.position.set(-6, 12, 9); sc.add(sun);
++const gnd = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1 })); gnd.rotation.x = -Math.PI / 2; sc.add(gnd);
++const out = { units: [], errors: [], rigs: {} };
++const life = new ChoreLife(sc);
++const units = [], models = [];
++const b = { units, alarm: null, tick: 0 };
++const rows = Math.ceil(cells.length / cols);
++cells.forEach((c, i) => {
++  try {
++    const [id, chore, seed, group] = c.split(':');
++    const raw = UNITS[id] || UNITS['crimson_' + id] || UNITS['manor_' + id]; if (!raw) throw new Error('no unit ' + id);
++    const def = prepareDef(raw), m = buildUnitModel(def);
++    const x = (i % cols - (cols - 1) / 2) * gap, z = (Math.floor(i / cols) - (rows - 1) / 2) * gap;
++    m.position.set(x, 0, z); sc.add(m);
++    const u = { id: i, def, x, y: z, face: Math.PI / 2, alive: true, calm: chore !== 'none', chore: chore === 'none' ? null : chore, choreFace: Math.PI / 2, startle: 0, choreSeed: seed ? +seed : i * 7 + 3, choreGroup: group ? +group : 0, side: 1 };
++    units.push(u); models.push(m);
++    m.userData.phase = (i * 1.7) % 6.28; m.userData.rotY = 0;
++    if (q.get('dump')) { const rg = m.userData.rig, o = {}; for (const [k, v] of Object.entries(rg)) o[k] = Array.isArray(v) ? 'list' + v.length : v && v.isObject3D ? 'node' : v; out.rigs[c] = o; }
++    out.units.push({ cell: c, name: def.name, height: m.userData.rig && m.userData.rig.height });
++  } catch (e) { out.errors.push(c + ': ' + (e.stack || e)); }
++});
++const dt = 1 / 30; let t = 0;
++const camPos = new THREE.Vector3();
++for (; t <= T + 1e-6; t += dt) {
++  if (startle >= 0 && t >= startle && !b.alarm) { b.alarm = { x: 0, y: 0, tick: 0, by: 0 }; units.forEach((u) => { if (u.calm) { u.startle = 10; } }); }
++  if (startle >= 0 && t >= startle + 1) units.forEach((u) => { if (u.startle > 0) { u.startle = 0; u.calm = false; u.chore = null; } });
++  units.forEach((u, i) => {
++    const m = models[i]; setLod(m, 0);
++    m.position.set(u.x, 0, u.y); m.rotation.y = m.userData.rotY;
++    animateUnit(m, t, false, -1, 0, m.userData.phase, false, null);
++    life.unit(u, m, t, dt, 0, b);
++  });
++  life.frame(t, dt, b, camPos);
++}
++const ang = (+q.get('ang') || 30) * Math.PI / 180, w = cols * gap, d = +q.get('dist') || Math.max(w * 0.8, rows * gap * 1.2, 3.2);
++const cam = new THREE.PerspectiveCamera(36, 1500 / 900, 0.05, 500);
++cam.position.set(Math.sin(ang) * d, +q.get('high') || d * 0.45, Math.cos(ang) * d); cam.lookAt(0, +q.get('ty') || 0.55, 0);
++sc.updateMatrixWorld(true); r.render(sc, cam);
++// labels under each unit
++units.forEach((u, i) => { const p = new THREE.Vector3(u.x, -0.05, u.y).project(cam); const el = document.createElement('div'); el.textContent = cells[i]; el.style.cssText = 'position:absolute;transform:translate(-50%,0);background:rgba(0,0,0,.55);padding:1px 5px;border-radius:3px;left:' + ((p.x + 1) / 2 * 1500) + 'px;top:' + ((1 - p.y) / 2 * 900) + 'px'; document.body.appendChild(el); });
++window.__out = out;
++</script></body></html>`;
+ const server = http.createServer((req, res) => {
+   const u = decodeURIComponent(req.url.split('?')[0]);
+   if (u === '/__shot.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
++  if (u === '/__units.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(UNITS_PAGE); return; }
+   const file = path.join(root, u);
+   if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+@@ -51,7 +110,8 @@ server.listen(0, async () => {
+     page.on('pageerror', (e) => errors.push(String(e.stack || e)));
+     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+     const qs = new URLSearchParams({ models: args.models || 'drBed', dist: args.dist || '', high: args.high || '', skin: args.skin || '', size: args.size || '', ty: args.ty || '' });
+-    await page.goto(`http://localhost:${server.address().port}/__shot.html?${qs}`);
++    if (args.units) for (const k of ['units', 't', 'cols', 'startle', 'dump', 'ang', 'gap']) if (args[k] !== undefined) qs.set(k, args[k]);
++    await page.goto(`http://localhost:${server.address().port}/${args.units ? '__units' : '__shot'}.html?${qs}`);
+     await page.waitForFunction(() => window.__out, null, { timeout: 120000 });
+     const out = await page.evaluate(() => window.__out);
+     if (args.out) await page.screenshot({ path: args.out });
