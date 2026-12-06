@@ -441,7 +441,7 @@ export function deepWood(S, grass = [0.1, 0.15, 0.12]) {
   for (let v = 0; v < 3; v++) { const k = new Kit(), kg = new Kit(); gloomFir(k, kg, v + 1); kinds.push({ geo: k.geo(), share: 5 }); }
   for (let v = 0; v < 2; v++) { const k = new Kit(), kg = new Kit(); gloomOak(k, kg, v + 2); kinds.push({ geo: k.geo(), share: 3 }); }
   { const k = new Kit(); snag(k, 1); kinds.push({ geo: k.geo(), share: 2 }); }
-  const B = Math.min(110, S * 0.55), N = 5600, tot = kinds.reduce((a, c) => a + c.share, 0), lists = kinds.map(() => []);
+  const B = Math.min(110, S * 0.55), N = 3600, tot = kinds.reduce((a, c) => a + c.share, 0), lists = kinds.map(() => []);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   for (let i = 0, n = 0; n < N && i < N * 6; i++) {
     const x = -B + hash(i, 1) * (S + 2 * B), z = -B + hash(i, 2) * (S + 2 * B);

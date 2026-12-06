@@ -611,7 +611,7 @@ export function generateDraynorHouse(ctx) {
     const KEEP = [[B2.ox - 3, HY - 3, 186, HD + 12], [AW.ox - 2, AW.oy - 2, 29, 28], [TW.ox + 21, TW.oy + 12, 25, 28], [29 + OX, 12, 76, 60], [9 + OX, 100, 118, 72], [160, 108, 36, 44], [DEPLOY.x + OX - 6, DEPLOY.y - 6, DEPLOY.w + 12, DEPLOY.h + 10]];
     const clear = (x, y) => KEEP.some(([kx, ky, kw, kh]) => x >= kx && y >= ky && x < kx + kw && y < ky + kh);
     const pathNear = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (paths[(y + j) * S + x + i]) return true; return false; };
-    for (let k = 0, n = 0; k < 40000 && n < 2400; k++) {
+    for (let k = 0, n = 0; k < 40000 && n < 1800; k++) {
       const x = r.int(2, S - 3), y = r.int(2, S - 3);
       if (clear(x, y) || pathNear(x, y)) continue;
       if (place(r.chance(0.25) ? 'pine' : 'tree', x, y)) n++;
