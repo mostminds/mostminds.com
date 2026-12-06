@@ -1,8 +1,8 @@
 // Finer versions of some Draynor pieces: see the end of draynor.js.
 // Here: the doors and gates, the crypt furniture, and the pieces of the grounds (graves, gallows, fountains, statues).
 export default function fine(K, base) {
-  const { THREE, piece, hash, vOf, faceOf, archGeo, archShape, planarUV, C } = K;
-  const { MAHOG, WOOD, GOLD, BRASS, IRON, CRIMSON, MIDNIGHT, HONEY, SLATE, BONE, CREAM, FLAME, YEW, BOOKS } = C;
+  const { THREE, piece, hash, vOf, faceOf, archGeo, archShape, planarUV, bx, pinnacle, C } = K;
+  const { MAHOG, WOOD, GOLD, BRASS, IRON, CRIMSON, MIDNIGHT, HONEY, SLATE, BONE, CREAM, FLAME, YEW, GILT, BOOKS } = C;
 
   // ---------- small helpers ----------
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -751,7 +751,7 @@ export default function fine(K, base) {
   out.drGibbet = () => piece('f:gibbet', (k) => {
     const TM = 0x2a1c14, cx = 0.65, cz = -0.35;
     k.box(0.2, 3.0, 0.2, 0, 0, cz, TM, 1).box(0.9, 0.16, 0.16, 0.3, 2.9, cz, TM, 1.25).box(0.22, 0.05, 0.22, 0, 3.0, cz, TM, 0.7);
-    k.add(beam([0.07, 2.3, cz], [0.52, 2.92, cz], 0.1), TM, 1.4).add(beam([-0.36, 0, cz], [-0.06, 0.75, cz], 0.1), TM, 1.3).add(beam([0, 0, cz + 0.4], [0, 0.7, cz + 0.06], 0.1), TM, 1.2);
+    k.add(beam([0.07, 2.3, cz], [0.52, 2.92, cz], 0.1), TM, 1.4).add(beam([-0.3, 0, cz], [-0.06, 0.7, cz], 0.1), TM, 1.3).add(beam([0, 0, cz + 0.4], [0, 0.7, cz + 0.06], 0.1), TM, 1.2);
     for (const [x, y, z, r] of [[0.14, 0.05, -0.2, 0.12], [-0.12, 0.04, -0.5, 0.1], [0.16, 0.03, -0.46, 0.09], [-0.18, 0.04, -0.2, 0.08]]) k.add(ico(r, 0, x, y, z, 1, 0.7, 1), 0x5a5860, 0.9 + r);
     k.box(0.22, 0.05, 0.22, 0, 2.6, cz, IRON, 2).box(0.05, 0.2, 0.18, 0.72, 2.88, cz, IRON, 2);
     for (const y of [0.5, 1.1, 1.7, 2.2]) k.box(0.012, 0.3, 0.012, 0.07 - (y * 7 % 1) * 0.12, y, cz + 0.102, 0x120c08);
@@ -779,7 +779,7 @@ export default function fine(K, base) {
   out.drGardenBench = (def, w, h, place) => piece('f:gbench', (k) => {
     const I = (g, kk = 1.7) => k.add(g, IRON, kk), zy = (pts, x) => pts.map((p) => [x, p[1], p[0]]);
     for (const sx of [-1, 1]) {
-      const x = sx * 0.74;
+      const x = sx * 0.82;
       I(tube([[x, 0, 0.24], [x, 0.14, 0.17], [x, 0.3, 0.2], [x, 0.42, 0.22]], 0.022, 4, false, 6), 1.5);
       I(tube([[x, 0, -0.25], [x, 0.2, -0.2], [x, 0.44, -0.22], [x, 0.7, -0.25], [x, 0.93, -0.3]], 0.022, 4, false, 8), 1.5);
       I(tube([[x, 0.68, -0.25], [x, 0.7, -0.05], [x, 0.67, 0.14], ...zy(spiral(0.17, 0.59, 0, 0.08, 0.025, Math.PI / 2, Math.PI / 2 - 4.6, 6), x)], 0.02, 4, false, 14), 1.9);
@@ -788,26 +788,305 @@ export default function fine(K, base) {
       k.box(0.03, 0.035, 0.46, x, 0.385, 0, IRON, 1.6).box(0.07, 0.02, 0.08, x, 0, 0.24, IRON, 1.3).box(0.07, 0.02, 0.08, x, 0, -0.25, IRON, 1.3);
       I(ico(0.03, 0, x, 0.955, -0.305), 2.2);
     }
-    I(rod([-0.74, 0.2, 0], [0.74, 0.2, 0], 0.014, 4), 1.5);
+    I(rod([-0.82, 0.2, 0], [0.82, 0.2, 0], 0.014, 4), 1.5);
     // the seat: slats, dipping a little to the back
-    for (let i = 0; i < 6; i++) k.box(1.5, 0.022, 0.066, 0, 0.42 - Math.sin(i / 5 * Math.PI) * 0.018, -0.2 + i * 0.082, 0x2a2018, 1.0 + (i % 2) * 0.25 + (i === 5 ? 0.2 : 0));
+    for (let i = 0; i < 6; i++) k.box(1.66, 0.022, 0.066, 0, 0.42 - Math.sin(i / 5 * Math.PI) * 0.018, -0.2 + i * 0.082, 0x2a2018, 1.0 + (i % 2) * 0.25 + (i === 5 ? 0.2 : 0));
     // the back: rails, a roundel, scrolls either side, slender bars
-    I(tube([[-0.74, 0.9, -0.295], [-0.4, 0.93, -0.3], [0, 0.97, -0.305], [0.4, 0.93, -0.3], [0.74, 0.9, -0.295]], 0.02, 4, false, 10), 1.9);
-    k.add(xb(1.48, 0.03, 0.025, 0, 0.52, -0.235, -0.1), IRON, 1.9);
+    I(tube([[-0.82, 0.9, -0.295], [-0.42, 0.93, -0.3], [0, 0.97, -0.305], [0.42, 0.93, -0.3], [0.82, 0.9, -0.295]], 0.02, 4, false, 10), 1.9);
+    k.add(xb(1.64, 0.03, 0.025, 0, 0.52, -0.235, -0.1), IRON, 1.9);
     const bz = (y) => -0.235 - (y - 0.52) * 0.16;
     I(torus(0.13, 0.014, 0, 0.73, bz(0.73), -0.16, 0, 10), 2.2); I(torus(0.05, 0.012, 0, 0.73, bz(0.73), -0.16, 0, 6), 2.4);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; I(rod([Math.cos(a) * 0.05, 0.73 + Math.sin(a) * 0.05, bz(0.73)], [Math.cos(a) * 0.13, 0.73 + Math.sin(a) * 0.13, bz(0.73)], 0.008, 3), 2.2); }
     for (const sx of [-1, 1]) {
       I(tube(spiral(sx * 0.3, 0.8, bz(0.8), 0.1, 0.025, sx > 0 ? Math.PI : 0, (sx > 0 ? Math.PI : 0) + sx * 4.7, 7), 0.012, 3, false, 10), 2.2);
       I(tube(spiral(sx * 0.3, 0.62, bz(0.62), 0.08, 0.02, sx > 0 ? 0 : Math.PI, (sx > 0 ? 0 : Math.PI) + sx * 4.7, 7), 0.012, 3, false, 10), 2.2);
-      I(tube(spiral(sx * 0.58, 0.7, bz(0.7), 0.11, 0.03, -Math.PI / 2, -Math.PI / 2 - sx * 4.7, 7), 0.012, 3, false, 10), 2.2);
-      for (const u of [0.17, 0.44, 0.69]) I(rod([sx * u, 0.53, bz(0.53)], [sx * u, 0.91 + (0.74 - u) * 0.07, bz(0.93)], 0.009, 3), 1.8);
+      I(tube(spiral(sx * 0.6, 0.7, bz(0.7), 0.11, 0.03, -Math.PI / 2, -Math.PI / 2 - sx * 4.7, 7), 0.012, 3, false, 10), 2.2);
+      for (const u of [0.17, 0.45, 0.74]) I(rod([sx * u, 0.53, bz(0.53)], [sx * u, 0.91 + (0.82 - u) * 0.07, bz(0.93)], 0.009, 3), 1.8);
     }
   }, faceOf(place));
 
-  // TEST
-  for (let i = 0; i < 5; i++) { out['__st' + i] = (d, w, h, p) => statue(i, 0); out['__gr' + i] = (d, w, h, p) => grave(i % 4, 0); out['__tp' + i] = () => topiary(i % 4); }
-  out.__door3 = (def, w, h, place) => out.drDoor({ color: 0x2a1a10 }, 3, 1, place);
-  // ---- more below ----
+  // ---------- the grounds: the great pieces ----------
+  /** water thrown in an arc from a to b, rising `rise` on the way: for the glow kit */
+  const arc = (kg, a, b, rise, r = 0.03, n = 5, kk = 0.5) => {
+    const P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t * t + rise * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+    for (let i = 0; i < n; i++) kg.add(rod(P(i / n), P((i + 1) / n), r * (1 + i * 0.25), 3, r * (1 + (i + 1) * 0.25)), WATER, kk - i * 0.02);
+    kg.add(ico(r * 3.2, 0, b[0], b[1], b[2], 1, 0.4, 1), 0xffffff, kk + 0.1);
+  };
+  /** a dolphin of the old fountains: big head, beak to +z, the body curling up to the flukes behind */
+  const dolphin = (t, c = 0x6a8a7a) => {
+    t.add(ico(0.18, 1, 0, 0.26, 0.18, 0.85, 0.85, 1.25), c, 0.95);
+    { const g = new THREE.ConeGeometry(0.09, 0.26, 6); g.rotateX(Math.PI / 2 + 0.25); t.add(at(g, 0, 0.2, 0.46), c, 1.1); }
+    t.box(0.13, 0.02, 0.16, 0, 0.165, 0.4, 0x101414);
+    for (const sx of [-1, 1]) { t.add(ico(0.03, 0, sx * 0.125, 0.33, 0.28), 0x101414, 1).add(xb(0.03, 0.03, 0.14, sx * 0.12, 0.38, 0.26, 0.2, sx * 0.3), c, 1.2); t.add(xb(0.18, 0.03, 0.11, sx * 0.21, 0.2, 0.06, 0, sx * 0.4, sx * -0.5), c, 0.8); }
+    const sp = [[0, 0.26, 0.1, 0.17], [0, 0.36, -0.16, 0.15], [0, 0.62, -0.34, 0.12], [0, 0.9, -0.32, 0.085], [0, 1.08, -0.2, 0.05]];
+    for (let i = 0; i < 4; i++) t.add(rod(sp[i], sp[i + 1], sp[i][3], 6, sp[i + 1][3], true), c, 0.9 + (i % 2) * 0.12);
+    for (let i = 0; i < 3; i++) t.add(xb(0.025, 0.12, 0.1, 0, 0.5 + i * 0.2, -0.4 + i * 0.04 - (i === 2 ? -0.06 : 0), -0.5 - i * 0.5), c, 1.15);
+    for (const sx of [-1, 1]) t.add(xb(0.22, 0.03, 0.12, sx * 0.11, 1.13, -0.14, 0.6, 0, sx * 0.55), c, 1.1);
+  };
+  /** a lion mask for a spout, facing +z: brows, a nose, the open mouth, a ruff of mane */
+  const mask = (t, s = 1, c = STONE_L) => sub(t, { s }, (m) => {
+    m.add(ico(0.16, 1, 0, 0, 0, 1, 1, 0.6), c, 1);
+    for (let i = 0; i < 5; i++) { const a = -0.3 + i * 0.94; m.add(ico(0.075, 0, Math.cos(a) * 0.17, Math.sin(a) * 0.17, -0.02), c, 0.78 + (i % 2) * 0.12); }
+    m.box(0.07, 0.08, 0.08, 0, -0.02, 0.09, c, 1.14).box(0.1, 0.06, 0.05, 0, -0.1, 0.07, 0x141412).box(0.13, 0.03, 0.08, 0, -0.145, 0.07, c, 0.9);
+    for (const sx of [-1, 1]) m.add(xb(0.09, 0.035, 0.05, sx * 0.065, 0.065, 0.085, 0, 0, sx * -0.35), c, 0.8).box(0.03, 0.022, 0.02, sx * 0.065, 0.03, 0.09, 0x141412);
+  });
+
+  // the gallows: a planked scaffold on braced posts, stairs up its front, the beam with three nooses over a long trap; crows wait on it
+  out.drGallows = () => piece('f:gallows', (k, kg) => {
+    const TM = 0x2a1c14, ROPE = 0x8a7a5a, T = (g, kk = 1) => k.add(g, TM, kk);
+    for (let i = 0; i < 12; i++) k.box(0.3, 0.07, 2.56 + hash(i, 1) * 0.08, -1.9 + 0.158 + i * 0.3167, 1.03, 0, TM, 0.95 + hash(i, 4) * 0.55);
+    for (const s of [-1, 1]) k.box(3.8, 0.14, 0.12, 0, 0.9, s * 1.24, TM, 0.8).box(0.12, 0.14, 2.6, s * 1.84, 0.9, 0, TM, 0.8);
+    for (const x of [-0.95, 0, 0.95]) k.box(0.1, 0.12, 2.4, x, 0.91, 0, TM, 0.65);
+    for (const x of [-1.8, 0, 1.8]) for (const z of [-1.2, 1.2]) { k.box(0.16, 0.92, 0.16, x, 0, z, TM, 0.9).box(0.26, 0.06, 0.26, x, 0, z, 0x5a5860, 0.9); stud(k, x, 0.97, z + 0.062 * Math.sign(z), 0.02, IRON, 3, Math.sign(z)); }
+    for (const z of [-1.2, 1.2]) for (const s of [-1, 1]) T(beam([s * 1.72, 0.12, z], [s * 0.08, 0.86, z], 0.09), 1.2);
+    for (const x of [-1.8, 1.8]) { T(beam([x, 0.12, -1.12], [x, 0.86, 1.12], 0.09), 1.2); T(beam([x, 0.86, -1.12], [x, 0.12, 1.12], 0.09), 1.05); }
+    // the stairs along the front: stringers, treads, a landing, a handrail on newels
+    for (const z of [1.34, 1.72]) T(beam([0.42, -0.04, z], [-1.15, 0.92, z], 0.09), 0.85);
+    for (let i = 0; i < 5; i++) k.box(0.3, 0.04, 0.44, 0.2 - i * 0.3, (i + 1) * 0.183 - 0.04, 1.53, TM, 1.15 + (i % 2) * 0.25);
+    k.box(0.75, 0.07, 0.44, -1.525, 1.03, 1.53, TM, 1.3).box(0.1, 1.03, 0.1, -1.85, 0, 1.7, TM, 0.9).box(0.1, 1.03, 0.1, -1.2, 0, 1.7, TM, 0.9);
+    for (const [x, y0] of [[0.3, 0.1], [-0.45, 0.55], [-1.2, 1.1], [-1.85, 1.1]]) k.box(0.08, 0.9, 0.08, x, y0, 1.72, TM, 1.1).box(0.11, 0.04, 0.11, x, y0 + 0.9, 1.72, TM, 1.4);
+    T(beam([0.34, 0.95, 1.72], [-1.2, 1.9, 1.72], 0.07), 1.35); T(beam([-1.2, 1.9, 1.72], [-1.88, 1.9, 1.72], 0.07), 1.35);
+    // the uprights, their knee braces and back stays, the beam
+    for (const sx of [-1, 1]) {
+      const x = sx * 1.5;
+      k.box(0.2, 4.25, 0.2, x, 0, -0.3, TM, 0.95); T(beam([x - sx * 0.02, 3.4, -0.3], [x - sx * 0.72, 4.24, -0.3], 0.12), 1.25); T(beam([x, 2.5, -0.38], [x, 1.1, -1.18], 0.11), 1.1);
+      k.box(0.22, 0.06, 0.22, x, 3.34, -0.3, IRON, 2).box(0.22, 0.06, 0.22, x, 1.12, -0.3, IRON, 2).box(0.24, 0.3, 0.012, x, 4.16, -0.185, IRON, 2);
+      for (const dy of [0.06, 0.2]) stud(k, x, 4.16 + dy, -0.175, 0.022, IRON, 3, 1);
+      k.box(0.03, 0.24, 0.24, sx * 1.86, 4.19, -0.3, TM, 0.6);
+      for (const y of [1.6, 2.4, 3.0]) k.box(0.012, 0.36, 0.012, x + (y * 3 % 1 - 0.5) * 0.1, y, -0.198, 0x120c08);
+    }
+    k.box(3.7, 0.22, 0.22, 0, 4.2, -0.3, TM, 1.15);
+    // three nooses: turns round the beam, the rope, the coiled knot, the loop
+    [-0.8, 0, 0.8].forEach((x, i) => {
+      k.add(torus(0.135, 0.018, x - 0.02, 4.31, -0.3, 0, Math.PI / 2, 8), ROPE, 0.9).add(torus(0.135, 0.018, x + 0.025, 4.31, -0.3, 0, Math.PI / 2, 8), ROPE, 1.1);
+      sub(k, { x, y: 4.19, z: -0.3, rz: (i - 1) * 0.04 + (i === 2 ? 0.07 : 0) }, (t) => {
+        t.add(rod([0, 0, 0], [0, -0.92, 0], 0.016, 4), ROPE, 1);
+        for (let j = 0; j < 6; j++) t.cyl(0.034, 0.034, 0.028, 0, -0.95 - j * 0.03, 0, ROPE, 0.8 + (j % 2) * 0.3, 5);
+        const lp = new THREE.TorusGeometry(0.105, 0.016, 4, 10); lp.scale(1, 1.35, 1); t.add(at(lp, 0, -1.24, 0), ROPE, 1.05);
+      });
+    });
+    // the trap: two leaves on strap hinges, a dark gap round them; the lever that draws its bolt
+    k.box(2.52, 0.012, 0.68, 0, 1.095, -0.3, 0x060403).box(2.46, 0.02, 0.3, 0, 1.1, -0.46, 0x1a1008, 1.5).box(2.46, 0.02, 0.3, 0, 1.1, -0.14, 0x1a1008, 1.2);
+    for (const x of [-1.0, -0.35, 0.35, 1.0]) for (const z of [-0.6, 0.0]) k.box(0.05, 0.012, 0.22, x, 1.118, z + (z < -0.3 ? 0.06 : -0.06), IRON, 2.2);
+    k.box(0.3, 0.014, 0.05, 0, 1.12, -0.3, IRON, 2.6).add(rod([0.15, 1.125, -0.3], [1.72, 1.125, 0.42], 0.012, 3), IRON, 2.2);
+    k.box(0.07, 0.2, 0.3, 1.74, 1.1, 0.5, IRON, 1.8); T(beam([1.74, 1.14, 0.44], [1.74, 1.92, 0.74], 0.05), 0.6); k.add(rod([1.74, 1.86, 0.72], [1.74, 2.06, 0.8], 0.03, 5, 0.03, true), TM, 1.8);
+    // a coffin waiting at the back, its lid not yet nailed
+    sub(k, { x: 0, y: 1.1, z: -1.0, ry: Math.PI / 2 }, (t) => {
+      const PINE = 0x6a5a3a; t.box(0.44, 0.26, 0.5, 0, 0, -0.5, PINE, 0.8).box(0.5, 0.26, 0.5, 0, 0, -0.1, PINE, 0.9).box(0.42, 0.26, 0.9, 0, 0, 0.5, PINE, 0.75);
+      t.add(xb(0.5, 0.03, 1.74, 0.06, 0.28, 0.1, 0, 0.09), PINE, 1.1).add(xb(0.05, 0.012, 0.5, 0.06, 0.3, -0.2, 0, 0.09), 0x1a1008, 1).add(xb(0.24, 0.012, 0.05, 0.05, 0.3, -0.3, 0, 0.09), 0x1a1008, 1);
+    });
+    // a lantern hung on one upright, a notice nailed to the other
+    k.add(rod([-1.5, 2.3, -0.2], [-1.5, 2.34, 0.0], 0.012, 3), IRON, 2).add(rod([-1.5, 2.34, 0.0], [-1.5, 2.2, 0.0], 0.006, 3), IRON, 2).cyl(0.07, 0.07, 0.015, -1.5, 1.98, 0, IRON, 1.8, 4).cone(0.08, 0.07, -1.5, 2.13, 0, IRON, 1.8, 4);
+    kg.box(0.07, 0.13, 0.07, -1.5, 1.995, 0, 0xffc870, 0.9);
+    k.box(0.3, 0.4, 0.012, 1.5, 1.6, -0.19, 0xc8b890, 0.95); for (let i = 0; i < 5; i++) k.box(0.22 - (i % 2) * 0.05, 0.014, 0.006, 1.5, 1.92 - i * 0.055, -0.182, 0x1a1a1a); k.add(ico(0.03, 0, 1.56, 1.66, -0.18, 1, 1, 0.3), 0x7a1a1a, 1); stud(k, 1.5, 1.97, -0.18, 0.015, IRON, 3, 1);
+    crow(k, -0.4, 4.42, -0.3, 0.2, 1.2); crow(k, 1.15, 4.42, -0.3, 2.4, 1.1); crow(k, -1.85, 2.04, 1.72, -1.0, 1.1);
+  });
+
+  // the fountain: a moulded basin, a baluster pier with lion masks spouting, a scalloped bowl spilling in threads,
+  // and the veiled weeping figure over all. The great one has a second bowl and four dolphins in the basin.
+  out.drFountain = (def, w) => piece(`f:dfountain:${w}`, (k, kg, tk) => {
+    const R = w / 2 - 0.2, big = w >= 5, ST = 0x8a8478, seg = big ? 24 : 16;
+    tk.geo(planarUV(lathe([[R + 0.16, 0], [R + 0.16, 0.08], [R + 0.08, 0.13], [R + 0.06, 0.4], [R + 0.13, 0.47], [R + 0.13, 0.55], [R - 0.1, 0.55], [R - 0.13, 0.48], [R - 0.14, 0.2]], seg), 1.2), 'honey');
+    k.cyl(R - 0.1, R - 0.1, 0.02, 0, 0.47, 0, 0x2a4a4a, 1, seg); kg.cyl(R - 0.18, R - 0.18, 0.01, 0, 0.485, 0, 0x5a8a9a, 0.35, seg);
+    const ripples = (x, z, r) => { const g = new THREE.RingGeometry(r, r + 0.035, 10); g.rotateX(-Math.PI / 2); kg.add(at(g, x, 0.497, z), 0x9ac8d8, 0.55); };
+    // pilaster strips round the wall, a knob on the rim over each
+    const np = big ? 16 : 8;
+    for (let i = 0; i < np; i++) sub(k, { ry: (i / np) * Math.PI * 2 }, (t) => { t.box(0.16, 0.3, 0.06, 0, 0.12, R + 0.07, HONEY, 0.82).box(0.2, 0.05, 0.12, 0, 0.55, R + 0.02, HONEY, 1.05).add(ico(0.075, 0, 0, 0.66, R + 0.02), HONEY, 0.9); });
+    moss(k, R * 0.7, 0.56, R * 0.7, 0.14, 0.3).add(ico(0.12, 0, -R * 0.9, 0.57, R * 0.42, 1.4, 0.3, 1), MOSS, 0.7).add(ico(0.14, 0, R * 0.2, 0.1, -R - 0.12, 1.3, 0.7, 0.6), MOSS, 0.8);
+    // the pier
+    const y1 = big ? 1.9 : 1.3, Rb = big ? 1.3 : 0.7, ps = (y1 - 0.45) / 1.45, pr = big ? 1 : 0.8;
+    k.add(lathe([[0.46, 0.4], [0.46, 0.55], [0.36, 0.62], [0.3, 0.7], [0.24, 0.95], [0.3, 1.2], [0.33, 1.36], [0.24, 1.6], [0.2, 1.72], [0.3, 1.84], [0.4, 1.9]].map(([r, y]) => [r * pr, 0.45 + (y - 0.45) * ps]), 10), ST, 1);
+    k.cyl(0.5 * pr, 0.5 * pr, 0.1, 0, 0.42, 0, ST, 0.8, 8);
+    const my = 0.45 + (1.3 - 0.45) * ps, mr = 0.31 * pr;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + (big ? 0 : Math.PI / 4);
+      sub(k, { ry: a }, (t) => sub(t, { y: my, z: mr }, (m) => mask(m, big ? 1 : 0.75, ST)));
+      const c = Math.sin(a), s = Math.cos(a), far = big ? 1.25 : 0.82;
+      arc(kg, [c * (mr + 0.08), my - 0.08, s * (mr + 0.08)], [c * far, 0.5, s * far], 0.1, 0.022, 4); ripples(c * far, s * far, 0.1);
+    }
+    // the bowl: a scalloped rim, water standing in it, a thread falling from every dip
+    const bowl = (y0, Rw, n, sg) => {
+      k.add(ripple(lathe([[Rw * 0.25, y0 - 0.06], [Rw * 0.42, y0], [Rw * 0.8, y0 + 0.1], [Rw, y0 + 0.2], [Rw + 0.04, y0 + 0.25], [Rw - 0.05, y0 + 0.25], [Rw - 0.12, y0 + 0.18], [Rw * 0.4, y0 + 0.1]], sg), n, (y) => (y > y0 + 0.14 ? 0.07 : 0)), ST, 1.06);
+      kg.cyl(Rw - 0.08, Rw - 0.08, 0.01, 0, y0 + 0.215, 0, 0x7aaaba, 0.4, sg);
+      k.add(lathe([[Rw * 0.2, y0 - 0.1], [Rw * 0.3, y0 - 0.07], [Rw * 0.26, y0 - 0.03]], 8), ST, 0.85);
+    };
+    const falls = (y0, Rw, n, yEnd, rEnd) => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r0 = Rw * 0.955; kg.add(rod([c * r0, y0 + 0.23, s * r0], [c * (r0 + 0.04), yEnd, s * (r0 + 0.04)], 0.03, 3, 0.022), WATER, 0.5 + (i % 2) * 0.08).add(rod([c * r0, y0 + 0.24, s * r0], [c * (r0 + 0.03), y0 - 0.1, s * (r0 + 0.03)], 0.04, 3, 0.03), 0xffffff, 0.6); rEnd(c * (r0 + 0.04), s * (r0 + 0.04)); } };
+    bowl(y1, Rb, 8, 16); falls(y1, Rb, 8, 0.5, (x, z) => ripples(x, z, 0.09));
+    let fy = y1 + 0.25;
+    if (big) {
+      k.add(lathe([[0.26, 2.1], [0.2, 2.2], [0.14, 2.42], [0.2, 2.66], [0.16, 2.74], [0.26, 2.8]], 8), ST, 0.95);
+      bowl(2.82, 0.56, 6, 12); falls(2.82, 0.56, 6, 2.12, () => {});
+      fy = 3.02;
+      // four dolphins in the basin, on rocks, spouting outward
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4, c = Math.sin(a), s = Math.cos(a);
+        sub(k, { x: c * 1.72, z: s * 1.72, y: 0.46, ry: a, s: 0.95 }, (t) => { t.add(ico(0.32, 0, 0, 0.02, -0.08, 1.1, 0.5, 1.2), 0x5a5860, 0.9).add(ico(0.18, 0, 0.2, 0.0, 0.2, 1, 0.5, 1), 0x5a5860, 1.1); dolphin(t); });
+        arc(kg, [c * 2.16, 0.65, s * 2.16], [c * 2.55, 0.5, s * 2.55], 0.14, 0.02, 4); ripples(c * 2.55, s * 2.55, 0.08);
+      }
+    }
+    // the weeping figure: veiled, her hands lifted to the veil; she stands on a drum from which four small jets rise
+    k.cyl(0.24, 0.28, 0.12, 0, fy - 0.07, 0, ST, 0.9, 8);
+    sub(k, { y: fy + 0.05, s: 0.8 }, (t) => {
+      robed(t, { c: 0x9a968c, d: 0x8a867c, bow: 0.45, L: [[-0.3, 1.26, 0.1], [-0.15, 1.52, 0.16]], R: [[0.3, 1.26, 0.1], [0.15, 1.52, 0.16]] });
+      const vl = new THREE.LatheGeometry([[0.3, 0.5], [0.27, 0.9], [0.24, 1.2], [0.19, 1.45], [0.12, 1.58], [0.001, 1.62]].map(([x, y]) => new THREE.Vector2(x, y)), 10, Math.PI * 0.42, Math.PI * 1.16);
+      t.add(ripple(vl, 9, (y) => 0.1 * Math.max(0, 1 - (y - 0.5) / 1.1)), 0x8a867c, 0.92);
+    });
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); arc(kg, [c * 0.26, fy + 0.02, s * 0.26], [c * (big ? 0.42 : 0.5), fy - 0.02, s * (big ? 0.42 : 0.5)], 0.16, 0.012, 3, 0.55); }
+  });
+
+  // the Water Organ: an arcaded screen of honey stone. Ranks of pipes stand in the middle bay over a great mask that
+  // pours down three steps to the pool; musicians and water bearers in shell-headed niches; masks on the piers fill shell basins.
+  out.drOrgan = (def, w, h) => piece(`f:organ:${w}x${h}`, (k, kg, tk) => {
+    const ST = 0x8a8478, FIG = 0x9a968c, PIPE = 0x7a8a80, zf = -0.3, hw = w / 2;
+    tk.box('honey', w, 4.6, 1.2, 0, 0, -0.9, 1.4); tk.box('sandstone', w, 0.9, 0.1, 0, 0, zf + 0.03, 1.4);
+    k.box(w, 0.1, 0.16, 0, 0.86, zf + 0.06, HONEY, 1.1).box(w, 0.1, 0.22, 0, 4.5, zf + 0.09, HONEY, 1.12).box(w, 0.06, 0.14, 0, 3.94, zf + 0.05, HONEY, 1.05).box(w + 0.1, 0.06, 1.3, 0, 4.6, -0.9, HONEY, 0.95);
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 2.6;
+      // the niche: a dark recess in a moulded arch, a sill, a keystone, the ribs of a shell in its head
+      k.add(at(archGeo(1.6, 2.6, 1.9, 0.06), x, 0.95, zf + 0.02), 0x1c1a18, 1);
+      const sh = archShape(1.92, 2.78, 1.94); sh.holes.push(archShape(1.6, 2.6, 1.9)); const av = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: false, curveSegments: 5 }); k.add(at(av, x, 0.95, zf), HONEY, 1.08);
+      k.box(1.96, 0.1, 0.5, x, 0.9, zf + 0.22, HONEY, 0.98).box(0.24, 0.3, 0.22, x, 3.46, zf + 0.1, HONEY, 1.18).box(0.16, 0.06, 0.24, x, 3.7, zf + 0.1, HONEY, 0.9);
+      for (let j = 0; j < 9; j++) { const a = Math.PI * (0.06 + j * 0.11), L = 0.42 + Math.sin(a) * 0.2; k.add(rod([x, 2.84, zf + 0.06], [x + Math.cos(a) * L * 1.5, 2.84 + Math.sin(a) * L, zf + 0.06], 0.03, 3, 0.075), HONEY, 0.8 + (j % 2) * 0.16); }
+      k.add(ico(0.1, 0, x, 2.84, zf + 0.08, 1, 1, 0.5), HONEY, 1.1);
+      tk.geo(planarUV(bx(2.06, 0.34, 0.04, x, 4.08, zf + 0.02), 0.34), 'strap');
+      if (i) {
+        // a figure on a low pedestal: trumpeters next the middle, water bearers at the ends
+        k.box(0.62, 0.26, 0.42, x, 1.0, zf + 0.26, ST, 0.95).box(0.7, 0.05, 0.48, x, 1.26, zf + 0.26, ST, 1.1);
+        const sx = Math.sign(i), far = Math.abs(i) === 2;
+        sub(k, { x, y: 1.31, z: zf + 0.26, s: 0.98, sx: -sx }, (t) => {
+          if (!far) {
+            robed(t, { c: FIG, bow: -0.15, turn: 0.4, hair: true, ph: i, R: [[0.3, 1.2, 0.14], [0.14, 1.42, 0.2]] });
+            t.add(rod([0.1, 1.44, 0.18], [0.5, 1.78, 0.42], 0.016, 5, 0.03), FIG, 1.1).add(rod([0.5, 1.78, 0.42], [0.58, 1.85, 0.47], 0.03, 6, 0.09), FIG, 1.15);
+          } else {
+            robed(t, { c: FIG, bow: 0.25, turn: -0.3, hair: true, ph: i, R: [[0.28, 0.98, 0.12], [0.16, 0.9, 0.3]], L: [[-0.26, 0.96, 0.14], [-0.02, 0.84, 0.3]] });
+            sub(t, { x: 0.06, y: 0.84, z: 0.34, rx: 1.1 }, (u) => u.add(lathe([[0, 0], [0.09, 0], [0.13, 0.1], [0.1, 0.22], [0.06, 0.26], [0.09, 0.3]], 8), FIG, 0.9));
+          }
+        });
+        if (far) { kg.add(rod([x - sx * 0.06, 2.1, zf + 0.84], [x - sx * 0.06, 1.0, zf + 0.92], 0.025, 3, 0.04), WATER, 0.5); kg.add(ico(0.1, 0, x - sx * 0.06, 1.0, zf + 0.92, 1, 0.4, 1), 0xffffff, 0.6); k.box(0.5, 0.1, 0.3, x - sx * 0.06, 0.9, zf + 0.9, ST, 0.8); }
+      }
+    }
+    // the piers between the bays: a base, a capital, a pinnacle or an urn; and a mask spouting into a shell basin
+    for (let j = 0; j < 6; j++) {
+      const x = -6.5 + j * 2.6, outer = j === 0 || j === 5;
+      tk.box('honey', 0.5, 4.6, 0.5, x, 0, -0.2, 1.4);
+      k.box(0.62, 0.5, 0.6, x, 0, -0.18, HONEY, 0.85).box(0.56, 0.06, 0.56, x, 0.5, -0.19, HONEY, 1.1).box(0.56, 0.06, 0.56, x, 3.88, -0.19, HONEY, 1.05).box(0.64, 0.12, 0.62, x, 4.5, -0.18, HONEY, 1.12);
+      k.box(0.3, 2.3, 0.02, x, 1.2, 0.055, HONEY, 0.8);
+      if (outer) { k.box(0.4, 0.2, 0.4, x, 4.62, -0.2, HONEY, 0.95).add(at(ripple(lathe([[0, 0], [0.12, 0], [0.08, 0.08], [0.1, 0.14], [0.2, 0.3], [0.21, 0.4], [0.14, 0.5], [0.16, 0.56], [0.08, 0.62], [0.03, 0.74], [0, 0.76]], 12), 6, (y) => (y > 0.12 && y < 0.34 ? 0.08 : 0)), x, 4.82, -0.2), HONEY, 1.05); }
+      else if (Math.abs(x) > 3) pinnacle(k, x, 4.62, -0.2, 0.8, 0.14);
+      if (!outer) {
+        sub(k, { x, y: 2.0, z: 0.06 }, (t) => mask(t, 0.95, ST));
+        const bs = new THREE.LatheGeometry([[0.05, -0.1], [0.2, -0.04], [0.36, 0.1], [0.4, 0.16], [0.34, 0.16], [0.15, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)), 10, 0, Math.PI); bs.rotateY(-Math.PI / 2);
+        k.add(at(ripple(bs, 9, 0.06), x, 1.02, 0.05), ST, 1.05).box(0.2, 0.52, 0.2, x, 0.5, 0.12, ST, 0.85);
+        kg.add(at(new THREE.CircleGeometry(0.3, 8, 0, Math.PI).rotateX(-Math.PI / 2), x, 1.15, 0.06), 0x7aaaba, 0.42);
+        arc(kg, [x, 1.86, 0.2], [x, 1.16, 0.26], 0.02, 0.022, 3);
+        for (const dx of [-0.2, 0.2]) kg.add(rod([x + dx, 1.17, 0.32], [x + dx * 1.1, 0.06, 0.4], 0.02, 3, 0.03), WATER, 0.48);
+      }
+    }
+    // a balustrade over the outer bays
+    for (const sx of [-1, 1]) { k.box(3.2, 0.07, 0.2, sx * 4.85, 5.02, -0.3, HONEY, 1.1).box(3.2, 0.06, 0.2, sx * 4.85, 4.63, -0.3, HONEY, 0.9); for (let u = 3.56; u < 6.3; u += 0.34) if (Math.abs(u - 3.9) > 0.3) k.add(at(lathe([[0.04, 0], [0.065, 0.1], [0.035, 0.22], [0.05, 0.34]], 5), sx * u, 4.68, -0.3), HONEY, 0.95); k.box(0.3, 0.46, 0.26, sx * 3.25, 4.63, -0.3, HONEY, 1); }
+    // the pediment: a moulded gable, the arms carved in it, an urn on its point
+    const ped = new THREE.Shape(); ped.moveTo(-3, 0); ped.lineTo(0, 1.4); ped.lineTo(3, 0); ped.closePath();
+    const pg = new THREE.ExtrudeGeometry(ped, { depth: 1.0, bevelEnabled: false }); pg.translate(0, 4.6, -1.2); tk.geo(planarUV(pg, 1.4), 'honey');
+    for (const sx of [-1, 1]) { const rk = beam([sx * 3.12, 4.64, 0], [sx * -0.02, 6.1, 0], 0.14); rk.scale(1, 1, 8); k.add(at(rk, 0, 0, -0.66), HONEY, 1.1); }
+    k.box(6.2, 0.1, 1.14, 0, 4.6, -0.68, HONEY, 1.05);
+    { const cg = new THREE.PlaneGeometry(0.9, 0.9); tk.geo(at(cg, 0, 5.2, -0.19), 'carve'); }
+    for (const sx of [-1, 1]) k.add(tube(spiral(sx * 1.25, 4.98, -0.18, 0.22, 0.05, sx > 0 ? Math.PI : 0, (sx > 0 ? Math.PI : 0) - sx * 5, 8), 0.035, 4, false, 12), HONEY, 1.15).add(ico(0.07, 0, sx * 2.0, 4.86, -0.18, 1, 1, 0.5), HONEY, 1.15);
+    k.box(0.4, 0.12, 0.4, 0, 6.0, -0.7, HONEY, 1).add(at(ripple(lathe([[0, 0], [0.1, 0], [0.065, 0.06], [0.08, 0.1], [0.165, 0.21], [0.17, 0.3], [0.11, 0.37], [0.12, 0.41], [0.06, 0.45], [0.02, 0.54], [0, 0.55]], 12), 6, (y) => (y > 0.09 && y < 0.24 ? 0.08 : 0)), 0, 6.12, -0.7), HONEY, 1.08);
+    // the organ: a wind chest on brackets, a rank of tall pipes and a rank of small before them, each with its mouth
+    k.box(1.56, 0.2, 0.36, 0, 2.3, zf + 0.2, 0x3a2a1a, 1.1).box(1.6, 0.04, 0.4, 0, 2.5, zf + 0.2, GILT, 0.7).box(1.6, 0.03, 0.4, 0, 2.28, zf + 0.2, GILT, 0.6);
+    for (const sx of [-1, 1]) k.add(xb(0.1, 0.3, 0.3, sx * 0.62, 2.16, zf + 0.14, 0.5), ST, 0.9);
+    for (let i = 0; i < 9; i++) { const u = (i - 4) * 0.17, hh = 1.32 - Math.abs(i - 4) * 0.13, y = 2.54; k.cyl(0.066, 0.066, hh, u, y, zf + 0.14, PIPE, 1.0 + (i % 2) * 0.14, 7).box(0.07, 0.03, 0.02, u, y + 0.2, zf + 0.2, 0x101010).box(0.08, 0.012, 0.03, u, y + 0.235, zf + 0.2, GILT, 0.9); k.box(0.1, 0.02, 0.1, u, y + hh - 0.06, zf + 0.14, GILT, 0.75); }
+    for (let i = 0; i < 10; i++) { const u = (i - 4.5) * 0.15, hh = 0.34 + Math.abs(i - 4.5) * 0.07, y = 2.54; k.cyl(0.04, 0.04, hh, u, y, zf + 0.32, PIPE, 1.25 + (i % 2) * 0.12, 5).box(0.05, 0.022, 0.014, u, y + 0.1, zf + 0.36, 0x101010); }
+    // the great mask under the chest, and the sheet of water it throws on the first step
+    sub(k, { x: 0, y: 1.92, z: zf + 0.12 }, (t) => mask(t, 2.0, ST));
+    kg.box(0.34, 0.5, 0.05, 0, 1.24, zf + 0.34, WATER, 0.6); kg.box(0.1, 0.5, 0.06, 0.06, 1.24, zf + 0.345, 0xffffff, 0.75);
+    // the cascade: three stepped basins, each with a lip, a sheet falling from it streaked with white, scrolled cheeks
+    for (let s = 0; s < 3; s++) {
+      const wd = 2.4 + s * 0.8, y = 1.2 - s * 0.4, z = 0.2 + s * 0.6;
+      k.box(wd, y + 0.25, 0.8, 0, 0, z, ST, 0.82 + s * 0.06).box(wd + 0.08, 0.07, 0.86, 0, y + 0.2, z, ST, 1.12).box(wd - 0.3, 0.02, 0.6, 0, y + 0.265, z, 0x2a4a4a);
+      kg.box(wd - 0.36, 0.012, 0.56, 0, y + 0.28, z, 0x7aaaba, 0.42);
+      const fz = z + 0.44, drop = s < 2 ? 0.4 : y + 0.2;
+      kg.box(wd - 0.5, drop + 0.08, 0.04, 0, y + 0.2 - drop, fz, WATER, 0.52);
+      for (let u = -wd / 2 + 0.36; u < wd / 2 - 0.3; u += 0.27) kg.box(0.07 + hash(Math.round(u * 10), s) * 0.06, drop + 0.08, 0.05, u + hash(s, Math.round(u * 10)) * 0.1, y + 0.2 - drop, fz + 0.004, 0xffffff, 0.66 + hash(Math.round(u * 7), s + 3) * 0.2);
+      if (s === 2) for (let u = -wd / 2 + 0.4; u < wd / 2 - 0.3; u += 0.4) kg.add(ico(0.1, 0, u, y + 0.22 - drop, fz + 0.08, 1.4, 0.5, 1), 0xffffff, 0.8);
+      for (const sx of [-1, 1]) {
+        const cx = sx * (wd / 2 + 0.1);
+        k.box(0.26, y + 0.42, 0.84, cx, 0, z, ST, 0.95).box(0.3, 0.06, 0.88, cx, y + 0.42, z, ST, 1.15);
+        k.add(tube(spiral(z + 0.2, y + 0.3, 0, 0.16, 0.04, Math.PI / 2, Math.PI / 2 - 5.2, 8).map((p) => [cx + sx * 0.14, p[1], p[0]]), 0.03, 4, false, 12), ST, 1.25);
+        if (s === 2) k.add(ico(0.16, 1, cx, y + 0.64, z + 0.2), ST, 1.1).cyl(0.07, 0.1, 0.06, cx, y + 0.46, z + 0.2, ST, 0.9, 6);
+      }
+    }
+    // the end pedestals, a dolphin on each spouting toward the pool
+    for (const sx of [-1, 1]) {
+      const px = sx * (hw - 0.6);
+      k.box(1.2, 0.14, 1.2, px, 0, 0.8, ST, 0.85).box(1.04, 0.56, 1.04, px, 0.14, 0.8, ST, 1).box(1.2, 0.1, 1.2, px, 0.7, 0.8, ST, 1.12);
+      for (let f = 0; f < 4; f++) sub(k, { x: px, z: 0.8, ry: f * Math.PI / 2 }, (t) => t.box(0.74, 0.34, 0.012, 0, 0.25, 0.521, ST, 0.7));
+      sub(k, { x: px, y: 0.8, z: 0.75, ry: -sx * 0.6, s: 1.05 }, (t) => dolphin(t));
+      arc(kg, [px - sx * 0.3, 1.02, 1.3], [px - sx * 0.75, 0.05, 1.9], 0.12, 0.022, 4);
+    }
+    // ivy getting a hold on the stone
+    ivy(tk, 1.9, 3.4, -hw + 0.9, 0.2, zf + 0.012); ivy(tk, 1.5, 2.6, hw - 1.3, 2.0, zf + 0.012); ivy(tk, 1.3, 2.2, 6.5, 0.1, 0.07);
+    moss(k, -3.4, 0.98, 0.05, 0.16, 0.3).add(ico(0.14, 0, 5.3, 0.96, 0.1, 1.5, 0.3, 1), MOSS, 0.7).add(ico(0.12, 0, -hw + 0.2, 0.84, 1.3, 1, 0.35, 1.4), MOSS, 0.9);
+  });
+
+  // the estate gate: rusticated piers under ball finials, a pair of leaves with spear-headed bars, dog bars and scrollwork,
+  // and over them a gilded overthrow bearing the family's D in a crowned ring
+  out.drEstateGate = (def, w, h) => piece(`f:estategate:${w}`, (k, kg, tk) => {
+    const PS = 0x6a6460, PL = 0x7a746c, I = (g, kk = 1.7) => k.add(g, IRON, kk), G = (g, kk = 0.85) => k.add(g, GILT, kk), hw = w / 2, gw = hw - 0.25;
+    for (const sx of [-1, 1]) {
+      const x = sx * (hw + 0.1);
+      k.box(0.8, 0.3, 0.8, x, 0, 0, PS, 0.85).box(0.74, 0.05, 0.74, x, 0.3, 0, PL, 1.05);
+      for (let c = 0; c < 6; c++) k.box(c % 2 ? 0.64 : 0.7, 0.4, c % 2 ? 0.64 : 0.7, x, 0.35 + c * 0.43, 0, c % 2 ? PS : PL, c % 2 ? 0.8 : 0.96 + (c % 3) * 0.05).box(0.6, 0.03, 0.6, x, 0.75 + c * 0.43, 0, PS, 0.6);
+      k.box(0.76, 0.07, 0.76, x, 2.93, 0, PL, 1.1).box(0.8, 0.12, 0.8, x, 3.0, 0, PL, 0.98).box(0.7, 0.07, 0.7, x, 3.12, 0, PL, 1.12);
+      k.cyl(0.14, 0.22, 0.12, x, 3.19, 0, PL, 0.9, 8).add(ico(0.26, 1, x, 3.53, 0), PL, 1.05).cyl(0.2, 0.2, 0.03, x, 3.515, 0, PS, 0.9, 10);
+      for (const y of [0.7, 2.1]) k.box(0.14, 0.1, 0.12, sx * (gw + 0.06), y, 0, IRON, 2);
+      moss(k, x + 0.2, 0.32, 0.36, 0.1, 0.5).add(ico(0.1, 0, x - 0.3, 3.2, 0.2, 1.3, 0.4, 1), MOSS, 0.75);
+      k.add(xb(0.2, 0.14, 0.006, x + 0.1, 1.5 + sx * 0.4, 0.352, 0, 0, 0.6), 0xa8a878, 0.7);
+    }
+    ivy(tk, 0.8, 2.4, -(hw + 0.1) - 0.05, 0, 0.36); ivy(tk, 0.7, 1.6, hw + 0.2, 0, -0.36, Math.PI);
+    const yt = (u) => 2.22 + 0.6 * Math.cos((Math.abs(u) / hw) * Math.PI / 2);
+    for (const sx of [-1, 1]) {
+      // the frame of the leaf: hinge stile, meeting stile, three rails, the swept top rail
+      k.box(0.07, 2.4, 0.07, sx * (gw - 0.035), 0.06, 0, IRON, 1.5).box(0.06, 3.0, 0.07, sx * 0.04, 0.06, 0, IRON, 1.5);
+      for (const y of [0.1, 1.05, 1.25]) k.box(gw - 0.06, 0.05, 0.05, sx * (gw / 2 + 0.01), y, 0, IRON, 1.6);
+      const tp = []; for (let i = 0; i <= 8; i++) { const u = 0.05 + (gw - 0.09) * i / 8; tp.push([sx * u, yt(u) - 0.1, 0]); }
+      I(tube(tp, 0.026, 4, false, 10), 1.6);
+      for (let j = 0; j < 12; j++) {
+        const u = 0.25 + j * 0.2, x = sx * u, top = yt(u);
+        I(rod([x, 0.12, 0], [x, top, 0], 0.019, 4), j % 2 ? 1.5 : 1.8); k.cone(0.045, 0.17, x, top, 0, GILT, 0.8, 4).cyl(0.034, 0.034, 0.035, x, top - 0.04, 0, IRON, 2.4, 4);
+        // a dog bar between each pair, and a ring in the band above the lock rail
+        if (j < 11) { const xd = sx * (u + 0.1); I(rod([xd, 0.12, 0], [xd, 0.72, 0], 0.014, 3), 2); k.cone(0.03, 0.1, xd, 0.72, 0, IRON, 2.4, 4); }
+        I(torus(0.068, 0.012, sx * (u - 0.1), 1.175, 0, 0, 0, 8, Math.PI * 2, 3), 2.2);
+      }
+      // a roundel in the upper panel: a ring, four scrolls and a gilt rose
+      const cx = sx * 1.45, cy = 1.82;
+      I(torus(0.4, 0.028, cx, cy, 0, 0, 0, 16), 2); I(torus(0.44, 0.012, cx, cy, 0, 0, 0, 16, Math.PI * 2, 3), 2.3);
+      for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; I(tube(spiral(cx + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2, 0.012, 0.17, 0.04, a + Math.PI, a + Math.PI + 5, 7), 0.014, 3, false, 10), 2.3); }
+      G(ico(0.07, 0, cx, cy, 0, 1, 1, 0.8), 0.9);
+      // scrolls under the top rail by the hinge and by the meeting stile
+      I(tube(spiral(sx * (gw - 0.3), 2.02, 0.01, 0.16, 0.04, sx > 0 ? 0 : Math.PI, (sx > 0 ? 0 : Math.PI) + sx * 5, 7), 0.014, 3, false, 10), 2.2);
+      I(tube(spiral(sx * 0.3, 2.5, 0.01, 0.16, 0.04, sx > 0 ? Math.PI : 0, (sx > 0 ? Math.PI : 0) - sx * 5, 7), 0.014, 3, false, 10), 2.2);
+    }
+    // the lock: a box on the meeting stiles, brass plates, a ring to turn
+    k.box(0.26, 0.28, 0.11, 0.05, 0.98, 0, IRON, 2.1).box(0.1, 0.14, 0.13, 0.08, 1.05, 0, BRASS, 0.75).box(0.02, 0.06, 0.14, 0.08, 1.08, 0, 0x040404);
+    for (const s of [-1, 1]) I(torus(0.06, 0.012, -0.03, 1.02, s * 0.075, 0.2 * s, 0, 8), 2.6);
+    // the overthrow: an arched bar from pier to pier, scrolls rising along it, spikes between, and the crowned monogram
+    const oy = (u) => 2.78 + 0.5 * Math.cos((Math.abs(u) / gw) * Math.PI / 2);
+    { const p = []; for (let i = 0; i <= 12; i++) { const u = -gw + 2 * gw * i / 12; p.push([u, oy(u), 0]); } I(tube(p, 0.03, 4, false, 16), 1.6); G(tube(p.map(([x, y]) => [x * 0.985, y + 0.09, 0]), 0.014, 3, false, 16), 0.8); }
+    for (const sx of [-1, 1]) {
+      I(tube(spiral(sx * 0.62, oy(0.62) + 0.3, 0, 0.21, 0.05, -Math.PI / 2, -Math.PI / 2 + sx * 5.2, 9), 0.018, 3, false, 12), 2.1);
+      I(tube(spiral(sx * 1.22, oy(1.22) + 0.24, 0, 0.15, 0.04, -Math.PI / 2, -Math.PI / 2 - sx * 5.2, 8), 0.016, 3, false, 11), 2.1);
+      I(tube(spiral(sx * 1.74, oy(1.74) + 0.2, 0, 0.11, 0.03, -Math.PI / 2, -Math.PI / 2 + sx * 5.2, 7), 0.014, 3, false, 10), 2.1);
+      for (const u of [0.92, 1.48, 2.0, 2.4]) { I(rod([sx * u, oy(u), 0], [sx * u, oy(u) + 0.24, 0], 0.012, 3), 2); k.cone(0.03, 0.1, sx * u, oy(u) + 0.24, 0, GILT, 0.85, 4); }
+      G(ico(0.04, 0, sx * 0.62, oy(0.62) + 0.3, 0), 0.9); G(ico(0.035, 0, sx * 1.22, oy(1.22) + 0.24, 0), 0.9);
+    }
+    const my = oy(0) + 0.36;
+    G(torus(0.26, 0.026, 0, my, 0, 0, 0, 16), 0.9); G(torus(0.3, 0.01, 0, my, 0, 0, 0, 16, Math.PI * 2, 3), 0.7);
+    { G(at(new THREE.BoxGeometry(0.05, 0.3, 0.04), -0.08, my, 0), 1); const d = new THREE.TorusGeometry(0.15, 0.024, 4, 8, Math.PI); d.rotateZ(-Math.PI / 2); G(at(d, -0.08, my, 0), 1); }
+    I(rod([0, oy(0), 0], [0, my - 0.26, 0], 0.02, 4), 2);
+    // the crown: a band, five points with pearls
+    G(xb(0.3, 0.04, 0.04, 0, my + 0.3, 0), 0.9); for (let i = -2; i <= 2; i++) { k.cone(0.03, 0.1 + (i % 2 ? 0 : 0.04), i * 0.07, my + 0.32, 0, GILT, 0.9, 4); G(ico(0.018, 0, i * 0.07, my + 0.44 + (i % 2 ? 0 : 0.04), 0), 1.1); }
+  });
+
   return out;
 }
