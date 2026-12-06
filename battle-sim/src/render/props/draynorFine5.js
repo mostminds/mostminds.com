@@ -245,15 +245,15 @@ export default function fine(K, base) {
         const px = -tw / 2 + 0.25 + i * bay;
         // the pier: strapwork on its face, a moulded foot and cap
         tk.geo(planarUV(bx(0.5, th + 0.16, 0.34, px, y, fz + 0.12), 0.5), 'strap');
-        k.box(0.6, 0.26, 0.44, px, y, fz + 0.12, HONEY, 0.88).box(0.56, 0.05, 0.4, px, y + 0.26, fz + 0.12, HONEY, 1.1).box(0.58, 0.06, 0.42, px, y + th - 0.02, fz + 0.12, HONEY, 0.85);
+        k.box(0.6, 0.28, 0.44, px, y, fz + 0.12, HONEY, 0.88).box(0.58, 0.06, 0.42, px, y + th - 0.02, fz + 0.12, HONEY, 0.85);
         k.box(0.64, 0.1, 0.48, px, top, fz + 0.12, HONEY, 1.12).box(0.5, 0.06, 0.36, px, top + 0.1, fz + 0.12, HONEY, 0.95);
         const st = top + 0.16;
         if (ti === 0) weeper((i + 1) % 3, i % 2 ? 0xa6a298 : 0x96928a).put({ x: px, y: st, z: fz + 0.12, s: 0.74, ry: (1.5 - i) * 0.18 }).into(k, kg);
-        else if (ti === 1) { k.add(at(urn(0.62, 0.17, 8), px, st, fz + 0.12), STONE_L, 1.05); kg.add(ico(0.05, 0, px, st + 0.66, fz + 0.12, 1, 1.6, 1), 0x7affb0, 0.8); }
+        else if (ti === 1) { k.add(at(urn(0.62, 0.17, 7), px, st, fz + 0.12), STONE_L, 1.05); kg.add(ico(0.05, 0, px, st + 0.66, fz + 0.12, 1, 1.6, 1), 0x7affb0, 0.8); }
         else { k.add(at(new THREE.CylinderGeometry(0.02, 0.12, 0.9, 4), px, st + 0.51, fz + 0.12), STONE_L, 1.05); k.box(0.28, 0.06, 0.28, px, st, fz + 0.12, STONE_D, 1); k.add(ball(0.045, px, st + 0.99, fz + 0.12, 1, 1, 1, 8, 6), GILT, 1); }
         // rock heaped at the pier's foot
         k.add(rock(0.3, 0, px + 0.12, y + 0.14, fz + 0.36, 1.2, 0.7, 0.9, i * 7 + ti), ROCK, 0.85 + hash(i, ti) * 0.3);
-        if (i % 2) k.add(rock(0.17, 0, px - 0.26, y + 0.09, fz + 0.4, 1, 0.8, 1, i + ti * 5), MOSS, 1);
+        if (i === 1) k.add(rock(0.17, 0, px - 0.26, y + 0.09, fz + 0.4, 1, 0.8, 1, i + ti * 5), MOSS, 1);
         if (i >= n) continue;
         // the niche between this pier and the next
         const ax = px + bay / 2, aw = Math.min(1.7, pw * 0.62), y0 = y + 0.24, nh = th * 0.78 - 0.1, sp = th * 0.5 - 0.1;
@@ -294,11 +294,11 @@ export default function fine(K, base) {
       y = top;
     });
     // the first terrace: clipped box in pots, and the tall obelisks at its ends
-    for (const x of [-3.05, 3.05]) potBall(k, x, 2.36, 2.02, 0.72, 2, 0);
+    for (const x of [-3.05, 3.05]) potBall(k, x, 2.36, 2.02, 0.8, 0, 0);
     const obelisk = (x, yy, z, s) => {
       const g = new Grp();
       g.add(bx(0.86, 0.1, 0.86, 0, 0, 0), STONE_D, 1).add(bx(0.7, 0.42, 0.7, 0, 0.1, 0), STONE_L, 0.92).add(bx(0.82, 0.08, 0.82, 0, 0.52, 0), HONEY, 1.12);
-      if (s === 1) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(ball(0.07, a * 0.2, 0.67, b * 0.2, 1, 1, 1, 6, 4), GILT, 0.9);
+      g.add(bx(0.5, 0.07, 0.5, 0, 0.6, 0), GILT, 0.8);
       const ob = new THREE.CylinderGeometry(0.075, 0.34, 5.0, 4, 1); ob.rotateY(Math.PI / 4); g.add(at(flat(ob), 0, 3.22, 0), STONE_L, 1.05);
       const pyr = new THREE.ConeGeometry(0.075, 0.2, 4); pyr.rotateY(Math.PI / 4); g.add(at(pyr, 0, 5.82, 0), GILT, 1);
       for (const yb of [1.5, 2.9]) g.add(bx(0.05 + (5.7 - yb) * 0.085, 0.05, 0.05 + (5.7 - yb) * 0.085, 0, yb, 0), HONEY, 1.15);
@@ -318,7 +318,7 @@ export default function fine(K, base) {
     // a spring breaks from the rock and runs down its face
     kg.add(tube([[0.5, y + 0.62, -0.42], [0.56, y + 0.4, -0.2], [0.6, y + 0.1, -0.08], [0.62, y + 0.01, 0.0]], 0.03, 4, 6), WAT, 0.55);
     // briar roses among the rocks at the foot
-    for (let i = 0; i < 6; i++) { const x = -4.3 + i * 1.7 + hash(i, 5) * 0.3; k.add(ico(0.07, 0, x, 0.24 + hash(i, 6) * 0.16, 2.8 + hash(i, 7) * 0.1, 1, 0.75, 1), ROSE[i % 4], 1.1); k.add(ico(0.17, 0, x + 0.06, 0.12, 2.76, 1.3, 0.7, 0.8), 0x14301a, 1); }
+    for (let i = 0; i < 4; i++) { const x = -3.9 + i * 2.5 + hash(i, 5) * 0.3; k.add(ico(0.07, 0, x, 0.24 + hash(i, 6) * 0.16, 2.8 + hash(i, 7) * 0.1, 1, 0.75, 1), ROSE[i % 4], 1.1); k.add(ico(0.17, 0, x + 0.06, 0.12, 2.76, 1.3, 0.7, 0.8), 0x14301a, 1); }
   });
 
   // ---------- the blood pools of the front court ----------
@@ -724,14 +724,5 @@ export default function fine(K, base) {
     k.add(lathe([[1.5, 0], [1.5, 0.5], [1.38, 0.62], [1.2, 0.62], [1.2, 0.4]], 12), STONE_D, 1).add(torus(1.44, 0.07, 0, 0.6, 0, Math.PI / 2, 0, 12, Math.PI * 2, 4), HONEY, 1.1);
   });
 
-  out._vars = () => { const g = new THREE.Group(); let n = 0; // TEMP
-    for (const nm of ['drPotBall', 'drCypress', 'drFlowerUrn']) for (let v = 0; v < 3; v++) { let px = 0; while (vOf({ x: px, y: 1 }, 3) !== v) px++; const m = out[nm]({}, 1, 1, { x: px, y: 1 }); m.position.x = n++ * 1.5; g.add(m); }
-    const b = out.drFlowerBed({}, 3, 1, {}); b.position.set(3, 0, 2); g.add(b); const b2 = out.drFlowerBed({}, 1, 3, {}); b2.position.set(7, 0, 2.5); g.add(b2);
-    const c = out.drColonnade({}, 1, 4, {}); c.position.set(11, 0, 2.5); g.add(c);
-    return g; };
-  out._uni = () => piece('f5:test' + Math.random(), (k, kg) => { // TEMP
-    unicorn(1, 1).put({ x: -1.6, ry: Math.PI / 2 }).into(k, kg); unicorn(0, 1).put({ x: 0.6, ry: Math.PI / 2 }).into(k, kg); unicorn(0, 0).put({ x: 2.6, ry: Math.PI / 2 + 0.7 }).into(k, kg); unicorn(1, 1).put({ x: -3.4, ry: 2.4 }).into(k, kg);
-    weeper(0).put({ x: 4, z: 0.5 }).into(k, kg); weeper(1).put({ x: 4.6, z: 0.5 }).into(k, kg); weeper(2).put({ x: 5.2, z: 0.5 }).into(k, kg);
-  });
   return out;
 }
