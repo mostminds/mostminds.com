@@ -728,6 +728,9 @@ Vault. The household defends; the host forms up in the south. No railway or ball
     turrets with ogee caps, and a canted oriel of three tiers over it. An end pavilion (`drEndBay`) projects at each
     end of the south front: great grids of leaded lights, a corner turret either side, a shaped gable above. The clock
     tower has arches and a balustrade in its belfry, a ribbed dome and a cupola.
+  - The roofscape follows the house's own from the air: on each block a ring of steep grey slate ranges with hipped
+    corners, cross gables breaking out to the eaves, a lead flat in the middle crossed by lesser ranges, glazed
+    lantern lights on the flat, a roof-walk rail, arcaded chimney stacks and iron cresting.
   - Furniture, doors, garden pieces and fittings are drawn in fine in `render/props/draynorFine1.js` to
     `draynorFine3.js`, which replace the plainer builders of the same name. A grain shader on the shared prop material
     gives every surface a fine texture up close. `node tools/modelshot.cjs --models drBed,drDesk --out shot.png`

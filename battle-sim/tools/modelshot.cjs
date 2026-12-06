@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds Draynor pieces on their own and photographs them: a quick look at a model without loading a battle.
-//   node tools/modelshot.cjs --models drBed,drDesk,drSofa --out /tmp/shot.png [--dist 6] [--high 4] [--skin crimson]
+//   node tools/modelshot.cjs --models drBed,drDesk,drSofa --out /tmp/shot.png [--dist 6] [--high 4] [--skin crimson] [--size 25x38]
 // Prints each model's triangle count and any error thrown while it was built. Exit code 1 on errors.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -23,7 +23,8 @@ for (const n of names) {
   try {
     const def = Object.values(DRAYNOR_STRUCTURES).find((d) => d.model === n) || DRAYNOR_STRUCTURES[n] || { w: 1, h: 1 };
     const fn = structures[n] || structures[def.model]; if (!fn) throw new Error('no model ' + n);
-    const m = fn(def, def.w, def.h, { x: 3, y: 5, skin, len: def.w, wid: def.h });
+    const [sw, sh] = (q.get('size') || '').split('x').map(Number), W = sw || def.w, Hh = sh || def.h;
+    const m = fn(def, W, Hh, { x: 3, y: 5, skin, len: W, wid: Hh });
     let tris = 0; m.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
     const box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3());
     m.position.x = x + sz.x / 2 - (box.min.x + sz.x / 2); x += sz.x + 0.6; maxH = Math.max(maxH, sz.y); sc.add(m);
@@ -49,7 +50,7 @@ server.listen(0, async () => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
     page.on('pageerror', (e) => errors.push(String(e.stack || e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    const qs = new URLSearchParams({ models: args.models || 'drBed', dist: args.dist || '', high: args.high || '', skin: args.skin || '' });
+    const qs = new URLSearchParams({ models: args.models || 'drBed', dist: args.dist || '', high: args.high || '', skin: args.skin || '', size: args.size || '' });
     await page.goto(`http://localhost:${server.address().port}/__shot.html?${qs}`);
     await page.waitForFunction(() => window.__out, null, { timeout: 120000 });
     const out = await page.evaluate(() => window.__out);

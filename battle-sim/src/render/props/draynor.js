@@ -203,7 +203,7 @@ function tex(name) {
   else if (name === 'carve') t = canvasTex(256, (g, n) => cartouche(g, n), false);
   else if (name === 'ivy') t = canvasTex(512, (g, n) => ivyLeaves(g, n), false);
   else if (name === 'mist') t = canvasTex(256, (g, n) => { const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(190,230,210,0.55)'); gr.addColorStop(0.5, 'rgba(160,210,190,0.22)'); gr.addColorStop(1, 'rgba(150,200,180,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); for (let i = 0; i < 40; i++) { const x = rnd() * n, y = rnd() * n, r = 10 + rnd() * 30, d = Math.hypot(x - n / 2, y - n / 2) / (n / 2); if (d > 0.75) continue; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(210,240,225,0.18)'); q.addColorStop(1, 'rgba(210,240,225,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }, false);
-  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#34343e'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } for (let i = 0; i < 26; i++) { const x = rnd() * n, y = rnd() * n, r = 8 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${60 + rnd() * 30},${90 + rnd() * 30},50,0.5)`); q.addColorStop(1, 'rgba(60,90,50,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * n, 0, 2 + rnd() * 5, n); } });
+  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#666a74'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } for (let i = 0; i < 26; i++) { const x = rnd() * n, y = rnd() * n, r = 8 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${60 + rnd() * 30},${90 + rnd() * 30},50,0.5)`); q.addColorStop(1, 'rgba(60,90,50,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * n, 0, 2 + rnd() * 5, n); } });
   else if (name === 'parquet') t = canvasTex(256, (g, n) => boards(g, n, '#3a2010', '#160a04', 0, true));
   else if (name === 'boards') t = canvasTex(256, (g, n) => boards(g, n, '#4a3420', '#1c1208', 8));
   else if (name === 'flag') t = canvasTex(256, (g, n) => blocks(g, n, '#4e4c52', '#222026', 3, 2, 0.24));
@@ -249,6 +249,19 @@ function planarUV(g, per = 1) {
     if (ay >= ax && ay >= az) { uv[i * 2] = x / per; uv[i * 2 + 1] = z / per; } else if (ax >= az) { uv[i * 2] = z / per; uv[i * 2 + 1] = y / per; } else { uv[i * 2] = x / per; uv[i * 2 + 1] = y / per; }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+// flat-shaded faces from polygons given as lists of [x, y, z]; each is turned to face upward
+function faces(polys) {
+  const pos = [];
+  for (let p of polys) {
+    const [a, b, c] = p, nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    if (ny < 0 || (ny === 0 && nx < 0)) p = p.slice().reverse();
+    for (let i = 1; i + 1 < p.length; i++) pos.push(...p[0], ...p[i], ...p[i + 1]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
   return g;
 }
 
@@ -569,45 +582,85 @@ export const structures = {
   }); },
   // the slate roof over a range: shaped gables at its ends with a window and a finial, stone gablets along both eaves,
   // arcaded chimney stacks (separate flues under one cap), a lead ridge with iron cresting
+  // the roofscape, after the house's own: a ring of steep slate ranges round the block with hipped corners, cross
+  // gables breaking out to the eaves on every side, a lead flat in the middle crossed by lesser ranges, glazed
+  // lantern lights on the flat, arcaded chimney stacks on the ridges, iron cresting
   drRoof: (def, w, h) => {
     const alongZ = h >= w, L = alongZ ? h : w, Wd = alongZ ? w : h;
-    return piece(`roof:${L}x${Wd}`, (k, kg, tk) => {
-      const base = FLOORS * STOREY - 0.2, rise = Math.min(6, Wd * 0.42), half = Wd / 2 + 0.35;
-      const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
-      for (const sgn of [1, -1]) {
-        const g = new THREE.BoxGeometry(L + 0.3, 0.12, slope); g.translate(0, 0, -slope / 2); g.rotateX(-sgn * ang); if (sgn < 0) g.rotateY(Math.PI); g.translate(0, base + rise, 0);
-        tk.geo(planarUV(g, 1.6), 'roof', { rough: 0.6 });
+    return piece(`roof2:${L}x${Wd}`, (k, kg, tk) => {
+      const base = FLOORS * STOREY - 0.2, A = L / 2 + 0.35, B = Wd / 2 + 0.35;
+      const rw = Wd >= 12 ? Math.min(7, Wd / 3) : B, hh = rw / 2, r = Math.min(4.4, rw * 0.62), yr = base + r, yd = base + 0.45;
+      const slate = (polys, put) => { let g = faces(polys); if (put) g = put(g); tk.geo(planarUV(g, 1.6), 'roof', { rough: 0.6 }); };
+      const ring = [];
+      for (const sg of [1, -1]) {
+        ring.push([[-A, base, sg * B], [A, base, sg * B], [A - hh, yr, sg * (B - hh)], [-A + hh, yr, sg * (B - hh)]]);
+        ring.push([[sg * A, base, -B], [sg * A, base, B], [sg * (A - hh), yr, B - hh], [sg * (A - hh), yr, -B + hh]]);
+        if (rw < B) {
+          ring.push([[-A + hh, yr, sg * (B - hh)], [A - hh, yr, sg * (B - hh)], [A - rw, yd, sg * (B - rw)], [-A + rw, yd, sg * (B - rw)]]);
+          ring.push([[sg * (A - hh), yr, -B + hh], [sg * (A - hh), yr, B - hh], [sg * (A - rw), yd, B - rw], [sg * (A - rw), yd, -B + rw]]);
+        }
       }
-      // the gable ends
-      for (const e of [-1, 1]) {
-        const put = (g) => { g.rotateY(e * Math.PI / 2); g.translate(e * (L / 2 + 0.02), base, 0); return g; };
-        tk.geo(planarUV(put(shapedGable(half - 0.2, rise, 0.36)), 2.6), 'sandstone');
-        const ww = Math.min(2.2, half * 0.5), wh = Math.min(1.5, rise * 0.3);
-        mullion(k, tk, 0, rise * 0.1, ww, wh, 0.18, ww > 1.4 ? 4 : 2, 2, hash(L, Wd + e) < 0.4 ? 1 : 0, put);
-        if (rise > 3) { const cg = new THREE.PlaneGeometry(0.8, 0.8); cg.translate(0, rise * 0.62, 0.19); tk.geo(put(cg), 'carve'); }
-        k.add(put(bx(half * 0.62, 0.08, 0.46, 0, rise * 0.94, 0)), HONEY, 1.1);
-        pinnacle(k, 0, rise * 1.14, 0, 0.9, 0.12, put);
-        for (const sx of [-1, 1]) { pinnacle(k, sx * (half - 0.35), rise * 0.16, 0, 0.7, 0.11, put); pinnacle(k, sx * (half - 0.2) * 0.66, rise * 0.54, 0, 0.55, 0.09, put); }
+      slate(ring);
+      // ridges and hips in lead, iron cresting on the long ridges
+      for (const sg of [1, -1]) {
+        k.box(2 * (A - hh) + 0.2, 0.1, 0.22, 0, yr - 0.04, sg * (B - hh), 0x50545e, 1.25);
+        if (rw < B) k.box(0.22, 0.1, 2 * (B - hh) + 0.2, sg * (A - hh), yr - 0.04, 0, 0x50545e, 1.25);
+        for (let u = -A + hh + 0.3; u < A - hh; u += 0.5) k.box(0.03, 0.18, 0.03, u, yr + 0.04, sg * (B - hh), IRON).cone(0.05, 0.12, u, yr + 0.22, sg * (B - hh), IRON, 1, 4);
+        k.box(2 * (A - hh), 0.025, 0.025, 0, yr + 0.13, sg * (B - hh), IRON);
+        for (const sx of [1, -1]) {
+          const hl = Math.hypot(hh * Math.SQRT2, r), g = bx(0.16, 0.08, hl, 0, 0, 0); g.translate(0, 0.02, hl / 2); g.rotateX(-Math.atan2(r, hh * Math.SQRT2)); g.rotateY(Math.atan2(-sx, -sg)); g.translate(sx * A, base, sg * B); k.add(g, 0x50545e, 1.25);
+          pinnacle(k, sx * (A - hh), yr, sg * (B - hh), 0.8, 0.1);
+        }
       }
-      // the ridge
-      k.box(L + 0.3, 0.1, 0.24, 0, base + rise - 0.05, 0, 0x2a2c30, 1.2);
-      for (let u = -L / 2 + 0.3; u < L / 2; u += 0.4) k.box(0.03, 0.2, 0.03, u, base + rise + 0.03, 0, IRON).cone(0.05, 0.12, u, base + rise + 0.23, 0, IRON, 1, 4);
-      k.box(L, 0.025, 0.025, 0, base + rise + 0.14, 0, IRON);
-      // gablets along the eaves, staggered from side to side
-      for (let i = 0, u = -L / 2 + 2.5; u < L / 2 - 1.5; u += 3.5, i++) {
-        const sgn = i % 2 ? 1 : -1, z = sgn * (half - 0.75), put = (g) => { if (sgn < 0) g.rotateY(Math.PI); g.translate(u, base + 0.3, z); return g; };
-        tk.geo(planarUV(put(shapedGable(0.85, 1.9, 0.3)), 2.6), 'sandstone');
-        mullion(k, tk, 0, 0.25, 0.7, 0.8, 0.15, 2, 2, hash(i, L * 3 + Wd) < 0.3 ? 1 : 0, put, false);
-        pinnacle(k, 0, 2.16, 0, 0.45, 0.07, put);
-        const rg = new THREE.CylinderGeometry(0.75, 0.75, 2.0, 3, 1); rg.rotateX(Math.PI / 2); rg.rotateZ(Math.PI); rg.scale(1, 0.9, 1); rg.translate(0, 0.9, -1.1); tk.geo(planarUV(put(rg), 1.6), 'roof', { rough: 0.6 });
+      // cross gables breaking out of the ring on every side
+      const dormer = (u, side, i) => {
+        const gw = 1.7, gr = Math.min(2.9, r * 0.8), len = hh + 0.3, ang = [0, Math.PI, Math.PI / 2, -Math.PI / 2][side];
+        const put = (g) => { g.rotateY(ang); if (side < 2) g.translate(u, base + 0.3, (side ? -1 : 1) * (B - 0.5)); else g.translate((side === 2 ? 1 : -1) * (A - 0.5), base + 0.3, u); return g; };
+        tk.geo(planarUV(put(shapedGable(gw, gr, 0.3)), 2.6), 'sandstone');
+        mullion(k, tk, 0, 0.3, 1.5, gr * 0.42, 0.15, 3, 2, hash(i + side * 9, L * 3 + Wd) < 0.3 ? 1 : 0, put, false);
+        pinnacle(k, 0, gr * 1.14, 0, 0.6, 0.08, put);
+        for (const sx of [-1, 1]) pinnacle(k, sx * gw, gr * 0.16, 0, 0.45, 0.07, put);
+        slate([[[-gw, 0, -0.1], [0, gr * 0.98, -0.1], [0, gr * 0.98, -len], [-gw, 0, -len]], [[gw, 0, -0.1], [0, gr * 0.98, -0.1], [0, gr * 0.98, -len], [gw, 0, -len]]], put);
+        k.add(put(bx(0.14, 0.07, len, 0, gr * 0.98, -len / 2 - 0.1)), 0x50545e, 1.25);
+      };
+      const mL = Math.max(1, Math.round((L - 5) / 6.5)), mW = Math.max(1, Math.round((Wd - 5) / 6.5));
+      for (let i = 0; i < mL; i++) { const u = -L / 2 + (i + 0.5) * (L / mL); if (Math.abs(u) < A - 2.4) { dormer(u, 0, i); dormer(u + (mL > 1 ? 0.0 : 0), 1, i + 20); } }
+      for (let i = 0; i < mW; i++) { const u = -Wd / 2 + (i + 0.5) * (Wd / mW); if (Math.abs(u) < B - 2.4 || mW === 1) { dormer(u, 2, i + 40); dormer(u, 3, i + 60); } }
+      // the lead flat in the middle, its rolls, the lesser ranges across it and the lantern lights between them
+      const ia = A - rw, ib = B - rw;
+      if (ib > 1.2) {
+        k.box(2 * ia + 0.3, 0.14, 2 * ib + 0.3, 0, yd - 0.1, 0, 0x8c9099, 1.0);
+        for (let u = -ia + 0.5; u < ia; u += 0.9) k.box(0.07, 0.05, 2 * ib, u, yd + 0.04, 0, 0x9a9ea8, 1.05);
+        const n = Math.max(1, Math.round(2 * ia / 11)), cw = Math.min(2.6, ib * 0.9), yc = yr - 0.3, zi = B - hh;
+        const xs = []; for (let i = 0; i < n; i++) xs.push(-ia + (i + 1) * (2 * ia / (n + 1)));
+        for (const u of xs) {
+          slate([[[u - cw, yd, -zi], [u, yc, -zi], [u, yc, zi], [u - cw, yd, zi]], [[u + cw, yd, -zi], [u, yc, -zi], [u, yc, zi], [u + cw, yd, zi]]]);
+          k.box(0.2, 0.09, 2 * zi, u, yc - 0.03, 0, 0x50545e, 1.25);
+          for (const sg of [1, -1]) { tk.box('sandstone', 1.5, yc - yd + 0.7, 0.7, u, yd, sg * ib * 0.45, 2.6); k.box(1.64, 0.1, 0.84, u, yc + 0.7, sg * ib * 0.45, HONEY, 1.08); for (const j of [-1, 0, 1]) k.box(0.3, 1.2, 0.3, u + j * 0.46, yc + 0.8, sg * ib * 0.45, HONEY, 0.96).cyl(0.09, 0.11, 0.26, u + j * 0.46, yc + 2.0, sg * ib * 0.45, 0x4e4a44, 1, 6); k.box(1.56, 0.12, 0.5, u, yc + 1.86, sg * ib * 0.45, HONEY, 1.1); }
+        }
+        const bays = [-ia, ...xs, ia];
+        for (let i = 0; i + 1 < bays.length; i++) {
+          const cx = (bays[i] + bays[i + 1]) / 2, span = bays[i + 1] - bays[i] - 2 * cw; if (span < 2.2) continue;
+          const lw = Math.min(4.4, span * 0.7) / 2, lz = Math.min(ib * 0.6, 3.4), gy = yd + 0.5, gh = Math.min(1.5, lz * 0.6), rz = Math.max(0, lz - lw);
+          k.box(2 * lw + 0.3, 0.5, 2 * lz + 0.3, cx, yd, 0, 0x767a84, 1.0);
+          const glass = faces([[[cx - lw, gy, lz], [cx + lw, gy, lz], [cx, gy + gh, rz], [cx, gy + gh, rz]].slice(0, rz > 0 ? 4 : 3), [[cx - lw, gy, -lz], [cx + lw, gy, -lz], [cx, gy + gh, -rz]],
+            [[cx + lw, gy, -lz], [cx + lw, gy, lz], [cx, gy + gh, rz], [cx, gy + gh, -rz]], [[cx - lw, gy, -lz], [cx - lw, gy, lz], [cx, gy + gh, rz], [cx, gy + gh, -rz]]]);
+          if (hash(i, L + Wd * 7) < 0.4) kg.add(glass, 0xd8a860); else k.add(glass, 0x8ea4ae, 1.1);
+          for (let z = -lz; z <= lz + 0.01; z += 2 * lz / 6) for (const sx of [-1, 1]) { const zz = Math.sign(z) * Math.min(Math.abs(z), rz), bl = Math.hypot(lw, gh, Math.abs(z) - Math.abs(zz)); const g = bx(0.05, 0.05, bl, 0, 0, bl / 2); g.lookAt(new THREE.Vector3(-sx * lw, gh, zz - z)); g.translate(cx + sx * lw, gy, z); k.add(g, 0x50545e, 1.2); }
+          k.box(0.08, 0.08, 2 * rz + 0.1, cx, gy + gh, 0, 0x50545e, 1.2).cone(0.07, 0.4, cx, gy + gh + 0.04, rz, IRON, 1, 4).cone(0.07, 0.4, cx, gy + gh + 0.04, -rz, IRON, 1, 4);
+        }
+        // a roof-walk rail round the flat
+        for (const sg of [1, -1]) k.box(2 * ia - 0.6, 0.03, 0.03, 0, yd + 0.6, sg * (ib - 0.3), IRON).box(0.03, 0.03, 2 * ib - 0.6, sg * (ia - 0.3), yd + 0.6, 0, IRON);
+        for (let u = -ia + 0.3; u <= ia - 0.29; u += 1.2) for (const sg of [1, -1]) k.box(0.03, 0.6, 0.03, u, yd, sg * (ib - 0.3), IRON);
       }
-      // chimney stacks
-      const nst = Math.max(2, Math.round(L / 7));
-      for (let c = 0; c < nst; c++) {
-        const u = -L / 2 + (c + 0.5) * (L / nst) + (c % 2 ? 0.9 : -0.9), z = (c % 2 ? 1 : -1) * half * 0.3, y = base + rise * 0.55, hh = rise * 0.45 + 0.9, n = 3 + (c % 2);
-        tk.box('sandstone', 0.44 * n + 0.3, hh, 0.74, u, y, z, 2.6); k.box(0.44 * n + 0.42, 0.1, 0.86, u, y + hh, z, HONEY, 1.08);
-        for (let j = 0; j < n; j++) { const fx = u + (j - (n - 1) / 2) * 0.44; k.box(0.3, 1.5, 0.3, fx, y + hh + 0.1, z, HONEY, 0.96).box(0.36, 0.06, 0.36, fx, y + hh + 0.5, z, HONEY, 1.06); k.cyl(0.09, 0.11, 0.3, fx, y + hh + 1.82, z, 0x4e4a44, 1, 6); }
-        k.box(0.44 * n + 0.2, 0.14, 0.5, u, y + hh + 1.6, z, HONEY, 1.1).box(0.44 * n + 0.3, 0.06, 0.6, u, y + hh + 1.74, z, HONEY, 1.0);
+      // arcaded chimney stacks on the long ridges
+      const nst = Math.max(2, Math.round(L / 9));
+      for (let c = 0; c < nst; c++) for (const sg of rw < B ? [1, -1] : [1]) {
+        const u = -L / 2 + (c + 0.5) * (L / nst) + (sg > 0 ? 1.6 : -1.6), z = rw < B ? sg * (B - hh) : 0, y = yr - 0.9, ch = 1.6, nn = 3 + ((c + (sg > 0 ? 1 : 0)) % 2);
+        if (Math.abs(u) > A - hh - 1) continue;
+        tk.box('sandstone', 0.44 * nn + 0.3, ch, 0.74, u, y, z, 2.6); k.box(0.44 * nn + 0.42, 0.1, 0.86, u, y + ch, z, HONEY, 1.08);
+        for (let j = 0; j < nn; j++) { const fx = u + (j - (nn - 1) / 2) * 0.44; k.box(0.3, 1.5, 0.3, fx, y + ch + 0.1, z, HONEY, 0.96).box(0.36, 0.06, 0.36, fx, y + ch + 0.5, z, HONEY, 1.06); k.cyl(0.09, 0.11, 0.3, fx, y + ch + 1.82, z, 0x4e4a44, 1, 6); }
+        k.box(0.44 * nn + 0.2, 0.14, 0.5, u, y + ch + 1.6, z, HONEY, 1.1).box(0.44 * nn + 0.3, 0.06, 0.6, u, y + ch + 1.74, z, HONEY, 1.0);
       }
     }, alongZ ? 1 : 0);
   },
