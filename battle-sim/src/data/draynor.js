@@ -126,11 +126,12 @@ export const DRAYNOR_STRUCTURES = {
   drFountain:  F('Great fountain', 'drFountain', 6, 6, { ...solid, hp: 1400, instanced: false, fx: ['spray', 'mist'], fxY: 2.6, fxR: 1.4, color: 0x8a8478, noCut: true, instanced: false }),
   drFountainS: F('Fountain', 'drFountain', 3, 3, { ...solid, hp: 600, fx: ['spray', 'mist'], fxY: 1.5, fxR: 0.7, color: 0x8a8478 }),
   drOrgan:     F('The Water Organ', 'drOrgan', 14, 4, { blocksMove: true, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, fx: ['mist', 'spray'], fxY: 1.2, fxR: 3.5, color: 0x9a9078, noCut: true, instanced: false }),
+  drBloodFont: F('Blood font', 'drBloodFont', 2, 2, { ...solid, blocksLos: true, losHeight: 2, hp: 900, overWater: true, noCut: true, instanced: false, color: 0x7a0c14 }),
   drJet:       F('Fountain jet', 'drJet', 1, 1, { overWater: true, fx: 'spray', fxY: 0.2, fxR: 0.15, color: 0xc8e0e8, noCut: true, instanced: false }),
   drStatue:    F('Statue', 'drStatue', 1, 1, { ...solid, blocksLos: true, losHeight: 2, color: 0x9a968c, noCut: true, instanced: false }),
   drTopiary:   F('Clipped yew', 'drTopiary', 2, 2, { ...solid, color: 0x1a3a1c, noCut: true, instanced: false }),
   drUrn:       F('Stone urn', 'drUrn', 1, 1, { ...solid, color: 0x8a8478, noCut: true, instanced: false }),
-  drParterre:  F('Parterre', 'drParterre', 4, 4, { stretch: true, stretch2: true, floor: true, color: 0x1a3a1c }),
+  drParterre:  F('Blood pool', 'drParterre', 4, 4, { stretch: true, stretch2: true, floor: true, color: 0x1a3a1c }),
   drLamppost:  F('Gas lamp', 'drLamppost', 1, 1, { cover: true, color: 0x1a1a1e, noCut: true, instanced: false }),
   drEstateGate: F('Estate gate', 'drEstateGate', 6, 1, { door: true, hp: 1400, instanced: false, color: 0x16161a, noCut: true, instanced: false }),
   drBench2:    F('Garden bench', 'drGardenBench', 2, 1, { cover: true, color: 0x1a1a1e }),
@@ -507,7 +508,7 @@ export function generateDraynorHouse(ctx) {
     for (let k = 0; k < 360; k += 2) { const a = (k / 180) * Math.PI; floor(Math.round(ax + 2 + Math.cos(a) * 15) - 1, Math.round(123 + Math.sin(a) * 8) - 1, 3, 3); } // the carriage sweep: an oval drive round the lawn
     // the parterres below the sweep: scrolls of box in gravel
     for (const px of [50, 83]) for (const py of [134, 147]) {
-      place('drParterre', px, py, SK({ len: 8, wid: 10 }), true); place('drJet', px + 4, py + 5, SK({}), true);
+      place('drParterre', px, py, SK({ len: 8, wid: 10 }), true); place('drBloodFont', px + 3, py + 4, SK({}), true);   // the blood pools and their fonts
       for (const [cx, cy] of [[px - 1, py - 1], [px + 8, py - 1], [px - 1, py + 10], [px + 8, py + 10]]) place('drCypress', cx, cy, SK({}));
     }
     for (const px of [50, 83]) place('drFlowerBed', px, 145, SK({ len: 8 }), true);

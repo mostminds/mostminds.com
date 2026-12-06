@@ -13,6 +13,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import fine1 from './draynorFine1.js'; // finer furniture, laid over the pieces below (see the end of this file)
 import fine2 from './draynorFine2.js';
 import fine3 from './draynorFine3.js';
+import fine4 from './draynorFine4.js'; // the gate beasts, gilded figures, statues and garden buildings, finer still
+import fine5 from './draynorFine5.js'; // the unicorn grotto, the blood pools and the smaller garden pieces
 
 const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.06 });
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
@@ -1652,7 +1654,7 @@ export const structures = {
 // function that is handed this kit and returns builders keyed like `structures`; they replace the plainer ones above.
 export const KIT = {
   THREE, mergeGeometries, piece, hash, vOf, faceOf, across, rnd, H, STOREY,
-  archGeo, archShape, planarUV, bx, ogee, flame, candle, books, figure, potBall, flowers, mullion, pinnacle, lantern, shapedGable,
+  archGeo, archShape, planarUV, bx, ogee, flame, candle, books, figure, potBall, flowers, mullion, pinnacle, lantern, shapedGable, faces, Kit, FLOORS,
   C: { MAHOG, WOOD, OAKL, GOLD, BRASS, IRON, CRIMSON, MIDNIGHT, MARBLE, BLACKM, COPPER, STONE, SAND, HONEY, SLATE, OLIVE, SAGE, BONE, CREAM, FLAME, BLUEFIRE, ARC, AMBER, YEW, GHOST, BRONZE, GILT, PORPHYRY, BOOKS },
 };
-for (const fine of [fine1, fine2, fine3]) Object.assign(structures, fine(KIT, structures));
+for (const fine of [fine1, fine2, fine3, fine4, fine5]) Object.assign(structures, fine(KIT, structures));
