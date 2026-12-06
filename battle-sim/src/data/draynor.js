@@ -25,7 +25,9 @@ const GRASS = 0, SHALLOW = 2, DEEP = 3; // as in terrain.js
 const HX = 37, HY = 70, HW = 58, HD = 38;         // the main block as the grounds were first drawn, its width and depth
 const OX = 32, MX = HX + OX;                      // the grounds were then moved 32 tiles east to make room for the wings: the main block's real west edge
 const DEPLOY = { x: 30, y: 178, w: 76, h: 16 };
-const CANAL = { x: 52, y: 147, w: 32, h: 12 };   // the long pool below the water organ
+const CANAL = { x: 66, y: 136, w: 9, h: 25 };     // the long canal on the axis of the great door, below the water organ
+const BASIN = { cx: 70.5, cy: 148.5, r: 6 };      // the round basin half way down it
+const POND = { cx: 109.5, cy: 153.5, r: 5.5 };    // the pond of the water pavilion
 
 // ---------- the pieces of the house (merged into STRUCTURES) ----------
 // `face` on a placed piece turns it: 0 its front to the south, 1 east, 2 north, 3 west. `skin` picks a wallpaper,
@@ -143,6 +145,14 @@ export const DRAYNOR_STRUCTURES = {
   drGiltBust:  F('Gilded colossus', 'drGiltBust', 2, 2, { ...solid, color: 0xc8a040 }),
   drGloomFir:  { instanced: true, name: 'Black fir', w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'drGloomFir', color: 0x0c2016 },
   drGloomOak:  { instanced: true, name: 'Hanging oak', w: 1, h: 1, blocksMove: true, blocksLos: true, losHeight: 3, model: 'drGloomOak', color: 0x101e12 },
+  drTeaHouse:  F('Water pavilion', 'drTeaHouse', 5, 5, { blocksMove: true, blocksLos: true, losHeight: 3, overWater: true, instanced: false, color: 0xc8c0a8 }),
+  drGiltFigure: F('Gilded figure', 'drGiltFigure', 2, 2, { ...solid, blocksLos: true, losHeight: 3, color: 0xc8a040 }),
+  drGiltGroup: F('Gilded fountain', 'drGiltGroup', 3, 3, { blocksMove: true, overWater: true, instanced: false, fx: ['spray', 'mist'], fxY: 2.4, fxR: 1.0, color: 0xc8a040 }),
+  drPotBall:   F('Clipped box in a pot', 'drPotBall', 1, 1, { ...solid, color: 0x1a3a1c }),
+  drCypress:   F('Cypress', 'drCypress', 1, 1, { ...solid, blocksLos: true, losHeight: 3, color: 0x10261a }),
+  drFlowerUrn: F('Urn of flowers', 'drFlowerUrn', 1, 1, { ...solid, color: 0x8a8478 }),
+  drLanternPier: F('Lantern pier', 'drLanternPier', 1, 1, { ...solid, color: 0x8a8478 }),
+  drFlowerBed: F('Flower bed', 'drFlowerBed', 4, 1, { stretch: true, floor: true, color: 0x8a1830 }),
   drObeliskTall: F('Garden obelisk', 'drObeliskTall', 1, 1, { ...solid, blocksLos: true, losHeight: 3, color: 0x8a8880 }),
   drStep:      F('Terrace', 'drStep', 4, 4, { stretch: true, stretch2: true, level: 1, ladder: true, color: 0x8a8478 }),
 };
@@ -152,9 +162,9 @@ export function houseTerrain(S) {
   const t = new Uint8Array(S * S).fill(GRASS);
   if (S !== HOUSE_SIZE) return t;
   const box = (x0, y0, w, h, v) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) t[y * S + x] = v; };
-  box(CANAL.x + OX, CANAL.y, CANAL.w, CANAL.h, SHALLOW);                      // the long pool
-  box(CANAL.x + OX + 4, CANAL.y + 3, CANAL.w - 8, CANAL.h - 6, DEEP);
-  for (const [cx, cy, r] of [[22, 30, 4.5], [178, 128, 3.5]]) for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d < r) t[y * S + x] = d < r - 1.5 ? DEEP : SHALLOW; } // the black tarn and the drowned well
+  box(CANAL.x + OX, CANAL.y, CANAL.w, CANAL.h, SHALLOW);                      // the canal
+  box(CANAL.x + OX + 2, CANAL.y + 2, CANAL.w - 4, CANAL.h - 4, DEEP);
+  for (const [cx, cy, r] of [[22, 30, 4.5], [178, 128, 3.5], [BASIN.cx + OX, BASIN.cy, BASIN.r], [POND.cx + OX, POND.cy, POND.r]]) for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d < r) t[y * S + x] = d < r - 1.5 ? DEEP : SHALLOW; } // the black tarn and the drowned well
   return t;
 }
 
@@ -482,19 +492,29 @@ export function generateDraynorHouse(ctx) {
     // the terrace before the south front, its steps and its yews
     place('drStep', HX - 4, HY + HD, SK({ len: HW + 8, wid: 5 }), true);
     run('balustrade', true, HY + HD + 4, HX - 4, HX + HW + 4, [[ax - 1, ax + 6]], 6, SK({}));
-    place('drTopiary', ax - 4, HY + HD + 6, SK({}), true); place('drTopiary', ax + 7, HY + HD + 6, SK({}), true);
-    floor(ax, HY + HD, 5, 70);
+    // gilded figures and lantern piers at the foot of the stair, urns of flowers along the terrace
+    place('drGiltFigure', ax - 4, HY + HD + 5, SK({}), true); place('drGiltFigure', ax + 7, HY + HD + 5, SK({ face: 1 }), true);
+    place('drLanternPier', ax - 1, HY + HD + 5, SK({}), true); place('drLanternPier', ax + 5, HY + HD + 5, SK({}), true);
+    for (let ux = HX - 2; ux <= HX + HW + 2; ux += 5) if (ux < ax - 6 || ux > ax + 9) place(ux % 2 ? 'drFlowerUrn' : 'drPotBall', ux, HY + HD + 5, SK({}));
+    floor(ax, HY + HD, 5, 25); floor(ax, 161, 5, 17);
     // the great fountain on the upper lawn
     place('drFountain', ax - 1, 120, SK({}), true);
     for (let k = 0; k < 360; k += 2) { const a = (k / 180) * Math.PI; floor(Math.round(ax + 2 + Math.cos(a) * 15) - 1, Math.round(123 + Math.sin(a) * 8) - 1, 3, 3); } // the carriage sweep: an oval drive round the lawn
     // the parterres below the sweep: scrolls of box in gravel
-    for (const [px, py] of [[40, 132], [78, 132]]) place('drParterre', px, py, SK({ len: 14, wid: 10 }), true);
+    for (const px of [50, 83]) for (const py of [134, 147]) {
+      place('drParterre', px, py, SK({ len: 8, wid: 10 }), true); place('drJet', px + 4, py + 5, SK({}), true);
+      for (const [cx, cy] of [[px - 1, py - 1], [px + 8, py - 1], [px - 1, py + 10], [px + 8, py + 10]]) place('drCypress', cx, cy, SK({}));
+    }
+    for (const px of [50, 83]) place('drFlowerBed', px, 145, SK({ len: 8 }), true);
     // west of the sweep, the unicorn terrace: a raised court, the grotto at its head, obelisks, gilded colossi, clipped yews
     place('drStep', 14, 116, SK({ len: 22, wid: 28 }), true);
     place('drGrotto', 20, 118, SK({}), true);
     for (const [ox, oy] of [[15, 117], [34, 117], [15, 142], [34, 142]]) place('drObeliskTall', ox, oy, SK({}), true);
     for (const [gx, gy] of [[16, 137], [32, 137]]) place('drGiltBust', gx, gy, SK({}), true);
     for (const [tx, ty] of [[17, 126], [17, 131], [32, 126], [32, 131], [21, 139], [28, 139]]) place('drTopiary', tx, ty, SK({}), true);
+    for (let py = 117; py <= 143; py += 2) place(py % 3 === 0 ? 'drFlowerUrn' : 'drPotBall', 37, py, SK({}));
+    for (let px = 16; px <= 34; px += 2) place('drPotBall', px, 145, SK({}));
+    place('drFlowerBed', 20, 124, SK({ len: 10 }), true);
     for (const [sx, sy] of [[20, 125], [30, 125], [25, 141]]) place('drStatue', sx, sy, SK({}), true);
     // east of it, the hedge maze: corridors two tiles wide, a clearing at its heart, ways in from the west and the south
     {
@@ -524,18 +544,24 @@ export function generateDraynorHouse(ctx) {
       P(x0 + 14, y0 + 14, 2, 'post', 'Hedge Maze');
       place('drGallows', 98, 145, SK({}), true);                                    // and the garden gallows below it
     }
-    // the Water Organ: a cascade and its arcaded screen at the head of the long pool, jets down its length
+    // the Water Organ at the head of the canal; jets down its length, a gilded fountain in the round basin
     place('drOrgan', ax - 5, CANAL.y - 4, SK({}), true);
-    for (let jx = CANAL.x + 2; jx < CANAL.x + CANAL.w - 2; jx += 4) { place('drJet', jx, CANAL.y + 1, SK({}), true); place('drJet', jx, CANAL.y + CANAL.h - 2, SK({}), true); }
-    place('drJet', CANAL.x + 8, CANAL.y + 6, SK({}), true); place('drJet', CANAL.x + 16, CANAL.y + 5, SK({}), true); place('drJet', CANAL.x + 24, CANAL.y + 6, SK({}), true);
-    road(CANAL.x - 3, CANAL.y - 2, CANAL.x - 3, CANAL.y + CANAL.h + 3, 3); road(CANAL.x + CANAL.w + 2, CANAL.y - 2, CANAL.x + CANAL.w + 2, CANAL.y + CANAL.h + 3, 3);
-    road(CANAL.x - 3, CANAL.y + CANAL.h + 3, CANAL.x + CANAL.w + 2, CANAL.y + CANAL.h + 3, 3);
-    for (let sx = CANAL.x - 1; sx <= CANAL.x + CANAL.w; sx += 4) { place('drUrn', sx, CANAL.y - 1, SK({})); place('drStatue', sx, CANAL.y + CANAL.h, SK({})); }
+    for (let jy = CANAL.y + 2; jy < CANAL.y + CANAL.h - 1; jy += 3) if (Math.abs(jy - BASIN.cy) > 3) place('drJet', 70, jy, SK({}), true);
+    place('drGiltGroup', 69, 147, SK({}), true);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.39; place('drJet', Math.round(BASIN.cx - 0.5 + Math.cos(a) * 4), Math.round(BASIN.cy - 0.5 + Math.sin(a) * 4), SK({}), true); }
+    // a walk down each side, a verge of cypress, clipped box in pots, urns and statues between walk and water
+    road(60, 128, 60, 162, 3); road(80, 128, 80, 162, 3);
+    for (let vy = 137; vy <= 160; vy += 3) for (const vx of [63, 77]) place((vy - 137) % 6 ? 'drPotBall' : 'drCypress', vx, vy, SK({}));
+    for (let vy = 138; vy <= 159; vy += 4) if (Math.abs(vy - BASIN.cy) > 7) for (const vx of [64, 76]) place(vy % 8 < 4 ? 'drFlowerUrn' : 'drStatue', vx, vy, SK({}));
+    for (const [lx, ly] of [[58, 134], [82, 134], [58, 160], [82, 160], [64, 162], [76, 162]]) place('drLanternPier', lx, ly, SK({}));
+    // east of the walks, beyond the maze: the water pavilion in its pond
+    place('drTeaHouse', 107, 151, SK({}), true);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; place(k % 2 ? 'drFlowerUrn' : 'drCypress', Math.round(POND.cx - 0.5 + Math.cos(a) * 7.5), Math.round(POND.cy - 0.5 + Math.sin(a) * 7.5), SK({})); }
     // the side fountains, the avenues of weeping figures and yew, the lamps
-    for (const [fx, fy] of [[22, 150], [104, 150]]) place('drFountainS', fx, fy, SK({}), true);
-    for (let ay = 112; ay < 170; ay += 6) for (const sx of [ax - 3, ax + 7]) if (ay < CANAL.y - 6 || ay > CANAL.y + CANAL.h + 2) place('drStatue', sx, ay, SK({}));
+    place('drFountainS', 22, 150, SK({}), true);
+    for (let ay = 112; ay < 170; ay += 6) for (const sx of [ax - 3, ax + 7]) if (ay < 130 || ay > 162) place('drStatue', sx, ay, SK({}));
     for (let ay = 110; ay < 170; ay += 8) for (const sx of [8, 124]) place('drTopiary', sx, ay, SK({}), true);
-    for (const [lx, ly] of [[ax - 2, 136], [ax + 6, 136], [ax - 2, 164], [ax + 6, 164], [30, 112], [104, 112]]) place('drLamppost', lx, ly, SK({}));
+    for (const [lx, ly] of [[ax - 2, 166], [ax + 6, 166], [30, 112], [104, 112]]) place('drLamppost', lx, ly, SK({}));
     for (const [bx, by] of [[30, 142], [96, 142], [44, 164], [88, 164]]) place('drBench2', bx, by, SK({}), true);
     road(12, 110, 124, 110, 3); road(22, 144, 22, 162, 3); road(120, 110, 120, 162, 3); road(12, 162, 124, 162, 3);
     // the gatehouse across the south: the iron gates between two piers and two gate towers with their bronze beasts,
@@ -554,7 +580,7 @@ export function generateDraynorHouse(ctx) {
     }
     P(ax + 2, 128, 2, 'post', 'Great Fountain');
     perk('Great Fountain', { mage: 'manor_waterMage', text: 'The great fountain: the Tide-Witch and her water elementals' });
-    P(ax + 2, 141, 2, 'post', 'Water Organ');
+    P(80, 140, 2, 'post', 'Water Organ');
     perk('Water Organ', { units: [['manor_muse', 2]], text: 'The water organ: its music calls the Lyric Muses' });
     P(25, 130, 2, 'post', 'Unicorn Terrace');
     perk('Unicorn Terrace', { supply: 10, units: [['manor_sentinel', 2]], text: 'The unicorn terrace: its stores, and the sentinels that stand among the statues' });

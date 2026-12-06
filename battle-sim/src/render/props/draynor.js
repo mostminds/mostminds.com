@@ -208,6 +208,8 @@ function tex(name) {
     const scroll = (cx, cy, s, flip) => { g.save(); g.translate(cx, cy); g.scale(flip * s, s); g.lineWidth = 10 / s; g.beginPath(); g.moveTo(-90, 0); g.bezierCurveTo(-60, -60, 0, -60, 10, -10); g.bezierCurveTo(16, 20, -20, 30, -26, 6); g.bezierCurveTo(-30, -10, -10, -16, -4, -6); g.stroke(); g.beginPath(); g.moveTo(-90, 0); g.bezierCurveTo(-60, 50, 40, 60, 90, 10); g.stroke(); g.restore(); };
     g.lineWidth = 12; g.strokeRect(14, 14, n - 28, n - 28);
     scroll(n * 0.3, n * 0.35, 1.3, 1); scroll(n * 0.7, n * 0.35, 1.3, -1); scroll(n * 0.3, n * 0.68, -1.3, 1); scroll(n * 0.7, n * 0.68, -1.3, -1);
+    g.lineWidth = 7; g.strokeRect(40, 40, n - 80, n - 80); for (const [cx, cy] of [[70, 70], [n - 70, 70], [70, n - 70], [n - 70, n - 70]]) { g.beginPath(); g.arc(cx, cy, 22, 0, Math.PI * 2); g.stroke(); }
+    for (let i = 0; i < 520; i++) { const t = rnd() * 4, e = 27 + rnd() * 6, u = e + rnd() * (n - 2 * e), [x, y] = t < 1 ? [u, e] : t < 2 ? [u, n - e] : t < 3 ? [e, u] : [n - e, u]; g.fillStyle = ['#b01830', '#d84a6a', '#e8d8d0', '#d8a030'][i % 4]; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = '#6a1a3a'; for (let i = 0; i < 160; i++) { const a = rnd() * Math.PI * 2, d = 60 + rnd() * 30; g.beginPath(); g.arc(n / 2 + Math.cos(a) * d, n / 2 + Math.sin(a) * d * 0.7, 3, 0, Math.PI * 2); g.fill(); }
     g.beginPath(); g.arc(n / 2, n / 2, 30, 0, Math.PI * 2); g.lineWidth = 10; g.stroke();
   }, false);
@@ -364,6 +366,29 @@ function papered(k, tk, len, skin, z0, dir) {
   k.box(len, 0.56, 0.08, 0, 0, zc, MAHOG, 1).box(len, 0.06, 0.12, 0, 0.56, z0 + dir * 0.06, WOOD, 1.2).box(len, 0.06, 0.1, 0, 0, z0 + dir * 0.05, MAHOG, 0.7);
   for (let u = -len / 2 + 0.25; u < len / 2 - 0.1; u += 0.5) k.box(0.36, 0.32, 0.03, u, 0.12, z0 + dir * 0.095, WOOD, 1.1);
   k.box(len, 0.16, 0.14, 0, H - 0.16, z0 + dir * 0.07, MAHOG, 1.1).box(len, 0.04, 0.17, 0, H - 0.2, z0 + dir * 0.085, GOLD, 0.7);
+}
+
+// ---------- garden figures ----------
+/** a standing figure in few faces: robe, shoulders, head, two arms; pose 0 arms down, 1 one raised, 2 both raised, 3 dancing */
+function figure(k, x, y, z, hex, s = 1, pose = 0, ry = 0) {
+  const P = (g, kk = 1) => { g.scale(s, s, s); g.rotateY(ry); g.translate(x, y, z); k.add(g, hex, kk); };
+  const cy = (r0, r1, h, px, py, pz, seg = 7) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg); g.translate(px, py + h / 2, pz); return g; };
+  const arm = (sx, rx, rz) => { const g = new THREE.BoxGeometry(0.09, 0.55, 0.09); g.translate(0, -0.27, 0); g.rotateX(rx); g.rotateZ(rz); g.translate(sx * 0.21, 1.22, 0); return g; };
+  P(cy(0.15, 0.3, 0.85, 0, 0, 0), 0.95); P(cy(0.2, 0.15, 0.42, 0, 0.85, 0)); P(cy(0.06, 0.07, 0.1, 0, 1.27, 0, 6));
+  const hd = new THREE.IcosahedronGeometry(0.13, 1); hd.translate(0, 1.47, 0); P(hd, 1.05);
+  const A = [[[-0.5, 0.15], [-0.5, -0.15]], [[-0.4, 0.15], [-2.7, -0.4]], [[-2.6, 0.5], [-2.6, -0.5]], [[-2.2, 0.9], [-0.9, -1.0]]][pose];
+  P(arm(-1, A[0][0], A[0][1])); P(arm(1, A[1][0], A[1][1]));
+  if (pose === 3) { const d = new THREE.BoxGeometry(0.5, 0.9, 0.05); d.translate(0.3, 0.5, -0.2); d.rotateZ(-0.4); P(d, 0.9); }
+}
+/** a clipped ball of box in a terracotta pot */
+function potBall(k, x, y, z, s = 1) {
+  k.cyl(0.24 * s, 0.17 * s, 0.34 * s, x, y, z, 0x9a4a2a, 1, 8).cyl(0.26 * s, 0.26 * s, 0.05 * s, x, y + 0.32 * s, z, 0xa8562e, 1, 8).cyl(0.03 * s, 0.03 * s, 0.2 * s, x, y + 0.34 * s, z, 0x2a1a10, 1, 4);
+  const b = new THREE.IcosahedronGeometry(0.34 * s, 1); b.translate(x, y + 0.82 * s, z); k.add(b, 0x1c4a22, 1.05);
+}
+/** a drift of flowers: small bright heads over leaves */
+function flowers(k, x0, x1, y, z0, z1, n, seed, cols = [0xb01830, 0xd84a6a, 0xe8d8d0, 0xc02848]) {
+  k.box(x1 - x0, 0.14, z1 - z0, (x0 + x1) / 2, y, (z0 + z1) / 2, 0x1c3a1c, 1);
+  for (let i = 0; i < n; i++) k.box(0.11, 0.09, 0.11, x0 + hash(i, seed) * (x1 - x0), y + 0.12 + hash(i, seed + 1) * 0.06, z0 + hash(i, seed + 2) * (z1 - z0), cols[i % cols.length], 0.9 + hash(i, seed + 3) * 0.3);
 }
 
 // ---------- the deep wood ----------
@@ -1224,6 +1249,64 @@ export const structures = {
     kg.ball(0.45, 0, 3.4, 0, 0x48c898, 0.6);
   }),
   drBlank: () => new THREE.Group(),
+  // ---- the front garden's finer pieces ----
+  // the water pavilion: an eight-sided summer house of pale stone and tall arched lights, standing in its pond
+  drTeaHouse: () => piece('teahouse', (k, kg, tk) => {
+    const R = 2.2, ap = R * Math.cos(Math.PI / 8), hh = 2.9;
+    k.cyl(2.75, 2.85, 0.5, 0, -0.25, 0, 0x7e7a70, 1, 16).cyl(2.9, 2.9, 0.07, 0, 0.25, 0, HONEY, 1.05, 16);
+    const oct = new THREE.CylinderGeometry(R, R, hh, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(0, 0.3 + hh / 2, 0); tk.geo(planarUV(oct, 2.6), 'honey');
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, put = (g) => g.rotateY(a), ca = a + Math.PI / 8;
+      const lg = archGeo(0.95, 2.0, 1.5, 0.03); lg.translate(0, 0.62, ap + 0.02); tk.geo(planarUV(lg, 0.8).rotateY(a), i % 3 === 0 ? 'leadL' : 'leadD', i % 3 === 0 ? { glow: true } : { rough: 0.25 });
+      k.add(put(bx(0.05, 1.9, 0.05, 0, 0.62, ap + 0.04)), CREAM, 0.9); k.add(put(bx(0.95, 0.05, 0.05, 0, 1.5, ap + 0.04)), CREAM, 0.9); k.add(put(bx(1.2, 0.08, 0.14, 0, 0.52, ap + 0.05)), HONEY, 1.1);
+      k.cyl(0.08, 0.09, hh, Math.sin(ca) * R, 0.3, Math.cos(ca) * R, HONEY, 1.08, 6);
+      for (let u = -0.8; u <= 0.81; u += 0.2) { const b = new THREE.CylinderGeometry(0.025, 0.04, 0.3, 5); b.translate(u, 0.44, 2.6); k.add(b.rotateY(a), HONEY, 0.95); }
+      k.add(put(bx(2.1, 0.04, 0.1, 0, 0.6, 2.6)), HONEY, 1.05);
+      pinnacle(k, Math.sin(ca) * (R + 0.05), 0.3 + hh + 0.15, Math.cos(ca) * (R + 0.05), 0.4, 0.07);
+    }
+    const cor = new THREE.CylinderGeometry(R + 0.3, R + 0.15, 0.2, 8); cor.rotateY(Math.PI / 8); cor.translate(0, 0.3 + hh + 0.05, 0); tk.geo(planarUV(cor, 1.4), 'honey');
+    const roof = new THREE.ConeGeometry(R + 0.45, 1.5, 8); roof.rotateY(Math.PI / 8); roof.translate(0, 0.3 + hh + 0.9, 0); tk.geo(planarUV(roof, 1.4), 'roof', { rough: 0.6 });
+    k.cyl(0.2, 0.26, 0.3, 0, 0.3 + hh + 1.6, 0, HONEY, 1, 8).cone(0.07, 0.6, 0, 0.3 + hh + 1.9, 0, GILT, 1, 6);
+  }),
+  // a gilded figure dancing on a carved pedestal
+  drGiltFigure: (def, w, h, place) => { const v = vOf(place, 2); return piece(`giltfig:${v}`, (k, kg, tk) => {
+    tk.box('honey', 1.7, 0.3, 1.7, 0, 0, 0, 1.4); tk.box('sandstone', 1.3, 1.3, 1.3, 0, 0.3, 0, 2.6); tk.box('honey', 1.6, 0.16, 1.6, 0, 1.6, 0, 1.4);
+    for (let f2 = 0; f2 < 4; f2++) { const g = new THREE.PlaneGeometry(0.8, 0.8); g.translate(0, 0.95, 0.66); g.rotateY(f2 * Math.PI / 2); tk.geo(g, 'carve'); }
+    k.box(1.1, 0.16, 1.1, 0, 1.76, 0, GILT, 0.8);
+    figure(k, 0, 1.92, 0, GILT, 1.5, v ? 3 : 1, v ? 0.5 : -0.4);
+    k.tilt(0.6, 1.5, 0.06, v ? 0.3 : -0.3, 2.0, -0.25, 0.25, v ? -0.5 : 0.5, 0xa88430, 1);
+  }, faceOf(place)); },
+  // the gilded fountain of the round basin: a bowl on a stem, four gilt figures round it, a crowning jet
+  drGiltGroup: () => piece('giltgroup', (k, kg, tk) => {
+    k.cyl(1.35, 1.45, 0.6, 0, -0.3, 0, 0x7e7a70, 1, 14).cyl(1.5, 1.5, 0.08, 0, 0.3, 0, HONEY, 1.05, 14).cyl(0.35, 0.5, 1.2, 0, 0.38, 0, 0x8e8a80, 1, 10).cyl(1.0, 0.3, 0.3, 0, 1.58, 0, 0x9a968a, 1, 14).cyl(1.05, 1.05, 0.06, 0, 1.88, 0, HONEY, 1.05, 14);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.78; figure(k, Math.sin(a) * 0.95, 0.38, Math.cos(a) * 0.95, GILT, 0.8, 1 + (i % 2) * 2, a); kg.cone(0.04, 0.9, Math.sin(a) * 0.6, 1.94, Math.cos(a) * 0.6, 0xd8ecf4, 0.55, 5); }
+    figure(k, 0, 1.94, 0, GILT, 0.7, 2);
+    kg.cone(0.07, 1.8, 0, 3.0, 0, 0xd8ecf4, 0.55, 6);
+    const wtr = new THREE.CircleGeometry(0.98, 14); wtr.rotateX(-Math.PI / 2); wtr.translate(0, 1.86, 0); kg.add(wtr, 0x3a6a70, 0.6);
+  }),
+  drPotBall: (def, w, h, place) => { const v = vOf(place, 3); return piece(`potball:${v}`, (k) => { potBall(k, 0, 0, 0, 1.15 + v * 0.12); if (v === 2) { const b = new THREE.IcosahedronGeometry(0.22, 1); b.translate(0, 1.75, 0); k.add(b, 0x1c4a22, 1.1); k.cyl(0.03, 0.03, 0.3, 0, 1.3, 0, 0x2a1a10, 1, 4); } }); },
+  drCypress: (def, w, h, place) => { const v = vOf(place, 3); return piece(`cypress:${v}`, (k) => {
+    const hh = 4.2 + v * 0.7; k.cyl(0.07, 0.1, 0.5, 0, 0, 0, 0x2a1a10, 1, 5);
+    const g = new THREE.LatheGeometry([[0.02, 0], [0.42, 0.25], [0.5, hh * 0.3], [0.4, hh * 0.65], [0.2, hh * 0.9], [0.02, hh]].map(([x, y]) => new THREE.Vector2(x, y)), 7); g.translate(0, 0.35, 0); k.add(g, 0x0e2a18, 1);
+    for (let i = 0; i < 6; i++) { const b = new THREE.IcosahedronGeometry(0.2, 0); b.translate(Math.cos(i * 2.3) * 0.36, 0.8 + i * hh * 0.13, Math.sin(i * 2.3) * 0.36); k.add(b, 0x123420, 1.1); }
+  }); },
+  drFlowerUrn: (def, w, h, place) => { const v = vOf(place, 3); return piece(`flowerurn:${v}`, (k) => {
+    k.box(0.62, 0.55, 0.62, 0, 0, 0, 0x7a766c).box(0.7, 0.07, 0.7, 0, 0.55, 0, 0x8e8a80).cyl(0.14, 0.22, 0.18, 0, 0.62, 0, 0x8a8478, 1, 8).cyl(0.36, 0.16, 0.36, 0, 0.8, 0, 0x8a8478, 1, 10).cyl(0.4, 0.38, 0.06, 0, 1.16, 0, 0x9a9488, 1, 10);
+    const cols = [[0xd84a6a, 0xe8d8d0], [0xb01830, 0xd8a0b0], [0xe8e0d0, 0x9a6ac8]][v];
+    const b = new THREE.IcosahedronGeometry(0.4, 1); b.scale(1, 0.6, 1); b.translate(0, 1.3, 0); k.add(b, 0x1e4a22, 1);
+    for (let i = 0; i < 16; i++) { const a = hash(i, v) * 6.283, d = hash(i, v + 5) * 0.38; k.box(0.1, 0.08, 0.1, Math.cos(a) * d, 1.42 + (0.38 - d) * 0.35, Math.sin(a) * d, cols[i % 2], 1); }
+    for (let i = 0; i < 4; i++) k.tilt(0.04, 0.4, 0.04, Math.cos(i * 1.6) * 0.36, 1.2, Math.sin(i * 1.6) * 0.36, 2.4, i * 1.6, 0x245226);
+  }); },
+  drLanternPier: () => piece('lanternpier', (k, kg, tk) => {
+    tk.box('honey', 0.7, 0.2, 0.7, 0, 0, 0, 1.4); tk.box('sandstone', 0.52, 1.25, 0.52, 0, 0.2, 0, 2.6); k.box(0.68, 0.1, 0.68, 0, 1.45, 0, HONEY, 1.08).box(0.3, 0.1, 0.3, 0, 1.55, 0, IRON);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box(0.03, 0.55, 0.03, sx * 0.15, 1.65, sz * 0.15, IRON);
+    kg.box(0.26, 0.5, 0.26, 0, 1.67, 0, 0xffd080, 0.95);
+    k.cone(0.3, 0.26, 0, 2.2, 0, IRON, 1, 4).box(0.36, 0.03, 0.36, 0, 2.19, 0, IRON).ball(0.05, 0, 2.5, 0, GILT);
+  }),
+  drFlowerBed: (def, w, h, place) => { const len = Math.max(w, h); return piece(`flowerbed:${len}`, (k) => {
+    k.box(len, 0.2, 0.9, 0, 0, 0, 0x1a3a1c, 1);
+    flowers(k, -len / 2 + 0.1, len / 2 - 0.1, 0.16, -0.32, 0.32, len * 9, len);
+  }, w >= h ? 0 : 1); },
   // the trees of the deep wood
   drGloomFir: (def, w, h, place) => { const v = vOf(place, 4); return piece(`gfir:${v}`, (k, kg) => gloomFir(k, kg, v)); },
   drGloomOak: (def, w, h, place) => { const v = vOf(place, 4); return piece(`goak:${v}`, (k, kg) => gloomOak(k, kg, v)); },
@@ -1240,17 +1323,39 @@ export const structures = {
     k.ball(0.7, 0, 7.0, 0, YEW, 0.8, 0.6);
   }),
   drTorch: () => piece('dtorch', (k, kg) => { k.cyl(0.05, 0.07, 1.7, 0, 0, 0, IRON, 1, 6).cyl(0.2, 0.1, 0.2, 0, 1.7, 0, IRON, 1, 8); flame(kg, 0, 1.9, 0, 2.6); }),
-  // the unicorn grotto: an arcade of rockwork in two tiers, obelisks at its ends, the rearing unicorn and its rider on top
+  // the unicorn grotto: three tiers of rockwork and carved stone. Each tier is an arcade of dark niches between
+  // piers; a statue stands on every pier, flowers run along every ledge, stairs lined with clipped box climb both
+  // sides, obelisks stand at the ends, and the rearing unicorn and its rider crown the rock at the top.
   drGrotto: (def, w, h) => piece('grotto', (k, kg, tk) => {
-    tk.box('stone', 9.6, 2.4, 5.0, 0, 0, 0, 2); tk.box('honey', 9.9, 0.2, 5.3, 0, 2.4, 0, 1.4); tk.box('stone', 6.0, 2.0, 3.4, 0, 2.6, -0.4, 2); tk.box('honey', 6.3, 0.2, 3.7, 0, 4.6, -0.4, 1.4);
-    for (const dx of [-3, 0, 3]) { const a = archGeo(1.8, 1.9, 1.2, 0.08); a.translate(dx, 0.1, 2.5); k.add(a, 0x0e1014); }
-    for (const dx of [-1.5, 1.5]) { const a = archGeo(1.4, 1.5, 1.0, 0.08); a.translate(dx, 2.7, 1.3); k.add(a, 0x0e1014); k.cyl(0.12, 0.22, 1.1, dx, 2.7, 1.5, MARBLE, 0.85, 8).ball(0.12, dx, 3.95, 1.5, MARBLE, 0.85); }
-    for (let i = 0; i < 9; i++) k.ball(0.7 + rnd() * 0.5, -2.2 + rnd() * 4.4, 4.9 + rnd() * 0.6, -0.4 + (rnd() - 0.5) * 2, 0x4a4a48, 0.8 + rnd() * 0.3, 0.8);
-    for (const sx of [-4.3, 4.3]) { k.box(0.8, 0.5, 0.8, sx, 2.6, 1.6, 0x7a766c).cyl(0.06, 0.34, 5.0, sx, 3.1, 1.6, 0x8e8a80, 1, 4).ball(0.1, sx, 8.15, 1.6, GOLD); }
-    const U = 0xd8d4c8, y = 5.9;
-    k.ball(0.6, 0, y + 0.6, -0.4, U, 1, 0.75).tilt(0.3, 1.1, 0.3, 0, y + 0.8, 0.0, 0.7, 0, U).ball(0.26, 0, y + 1.75, 0.85, U, 1, 0.9).cone(0.05, 0.6, 0, y + 1.95, 0.95, GILT, 1, 6);
-    k.tilt(0.14, 0.9, 0.14, -0.25, y - 0.2, -0.8, 0, 0, U).tilt(0.14, 0.9, 0.14, 0.25, y - 0.2, -0.8, 0, 0, U).tilt(0.12, 0.8, 0.12, -0.22, y + 0.6, 0.3, 1.3, 0, U).tilt(0.12, 0.8, 0.12, 0.22, y + 0.5, 0.3, 1.0, 0, U);
-    k.cyl(0.16, 0.2, 0.7, 0, y + 1.1, -0.5, 0x9a968c, 1, 8).ball(0.15, 0, y + 1.95, -0.5, 0x9a968c);
+    const T = [[9.6, 2.2, 5.0, 0], [6.6, 2.0, 3.6, -0.5], [3.6, 1.7, 2.2, -1.0]]; let y = 0;
+    T.forEach(([tw, th, td, tz], ti) => {
+      tk.box('sandstone', tw, th, td, 0, y, tz, 2.6); tk.box('honey', tw + 0.3, 0.16, td + 0.3, 0, y + th, tz, 1.4);
+      const fz = tz + td / 2, n = 3 - ti, pw = tw / (n + 0.5);
+      for (let i = 0; i <= n; i++) {
+        const px = -tw / 2 + 0.25 + i * ((tw - 0.5) / n);
+        tk.geo(planarUV(bx(0.5, th + 0.16, 0.34, px, y, fz + 0.12), 0.5), 'strap'); k.box(0.62, 0.1, 0.46, px, y + th + 0.16, fz + 0.12, HONEY, 1.1);
+        figure(k, px, y + th + 0.26, fz + 0.12, i % 2 ? 0xc8c4b8 : 0xb4b0a4, 0.62, (i + ti) % 3);
+        if (i < n) {
+          const ax = px + (tw - 0.5) / n / 2, aw = Math.min(1.7, pw * 0.62);
+          const a = archGeo(aw, th * 0.78, th * 0.5, 0.08); a.translate(ax, y + 0.12, fz + 0.01); k.add(a, 0x0c0e12);
+          const hood = archGeo(aw + 0.24, th * 0.78 + 0.14, th * 0.5, 0.05); hood.translate(ax, y + 0.1, fz - 0.02); tk.geo(planarUV(hood, 1.4), 'honey');
+          if ((i + ti) % 2 === 0) figure(k, ax, y + 0.22, fz - 0.05, 0x8e8a80, 0.55, 0); else { k.cyl(0.22, 0.12, 0.3, ax, y + 0.12, fz + 0.02, 0x8e8a80, 1, 8); for (let q = -3; q <= 3; q++) k.tilt(0.07, 0.5, 0.03, ax, y + 0.42, fz, 0, 0, MARBLE, 0.9 - Math.abs(q) * 0.04).tilt(0.06, 0.46, 0.03, ax + q * 0.07, y + 0.42, fz + 0.01, 0, 0, MARBLE, 0.95); }
+          flowers(k, ax - aw / 2, ax + aw / 2, y + th + 0.16, fz - 0.05, fz + 0.3, 14, ti * 10 + i);
+        }
+      }
+      for (const sx of [-1, 1]) flowers(k, sx * (tw / 2 - 0.2) - 0.15, sx * (tw / 2 - 0.2) + 0.15, y + th + 0.16, tz - td / 2 + 0.3, fz - 0.3, 10, 50 + ti);
+      y += th + 0.16;
+    });
+    // the stairs up each side of the first tier, lined with clipped box in pots
+    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { k.box(0.9, 0.37 * (i + 1), 0.42, sx * 4.35, 0, 2.95 - i * 0.42, 0x7e7a70, 0.95 + (i % 2) * 0.08); if (i % 2) potBall(k, sx * 4.65, 0.37 * (i + 1), 2.95 - i * 0.42, 0.7); }
+    for (const sx of [-1, 1]) for (let u = 0; u < 4; u++) potBall(k, sx * (1.0 + u * 0.95), 2.36, 2.2, 0.75);
+    // the rock, the unicorn
+    for (let i = 0; i < 11; i++) { const b = new THREE.IcosahedronGeometry(0.6 + rnd() * 0.5, 0); b.scale(1, 0.8, 1); b.translate(-1.4 + rnd() * 2.8, y + 0.1 + rnd() * 0.7, -1.0 + (rnd() - 0.5) * 1.4); k.add(b, 0x4a4a48, 0.8 + rnd() * 0.35); }
+    for (const sx of [-1, 1]) { figure(k, sx * 1.5, y + 0.5, -0.7, 0xc8c4b8, 0.8, 1, sx * 0.6); k.box(0.8, 0.5, 0.8, sx * 4.3, 2.36, 1.3, 0x7a766c).cyl(0.06, 0.34, 5.4, sx * 4.3, 2.86, 1.3, 0x8e8a80, 1, 4).ball(0.1, sx * 4.3, 8.3, 1.3, GOLD); k.box(0.6, 0.4, 0.6, sx * 2.9, 4.52, 0.5, 0x7a766c).cyl(0.04, 0.22, 3.2, sx * 2.9, 4.92, 0.5, 0x8e8a80, 1, 4); }
+    const U = 0xd8d4c8; y += 0.9;
+    k.ball(0.6, 0, y + 0.6, -1.2, U, 1, 0.75).tilt(0.3, 1.1, 0.3, 0, y + 0.8, -0.8, 0.7, 0, U).ball(0.26, 0, y + 1.75, 0.05, U, 1, 0.9).cone(0.05, 0.7, 0, y + 1.95, 0.15, GILT, 1, 6);
+    k.tilt(0.14, 0.9, 0.14, -0.25, y - 0.2, -1.6, 0, 0, U).tilt(0.14, 0.9, 0.14, 0.25, y - 0.2, -1.6, 0, 0, U).tilt(0.12, 0.8, 0.12, -0.22, y + 0.6, -0.5, 1.3, 0, U).tilt(0.12, 0.8, 0.12, 0.22, y + 0.5, -0.5, 1.0, 0, U);
+    figure(k, 0, y + 1.0, -1.25, 0x9a968c, 0.7, 1);
   }),
   drGiltBust: () => piece('giltbust', (k) => {
     k.box(1.6, 0.6, 1.6, 0, 0, 0, 0x7a766c).box(1.3, 0.5, 1.3, 0, 0.6, 0, 0x8e8a80);
