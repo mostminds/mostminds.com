@@ -1737,7 +1737,7 @@ export class LandView {
     const rm = plates && (this.roofMode || 'never') === 'never' && this.plateKey === '0' ? 'selective' : this.roofMode || 'never';
     if (rm !== 'never') {
       const st = this.stage, tg = st.controls ? st.controls.target : null;
-      if (tg) setCut(rm, fp, tg, st.camera.position.distanceTo(tg));
+      if (tg) { const cd = st.camera.position.distanceTo(tg); setCut(rm, fp, tg, cd, Math.asin(Math.max(-1, Math.min(1, (st.camera.position.y - tg.y) / (cd || 1))))); }
       if (((this.cutTurn = (this.cutTurn || 0) + 1) % 30) === 1) this.cutWorks();
       if (!this.insideOn) { this.insideOn = true; for (const m of this.structModels || []) if (m && m.userData.inside) m.userData.inside.visible = true; }
     } else {

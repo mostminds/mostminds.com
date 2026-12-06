@@ -1027,8 +1027,9 @@ whatever is burning. Rain soaks the ground: it turns darker and glossy enough to
 
 ### Roofs, floors and interiors
 
-The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (the buildings round the point the camera
-is looking at) or **Always** (every building on the field). The Floor selector picks the height plane in view: Auto
+The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (when the camera looks down on the action from close by, roofs, upper
+floors, trees and other tall things come off across the view; tipped toward the horizon, below about 45 degrees, or
+pulled back past about 80 tiles, the opening closes and the roofs stand whole) or **Always** (every building on the field). The Floor selector picks the height plane in view: Auto
 cuts just under the eaves of a one-storey house, and 0 to 3 raise the cut a storey at a time, so the floors above
 the one being looked at, and anyone standing on them, are hidden. The walls are cut through cleanly and their
 tops are shaded as a capped trim; the cut is a shader patch on the buildings' materials (`src/render/roofCut.js`),

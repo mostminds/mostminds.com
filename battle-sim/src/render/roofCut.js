@@ -6,7 +6,8 @@
 //
 // Modes (the Roofs selector):
 //   never     - nothing is cut
-//   selective - roofs come off the buildings round the point the camera looks at
+//   selective - looking down on the action from close by, roofs, upper floors and tall things come off round
+//               the point the camera looks at; tipped toward the horizon or zoomed out, the roofs are whole
 //   always    - every roof on the field is off
 // Floor plane (the Floor selector, 0..3, or auto): the cut height rises one storey per plane, so the floors above
 // the one being looked at are hidden and the rooms on it are open to view.
@@ -21,6 +22,7 @@ const U = {
   uCutCap: { value: new THREE.Color(0x3a2c20) },
 };
 
+let shown = 0; // how far the selective opening is open, 0..1
 const cache = new WeakMap();
 function cutMaterial(m) {
   if (!m || m.userData.cutPatched) return m;
@@ -65,10 +67,19 @@ export function applyCut(root) {
 }
 
 /** set the cut for this frame */
-export function setCut(mode, plane, focus, camDist) {
-  if (mode === 'never' || !mode) { U.uCut.value.w = 999; return; }
+export function setCut(mode, plane, focus, camDist, elev) {
+  if (mode === 'never' || !mode) { U.uCut.value.w = 999; shown = 0; return; }
   const y = plane === 'auto' || plane === undefined ? AUTO_CUT : AUTO_CUT + Number(plane) * STOREY;
-  const r = mode === 'always' ? 1e5 : Math.max(5, Math.min(14, (camDist || 20) * 0.32));
+  if (mode === 'always') { U.uCut.value.set(focus.x, focus.z, 1e5, y); return; }
+  // selective: the opening follows the camera. Looking down on the action from close by, everything above the
+  // floor in view comes off across the whole screen; as the camera tips toward the horizon or pulls back, the
+  // opening closes and the roofs stand whole again. It opens and closes over a few frames, not at a stroke.
+  const d = camDist || 20, e = elev === undefined ? 1.2 : elev;
+  const ramp = (v, a, b2) => Math.max(0, Math.min(1, (v - a) / (b2 - a)));
+  const want = ramp(e, 0.78, 1.0) * (1 - ramp(d, 58, 82)); // 45 to 57 degrees of elevation; 58 to 82 tiles away
+  shown += (want - shown) * 0.18;
+  const r = Math.max(6, Math.min(46, d * 0.6)) * shown;
+  if (r < 1) { U.uCut.value.w = 999; return; }
   U.uCut.value.set(focus.x, focus.z, r, y);
 }
 
