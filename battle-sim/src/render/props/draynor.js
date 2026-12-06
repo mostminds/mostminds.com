@@ -194,8 +194,8 @@ function tex(name) {
   else if (name === 'stone' || name === 'check') t = canvasTex(256, (g, n) => blocks(g, n, '#5a5660', '#2a282e', 6, 3, 0.18));
   else if (name === 'slate') t = canvasTex(256, (g, n) => blocks(g, n, '#2e2c34', '#141218', 5, 2, 0.2));
   else if (name === 'timber') t = canvasTex(256, (g, n) => boards(g, n, '#3a2618', '#1a0e08', 10));
-  else if (name === 'sandstone') t = canvasTex(512, (g, n) => ashlar(g, n, '#9c9078', '#3a342a', 14, 0.2, true));
-  else if (name === 'honey') t = canvasTex(512, (g, n) => ashlar(g, n, '#b8aa88', '#564e3c', 12, 0.12, false));
+  else if (name === 'sandstone') t = canvasTex(512, (g, n) => ashlar(g, n, '#6a6252', '#221e18', 14, 0.24, true));
+  else if (name === 'honey') t = canvasTex(512, (g, n) => ashlar(g, n, '#82775f', '#38322a', 12, 0.16, false));
   else if (name === 'leadD') t = canvasTex(256, (g, n) => leaded(g, n, '#0c1016', '#05070a', 0));
   else if (name === 'leadL') t = canvasTex(256, (g, n) => leaded(g, n, '#c8862a', '#2a1808', 1));
   else if (name === 'leadG') t = canvasTex(256, (g, n) => leaded(g, n, '#3aa85a', '#06200e', 1));
@@ -203,7 +203,7 @@ function tex(name) {
   else if (name === 'carve') t = canvasTex(256, (g, n) => cartouche(g, n), false);
   else if (name === 'ivy') t = canvasTex(512, (g, n) => ivyLeaves(g, n), false);
   else if (name === 'mist') t = canvasTex(256, (g, n) => { const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(190,230,210,0.55)'); gr.addColorStop(0.5, 'rgba(160,210,190,0.22)'); gr.addColorStop(1, 'rgba(150,200,180,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); for (let i = 0; i < 40; i++) { const x = rnd() * n, y = rnd() * n, r = 10 + rnd() * 30, d = Math.hypot(x - n / 2, y - n / 2) / (n / 2); if (d > 0.75) continue; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(210,240,225,0.18)'); q.addColorStop(1, 'rgba(210,240,225,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }, false);
-  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#666a74'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } for (let i = 0; i < 26; i++) { const x = rnd() * n, y = rnd() * n, r = 8 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${60 + rnd() * 30},${90 + rnd() * 30},50,0.5)`); q.addColorStop(1, 'rgba(60,90,50,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * n, 0, 2 + rnd() * 5, n); } });
+  else if (name === 'roof') t = canvasTex(256, (g, n) => { g.fillStyle = '#4c5059'; g.fillRect(0, 0, n, n); for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const w = n / 8, x = c * w + (r % 2 ? w / 2 : 0), y = r * (n / 12), v = (rnd() - 0.5) * 0.3; g.fillStyle = v > 0 ? `rgba(200,200,230,${v * 0.4})` : `rgba(0,0,0,${-v})`; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w - 1, y + n / 12 - 4); g.arc(x + w / 2, y + n / 12 - 4, w / 2 - 1, 0, Math.PI); g.closePath(); g.fill(); g.strokeStyle = '#18181e'; g.lineWidth = 1.5; g.stroke(); } for (let i = 0; i < 26; i++) { const x = rnd() * n, y = rnd() * n, r = 8 + rnd() * 22, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${60 + rnd() * 30},${90 + rnd() * 30},50,0.5)`); q.addColorStop(1, 'rgba(60,90,50,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.fillRect(rnd() * n, 0, 2 + rnd() * 5, n); } });
   else if (name === 'parquet') t = canvasTex(256, (g, n) => boards(g, n, '#3a2010', '#160a04', 0, true));
   else if (name === 'boards') t = canvasTex(256, (g, n) => boards(g, n, '#4a3420', '#1c1208', 8));
   else if (name === 'flag') t = canvasTex(256, (g, n) => blocks(g, n, '#4e4c52', '#222026', 3, 2, 0.24));
@@ -326,7 +326,7 @@ const vOf = (place, n) => Math.floor(hash(place ? place.x : 0, place ? place.y :
 
 // colours
 const MAHOG = 0x2a140a, WOOD = 0x3e2414, OAKL = 0x6a4a2a, GOLD = 0xb08a3a, BRASS = 0x9a7a3a, IRON = 0x18181c, CRIMSON = 0x6a0a1a, MIDNIGHT = 0x14183a,
-  MARBLE = 0xd8d4cc, BLACKM = 0x1c1a1e, COPPER = 0xb0602a, STONE = 0x6a6670, SAND = 0x7a463a, HONEY = 0xb8aa88, SLATE = 0x34323a, OLIVE = 0x6a6a2a,
+  MARBLE = 0xd8d4cc, BLACKM = 0x1c1a1e, COPPER = 0xb0602a, STONE = 0x6a6670, SAND = 0x7a463a, HONEY = 0x82775f, SLATE = 0x34323a, OLIVE = 0x6a6a2a,
   SAGE = 0x4a5a2a, BONE = 0xd8d0b8, CREAM = 0xe0d8c4, FLAME = 0xffb24a, BLUEFIRE = 0x6a8aff, ARC = 0xa86aff, AMBER = 0x9a6420, YEW = 0x14301a;
 const BOOKS = [0x6a1a1a, 0x1a3a6a, 0x2a5a2a, 0x8a6a2a, 0x4a1a5a, 0x2a2a2a, 0x7a4a1a];
 
@@ -1403,11 +1403,20 @@ export const structures = {
     for (const sz of [1, -1]) { const a = archGeo(0.9, 2.1, 1.6, 0.06); if (sz < 0) a.rotateY(Math.PI); a.translate(0, 0.2, sz * 0.9); k.add(a, 0x101216); }
   }),
   // the screen wall: a plinth, a row of balusters, a coping
-  drScreenWall: (def, w, h) => piece(`screen:${Math.max(w, h)}`, (k, kg, tk) => {
-    const len = Math.max(w, h);
-    tk.box('sandstone', len, 1.0, 0.7, 0, 0, 0, 2.2); tk.box('honey', len, 0.14, 0.6, 0, 1.7, 0, 1.4);
-    for (let u = -len / 2 + 0.17; u < len / 2; u += 0.34) k.cyl(0.07, 0.11, 0.7, u, 1.0, 0, HONEY, 0.95, 6);
-  }),
+  drScreenWall: (def, w, h, place) => {
+    // a link of the curved screen: a pier on its own tile and the wall run on to the next tile's pier (jx, jy)
+    if (place && (place.jx || place.jy)) return piece(`screenlink:${place.jx},${place.jy}`, (k, kg, tk) => {
+      const L = Math.hypot(place.jx, place.jy), ry = -Math.atan2(place.jy, place.jx), put = (g) => { g.translate(L / 2, 0, 0); g.rotateY(ry); return g; };
+      tk.geo(planarUV(put(bx(L, 1.0, 0.7, 0, 0, 0)), 2.2), 'sandstone'); tk.geo(planarUV(put(bx(L, 0.14, 0.6, 0, 1.7, 0)), 1.4), 'honey');
+      for (let u = -L / 2 + 0.3; u < L / 2 - 0.2; u += 0.34) { const c = new THREE.CylinderGeometry(0.07, 0.11, 0.7, 6); c.translate(u, 1.35, 0); k.add(put(c), HONEY, 0.95); }
+      tk.box('sandstone', 0.84, 2.0, 0.84, 0, 0, 0, 2.2); tk.box('honey', 1.0, 0.14, 1.0, 0, 2.0, 0, 1.4); k.cone(0.34, 0.5, 0, 2.14, 0, HONEY, 1, 4).ball(0.1, 0, 2.68, 0, HONEY, 0.95);
+    });
+    return piece(`screen:${Math.max(w, h)}`, (k, kg, tk) => {
+      const len = Math.max(w, h);
+      tk.box('sandstone', len, 1.0, 0.7, 0, 0, 0, 2.2); tk.box('honey', len, 0.14, 0.6, 0, 1.7, 0, 1.4);
+      for (let u = -len / 2 + 0.17; u < len / 2; u += 0.34) k.cyl(0.07, 0.11, 0.7, u, 1.0, 0, HONEY, 0.95, 6);
+    });
+  },
   // a garden pavilion: a square of stone and tall dark windows under an ogee dome of lead
   drPavilion: () => piece('pavilion', (k, kg, tk) => {
     tk.box('sandstone', 5.2, 5.0, 5.2, 0, 0, 0, 2.2); tk.box('honey', 5.6, 0.3, 5.6, 0, 5.0, 0, 1.4); tk.box('honey', 5.5, 0.35, 5.5, 0, 0, 0, 1.4);

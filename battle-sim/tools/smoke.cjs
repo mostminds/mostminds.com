@@ -61,6 +61,7 @@ server.listen(0, async () => {
     await page.waitForTimeout(2500);
     const info = await page.evaluate(() => { const r = window.__tb.stage.renderer.info.render; const b = window.__tb.sim.b; return { drawCalls: r.calls, triangles: r.triangles, entities: (b.units || b.ents).length, tick: b.tick }; });
     if (args.out) await page.screenshot({ path: args.out });
+    if (args.shots) for (const sh of JSON.parse(fs.readFileSync(args.shots, 'utf8'))) { await page.evaluate(sh.post); await page.waitForTimeout(4500); await page.screenshot({ path: sh.out }); } // --shots file.json: [{post, out}] further pictures from the same run
     console.log(JSON.stringify({ ...info, errors, out: args.out ? path.resolve(args.out) : null }, null, 1));
     if (errors.length) code = 1;
   } catch (err) { console.error(String(err.stack || err)); code = 2; }

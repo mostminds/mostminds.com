@@ -724,7 +724,7 @@ Vault. The household defends; the host forms up in the south. No railway or ball
     carry stone gablets along the eaves and arcaded chimney stacks; the bay towers have a window in every face, a
     lead ogee cap and an open lantern.
   - The house stands four storeys to the parapet (`FLOORS` in render/props/draynor.js): a low ground floor, two tall
-    floors and an attic, in a warm honey stone. The frontispiece has the arched door between two slim octagonal
+    floors and an attic, in a dark weathered stone. The frontispiece has the arched door between two slim octagonal
     turrets with ogee caps, and a canted oriel of three tiers over it. An end pavilion (`drEndBay`) projects at each
     end of the south front: great grids of leaded lights, a corner turret either side, a shaped gable above. The clock
     tower has arches and a balustrade in its belfry, a ribbed dome and a cupola.
@@ -734,6 +734,9 @@ Vault. The household defends; the host forms up in the south. No railway or ball
   - A glass conservatory (`drConservatory`) stands against the east wing's garden front: a stone plinth, a white iron
     frame of arched lights, three hipped glass roofs with the middle one raised, palms and ferns in tubs. Units walk
     through it; it is scenery with a floor, not walls.
+  - The balustraded screens that sweep from the gate towers to the corner pavilions keep their curve and are drawn
+    unbroken: each tile of the sweep carries a pier and the wall run on to the next tile (`jx`, `jy` on the piece).
+    `tools/smoke.cjs --shots file.json` takes further pictures (`[{post, out}]`) from one run.
   - Furniture, doors, garden pieces and fittings are drawn in fine in `render/props/draynorFine1.js` to
     `draynorFine3.js`, which replace the plainer builders of the same name. A grain shader on the shared prop material
     gives every surface a fine texture up close. `node tools/modelshot.cjs --models drBed,drDesk --out shot.png`

@@ -136,7 +136,7 @@ export const DRAYNOR_STRUCTURES = {
   drClockTower: F('Clock tower', 'drClockTower', 7, 7, { floor: true, instanced: false, color: 0x8a8880 }),
   drGateTower: F('Gate tower', 'drGateTower', 5, 5, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x8a8880 }),
   drGatePier:  F('Gate pier', 'drGatePier', 2, 2, { ...solid, blocksLos: true, losHeight: 2, hp: 1200, color: 0x8a8880 }),
-  drScreenWall: F('Balustraded screen', 'drScreenWall', 4, 1, { stretch: true, ...solid, hp: 500, color: 0x8a8880 }),
+  drScreenWall: F('Balustraded screen', 'drScreenWall', 4, 1, { stretch: true, ...solid, instanced: false, hp: 500, color: 0x8a8880 }),
   drPavilion:  F('Domed pavilion', 'drPavilion', 6, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 2600, instanced: false, color: 0x8a8880 }),
   drRotunda:   F('The rotunda', 'drRotunda', 16, 16, { floor: true, overWater: true, instanced: false, color: 0x8a8880 }),
   drBlank:     F('Rotunda pier', 'drBlank', 2, 2, { floor: true, overWater: true, blocksMove: true, blocksLos: true, losHeight: 3, instanced: false, color: 0x8a8880 }),
@@ -577,7 +577,10 @@ export function generateDraynorHouse(ctx) {
       place('drScreenWall', sg < 0 ? e - 4 : e + 2, 172, SK({ len: 2 }), true);
       place('drGateTower', sg < 0 ? e - 9 : e + 4, 170, SK({}), true);
       const done = new Set(), sx0 = sg < 0 ? e - 10 : e + 9;
-      for (let t = 0; t <= 80; t++) { const a = (t / 80) * Math.PI / 2, x = Math.round(sx0 + sg * 22 * Math.sin(a)), y = Math.round(172 - 9 * (1 - Math.cos(a))), key = x + ',' + y; if (done.has(key)) continue; done.add(key); place('drScreenWall', x, y, SK({ len: 1 }), true); }
+      // the sweep keeps its curve; each tile carries a pier and the wall run on to the next, so the screen is unbroken
+      const sweep = [];
+      for (let t = 0; t <= 80; t++) { const a = (t / 80) * Math.PI / 2, x = Math.round(sx0 + sg * 22 * Math.sin(a)), y = Math.round(172 - 9 * (1 - Math.cos(a))), key = x + ',' + y; if (done.has(key)) continue; done.add(key); sweep.push([x, y]); }
+      sweep.forEach(([x, y], i) => { const [nx, ny] = sweep[i + 1] || [x + sg, y]; place('drScreenWall', x, y, SK({ len: 1, jx: nx - x, jy: ny - y }), true); });
       const pvx = sg < 0 ? e - 38 : e + 32;
       place('drPavilion', pvx, 160, SK({}), true);
       if (sg < 0) run0('ironFence', true, 163, 4, pvx + OX, [], 8, SK({})); else run0('ironFence', true, 163, pvx + OX + 6, S - 4, [], 8, SK({}));
