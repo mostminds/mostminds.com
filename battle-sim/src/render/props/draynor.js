@@ -10,6 +10,9 @@
 // mesh per patterned surface (papers, floors, slates, sandstone), each built once per kind, size and turn.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import fine1 from './draynorFine1.js'; // finer furniture, laid over the pieces below (see the end of this file)
+import fine2 from './draynorFine2.js';
+import fine3 from './draynorFine3.js';
 
 const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.06 });
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
@@ -1372,3 +1375,13 @@ export const structures = {
     tk.box('honey', w + 0.1, 0.12, h + 0.1, 0, 0.72, 0, 1.4);
   }),
 };
+
+// ---------- the finer pieces ----------
+// The furniture and garden pieces are redrawn in finer detail in draynorFine1..3.js. Each of those files exports a
+// function that is handed this kit and returns builders keyed like `structures`; they replace the plainer ones above.
+export const KIT = {
+  THREE, mergeGeometries, piece, hash, vOf, faceOf, across, rnd, H, STOREY,
+  archGeo, archShape, planarUV, bx, ogee, flame, candle, books, figure, potBall, flowers, mullion, pinnacle, lantern, shapedGable,
+  C: { MAHOG, WOOD, OAKL, GOLD, BRASS, IRON, CRIMSON, MIDNIGHT, MARBLE, BLACKM, COPPER, STONE, SAND, HONEY, SLATE, OLIVE, SAGE, BONE, CREAM, FLAME, BLUEFIRE, ARC, AMBER, YEW, GHOST, BRONZE, GILT, PORPHYRY, BOOKS },
+};
+for (const fine of [fine1, fine2, fine3]) Object.assign(structures, fine(KIT, structures));
