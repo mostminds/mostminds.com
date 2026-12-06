@@ -725,6 +725,16 @@ export const structures = {
     const top = FLOORS * STOREY, z = 0.4, hw = (w - 2) / 2;
     tk.box('sandstone', w - 2, top, 0.5, 0, 0, z, 2.6);
     const door = archGeo(4.0, 3.0, 2.0, 0.6); door.translate(0, 0, z + 0.05); tk.geo(planarUV(door, 1.4), 'honey');
+    // the great door in the arch: two leaves of dark oak, planked and studded, strap hinges, ring pulls, a lit fanlight
+    { const dz = z + 0.36, lf = archGeo(3.3, 2.75, 1.9, 0.1); lf.translate(0, 0, dz); k.add(lf, 0x2e1c10);
+      for (let u = -1.5; u <= 1.51; u += 0.3) k.box(0.025, Math.abs(u) > 1.2 ? 2.0 : 2.5, 0.03, u, 0.04, dz + 0.05, 0x1a0e08);
+      k.box(0.07, 2.7, 0.06, 0, 0, dz + 0.06, 0x1a0e08).box(3.3, 0.16, 0.05, 0, 0, dz + 0.06, 0x20140c).box(3.3, 0.08, 0.06, 0, 1.9, dz + 0.06, 0x1a0e08);
+      for (const sx of [-1, 1]) {
+        for (const y of [0.45, 1.05, 1.65]) { k.box(1.2, 0.07, 0.03, sx * 1.0, y, dz + 0.07, IRON); k.cone(0.06, 0.16, sx * 0.36, y + 0.035, dz + 0.07, IRON, 1, 4); for (let j = 0; j < 4; j++) k.ball(0.028, sx * (0.5 + j * 0.32), y + 0.035, dz + 0.09, 0x6a6a70); }
+        k.cyl(0.11, 0.11, 0.03, sx * 0.22, 1.0, dz + 0.08, IRON, 1, 10); k.box(0.05, 0.2, 0.04, sx * 0.22, 0.86, dz + 0.1, GILT);
+        k.box(0.5, 0.5, 0.02, sx * 0.55, 2.02, dz + 0.07, 0x101216);
+      }
+      kg.box(0.9, 0.42, 0.02, 0, 2.06, dz + 0.075, 0xe0a850); for (const u of [-0.3, 0, 0.3]) k.box(0.03, 0.44, 0.03, u, 2.05, dz + 0.09, 0x1a0e08); }
     for (let i = 0; i < 9; i++) { const a = Math.PI * (i + 0.5) / 9, vs = bx(0.14, 0.3, 0.1, 0, 0, 0); vs.rotateZ(a - Math.PI / 2); vs.translate(Math.cos(a) * 1.75, 2.0 + Math.sin(a) * 0.95, z + 0.4); k.add(vs, HONEY, i % 2 ? 1.1 : 0.9); }
     { const en = bx(4.3, 0.34, 0.5, 0, 3.06, z + 0.35); tk.geo(planarUV(en, 0.34), 'strap'); }
     k.box(4.5, 0.08, 0.7, 0, 3.4, z + 0.4, HONEY, 1.1).box(w - 3, 0.07, 1.5, 0, 0, z + 1.0, 0x6e6a62).box(w - 4, 0.07, 1.1, 0, 0.07, z + 0.8, 0x7a766c);

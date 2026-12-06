@@ -32,7 +32,7 @@ for (const n of names) {
   } catch (e) { out.errors.push(n + ': ' + (e.stack || e)); }
 }
 const cam = new THREE.PerspectiveCamera(40, 1500 / 900, 0.1, 500), w = Math.max(x, 2), d = dist || Math.max(w * 0.75, maxH * 1.6, 3);
-cam.position.set(w / 2 + d * 0.35, high || Math.max(maxH * 0.9, d * 0.55), d); cam.lookAt(w / 2, maxH * 0.4, 0);
+cam.position.set(w / 2 + d * 0.35, high || Math.max(maxH * 0.9, d * 0.55), d); cam.lookAt(w / 2, q.get('ty') ? +q.get('ty') : maxH * 0.4, 0);
 r.render(sc, cam); window.__out = out;
 </script></body></html>`;
 const server = http.createServer((req, res) => {
@@ -50,7 +50,7 @@ server.listen(0, async () => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
     page.on('pageerror', (e) => errors.push(String(e.stack || e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-    const qs = new URLSearchParams({ models: args.models || 'drBed', dist: args.dist || '', high: args.high || '', skin: args.skin || '', size: args.size || '' });
+    const qs = new URLSearchParams({ models: args.models || 'drBed', dist: args.dist || '', high: args.high || '', skin: args.skin || '', size: args.size || '', ty: args.ty || '' });
     await page.goto(`http://localhost:${server.address().port}/__shot.html?${qs}`);
     await page.waitForFunction(() => window.__out, null, { timeout: 120000 });
     const out = await page.evaluate(() => window.__out);
