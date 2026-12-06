@@ -58,6 +58,7 @@ function harbourTerrain(S) {
   }
   disc(t, S, ISLE.x + 0.5, ISLE.y + 0.5, ISLE.r + 2, SHALLOW); disc(t, S, ISLE.x + 0.5, ISLE.y + 0.5, ISLE.r + 1, SAND); disc(t, S, ISLE.x + 0.5, ISLE.y + 0.5, ISLE.r, GRASS);
   for (let x = ISLE.x + ISLE.r; x < LAKE.cx + LAKE.rx + 3; x++) for (let y = ISLE.y - 1; y <= ISLE.y + 1; y++) if (t[y * S + x] === DEEP || t[y * S + x] === SHALLOW) t[y * S + x] = FORD;
+  disc(t, S, 22.5, 58.5, 11, SAND); disc(t, S, 22.5, 58.5, 10, GRASS); // the round quay the rotunda stands on
   box(t, S, 30, 96, 10, 14, DEEP); // the submarine pen's slip, cut into the south shore
   return t;
 }
@@ -225,17 +226,24 @@ export function generateHarbour(ctx) {
   const S = ZONE_SIZE.harbour, T = harbourTerrain(S), kit = manorKit(ctx, S, T);
   const { place, floor, road, run, wall, P, perk, folk, scatter } = kit;
   const pets = [];
-  // ---- the boathouse on the west shore and its long pier ----
+  // ---- the yacht dock on the west shore: the rotunda on its round quay, colonnades along the bank either side,
+  //      and the long pier out to the yachts ----
   {
-    const bx = 14, by = 50;
-    wall(true, by, bx, bx + 16, [[20, 24]]); wall(true, by + 16, bx, bx + 16); wall(false, bx, by + 1, by + 16); wall(false, bx + 15, by + 1, by + 16, [[by + 5, by + 11]]);
-    place('drFloor', bx + 1, by + 1, SK({ len: 14, wid: 15, skin: 'boards' }), true); floor(bx, by, 16, 17);
-    place('weaponRack', bx + 2, by + 2); place('drShelves', bx + 6, by + 1, SK({}), true); place('drCasks', bx + 2, by + 13, SK({}), true); place('drCasks', bx + 3, by + 13, SK({}), true);
-    place('drCrate', bx + 12, by + 14, SK({}), true); place('drBench', bx + 2, by + 8, SK({ face: 1, rot: 1 }), true); place('drSconce', bx + 8, by + 1, SK({}), true);
-    place('pierWood1', bx + 16, by + 7, { len: 26, wid: 3 }, true); place('pierWood2', bx + 38, by + 4, { len: 4, wid: 9 }, true);
-    for (let px = bx + 18; px < bx + 42; px += 6) place('drLamppost', px, by + 6, SK({}), true);
-    P(bx + 8, by + 9, 1, 'hq', 'Boathouse');
-    perk('Boathouse', { assets: 'yacht', units: [['manor_mariner', 4]], text: 'The boathouse: the Draynor yachts and the Sable Mariners' });
+    const cx = 22, cy = 58;
+    for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 9; x <= cx + 9; x++) if (Math.hypot(x + 0.5 - cx - 0.5, y + 0.5 - cy - 0.5) < 9.2) floor(x, y, 1, 1);
+    place('drFloor', cx - 6, cy - 6, SK({ len: 13, wid: 13, skin: 'flag' }), true);
+    place('drRotunda', cx - 7, cy - 7, SK({}), true);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; place('drBlank', Math.round(cx + 1 + Math.cos(a) * 6.5) - 1, Math.round(cy + 1 + Math.sin(a) * 6.5) - 1, SK({}), true); }
+    place('pierWood1', cx + 9, cy - 1, { len: 24, wid: 4 }, true); place('pierWood2', cx + 31, cy - 5, { len: 4, wid: 12 }, true);
+    for (let px = cx + 10; px < cx + 32; px += 6) place('drTorch', px, cy - 1, SK({}), true);
+    for (const [tx, ty] of [[cx + 8, cy - 3], [cx + 8, cy + 4], [cx - 2, cy + 9], [cx + 3, cy - 9]]) place('drTorch', tx, ty, SK({}), true);
+    for (const [kx, ky] of [[cx + 5, cy + 5], [cx + 6, cy + 5], [cx + 5, cy + 6]]) place('drCrate', kx, ky, SK({}), true);
+    for (const [kx, ky] of [[cx + 5, cy - 5], [cx + 6, cy - 5]]) place('drCasks', kx, ky, SK({}), true);
+    run('drColonnade', false, 12, 26, 46, [], 4, SK({})); run('drColonnade', false, 12, 71, 87, [], 4, SK({}));
+    for (const by of [23, 46, 68, 87]) place('drColBlock', 11, by, SK({}), true);
+    floor(8, 23, 8, 67);
+    P(cx + 1, cy + 1, 1, 'hq', 'Yacht Dock');
+    perk('Yacht Dock', { assets: 'yacht', units: [['manor_mariner', 4]], text: 'The yacht dock: the Draynor yachts and the Sable Mariners' });
   }
   // ---- the promenade along the south shore: pavilions, lamps, benches, statues ----
   {
@@ -297,7 +305,7 @@ export function generateHarbour(ctx) {
   road(72, 112, 72, 122, 5);
   return finish(ctx, 'harbour', S, kit, {
     title: 'Draynor Yacht Harbour', deploy, pets, deep, fleets, berths, moored, defName: 'Draynor boatmen',
-    keep: [[0, 0, S, 118]], rooms: [{ x: 15, y: 51, w: 14, h: 15 }, { x: 63, y: 9, w: 26, h: 10 }], muster: { x: 22, y: 58 }, trees: 120,
+    keep: [[0, 0, S, 118]], rooms: [{ x: 16, y: 52, w: 13, h: 13 }, { x: 63, y: 9, w: 26, h: 10 }], muster: { x: 23, y: 59 }, trees: 120,
   });
 }
 

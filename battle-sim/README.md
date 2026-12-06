@@ -716,12 +716,17 @@ Vault. The household defends; the host forms up in the south. No railway or ball
   - *East*: the east wing (Guest Chambers, Haunted Washroom), the Opera wing, the tower wing north of it (the
     Gamesman's Watchroom and the Netherspace Rift, a demon gate) and the domed rotunda of the Count's Crypt.
   - Bay towers stand where the wings meet. The menagerie, the opera and the crypt have their own terrace doors.
-  - Round it: the dead wood, the gallows hill, graves and orangery behind, and in front the entrance garden of
-    fountains, statue avenues, parterres and the Water Organ over its canal, inside an iron fence and gate.
+  - The look follows the family's pictures: pale weathered limestone, mostly dark windows with a few lit amber or
+    green, ogee-capped bay towers, and a clock tower with an open belfry over the entrance.
+  - Round it: the dead wood, the gallows hill and graves behind. In front, the gatehouse (iron gates between two
+    piers and two gate towers carrying bronze beasts, balustraded screens sweeping back to domed pavilions), the
+    oval carriage sweep round the Great Fountain, the unicorn terrace with its grotto, obelisks and gilded
+    colossi, the hedge maze (laid out afresh each battle), the orangery behind its colonnade and the Water Organ.
 - **The Zoological Gardens** (`src/data/draynorZones.js`, site `zoo`): eight fenced paddocks round the walled
   Menagerie (each a beast lair: the animals attack both armies), the Abyssal Aquarium over its tanks, and the
   tidal lagoon the tanks open into.
-- **The Yacht Harbour** (site `harbour`): the black lake, the boathouse and pier, the moored yachts, the Yacht
+- **The Yacht Harbour** (site `harbour`): the black lake, the yacht dock (a domed rotunda of paired red columns
+  on a round quay, colonnades along the bank, torches down the long pier), the moored yachts, the Yacht
   Club, the promenade and pavilions, the submarine pen and the Isle of the Shrine.
 - **The Grand Bathhouse** (`src/data/bathhouse.js`), below.
 - **The Grand Opera** (site `opera`): forecourt and fountains, foyer, the stalls, two tiers of boxes, the stage and

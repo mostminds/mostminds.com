@@ -129,6 +129,19 @@ export const DRAYNOR_STRUCTURES = {
   drLamppost:  F('Gas lamp', 'drLamppost', 1, 1, { cover: true, color: 0x1a1a1e }),
   drEstateGate: F('Estate gate', 'drEstateGate', 6, 1, { door: true, hp: 1400, instanced: false, color: 0x16161a }),
   drBench2:    F('Garden bench', 'drGardenBench', 2, 1, { cover: true, color: 0x1a1a1e }),
+  drClockTower: F('Clock tower', 'drClockTower', 7, 7, { floor: true, instanced: false, color: 0x8a8880 }),
+  drGateTower: F('Gate tower', 'drGateTower', 5, 5, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x8a8880 }),
+  drGatePier:  F('Gate pier', 'drGatePier', 2, 2, { ...solid, blocksLos: true, losHeight: 2, hp: 1200, color: 0x8a8880 }),
+  drScreenWall: F('Balustraded screen', 'drScreenWall', 4, 1, { stretch: true, ...solid, hp: 500, color: 0x8a8880 }),
+  drPavilion:  F('Domed pavilion', 'drPavilion', 6, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 2600, instanced: false, color: 0x8a8880 }),
+  drRotunda:   F('The rotunda', 'drRotunda', 16, 16, { floor: true, instanced: false, color: 0x8a8880 }),
+  drBlank:     F('Rotunda pier', 'drBlank', 2, 2, { floor: true, blocksMove: true, blocksLos: true, losHeight: 3, instanced: false, color: 0x8a8880 }),
+  drColonnade: F('Colonnade', 'drColonnade', 4, 1, { stretch: true, cover: true, color: 0x8a8880 }),
+  drColBlock:  F('Colonnade block', 'drColBlock', 3, 3, { ...solid, blocksLos: true, losHeight: 3, hp: 2000, color: 0x8a8880 }),
+  drTorch:     F('Torch', 'drTorch', 1, 1, { cover: true, color: 0xffb24a }),
+  drGrotto:    F('The unicorn grotto', 'drGrotto', 10, 6, { ...solid, blocksLos: true, losHeight: 3, hp: 3000, instanced: false, color: 0x6a6670 }),
+  drGiltBust:  F('Gilded colossus', 'drGiltBust', 2, 2, { ...solid, color: 0xc8a040 }),
+  drObeliskTall: F('Garden obelisk', 'drObeliskTall', 1, 1, { ...solid, blocksLos: true, losHeight: 3, color: 0x8a8880 }),
   drStep:      F('Terrace', 'drStep', 4, 4, { stretch: true, stretch2: true, level: 1, ladder: true, color: 0x8a8478 }),
 };
 
@@ -428,6 +441,7 @@ export function generateDraynorHouse(ctx) {
   roofAt(0, 0, 25, HD); roofAt(42, 0, 16, HD); roofAt(25, 15, 17, HD - 15);
   for (const tx of [B2.ox - 2, MX - 3, MX + HW - 2, OW.ox + 41]) place0('drTurret', tx, HY + HD - 2, SK({}), true); // bay towers where the wings meet
   place('drGable', HX + 29, HY + HD - 1, SK({}), true);
+  place('drClockTower', HX + 30, HY + HD - 8, SK({}), true);            // the clock tower over the entrance
   // the Master's Courtyard, in the arms of the U
   {
     const cx = HX + 33, cy = HY + 7;
@@ -470,13 +484,44 @@ export function generateDraynorHouse(ctx) {
     floor(ax, HY + HD, 5, 70);
     // the great fountain on the upper lawn
     place('drFountain', ax - 1, 120, SK({}), true);
-    road(ax - 6, 118, ax + 10, 118, 3); road(ax - 6, 128, ax + 10, 128, 3); road(ax - 6, 118, ax - 6, 128, 3); road(ax + 10, 118, ax + 10, 128, 3);
-    // the parterres either side: scrolls of box in gravel, statues at their corners
-    for (const [px, py] of [[14, 116], [94, 116], [14, 132], [94, 132]]) {
-      place('drParterre', px, py, SK({ len: 22, wid: 12 }), true);
-      for (const [sx, sy] of [[px - 1, py - 1], [px + 22, py - 1], [px - 1, py + 12], [px + 22, py + 12]]) place('drStatue', sx, sy, SK({}));
+    for (let k = 0; k < 360; k += 2) { const a = (k / 180) * Math.PI; floor(Math.round(ax + 2 + Math.cos(a) * 15) - 1, Math.round(123 + Math.sin(a) * 8) - 1, 3, 3); } // the carriage sweep: an oval drive round the lawn
+    // the parterres below the sweep: scrolls of box in gravel
+    for (const [px, py] of [[40, 132], [78, 132]]) place('drParterre', px, py, SK({ len: 14, wid: 10 }), true);
+    // west of the sweep, the unicorn terrace: a raised court, the grotto at its head, obelisks, gilded colossi, clipped yews
+    place('drStep', 14, 116, SK({ len: 22, wid: 28 }), true);
+    place('drGrotto', 20, 118, SK({}), true);
+    for (const [ox, oy] of [[15, 117], [34, 117], [15, 142], [34, 142]]) place('drObeliskTall', ox, oy, SK({}), true);
+    for (const [gx, gy] of [[16, 137], [32, 137]]) place('drGiltBust', gx, gy, SK({}), true);
+    for (const [tx, ty] of [[17, 126], [17, 131], [32, 126], [32, 131], [21, 139], [28, 139]]) place('drTopiary', tx, ty, SK({}), true);
+    for (const [sx, sy] of [[20, 125], [30, 125], [25, 141]]) place('drStatue', sx, sy, SK({}), true);
+    // east of it, the hedge maze: corridors two tiles wide, a clearing at its heart, ways in from the west and the south
+    {
+      const x0 = 92, y0 = 114, CW = 8, CH = 9, cell = (cx, cy) => cy * CW + cx;
+      const open = new Set(), seen = new Uint8Array(CW * CH), stack = [[4, 4]]; seen[cell(4, 4)] = 1;
+      while (stack.length) {
+        const [cx, cy] = stack[stack.length - 1];
+        const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [cx + dx, cy + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < CW && ny < CH && !seen[cell(nx, ny)]);
+        if (!nb.length) { stack.pop(); continue; }
+        const [nx, ny] = r.pick(nb); seen[cell(nx, ny)] = 1; open.add(`${Math.min(cx, nx)},${Math.min(cy, ny)},${nx !== cx ? 'v' : 'h'}`); stack.push([nx, ny]);
+      }
+      open.add('3,4,v');                                                           // the clearing
+      const W = CW * 3 + 1, Hh = CH * 3 + 1, hedge = new Uint8Array(W * Hh);
+      for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+        const onV = x % 3 === 0, onH = y % 3 === 0;
+        if (!onV && !onH) continue;
+        let wall = true;
+        if (onV && !onH) wall = x === 0 || x === W - 1 || !open.has(`${x / 3 - 1},${Math.floor(y / 3)},v`);
+        if (onH && !onV) wall = y === 0 || y === Hh - 1 || !open.has(`${Math.floor(x / 3)},${y / 3 - 1},h`);
+        if (x === 0 && Math.floor(y / 3) === 4 && !onH) wall = false;              // the west way in
+        if (y === Hh - 1 && Math.floor(x / 3) === 4 && !onV) wall = false;         // the south way in
+        hedge[y * W + x] = wall ? 1 : 0;
+      }
+      for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) { if (!hedge[y * W + x]) continue; let n = 0; while (n < 8 && x + n < W && hedge[y * W + x + n]) n++; if (n >= 2) { for (let k = 0; k < n; k++) hedge[y * W + x + k] = 0; place('hedge', x0 + x, y0 + y, { rot: 0, len: n }, true); } }
+      for (let x = 0; x < W; x++) for (let y = 0; y < Hh; y++) { if (!hedge[y * W + x]) continue; let n = 0; while (n < 8 && y + n < Hh && hedge[(y + n) * W + x]) n++; for (let k = 0; k < n; k++) hedge[(y + k) * W + x] = 0; place('hedge', x0 + x, y0 + y, { rot: 1, len: n }, true); }
+      place('drStatue', x0 + 12, y0 + 13, SK({}), true);
+      P(x0 + 14, y0 + 14, 2, 'post', 'Hedge Maze');
+      place('drGallows', 98, 145, SK({}), true);                                    // and the garden gallows below it
     }
-    for (const [px, py] of [[40, 116], [78, 116], [40, 132], [78, 132]]) place('drParterre', px, py, SK({ len: 14, wid: 10 }), true);
     // the Water Organ: a cascade and its arcaded screen at the head of the long pool, jets down its length
     place('drOrgan', ax - 5, CANAL.y - 4, SK({}), true);
     for (let jx = CANAL.x + 2; jx < CANAL.x + CANAL.w - 2; jx += 4) { place('drJet', jx, CANAL.y + 1, SK({}), true); place('drJet', jx, CANAL.y + CANAL.h - 2, SK({}), true); }
@@ -490,19 +535,29 @@ export function generateDraynorHouse(ctx) {
     for (let ay = 110; ay < 170; ay += 8) for (const sx of [8, 124]) place('drTopiary', sx, ay, SK({}), true);
     for (const [lx, ly] of [[ax - 2, 136], [ax + 6, 136], [ax - 2, 164], [ax + 6, 164], [30, 112], [104, 112]]) place('drLamppost', lx, ly, SK({}));
     for (const [bx, by] of [[30, 142], [96, 142], [44, 164], [88, 164]]) place('drBench2', bx, by, SK({}), true);
-    road(12, 110, 124, 110, 3); road(22, 110, 22, 168, 3); road(110, 110, 110, 168, 3); road(12, 168, 124, 168, 3);
-    // the iron fence and the estate gate across the south
-    run('ironFence', true, 172, 4, 128, [[ax, ax + 6]], 8, SK({}));
+    road(12, 110, 124, 110, 3); road(22, 144, 22, 162, 3); road(120, 110, 120, 162, 3); road(12, 162, 124, 162, 3);
+    // the gatehouse across the south: the iron gates between two piers and two gate towers with their bronze beasts,
+    // and from each tower a balustraded screen sweeping out and back to a domed pavilion
     place('drEstateGate', ax, 172, SK({ side: 1 }), true);
-    place('drStatue', ax - 2, 171, SK({})); place('drStatue', ax + 6, 171, SK({}));
+    for (const sg of [-1, 1]) {
+      const e = sg < 0 ? ax : ax + 6;
+      place('drGatePier', sg < 0 ? e - 2 : e, 171, SK({}), true);
+      place('drScreenWall', sg < 0 ? e - 4 : e + 2, 172, SK({ len: 2 }), true);
+      place('drGateTower', sg < 0 ? e - 9 : e + 4, 170, SK({}), true);
+      const done = new Set(), sx0 = sg < 0 ? e - 10 : e + 9;
+      for (let t = 0; t <= 80; t++) { const a = (t / 80) * Math.PI / 2, x = Math.round(sx0 + sg * 22 * Math.sin(a)), y = Math.round(172 - 9 * (1 - Math.cos(a))), key = x + ',' + y; if (done.has(key)) continue; done.add(key); place('drScreenWall', x, y, SK({ len: 1 }), true); }
+      const pvx = sg < 0 ? e - 38 : e + 32;
+      place('drPavilion', pvx, 160, SK({}), true);
+      if (sg < 0) run0('ironFence', true, 163, 4, pvx + OX, [], 8, SK({})); else run0('ironFence', true, 163, pvx + OX + 6, S - 4, [], 8, SK({}));
+    }
     P(ax + 2, 128, 2, 'post', 'Great Fountain');
     perk('Great Fountain', { mage: 'manor_waterMage', text: 'The great fountain: the Tide-Witch and her water elementals' });
     P(ax + 2, 141, 2, 'post', 'Water Organ');
     perk('Water Organ', { units: [['manor_muse', 2]], text: 'The water organ: its music calls the Lyric Muses' });
-    P(26, 124, 2, 'post', 'West Parterre'); P(106, 124, 2, 'post', 'East Parterre');
-    perk('West Parterre', { supply: 10, text: 'The west parterre: the gardeners\' stores' });
-    perk('East Parterre', { supply: 10, text: 'The east parterre: the gardeners\' stores' });
-    pet('manor_whitePeacock', [[40, 124], [96, 124], [60, 160]], 8); pet('manor_peacock', [[30, 150], [100, 150]], 8); pet0('manor_panther', [[24, 60]], 6); pet0('manor_silverFox', [[176, 56]], 6);
+    P(25, 130, 2, 'post', 'Unicorn Terrace');
+    perk('Unicorn Terrace', { supply: 10, units: [['manor_sentinel', 2]], text: 'The unicorn terrace: its stores, and the sentinels that stand among the statues' });
+    perk('Hedge Maze', { supply: 10, text: 'The hedge maze: what the gardeners hid at its heart' });
+    pet('manor_whitePeacock', [[44, 124], [88, 126], [60, 160]], 8); pet('manor_peacock', [[30, 150], [100, 150]], 8); pet0('manor_panther', [[24, 60]], 6); pet0('manor_silverFox', [[176, 56]], 6);
   }
   // the host's ground beyond the gate
   floor(DEPLOY.x, DEPLOY.y - 4, DEPLOY.w, DEPLOY.h + 4); road(70, 172, 70, 196, 5);
@@ -510,9 +565,22 @@ export function generateDraynorHouse(ctx) {
   P(42, 186, 0, 'camp', 'West camp'); P(98, 186, 0, 'camp', 'East camp');
   }
 
+  // ---- east of the garden, the orangery: a long glass house behind a colonnade, a domed pavilion at its head ----
+  {
+    const ox = 168, oy = 112;
+    place('drPavilion', ox + 2, oy, SK({}), true);
+    place('glassHouse', ox + 2, oy + 8, { len: 8, wid: 26 }, true);
+    run('drColonnade', false, ox, oy + 8, oy + 34, [], 4, SK({}));
+    place('drColBlock', ox - 1, oy + 35, SK({}), true);
+    floor(ox - 5, oy + 6, 5, 32); road(160, 130, ox - 3, 130, 3);
+    for (const ty of [oy + 10, oy + 18, oy + 26]) place('drTopiary', ox - 4, ty, SK({}), true);
+    P(ox - 3, oy + 22, 2, 'post', 'Orangery');
+    perk('Orangery', { supply: 10, units: [['manor_gardener', 3]], text: 'The orangery: the gardeners and their stores' });
+  }
+
   // ---- the dead wood round it all ----
   {
-    const KEEP = [[B2.ox - 6, HY - 6, 190, HD + 16], [AW.ox - 4, AW.oy - 4, 33, 32], [TW.ox + 20, TW.oy + 11, 27, 30], [26 + OX, 10, 82, 62], [6 + OX, 100, 124, 74], [DEPLOY.x + OX - 6, DEPLOY.y - 6, DEPLOY.w + 12, DEPLOY.h + 10]];
+    const KEEP = [[B2.ox - 6, HY - 6, 190, HD + 16], [AW.ox - 4, AW.oy - 4, 33, 32], [TW.ox + 20, TW.oy + 11, 27, 30], [26 + OX, 10, 82, 62], [6 + OX, 100, 124, 74], [158, 106, 38, 48], [DEPLOY.x + OX - 6, DEPLOY.y - 6, DEPLOY.w + 12, DEPLOY.h + 10]];
     const clear = (x, y) => KEEP.some(([kx, ky, kw, kh]) => x >= kx && y >= ky && x < kx + kw && y < ky + kh);
     const pathNear = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (paths[(y + j) * S + x + i]) return true; return false; };
     for (let k = 0, n = 0; k < 9000 && n < 900; k++) {
