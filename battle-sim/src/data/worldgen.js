@@ -14,6 +14,7 @@ import { generateCarnival } from './carnival.js'; // the Carnival of Chaos mode'
 import { generateDraynorHouse } from './draynor.js'; // the Draynor Main House
 import { generateBathhouse } from './bathhouse.js'; // its second map: the Grand Bathhouse
 import { generateVault } from './vault.js'; // its third: the Subterranean Vault
+import { ZONES } from './draynorZones.js'; // and the estate's other zones: the zoo, the harbour, the opera, Morgan's Plot
 
 const clampRow = (y, S) => Math.max(3, Math.min(S - 4, y));
 
@@ -112,6 +113,11 @@ export const SITES = {
   // a custom map: the Draynor manor house and its grounds, laid out from the family's plan (src/data/manor.js)
   manor: { name: 'Draynor Manor', mode: 'field', shape: ['manorHouse'], size: 200, points: 30000, edge: 1.15, manor: true, maxTicks: 8000 },
   // the third: the Subterranean Vault, the Guardian's Repository (src/data/vault.js)
+  // the estate's other zones (src/data/draynorZones.js)
+  zoo: { name: 'Draynor Zoo', mode: 'field', shape: ['draynor:zoo'], size: 168, points: 24000, edge: 1.15, manor: true, zone: 'zoo', maxTicks: 7000 },
+  harbour: { name: 'Draynor Harbour', mode: 'field', shape: ['draynor:harbour'], size: 144, points: 20000, edge: 1.15, manor: true, zone: 'harbour', maxTicks: 7000 },
+  opera: { name: 'Draynor Opera', mode: 'field', shape: ['draynor:opera'], size: 128, points: 18000, edge: 1.2, manor: true, zone: 'opera', maxTicks: 7000 },
+  plot: { name: "Morgan's Plot", mode: 'field', shape: ['draynor:plot'], size: 144, points: 20000, edge: 1.15, manor: true, zone: 'plot', maxTicks: 7000 },
   vault: { name: 'Draynor Vault', mode: 'field', shape: ['vault'], size: 144, points: 18000, edge: 1.3, hold: 0.6, manor: true, vault: true, maxTicks: 7000 },
   // the second map of the Draynor Manor mode: the Grand Bathhouse and Thermal Sanctum (src/data/bathhouse.js)
   bathhouse: { name: 'Draynor Bathhouse', mode: 'field', shape: ['bathhouse'], size: 160, points: 26000, edge: 1.1, manor: true, bath: true, maxTicks: 7000 },
@@ -706,7 +712,7 @@ export function generateScenario(opts = {}) {
   const D = FACTIONS[defId], A = FACTIONS[attId];
   if (siteId === 'ctf') return generateCtf({ r, seed, site, defId, attId, D, A, size: +opts.size });
   if (site.carnival) return generateCarnival({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, muster, leaderOf, encodeMask, names: [NAME_A, NAME_B] });
-  if (site.manor) return (site.vault ? generateVault : site.bath ? generateBathhouse : generateDraynorHouse)({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, units: UNITS, ships: SHIPS, creatures: CREATURES, undersea: (id) => FACTIONS[id]?.undersea, muster, leaderOf, encodeMask });
+  if (site.manor) return (site.zone ? ZONES[site.zone] : site.vault ? generateVault : site.bath ? generateBathhouse : generateDraynorHouse)({ r, seed, site, defId, attId, D, A, fp: footprint, structures: STRUCTURES, units: UNITS, ships: SHIPS, creatures: CREATURES, undersea: (id) => FACTIONS[id]?.undersea, muster, leaderOf, encodeMask });
   if (siteId === 'sea') return generateNaval({ r, seed, defId, attId, D, A, theme: opts.theme });
   if (site.big) return generateRegion({ r, seed, siteId, site, defId, attId, D, A });
   const S = [64, 80, 96, 112, 128, 144, 160].includes(+opts.size) ? Math.max(+opts.size, Math.round(site.size * 0.8 / 16) * 16) : site.size; // smaller, denser fields; a layout never shrinks under four fifths of its own

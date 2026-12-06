@@ -2,6 +2,7 @@
 import { manorTerrain } from '../data/manor.js'; // the Draynor estate (imports nothing)
 import { bathTerrain } from '../data/bathhouse.js'; // the Draynor bathhouse
 import { vaultTerrain } from '../data/vault.js'; // the Draynor vault
+import { zoneTerrain } from '../data/draynorZones.js'; // the Draynor zones: zoo, harbour, opera, plot
 import { houseTerrain } from '../data/draynor.js'; // the Draynor Main House
 import { carnivalTerrain } from '../data/carnival.js'; // the Carnival of Chaos grounds (the module imports nothing)
 export const GRASS = 0, SAND = 1, SHALLOW = 2, DEEP = 3;
@@ -32,6 +33,10 @@ export const MAP_SHAPES = {
   manor: 'Draynor estate',
   bathhouse: 'Draynor bathhouse',
   vault: 'Draynor vault',
+  'draynor:zoo': 'Draynor zoological gardens',
+  'draynor:harbour': 'Draynor yacht harbour',
+  'draynor:opera': 'Draynor grand opera',
+  'draynor:plot': "Draynor: Morgan's Plot",
   isles: 'Island chain and mainland',
 };
 
@@ -183,6 +188,7 @@ export function generateTerrain(shape, size, seed = 7) {
   if (shape === 'bathhouse') return bathTerrain(size);
   if (shape === 'vault') return vaultTerrain(size);
   if (shape === 'manorHouse') return houseTerrain(size);
+  if (typeof shape === 'string' && shape.startsWith('draynor:')) return zoneTerrain(shape.slice(8), size);
   const t = new Uint8Array(size * size);
   const S = size, f = 6 / S;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

@@ -702,20 +702,35 @@ Each army also hires a small troupe of its own.
 
 ## Draynor Manor
 
-A custom map on its own button beside the Carnival of Chaos (`src/data/manor.js`), laid out from the family's
-plans: a 256 by 256 tile estate, north at the top. The household defends; the host comes up the drive from the
-south gate. No railway or balloon masts are laid on it (`transit: false`).
+A mode of its own on the button beside the Carnival of Chaos: the Draynor estate, cut into separate close-drawn
+maps in a dark gothic Victorian manner (gas lamps, iron railings, honey stone, weeping statuary, dead woods).
+Each press of **Draynor Manor** brings the next map: Main House, Zoo, Harbour, Bathhouse, Opera, Morgan's Plot,
+Vault. The household defends; the host forms up in the south. No railway or balloon masts (`transit: false`).
 
-- **The house** (north): porch, Central Courtyard, Spiral Stairs, Doubtful Library with a reading mezzanine, and a
-  south range of Banquet Hall, Grand Foyer, Kitchens, Apothecary and Perfumery, Curio Room and Recreation Wing.
-  The Bedchambers are an upper floor over the foyer.
-- **Master's Terrace** and the **Grotto Pool and Bathhouse** south of the house.
-- **Astral and Ley-Line Gardens**: reflecting pools, a four-quarter boxwood labyrinth, the marble sundial.
-- **Zoological Gardens** (north-west): eight fenced paddocks round the Menagerie conservatory. Each is a beast
-  lair: the animals are neutral and attack both armies.
-- **Grand Opera** (north-east), **Abyssal Aquarium** and the **lake** (east) with a boathouse, an isle and a yacht.
-- **Livery Stables** (skeleton and ghost horses in the old carriage house), the **Hounds Kennels**, the **Seraglio**, the **Servants' Quarters**, **Guard House**, **Armoury**, **Guardian's Library**, the
-  **Observatory** with the Gamesman's chessboard, Morgan's Plot cemetery, the Ruined Folly and a guest village.
+- **The Main House** (`src/data/draynor.js`, site `manor`, 200 tiles). The house on five tiers, each a separate
+  plate of the map joined to the others by stairs (`scn.links`; the Floor menu jumps between them, B2 to Attic):
+  - *B2*, the Menagerie and Lever-Puzzle Vault, reached only by the trapdoor in Ava's Secret Bedchamber.
+  - *B1*, Count Draynor's Arcane Crypt: blue-marble pillars, the hexagonal dais and the canopied sarcophagus.
+  - *Ground*, a U round the Master's Courtyard: Grand Foyer, Banquet Hall and Scullery, Pantry, Guardian's Study,
+    the Secret Bedchamber behind its bookcase, and the Central Spine with the Broken Stair.
+  - *First floor*: the Opera Landing, Guest Chambers, the Haunted Washroom and the Repository Library.
+  - *Attic*: the Celestial Laboratory, the Gamesman's Watchroom and the Netherspace Rift (a demon gate).
+  - Round it: the dead wood, the gallows hill, graves and orangery behind, and in front the entrance garden of
+    fountains, statue avenues, parterres and the Water Organ over its canal, inside an iron fence and gate.
+- **The Zoological Gardens** (`src/data/draynorZones.js`, site `zoo`): eight fenced paddocks round the walled
+  Menagerie (each a beast lair: the animals attack both armies), the Abyssal Aquarium over its tanks, and the
+  tidal lagoon the tanks open into.
+- **The Yacht Harbour** (site `harbour`): the black lake, the boathouse and pier, the moored yachts, the Yacht
+  Club, the promenade and pavilions, the submarine pen and the Isle of the Shrine.
+- **The Grand Bathhouse** (`src/data/bathhouse.js`), below.
+- **The Grand Opera** (site `opera`): forecourt and fountains, foyer, the stalls, two tiers of boxes, the stage and
+  fly galleries, the dressing rooms.
+- **Morgan's Plot** (site `plot`): the cemetery and crypts, the ruined chapel, the livery stables, the hounds'
+  kennels and the Observatory with the Gamesman's chessboard.
+- **The Vault** (`src/data/vault.js`), below.
+
+The old single 256-tile estate (`generateManor` in `src/data/manor.js`) is kept only for its kit (`manorKit`),
+which every map is built with.
 
 **Floors.** A tile has a height from 0 to 3 and a soldier climbs one level per step (any number by a ladder).
 Level 1 is terraces, stages, mezzanines, lofts and piers; level 2 is the house's roof walk, upper boxes and the
@@ -729,8 +744,8 @@ attack ships and soldiers on banks and piers; while surfaced it can be shot. Shi
 what is submerged. Wild beasts attack whatever enters their home water. A scenario lists them in `scn.deep.ents`
 and may fix ship berths with `scn.berths`.
 
-**What a rally point gives** (`src/engine/manor.js`, units in `src/data/manorUnits.js`). Only the Banquet Hall,
-Grand Foyer, Courtyard, Terrace, Curio Room, Menagerie and Auditorium start in the household's hands. The rest
+**What a rally point gives** (`src/engine/manor.js`, units in `src/data/manorUnits.js`). Each map's
+household starts with a few of its rooms. The rest
 start unclaimed and give a prize to the first side to take them (five or more soldiers on the point, and not in
 the first hundred ticks):
 
