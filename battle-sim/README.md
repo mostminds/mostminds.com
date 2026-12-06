@@ -707,14 +707,15 @@ maps in a dark gothic Victorian manner (gas lamps, iron railings, honey stone, w
 Each press of **Draynor Manor** brings the next map: Main House, Zoo, Harbour, Bathhouse, Opera, Morgan's Plot,
 Vault. The household defends; the host forms up in the south. No railway or balloon masts (`transit: false`).
 
-- **The Main House** (`src/data/draynor.js`, site `manor`, 200 tiles). The house on five tiers, each a separate
-  plate of the map joined to the others by stairs (`scn.links`; the Floor menu jumps between them, B2 to Attic):
-  - *B2*, the Menagerie and Lever-Puzzle Vault, reached only by the trapdoor in Ava's Secret Bedchamber.
-  - *B1*, Count Draynor's Arcane Crypt: blue-marble pillars, the hexagonal dais and the canopied sarcophagus.
-  - *Ground*, a U round the Master's Courtyard: Grand Foyer, Banquet Hall and Scullery, Pantry, Guardian's Study,
-    the Secret Bedchamber behind its bookcase, and the Central Spine with the Broken Stair.
-  - *First floor*: the Opera Landing, Guest Chambers, the Haunted Washroom and the Repository Library.
-  - *Attic*: the Celestial Laboratory, the Gamesman's Watchroom and the Netherspace Rift (a demon gate).
+- **The Main House** (`src/data/draynor.js`, site `manor`, 200 tiles). One long house on the ground, a main block
+  with wings joined to it by doorways (no upper floors or basements: every room is on the one map):
+  - *Main block*, a U round the Master's Courtyard: Grand Foyer, Banquet Hall and Scullery, Pantry, Guardian's
+    Study, the Secret Bedchamber behind its bookcase, the Central Spine and the Eastern Gallery.
+  - *West*: the Library wing, the Laboratory wing north of it, and the Menagerie wing (barred cells, a spider
+    lair) at the far end.
+  - *East*: the east wing (Guest Chambers, Haunted Washroom), the Opera wing, the tower wing north of it (the
+    Gamesman's Watchroom and the Netherspace Rift, a demon gate) and the domed rotunda of the Count's Crypt.
+  - Bay towers stand where the wings meet. The menagerie, the opera and the crypt have their own terrace doors.
   - Round it: the dead wood, the gallows hill, graves and orangery behind, and in front the entrance garden of
     fountains, statue avenues, parterres and the Water Organ over its canal, inside an iron fence and gate.
 - **The Zoological Gardens** (`src/data/draynorZones.js`, site `zoo`): eight fenced paddocks round the walled
