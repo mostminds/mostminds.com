@@ -153,7 +153,7 @@ export default function fine(K, base) {
       grp(k, 0, 0.36, -0.25, 0, -0.1, 0, (s) => {
         s.box(0.6, 0.78, 0.13, 0, 0, 0, c, 0.92); s.add(softG(0.5, 0.66, 0.09, 0.4), c, 1.08).parts.at(-1).translate(0, 0.1, 0.07);
         for (let i = 0; i < 9; i++) tuft(s, -0.15 + (i % 3) * 0.15, 0.24 + Math.floor(i / 3) * 0.17, 0.112, GOLD, 0.8, 0.016);
-        s.box(0.3, 0.2, 0.006, 0, 0.56, 0.116, CREAM, 0.95).box(0.3, 0.008, 0.14, 0, 0.78, 0.05, CREAM, 0.9);
+        s.box(0.26, 0.15, 0.006, 0, 0.61, 0.116, CREAM, 0.95).box(0.26, 0.006, 0.07, 0, 0.76, 0.085, CREAM, 0.9);
         const cr = archGeo(0.62, 0.13, 0.03, 0.1); cr.translate(0, 0.78, 0); s.add(cr, MAHOG, 1.3); ico(s, 0.03, 0, 0.9, 0.03, GILT, 0.9, 0);
       });
       for (const sx of [-1, 1]) {
@@ -204,7 +204,7 @@ export default function fine(K, base) {
       [0.085, 0.105, 0.115, 0.11, 0.095].forEach((R, i) => { const p = sp(0.42 + i * 0.13); tor(k, R, 0.01, 0, p[1] - 0.02, p[2] + R * 0.82, PI / 2 + 0.25, 0, B, 0.92 + (i % 2) * 0.1, 3, 10, PI * 1.5, -PI * 0.75 + PI / 2); });
       grp(k, 0, 0.21, -0.06, 0, -0.27, 0, (s) => s.box(0.034, 0.17, 0.014, 0, 0, 0, B, 1.05));
       for (const sx of [-1, 1]) { rod(k, [0, 0.4, -0.13], [sx * 0.15, 0.43, -0.26], 0.009, 0.009, B, 1, 4); ico(k, 0.022, sx * 0.15, 0.43, -0.26, B, 0.9, 0); }
-      grp(k, 0.03, 0.535, -0.26, 0.25, 0.35, 0.3, (s) => skull(s));
+      grp(k, 0.03, 0.535, -0.25, 0.25, 0.08, 0.3, (s) => skull(s));
       // the arms: one hand in the lap, the other on the floor in its cuff
       const limb = (a, b, r = 0.014) => { rod(k, a, b, r, r * 0.8, B, 1, 5); ico(k, r * 1.5, a[0], a[1], a[2], B, 0.9, 0); ico(k, r * 1.4, b[0], b[1], b[2], B, 0.9, 0); };
       const hand = (p, ry) => grp(k, p[0], p[1], p[2], ry, 0, 0, (s) => { s.box(0.04, 0.012, 0.04, 0, 0, 0.02, B, 0.95); for (let f = 0; f < 4; f++) { rod(s, [-0.018 + f * 0.012, 0.006, 0.04], [-0.024 + f * 0.016, 0.006, 0.075], 0.005, 0.004, B, 1, 4); rod(s, [-0.024 + f * 0.016, 0.006, 0.075], [-0.026 + f * 0.018, 0.002, 0.1], 0.004, 0.003, B, 0.9, 4); } rod(s, [0.02, 0.006, 0.015], [0.045, 0.006, 0.04], 0.005, 0.004, B, 1, 4); });
@@ -217,7 +217,7 @@ export default function fine(K, base) {
       grp(k, 0.21, 0.0, 0.3, -0.3, 0, 0, (s) => { s.box(0.045, 0.02, 0.08, 0, 0, 0.03, B, 0.95); for (let f = 0; f < 4; f++) rod(s, [-0.018 + f * 0.012, 0.01, 0.07], [-0.022 + f * 0.015, 0.008, 0.105], 0.005, 0.004, B, 0.9, 4); });
       // the cuff and its chain to a staple in the wall, a rag, cobweb
       tor(k, 0.022, 0.007, -0.245, 0.045, -0.03, 0.3, 0, IRON, 1.6, 3, 8);
-      for (let i = 0; i < 8; i++) { const t = i / 7; tor(k, 0.018, 0.005, -0.25 - t * 0.04, 0.06 + t * 0.4 - Math.sin(t * PI) * 0.1, -0.05 - t * 0.28, i % 2 ? 0 : PI / 2, 0.5, IRON, 1.8, 3, 6); }
+      for (let i = 0; i < 8; i++) { const t = i / 7; tor(k, 0.024, 0.006, -0.25 - t * 0.04, 0.06 + t * 0.4 - Math.sin(t * PI) * 0.1, -0.05 - t * 0.28, i % 2 ? 0 : PI / 2, 0.5, STEEL, 1, 3, 6); }
       k.box(0.05, 0.05, 0.03, -0.29, 0.44, -0.345, IRON, 1.3);
       k.tilt(0.16, 0.012, 0.14, 0, 0.075, -0.14, 0.2, 0.3, 0x2a2018, 1).tilt(0.08, 0.1, 0.01, 0.06, 0.0, -0.06, 0.5, 0.3, 0x2a2018, 0.8);
       web(k, [0.05, 0.62, -0.3], [0.17, 0.44, -0.27], [0.3, 0.3, -0.36]); web(k, [0.05, 0.62, -0.3], [0.3, 0.55, -0.36]); web(k, [0.17, 0.44, -0.27], [0.3, 0.55, -0.36]);
@@ -359,6 +359,168 @@ export default function fine(K, base) {
       wire(k, [[-0.1, 0.6, -0.42], [-0.12, 0.5, -0.4], [-0.16, 0.44, -0.42], [-0.19, 0.5, -0.44], [-0.2, 0.6, -0.45]], 0.008, 0x2a1a12, 1, 4);
       web(k, [0.2, 1.1, -0.4], [0.03, 1.2, -0.2], [-0.2, 1.1, -0.4]);
     }),
+
+    // ---------- the parlours ----------
+    // the chaise longue: a scrolled and buttoned head, a swept back under a mahogany rail, turned legs on casters, a throw over the foot
+    drChaise: (def, w, h, place) => piece(`f:chaise:${def.color}`, (k) => {
+      const c = def.color;
+      for (const x of [-0.86, 0.86]) for (const z of [-0.25, 0.25]) { turn(k, PEG, x, 0.03, z, 0.11, 0.04, MAHOG, 1.2, 6); ico(k, 0.02, x, 0.02, z, BRASS, 1, 0); }
+      k.box(1.94, 0.05, 0.66, 0, 0.12, 0, MAHOG, 1.3).box(1.9, 0.13, 0.62, 0, 0.17, 0, c, 0.82); ico(k, 0.035, 0, 0.145, 0.335, GILT, 0.85, 0, 1, 1.6, 0.5);
+      for (let i = 0; i < 19; i++) k.box(0.014, 0.014, 0.008, -0.9 + i * 0.1, 0.19, 0.312, BRASS, 1.1);
+      soft(k, 1.52, 0.16, 0.58, 0.17, 0.29, 0, c, 1.08, 0.35); for (let i = 0; i < 10; i++) tuft(k, -0.36 + (i % 5) * 0.26, 0.448, i < 5 ? -0.12 : 0.12, c, 0.45, 0.02);
+      // the head: a sloped, buttoned rest rolled over at the top, a bolster below it
+      k.box(0.36, 0.42, 0.6, -0.76, 0.3, 0, c, 0.9);
+      grp(k, -0.5, 0.4, 0, 0, 0, 0.45, (s) => { soft(s, 0.16, 0.52, 0.58, 0, 0, 0, c, 1.1, 0.4); for (let i = 0; i < 6; i++) tuft(s, 0.078, 0.14 + Math.floor(i / 3) * 0.2, (i % 3 - 1) * 0.17, c, 0.45, 0.02); });
+      rod(k, [-0.8, 0.84, -0.31], [-0.8, 0.84, 0.31], 0.15, 0.15, c, 1.02, 10);
+      for (const sz of [-1, 1]) { rod(k, [-0.8, 0.84, sz * 0.31], [-0.8, 0.84, sz * 0.325], 0.11, 0.11, MAHOG, 1.3, 10); tor(k, 0.07, 0.012, -0.8, 0.84, sz * 0.327, 0, 0, MAHOG, 0.8, 3, 10); ico(k, 0.025, -0.8, 0.84, sz * 0.335, GILT, 0.9, 0); }
+      rod(k, [-0.33, 0.52, -0.25], [-0.33, 0.52, 0.25], 0.075, 0.075, c, 0.78, 8); for (const sz of [-1, 1]) { ico(k, 0.022, -0.33, 0.52, sz * 0.26, GOLD, 0.9, 0); k.cyl(0.006, 0.018, 0.06, -0.33, 0.45, sz * 0.275, GOLD, 0.9, 4); }
+      // the back, sweeping down from the head
+      const sh = new THREE.Shape(); sh.moveTo(-0.9, 0); sh.lineTo(0.5, 0); sh.lineTo(0.5, 0.07); sh.quadraticCurveTo(0.05, 0.1, -0.3, 0.32); sh.lineTo(-0.9, 0.42); sh.closePath();
+      const bk = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false, curveSegments: 5 }); bk.translate(0, 0.42, -0.31); k.add(bk, c, 1);
+      wire(k, [[-0.92, 0.855, -0.26], [-0.3, 0.755, -0.26], [-0.08, 0.63, -0.26], [0.2, 0.535, -0.26], [0.5, 0.5, -0.26]], 0.024, MAHOG, 1.35, 5); ico(k, 0.04, 0.52, 0.49, -0.26, MAHOG, 1.2, 0);
+      for (const [x, y] of [[-0.7, 0.66], [-0.45, 0.64], [-0.2, 0.58], [0.05, 0.52]]) tuft(k, x, y, -0.208, c, 0.45, 0.02);
+      // a fringed throw across the foot
+      k.box(0.36, 0.012, 0.64, 0.62, 0.447, 0, 0xb08a4a, 0.9).box(0.36, 0.2, 0.012, 0.62, 0.26, 0.325, 0xb08a4a, 0.8).box(0.36, 0.12, 0.012, 0.62, 0.34, -0.325, 0xb08a4a, 0.8);
+      for (let i = 0; i < 6; i++) k.box(0.03, 0.04, 0.008, 0.47 + i * 0.06, 0.22, 0.327, CREAM, 0.8 + (i % 2) * 0.15); for (const dx of [-0.1, 0.1]) k.box(0.03, 0.012, 0.64, 0.62 + dx, 0.449, 0, CRIMSON, 1.1);
+    }, faceOf(place)),
+
+    // a round pouffe: pleated sides between gold cords, a buttoned crown, a fringe, bun feet
+    drOttoman: () => piece('f:ottoman', (k) => {
+      for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; turn(k, PEG, Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22, 0.09, 0.04, MAHOG, 1.2, 6); }
+      const sd = new THREE.CylinderGeometry(0.32, 0.32, 0.27, 32, 1, true), sp = sd.attributes.position;
+      for (let i = 0; i < sp.count; i++) { const a = Math.atan2(sp.getZ(i), sp.getX(i)), m = 1 + 0.035 * Math.sin(a * 16); sp.setX(i, sp.getX(i) * m); sp.setZ(i, sp.getZ(i) * m); }
+      sd.computeVertexNormals(); sd.translate(0, 0.215, 0); k.add(sd, CRIMSON, 0.9); k.cyl(0.3, 0.3, 0.02, 0, 0.07, 0, 0x1a0406, 1, 12);
+      tor(k, 0.328, 0.012, 0, 0.09, 0, PI / 2, 0, GOLD, 0.85, 3, 20); tor(k, 0.328, 0.012, 0, 0.345, 0, PI / 2, 0, GOLD, 0.95, 3, 20);
+      lathe(k, [[0.325, 0.34], [0.33, 0.37], [0.3, 0.41], [0.2, 0.435], [0.06, 0.43], [0, 0.42]], 0, 0, 0, CRIMSON, 1.15, 14);
+      tuft(k, 0, 0.428, 0, GOLD, 0.9, 0.022); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; tuft(k, Math.cos(a) * 0.19, 0.432, Math.sin(a) * 0.19, GOLD, 0.8, 0.016); rod(k, [Math.cos(a) * 0.03, 0.431, Math.sin(a) * 0.03], [Math.cos(a) * 0.17, 0.437, Math.sin(a) * 0.17], 0.004, 0.004, CRIMSON, 0.6, 3); }
+      for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; k.tilt(0.05, 0.06, 0.008, Math.cos(a) * 0.335, 0.02, Math.sin(a) * 0.335, 0, -a + PI / 2, GOLD, i % 2 ? 0.7 : 0.9); }
+    }),
+
+    // a tripod wine table with a silver gallery: a black vase of dried stems on it, or the box of fish food
+    drSideTable: (def, w, h, place) => { const v = vOf(place, 2); return piece(`f:sidetable:${v}`, (k) => {
+      k.cyl(0.32, 0.32, 0.028, 0, 0.666, 0, MAHOG, 1.25, 14).cyl(0.29, 0.26, 0.016, 0, 0.65, 0, MAHOG, 0.85, 14).cyl(0.1, 0.06, 0.03, 0, 0.62, 0, MAHOG, 1, 8);
+      tor(k, 0.318, 0.01, 0, 0.716, 0, PI / 2, 0, SILVER, 1, 3, 14); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; k.cyl(0.005, 0.005, 0.03, Math.cos(a) * 0.318, 0.69, Math.sin(a) * 0.318, SILVER, 0.85, 4); }
+      turn(k, VASE, 0, 0.14, 0, 0.48, 0.075, MAHOG, 1.1, 8); k.cyl(0.06, 0.07, 0.08, 0, 0.1, 0, MAHOG, 0.9, 6);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.3, c = Math.cos(a), s = Math.sin(a); rod(k, [c * 0.04, 0.17, s * 0.04], [c * 0.17, 0.1, s * 0.17], 0.032, 0.026, MAHOG, 1.15, 5); rod(k, [c * 0.17, 0.1, s * 0.17], [c * 0.29, 0.03, s * 0.29], 0.026, 0.018, MAHOG, 1, 5); ico(k, 0.028, c * 0.3, 0.02, s * 0.3, MAHOG, 1.3, 0, 0.6); }
+      k.cyl(0.2, 0.2, 0.004, 0, 0.694, 0, CREAM, 0.95, 12);
+      if (v) { // the box of fish food, its lid ajar, flakes spilt beside a scoop
+        k.box(0.24, 0.13, 0.18, 0.05, 0.698, 0, 0x8a6a3a, 0.9).box(0.15, 0.07, 0.004, 0.05, 0.73, 0.091, CREAM, 0.95).box(0.1, 0.012, 0.005, 0.05, 0.775, 0.092, 0x2a4a8a).box(0.07, 0.008, 0.005, 0.05, 0.75, 0.092, INK);
+        k.tilt(0.25, 0.012, 0.19, 0.05, 0.83, -0.02, 0.35, 0, 0x8a6a3a, 1.1); for (let i = 0; i < 7; i++) k.box(0.012, 0.004, 0.012, -0.16 + hash(i, 2) * 0.1, 0.698, 0.02 + hash(i, 3) * 0.14, i % 2 ? 0xc87a2a : 0xa04a1a);
+        k.cyl(0.02, 0.016, 0.02, -0.15, 0.698, -0.08, BRASS, 1, 6); rod(k, [-0.15, 0.71, -0.08], [-0.2, 0.715, 0.0], 0.005, 0.005, BRASS, 0.9, 4);
+      } else { // a black vase of dried stems and seed heads
+        lathe(k, [[0.045, 0], [0.085, 0.04], [0.1, 0.12], [0.06, 0.2], [0.04, 0.24], [0.06, 0.265]], 0, 0.698, 0, 0x16161a, 1.4, 8); tor(k, 0.096, 0.006, 0, 0.82, 0, PI / 2, 0, GOLD, 0.8, 3, 10);
+        for (let i = 0; i < 7; i++) { const a = i * 2.4, l = 0.1 + hash(i, 2) * 0.1, tx = Math.cos(a) * l, tz = Math.sin(a) * l, ty = 1.1 + hash(i, 3) * 0.13; rod(k, [0, 0.95, 0], [tx, ty, tz], 0.005, 0.003, 0x6a5a3a, 0.8 + hash(i) * 0.4, 3); ico(k, 0.016, tx, ty, tz, i % 2 ? 0x8a6a3a : 0x5a3a1a, 1, 0, 1.6); }
+        leaf(k, 0, 0.95, 0, 0.26, 0.05, 0.7, 0.25, 1, 0x6a5a2a, 0.9, 3); leaf(k, 0, 0.95, 0, 0.22, 0.05, 0.9, 0.3, 4, 0x5a4a1e, 0.9, 3);
+      }
+    }); },
+
+    // the display cabinet: a panelled cupboard under glazed doors, shelves of decanters, jars and curios, a dentilled cornice and an arched pediment
+    drCabinet: (def, w, h, place) => piece('f:cabinet', (k, kg, tk, gl) => {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) turn(k, PEG, sx * 0.4, 0, sz * 0.18, 0.06, 0.04, MAHOG, 1.1, 6);
+      k.box(0.92, 0.05, 0.47, 0, 0.05, 0, MAHOG, 0.8).box(0.9, 0.4, 0.45, 0, 0.1, 0, MAHOG, 1).box(0.94, 0.03, 0.48, 0, 0.5, 0, MAHOG, 1.3);
+      for (const sx of [-1, 1]) { panel(k, sx * 0.215, 0.12, 0.226, 0.41, 0.36); knob(k, sx * 0.04, 0.32, 0.232); k.box(0.02, 0.06, 0.02, sx * 0.43, 0.2, 0.226, BRASS, 0.9).box(0.02, 0.06, 0.02, sx * 0.43, 0.38, 0.226, BRASS, 0.9); }
+      keyhole(k, 0.04, 0.27, 0.236);
+      // the glazed upper case, lined with dark velvet
+      k.box(0.9, 1.27, 0.03, 0, 0.53, -0.21, MAHOG, 0.8).box(0.8, 1.22, 0.005, 0, 0.55, -0.192, 0x3a0a10, 1);
+      for (const sx of [-1, 1]) k.box(0.05, 1.27, 0.45, sx * 0.425, 0.53, 0, MAHOG, 1).box(0.012, 1.1, 0.3, sx * 0.452, 0.62, 0, WOOD, 1.25);
+      for (const y of [0.94, 1.36]) k.box(0.8, 0.02, 0.38, 0, y, 0, WOOD, 1.2);
+      for (const x of [-0.4, 0.4]) k.box(0.05, 1.27, 0.03, x, 0.53, 0.215, MAHOG, 1.15); k.box(0.04, 1.27, 0.03, 0, 0.53, 0.215, MAHOG, 1.15);
+      for (const y of [0.53, 1.75]) k.box(0.9, 0.05, 0.03, 0, y, 0.215, MAHOG, 1.15); for (const y of [0.94, 1.36]) k.box(0.8, 0.016, 0.02, 0, y, 0.218, MAHOG, 1.3);
+      for (const sx of [-1, 1]) { knob(k, sx * 0.045, 1.15, 0.23); for (const y of [0.7, 1.55]) k.box(0.02, 0.07, 0.02, sx * 0.43, y, 0.226, BRASS, 0.9); const a = archGeo(0.36, 0.1, 0.01, 0.016); a.rotateZ(PI); a.translate(sx * 0.2, 1.75, 0.218); k.add(a, MAHOG, 1.3); }
+      gl.box(0.8, 1.25, 0.01, 0, 0.52, 0.2, 0x9ab8c8);
+      // what it holds
+      decanter(k, -0.26, 0.58, 0.02, 0.26, 0.075); decanter(k, -0.06, 0.58, -0.04, 0.22, 0.07, 0x2a6a3a);
+      for (const x of [0.14, 0.28]) lathe(k, [[0.03, 0], [0.008, 0.02], [0.008, 0.07], [0.03, 0.1], [0.036, 0.15]], x, 0.58, 0.03, SILVER, 1, 6);
+      [0xe0e0e8, 0x8ab0c8, GOLD].forEach((c, i) => bottle(k, -0.28 + i * 0.15, 0.96, -0.02 + (i % 2) * 0.06, 0.2 - i * 0.03, 0.05, c, 0.9, i === 1 ? 0x5a3a1a : GLASSY));
+      grp(k, 0.24, 1.035, 0.02, -0.3, 0, 0, (s) => skull(s, 0.065)); k.box(0.2, 0.012, 0.16, 0.24, 0.96, 0.02, 0x4a0a14);
+      turn(k, STICK, -0.24, 1.38, 0, 0.07, 0.05, BRASS, 1, 6); ico(k, 0.075, -0.24, 1.51, 0, 0x8ab0c8, 1.1, 1); ico(kg, 0.03, -0.24, 1.51, 0, 0xc8a0ff, 0.8, 0);
+      tome(k, 0.2, 1.38, 0, 0.26, 0.2, 0.05, BOOKS[0], 0.2); tome(k, 0.2, 1.43, 0, 0.22, 0.17, 0.04, BOOKS[5], -0.2); turn(k, STICK, 0.02, 1.38, 0.06, 0.16, 0.04, SILVER, 1, 6);
+      // cornice, dentils and the pediment with its finials
+      k.box(0.94, 0.05, 0.48, 0, 1.8, 0, MAHOG, 1).box(0.98, 0.04, 0.51, 0, 1.88, 0, MAHOG, 1.3); for (let i = 0; i < 13; i++) k.box(0.035, 0.03, 0.03, -0.42 + i * 0.07, 1.85, 0.235, MAHOG, 1.6);
+      const a = archGeo(0.9, 0.2, 0.02, 0.05); a.translate(0, 1.92, 0.1); k.add(a, MAHOG, 1.2); const a2 = archGeo(0.66, 0.13, 0.02, 0.02); a2.translate(0, 1.94, 0.13); k.add(a2, WOOD, 1.3);
+      ico(k, 0.032, 0, 2.135, 0.1, GILT, 0.9, 0, 1.2); for (const sx of [-1, 1]) turn(k, FINIAL, sx * 0.43, 1.92, 0.1, 0.1, 0.035, MAHOG, 1.3, 6);
+    }, faceOf(place)),
+
+    // a brass cocktail table with a black top and a gallery: a shaker, a bottle, glasses, a cigar left burning
+    drCocktail: () => piece('f:cocktail', (k, kg) => {
+      lathe(k, [[0.18, 0], [0.175, 0.02], [0.06, 0.045], [0.03, 0.08], [0.02, 0.1], [0.02, 0.3], [0.04, 0.33], [0.02, 0.36], [0.02, 0.56], [0.05, 0.61], [0.2, 0.655]], 0, 0.02, 0, BRASS, 1, 8);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094; ico(k, 0.03, Math.cos(a) * 0.15, 0.022, Math.sin(a) * 0.15, BRASS, 1.2, 0, 0.8); }
+      k.cyl(0.28, 0.28, 0.025, 0, 0.67, 0, INK, 1.2, 14); tor(k, 0.28, 0.011, 0, 0.682, 0, PI / 2, 0, BRASS, 1.1, 3, 14); tor(k, 0.275, 0.008, 0, 0.735, 0, PI / 2, 0, BRASS, 1.2, 3, 14);
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; k.cyl(0.006, 0.006, 0.045, Math.cos(a) * 0.275, 0.69, Math.sin(a) * 0.275, BRASS, 0.9, 4); }
+      // a cocktail glass with its olive, a tumbler, the shaker and a bottle
+      k.cyl(0.028, 0.03, 0.004, 0.09, 0.695, 0.06, GLASSY, 1, 6).cyl(0.004, 0.004, 0.06, 0.09, 0.699, 0.06, GLASSY, 1, 4); lathe(k, [[0.004, 0.759], [0.05, 0.82]], 0.09, 0, 0.06, GLASSY, 0.9, 8);
+      k.cyl(0.046, 0.046, 0.003, 0.09, 0.815, 0.06, 0xc83a5a, 1, 8); ico(k, 0.012, 0.1, 0.822, 0.06, 0x5a7a2a, 1, 0); rod(k, [0.1, 0.822, 0.06], [0.14, 0.85, 0.08], 0.002, 0.002, CREAM, 1, 3);
+      k.cyl(0.03, 0.026, 0.03, -0.02, 0.695, 0.15, 0x9a5a1a, 0.95, 6).cyl(0.032, 0.03, 0.04, -0.02, 0.725, 0.15, GLASSY, 0.95, 6);
+      lathe(k, [[0.035, 0], [0.042, 0.09], [0.03, 0.12], [0.02, 0.135], [0.022, 0.17], [0, 0.175]], -0.12, 0.695, -0.04, SILVER, 1, 8);
+      bottle(k, 0.06, 0.695, -0.13, 0.24, 0.04, 0x16321e, 1, 0x5a3a1a); k.box(0.05, 0.05, 0.004, 0.06, 0.74, -0.09, CREAM, 0.95);
+      // the ashtray and cigar
+      k.cyl(0.05, 0.04, 0.016, -0.13, 0.695, 0.1, 0x3a3a40, 1, 8); rod(k, [-0.16, 0.716, 0.08], [-0.08, 0.72, 0.13], 0.008, 0.008, 0x4a2a14, 1, 5); ico(kg, 0.009, -0.165, 0.716, 0.077, 0xff6a2a, 1, 0); k.box(0.014, 0.004, 0.014, 0.17, 0.695, -0.02, 0xe0c84a);
+    }),
+
+    // ---------- the washroom ----------
+    // a pedestal wash basin: fluted column, brass cross-head taps, plug and chain, soap, a towel; over it tiles and a cracked gilt glass
+    drBasin: (def, w, h, place) => piece('f:basin', (k, kg, tk) => {
+      const PORC = 0xd8d8d0;
+      lathe(k, [[0.2, 0], [0.2, 0.04], [0.15, 0.08], [0.115, 0.14], [0.105, 0.52], [0.13, 0.66], [0.17, 0.73], [0.15, 0.76]], 0, 0, -0.1, PORC, 0.82, 10);
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + 0.3; k.tilt(0.022, 0.36, 0.01, Math.cos(a) * 0.108, 0.15, -0.1 + Math.sin(a) * 0.108, 0, -a + PI / 2, PORC, 0.6); }
+      lathe(k, [[0.15, 0.76], [0.3, 0.8], [0.365, 0.9], [0.37, 0.93]], 0, 0, -0.1, PORC, 0.92, 14); lathe(k, [[0.345, 0.93], [0.3, 0.87], [0.12, 0.83], [0.02, 0.825]], 0, 0, -0.1, PORC, 1.05, 14);
+      tor(k, 0.358, 0.016, 0, 0.93, -0.1, PI / 2, 0, PORC, 1.1, 4, 14); k.cyl(0.275, 0.275, 0.004, 0, 0.868, -0.1, 0x3a5a6a, 1, 14).cyl(0.025, 0.025, 0.004, 0, 0.83, -0.1, BRASS, 1, 6);
+      k.box(0.56, 0.05, 0.14, 0, 0.895, -0.39, PORC, 1);
+      // the taps and their supply pipes, the plug on its chain, soap in a dish, a shaving mug and brush
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.13; k.cyl(0.018, 0.022, 0.07, x, 0.945, -0.38, BRASS, 1, 6).cyl(0.012, 0.012, 0.03, x, 1.015, -0.38, BRASS, 0.85, 5); wire(k, [[x, 0.99, -0.38], [x, 1.0, -0.29], [x, 0.97, -0.265]], 0.013, BRASS, 1.1, 5);
+        k.box(0.07, 0.012, 0.012, x, 1.04, -0.38, BRASS, 1.15).box(0.012, 0.012, 0.07, x, 1.04, -0.38, BRASS, 1.15); ico(k, 0.012, x, 1.058, -0.38, sx < 0 ? 0xa01818 : 0x2a4a8a, 1.1, 0);
+        k.cyl(0.011, 0.011, 0.9, x, 0, -0.43, COPPER, 0.9, 5).cyl(0.016, 0.016, 0.02, x, 0.4, -0.43, BRASS, 1, 5);
+      }
+      for (let i = 0; i < 6; i++) ico(k, 0.006, 0.02 + i * 0.012, 0.95 - Math.sin((i / 5) * PI) * 0.012 + i * 0.002, -0.33 + i * 0.012, BRASS, 1.1, 0); k.cyl(0.022, 0.018, 0.016, 0.09, 0.945, -0.27, INK, 1.3, 6);
+      k.box(0.1, 0.012, 0.07, 0, 0.945, -0.4, SILVER, 0.9); ico(k, 0.03, 0, 0.967, -0.4, 0xe0a8b8, 1, 0, 0.5, 1.3);
+      k.cyl(0.035, 0.03, 0.06, -0.23, 0.945, -0.4, CREAM, 1, 8).cyl(0.036, 0.036, 0.01, -0.23, 0.975, -0.4, 0x2a4a8a, 1, 8); rod(k, [-0.23, 0.99, -0.4], [-0.2, 1.06, -0.39], 0.008, 0.01, 0x1a1a1a, 1.4, 4); ico(k, 0.018, -0.195, 1.075, -0.388, 0x8a7a5a, 1, 0, 1.3);
+      grp(k, 0, 0, -0.1, 0.7, 0, 0, (s) => { s.box(0.2, 0.014, 0.1, 0, 0.94, 0.33, CREAM, 1).box(0.2, 0.3, 0.014, 0, 0.65, 0.382, CREAM, 0.92).box(0.2, 0.025, 0.016, 0, 0.7, 0.382, 0x8a2a2a, 1).box(0.2, 0.012, 0.016, 0, 0.74, 0.382, 0x8a2a2a, 1); for (let i = 0; i < 5; i++) s.box(0.02, 0.03, 0.01, -0.08 + i * 0.04, 0.62, 0.382, CREAM, 0.8); });
+      // the tiled splashback and the looking glass, cracked across
+      tk.box('tiles', 0.7, 0.32, 0.02, 0, 0.93, -0.475, 0.35); k.box(0.72, 0.025, 0.035, 0, 1.25, -0.47, PORC, 0.9);
+      k.box(0.6, 0.62, 0.02, 0, 1.28, -0.475, 0x1a120c).box(0.5, 0.52, 0.012, 0, 1.33, -0.462, 0x8a9aa8, 0.85);
+      for (const sx of [-1, 1]) k.box(0.055, 0.62, 0.04, sx * 0.275, 1.28, -0.465, GILT, 0.8).box(0.012, 0.52, 0.03, sx * 0.246, 1.33, -0.455, GILT, 1.05); for (const y of [1.28, 1.845]) k.box(0.6, 0.055, 0.04, 0, y, -0.465, GILT, 0.9);
+      for (const [sx, y] of [[-1, 1.3], [1, 1.3], [-1, 1.87], [1, 1.87]]) ico(k, 0.03, sx * 0.275, y, -0.44, GILT, 1, 0, 1, 1, 0.6);
+      for (const [l, rz, dx] of [[0.3, 0.5, 0], [0.24, -0.9, 0], [0.2, 2.2, 0], [0.14, -2.4, 0], [0.1, 1.3, 0.05]]) grp(k, 0.05 + dx, 1.56, -0.454, 0, 0, rz, (s) => s.box(0.008, l, 0.003, 0, 0, 0, 0x16161a));
+      k.box(0.14, 0.1, 0.003, -0.16, 1.34, -0.455, 0x5a6a70, 0.9).box(0.08, 0.06, 0.003, 0.19, 1.76, -0.455, 0x5a6a70, 0.9);
+    }, faceOf(place)),
+
+    // a three-fold dressing screen: mahogany frames with arched crests, damask panels painted with a blossoming branch, brass hinges, a shawl thrown over
+    drScreen: (def, w, h, place) => piece('f:screen', (k, kg, tk) => {
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * 0.58, z = (i % 2) * 0.12, ry = i % 2 ? 0.3 : -0.3;
+        tk.geo(at(planarUV(bx(0.5, 0.94, 0.014, 0, 0.56, 0), 0.7), x, 0, z, ry), 'green');
+        grp(k, x, 0, z, ry, 0, 0, (s) => {
+          for (const sx of [-1, 1]) s.box(0.05, 1.5, 0.04, sx * 0.275, 0.06, 0, MAHOG, 1.15).box(0.07, 0.06, 0.06, sx * 0.275, 0, 0, MAHOG, 0.8).box(0.012, 0.94, 0.026, sx * 0.247, 0.56, 0, GOLD, 0.75);
+          s.box(0.5, 0.07, 0.034, 0, 0.1, 0, MAHOG, 1.1).box(0.5, 0.05, 0.034, 0, 0.52, 0, MAHOG, 1.1).box(0.5, 0.06, 0.034, 0, 1.5, 0, MAHOG, 1.1).box(0.5, 0.36, 0.016, 0, 0.17, 0, WOOD, 0.95).box(0.4, 0.26, 0.03, 0, 0.22, 0, WOOD, 1.3).box(0.3, 0.16, 0.038, 0, 0.27, 0, WOOD, 1.05);
+          const cr = archGeo(0.6, 0.14, 0.02, 0.04); cr.translate(0, 1.56, 0); s.add(cr, MAHOG, 1.3); ico(s, 0.022, 0, 1.6, 0.022, GILT, 0.9, 0); ico(s, 0.022, 0, 1.6, -0.022, GILT, 0.9, 0);
+          // the painting: a branch climbing across the leaves of the screen, blossom on it, a gilt moon on the middle leaf
+          let p = [-0.24, 0.62 + i * 0.22, 0.011];
+          for (let j = 0; j < 5; j++) {
+            const q = [-0.24 + (j + 1) * 0.096, p[1] + 0.05 + hash(i, j) * 0.09 - (j === 2 ? 0.08 : 0), 0.011]; rod(s, p, q, 0.009, 0.008, 0x1a100a, 1, 3);
+            if (j % 2 === 0) { const t = [q[0] - 0.03 + hash(j, i) * 0.06, q[1] + 0.1 + hash(j, i + 3) * 0.08, 0.011]; rod(s, q, t, 0.006, 0.004, 0x1a100a, 1, 3); ico(s, 0.018, t[0], t[1], 0.012, 0xe8c8d0, 1, 0, 1, 1, 0.3); ico(s, 0.014, t[0] + 0.03, t[1] - 0.02, 0.012, 0xd88aa0, 1, 0, 1, 1, 0.3); }
+            ico(s, 0.016, q[0], q[1] + 0.02, 0.012, j % 2 ? 0xe8c8d0 : 0xd88aa0, 1, 0, 1, 1, 0.3); p = q;
+          }
+          if (i === 1) { const m = new THREE.CylinderGeometry(0.07, 0.07, 0.004, 12); m.rotateX(PI / 2); m.translate(0.1, 1.3, 0.009); s.add(m, GILT, 0.95); }
+          if (i === 2) { s.box(0.26, 0.02, 0.09, 0.08, 1.6, 0, CRIMSON, 1.1).box(0.26, 0.5, 0.012, 0.08, 1.11, 0.034, CRIMSON, 1).box(0.26, 0.3, 0.012, 0.08, 1.31, -0.034, CRIMSON, 0.85).box(0.26, 0.02, 0.014, 0.08, 1.14, 0.035, GOLD, 0.8); for (let j = 0; j < 6; j++) s.box(0.02, 0.04, 0.008, -0.03 + j * 0.044, 1.07, 0.034, GOLD, 0.7 + (j % 2) * 0.2); }
+        });
+        if (i < 2) for (const y of [0.3, 0.85, 1.4]) k.box(0.03, 0.08, 0.03, (i - 0.5) * 0.58, y, 0.06, BRASS, 0.9);
+      }
+    }, faceOf(place)),
+
+    // the close stool: a panelled mahogany box with a porcelain pan, its lid thrown back, arms, a brass pull and squares of paper on a nail
+    drCommode: (def, w, h, place) => piece('f:commode', (k) => {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) turn(k, PEG, sx * 0.26, 0, sz * 0.23, 0.05, 0.035, MAHOG, 1.1, 6);
+      k.box(0.62, 0.04, 0.57, 0, 0.04, 0, MAHOG, 0.8).box(0.6, 0.36, 0.55, 0, 0.08, 0, MAHOG, 1).box(0.62, 0.03, 0.57, 0, 0.44, 0, WOOD, 1.25);
+      panel(k, 0, 0.1, 0.276, 0.52, 0.32); for (const sx of [-1, 1]) k.box(0.012, 0.3, 0.44, sx * 0.301, 0.11, 0, WOOD, 1.2).box(0.012, 0.2, 0.34, sx * 0.308, 0.16, 0, WOOD, 1.4);
+      tor(k, 0.15, 0.022, 0, 0.475, 0.06, PI / 2, 0, CREAM, 1.05, 4, 14); lathe(k, [[0.14, 0.47], [0.11, 0.4], [0.02, 0.37]], 0, 0, 0.06, CREAM, 0.85, 12); tor(k, 0.125, 0.006, 0, 0.44, 0.06, PI / 2, 0, 0x2a4a8a, 1, 3, 12);
+      k.cyl(0.03, 0.03, 0.008, 0.24, 0.47, 0.18, BRASS, 0.8, 6).cyl(0.006, 0.006, 0.04, 0.24, 0.478, 0.18, BRASS, 1, 4); ico(k, 0.016, 0.24, 0.525, 0.18, BRASS, 1.2, 0);
+      // the back, and the lid leaning against it
+      k.box(0.6, 0.52, 0.06, 0, 0.45, -0.25, MAHOG, 1).box(0.64, 0.03, 0.09, 0, 0.97, -0.25, MAHOG, 1.3); panel(k, 0, 0.55, -0.218, 0.5, 0.38);
+      grp(k, 0, 0.475, -0.19, 0, -0.13, 0, (s) => { s.box(0.52, 0.46, 0.024, 0, 0, 0, WOOD, 1.3).box(0.42, 0.36, 0.006, 0, 0.05, 0.014, WOOD, 1); tor(s, 0.15, 0.012, 0, 0.23, 0.016, 0, 0, WOOD, 0.8, 3, 12); for (const sx of [-1, 1]) s.box(0.06, 0.03, 0.03, sx * 0.16, 0, 0.005, BRASS, 0.9); });
+      for (const sx of [-1, 1]) { k.box(0.04, 0.03, 0.42, sx * 0.29, 0.64, -0.02, MAHOG, 1.3); turn(k, PEG, sx * 0.29, 0.47, 0.16, 0.17, 0.022, MAHOG, 1.15, 6); ico(k, 0.026, sx * 0.29, 0.655, 0.2, MAHOG, 1.4, 0); }
+      for (let i = 0; i < 3; i++) k.tilt(0.012 - i * 0.002, 0.14, 0.11, -0.318 - i * 0.004, 0.2, 0.1, 0, 0, PAPER, 0.85 + i * 0.07); ico(k, 0.008, -0.33, 0.325, 0.1, IRON, 2, 0);
+    }, faceOf(place)),
 
     // @@MORE@@
   };

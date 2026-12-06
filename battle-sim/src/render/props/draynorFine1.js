@@ -113,10 +113,10 @@ export default function fine(K, base) {
         } else if (skin === 'spiral') {
           // a turned post, wedge treads on brackets, an iron rail winding up
           lathe(k, [[0.2, 0], [0.2, 0.06], [0.13, 0.1], [0.12, 0.6], [0.15, 0.64], [0.12, 0.68], [0.12, 1.3], [0.15, 1.34], [0.12, 1.38], [0.12, H - 0.08], [0.17, H - 0.04], [0.17, H]], 0, 0, 0, MAHOG, 1, 8);
-          finial(k, 0, H, 0, 0.1, GOLD, 0.95, 8);
+          finial(k, 0, H, 0, 0.08, GOLD, 0.95, 8);
           let prev = null;
           for (let i = 0; i < 12; i++) {
-            const a = i * 0.55, y = i * 0.16, c = Math.cos(a), s = Math.sin(a), top = [c * 1.3, y + 0.76, s * 1.3];
+            const a = i * 0.55, y = i * 0.16, c = Math.cos(a), s = Math.sin(a), top = [c * 1.3, y + 0.7, s * 1.3];
             k.tilt(1.3, 0.05, 0.38, c * 0.7, y, s * 0.7, 0, -a, WOOD, 1.1).tilt(1.32, 0.02, 0.05, c * 0.7 - s * 0.19, y + 0.035, s * 0.7 + c * 0.19, 0, -a, MAHOG, 1.3).tilt(0.5, 0.1, 0.05, c * 0.4, y - 0.1, s * 0.4, 0, -a, MAHOG, 0.8);
             rod(k, [c * 1.3, y + 0.05, s * 1.3], top, 0.016, IRON, 1.2, 5); ico(k, 0.03, c * 1.3, y + 0.4, s * 1.3, IRON, 1.5); k.tilt(0.08, 0.012, 0.3, c * 1.0, y + 0.051, s * 1.0, 0, -a, CRIMSON, 0.9);
             if (prev) { rod(k, prev, top, 0.022, BRASS, 1.1, 5); rod(k, [prev[0], prev[1] - 0.4, prev[2]], [top[0], top[1] - 0.4, top[2]], 0.01, IRON, 1.3); }
@@ -143,8 +143,8 @@ export default function fine(K, base) {
       k.add(archRing(wi - 0.08, H - 0.16, H - 0.78, wi - 0.16, H - 0.2, H - 0.8, 0.2), HONEY, 0.62);
       for (const s of [-1, 1]) {
         const x = s * (len / 2 - 0.05);
-        k.box(0.42, 0.22, 0.6, x, 0, 0, HONEY, 0.7).box(0.38, 0.05, 0.56, x, 0.22, 0, HONEY, 0.85);
-        k.box(0.4, 0.05, 0.58, x, H - 0.86, 0, HONEY, 0.9).box(0.44, 0.07, 0.62, x, H - 0.81, 0, HONEY, 0.75);
+        k.box(0.36, 0.22, 0.6, x - s * 0.02, 0, 0, HONEY, 0.7).box(0.33, 0.05, 0.56, x - s * 0.02, 0.22, 0, HONEY, 0.85);
+        k.box(0.34, 0.05, 0.58, x - s * 0.02, H - 0.86, 0, HONEY, 0.9).box(0.36, 0.07, 0.62, x - s * 0.02, H - 0.81, 0, HONEY, 0.75);
         for (const z of [-0.27, 0.27]) { k.cyl(0.035, 0.035, H - 1.13, x - s * 0.1, 0.27, z, HONEY, 0.68, 6).cyl(0.05, 0.035, 0.06, x - s * 0.1, H - 0.92, z, HONEY, 0.8, 6); for (let j = 0; j < 4; j++) k.box(0.31, 0.012, 0.012, x + s * 0.02, 0.5 + j * 0.3, z * 0.93, 0x000000, 1); }
       }
       for (const z of [-0.26, 0.26]) { ico(k, 0.09, 0, H - 0.08, z, HONEY, 0.85, 0, 1, 1.2, 0.5); k.box(0.05, 0.16, 0.03, 0, H - 0.3, z * 1.02, HONEY, 0.7); }
@@ -355,7 +355,7 @@ export default function fine(K, base) {
     // velvet curtains on a brass pole: swagged pelmet, fringe and tassels, the falls caught back by cords
     drDrape: (def, w, h, place) => piece('f:drape', (k) => {
       barX(k, 0.025, 1.92, 0, 1.87, -0.36, GOLD, 1, 6);
-      for (const s of [-1, 1]) { ico(k, 0.05, s * 0.985, 1.87, -0.36, GOLD, 1.15, 0, 1, 1, 1); k.box(0.03, 0.03, 0.12, s * 0.9, 1.855, -0.42, BRASS, 0.8); }
+      for (const s of [-1, 1]) { ico(k, 0.045, s * 0.965, 1.87, -0.36, GOLD, 1.15, 0, 1, 1, 1); k.box(0.03, 0.03, 0.12, s * 0.9, 1.855, -0.42, BRASS, 0.8); }
       for (let i = 0; i < 9; i++) torus(k, 0.035, 0.007, -0.84 + i * 0.21, 1.86, -0.36, BRASS, 1.3, 0, PI / 2, 8, 4);
       for (const s of [-1, 1]) {
         // each fall: pleats gathered at the cord and spreading to the floor
@@ -454,7 +454,7 @@ export default function fine(K, base) {
         k.box(0.16, 0.22, 0.08, x, 1.17, 0.2, MARBLE, 1.05).box(0.16, 0.08, 0.06, x, 1.31, 0.25, MARBLE, 1.1); ico(k, 0.06, x, 1.2, 0.24, MARBLE, 0.9, 0, 1.3, 1, 1);
         vein([x - 0.1, 0.5, 0.167], [x + 0.08, 0.78, 0.167]); vein([x + 0.08, 0.78, 0.167], [x + 0.03, 0.98, 0.167], 0.86); vein([x - 0.12, 0.2, 0.196], [x + 0.1, 0.24, 0.196], 0.75);
       }
-      k.box(1.9, 0.26, 0.48, 0, 1.15, -0.05, MARBLE, 0.97).box(2.0, 0.025, 0.52, 0, 1.17, -0.04, GOLD, 0.7).box(0.64, 0.2, 0.02, 0, 1.2, 0.19, MARBLE, 1.1);
+      k.box(1.9, 0.26, 0.48, 0, 1.15, -0.05, MARBLE, 0.97).box(1.92, 0.025, 0.5, 0, 1.17, -0.05, GOLD, 0.7).box(0.64, 0.2, 0.02, 0, 1.2, 0.19, MARBLE, 1.1);
       { const g = new THREE.PlaneGeometry(0.2, 0.19); g.translate(0, 1.3, 0.202); tk.geo(g, 'carve'); }
       for (const s of [-1, 1]) { run(k, [[s * 0.13, 1.35, 0.205], [s * 0.2, 1.28, 0.205], [s * 0.27, 1.35, 0.205]], 0.014, MARBLE, 0.85); ico(k, 0.022, s * 0.29, 1.36, 0.205, MARBLE, 0.8); k.box(0.2, 0.14, 0.012, s * 0.48, 1.23, 0.19, MARBLE, 0.86); vein([s * 0.3, 1.2, 0.191], [s * 0.6, 1.36, 0.191], 0.8); }
       k.box(1.98, 0.04, 0.54, 0, 1.41, -0.03, MARBLE, 0.9).box(2.1, 0.06, 0.6, 0, 1.45, 0, MARBLE, 1.06).box(2.04, 0.012, 0.57, 0, 1.44, -0.01, MARBLE, 0.8);
@@ -508,6 +508,180 @@ export default function fine(K, base) {
       for (let i = 0; i < 24; i++) { const a = (i / 24) * PI * 2; k.cyl(0.005, 0.005, 0.07 + (i % 2) * 0.012, Math.cos(a) * 0.225, 1.3 - 0.07 - (i % 2) * 0.012, 0.6 + Math.sin(a) * 0.225, i % 2 ? GOLD : CREAM, 1, 3); }
       ico(kg, 0.07, 0, 1.4, 0.6, 0xffe0a0, 1, 1); k.cyl(0.02, 0.025, 0.08, 0, 1.46, 0.6, BRASS, 0.8, 5);
       k.box(0.003, 0.2, 0.003, 0.06, 1.16, 0.64, GOLD, 1.2); ico(k, 0.014, 0.06, 1.15, 0.64, GOLD, 1.3); k.cone(0.014, 0.05, 0.06, 1.09, 0.64, CRIMSON, 1.4, 4);
+    }, faceOf(place)),
+    // the kitchen range: cast-iron ovens in a stone base, pots on the hob over witch-blue fire, pans hung from a rail
+    drRange: (def, w, h, place) => piece('f:range', (k, kg, tk) => {
+      tk.box('stone', 2.9, 1.0, 0.8, 0, 0, -0.05, 1.2);
+      k.box(2.95, 0.05, 0.85, 0, 1.0, -0.05, IRON, 1.2).box(2.99, 0.03, 0.89, 0, 1.05, -0.05, IRON, 1.7);
+      k.box(2.8, 0.82, 0.02, 0, 0.1, 0.355, IRON, 1.3);
+      for (const sx of [-0.9, 0, 0.9]) {
+        // an oven door: framed, strap-hinged, a brass latch bar; the fire shows in the slot below
+        k.box(0.62, 0.46, 0.03, sx, 0.34, 0.37, IRON, 1.8).box(0.5, 0.34, 0.012, sx, 0.4, 0.388, IRON, 1.2).box(0.4, 0.24, 0.012, sx, 0.45, 0.396, IRON, 2.1);
+        for (const yy of [0.42, 0.7]) k.box(0.2, 0.03, 0.012, sx - 0.22, yy, 0.392, BRASS, 0.9).cyl(0.016, 0.016, 0.06, sx - 0.315, yy - 0.015, 0.392, BRASS, 1.2, 5);
+        barX(k, 0.012, 0.2, sx + 0.16, 0.6, 0.425, BRASS, 1.3, 5); for (const t of [-0.08, 0.08]) k.box(0.016, 0.016, 0.04, sx + 0.16 + t, 0.592, 0.4, BRASS, 0.9);
+        k.box(0.5, 0.12, 0.02, sx, 0.16, 0.37, IRON, 0.7); kg.box(0.42, 0.07, 0.01, sx, 0.185, 0.378, BLUEFIRE, 0.9); for (let j = 0; j < 6; j++) k.box(0.014, 0.09, 0.012, sx - 0.175 + j * 0.07, 0.175, 0.386, IRON, 1.8);
+        k.box(0.5, 0.05, 0.02, sx, 0.84, 0.37, IRON, 1.9); for (const t of [-0.15, 0, 0.15]) ico(k, 0.014, sx + t, 0.865, 0.385, BRASS, 1.1);
+      }
+      barX(k, 0.014, 2.7, 0, 0.96, 0.46, BRASS, 1.3, 6); for (const sx of [-1.3, -0.45, 0.45, 1.3]) k.box(0.02, 0.02, 0.1, sx, 0.95, 0.41, BRASS, 0.9);
+      // the hob: ring plates, a stockpot, a saucepan, a kettle and a skillet
+      for (const sx of [-1, -0.3, 0.6, 1.15]) { k.cyl(0.21, 0.21, 0.012, sx, 1.08, 0.05, IRON, 2.2, 10).cyl(0.13, 0.13, 0.014, sx, 1.08, 0.05, IRON, 1.2, 8); if (sx < 1) for (let j = 0; j < 5; j++) kg.cone(0.03, 0.07, sx + Math.cos(j * 1.257) * 0.15, 1.09, 0.05 + Math.sin(j * 1.257) * 0.15, BLUEFIRE, 0.9, 4); }
+      lathe(k, [[0.17, 0], [0.19, 0.02], [0.2, 0.26], [0.21, 0.27]], -1, 1.11, 0.05, COPPER, 0.9, 10); k.cyl(0.21, 0.215, 0.02, -1, 1.38, 0.05, COPPER, 1.15, 10).cyl(0.1, 0.19, 0.03, -1, 1.4, 0.05, COPPER, 1, 10); ico(k, 0.025, -1, 1.445, 0.05, BRASS, 1.2); for (const s of [-1, 1]) torus(k, 0.04, 0.01, -1 + s * 0.22, 1.32, 0.05, BRASS, 1, 0, PI / 2, 6, 4);
+      lathe(k, [[0.13, 0], [0.15, 0.02], [0.15, 0.16], [0.16, 0.17]], -0.3, 1.11, 0.05, COPPER, 1.05, 9); k.cyl(0.14, 0.14, 0.01, -0.3, 1.25, 0.05, 0x6a3a1a, 1, 8); rod(k, [-0.16, 1.26, 0.1], [0.08, 1.3, 0.24], 0.014, IRON, 1.6); rod(k, [-0.34, 1.26, 0.05], [-0.2, 1.46, -0.08], 0.008, OAKL, 1);
+      lathe(k, [[0.1, 0], [0.15, 0.03], [0.16, 0.1], [0.12, 0.18], [0.06, 0.21], [0.05, 0.23], [0, 0.235]], 0.6, 1.11, 0.05, IRON, 1.9, 9); run(k, [[0.74, 1.2, 0.05], [0.84, 1.24, 0.05], [0.88, 1.33, 0.05]], 0.016, IRON, 1.9); torus(k, 0.11, 0.01, 0.6, 1.3, 0.05, IRON, 2.2, 0, 0, 8, 4, PI); ico(k, 0.018, 0.6, 1.35, 0.05, BRASS, 1.2);
+      k.cyl(0.17, 0.14, 0.04, 1.15, 1.1, 0.05, IRON, 1.6, 10).cyl(0.14, 0.14, 0.005, 1.15, 1.125, 0.05, 0x3a2a1a, 1, 8); rod(k, [1.26, 1.13, 0.16], [1.38, 1.15, 0.36], 0.013, IRON, 1.7); ico(k, 0.04, 1.12, 1.14, 0.03, 0xc8a040, 1.2, 0, 1, 0.4, 1); ico(k, 0.035, 1.2, 1.14, 0.09, CREAM, 1, 0, 1, 0.4, 1);
+      // the iron back, a shelf on brackets, the flue
+      k.box(2.7, 1.0, 0.3, 0, 1.08, -0.35, 0x1a1616).box(2.8, 0.06, 0.36, 0, 2.02, -0.33, IRON, 1.6);
+      for (let i = 0; i < 9; i++) k.box(0.012, 0.9, 0.008, -1.2 + i * 0.3, 1.1, -0.197, IRON, 2);
+      k.box(2.5, 0.04, 0.012, 0, 1.3, -0.196, IRON, 2).cyl(0.12, 0.14, 0.9, 1.15, 1.08, -0.3, IRON, 1.5, 8); torus(k, 0.135, 0.012, 1.15, 1.6, -0.3, IRON, 2.2, PI / 2, 0, 8, 4);
+      // the rail: copper pans, a ladle, a skimmer and a colander on hooks
+      barX(k, 0.02, 2.9, 0, 1.76, 0.1, IRON, 1.5, 6); for (const sx of [-1.4, 0, 1.4]) { beam(k, [sx, 1.77, 0.1], [sx, 1.9, -0.2], 0.03, 0.03, IRON, 1.4); ico(k, 0.03, sx, 1.77, 0.1, IRON, 1.8); }
+      [[-1.15, 0.13, COPPER], [-0.72, 0.1, COPPER], [-0.36, 0.075, COPPER], [0.5, 0.11, IRON]].forEach(([x, r, c], i) => {
+        const yy = 1.76 - 0.32 - r; k.box(0.008, 0.035, 0.008, x, 1.72, 0.1, IRON, 2).box(0.024, 0.3, 0.012, x, yy + r, 0.1, c === IRON ? IRON : BRASS, c === IRON ? 1.8 : 0.8);
+        disc(k, r, 0.045, x, yy, 0.1, c, c === IRON ? 1.6 : 1, 10); disc(k, r * 0.86, 0.01, x, yy, 0.125, c, c === IRON ? 1 : 0.7 + i * 0.05, 10);
+      });
+      for (const [x, c] of [[0.12, SILVER], [0.9, SILVER]]) { k.box(0.008, 0.035, 0.008, x, 1.72, 0.1, IRON, 2).box(0.012, 0.3, 0.008, x, 1.42, 0.1, c, 0.8); }
+      ico(k, 0.045, 0.12, 1.39, 0.1, SILVER, 0.9, 0, 1, 1, 0.8); disc(k, 0.06, 0.008, 0.9, 1.37, 0.1, SILVER, 0.75, 8);
+      lathe(k, [[0.03, 0], [0.09, 0.03], [0.13, 0.11], [0.14, 0.12]], 1.25, 1.36, 0.1, COPPER, 1.2, 8); k.box(0.008, 0.035, 0.008, 1.25, 1.72, 0.1, IRON, 2); for (const s of [-1, 1]) rod(k, [1.25, 1.73, 0.1], [1.25 + s * 0.13, 1.48, 0.1], 0.005, IRON, 2, 3);
+    }, faceOf(place)),
+    // the cauldron slung from an iron tripod over blue flame: riveted, sooted, the green brew seething and slopping over
+    drCauldron: () => piece('f:dcauldron', (k, kg) => {
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, c = Math.cos(a), s = Math.sin(a); rod(k, [c * 0.7, 0, s * 0.7], [c * 0.65, 0.98, s * 0.65], 0.026, IRON, 1.3, 5); rod(k, [c * 0.65, 0.98, s * 0.65], [c * 0.05, 1.27, s * 0.05], 0.022, IRON, 1.5, 5); ico(k, 0.04, c * 0.65, 0.98, s * 0.65, IRON, 1.8); k.cyl(0.05, 0.07, 0.03, c * 0.7, 0, s * 0.7, IRON, 1.1, 6); }
+      torus(k, 0.06, 0.014, 0, 1.24, 0, IRON, 1.8, PI / 2, 0, 8, 4); ico(k, 0.04, 0, 1.3, 0, IRON, 1.6);
+      for (const s of [-1, 1]) { for (let j = 0; j < 5; j++) torus(k, 0.024, 0.007, s * (0.08 + j * 0.09), 1.2 - j * 0.052, 0, IRON, 2, PI / 2 * (j % 2), s * 0.5, 6, 4); torus(k, 0.05, 0.014, s * 0.56, 0.95, 0, IRON, 1.8, 0, 0, 8, 4); }
+      lathe(k, [[0, 0.14], [0.22, 0.16], [0.42, 0.26], [0.56, 0.42], [0.6, 0.58], [0.57, 0.74], [0.5, 0.86], [0.53, 0.9], [0.58, 0.92], [0.58, 0.95], [0.5, 0.95], [0.48, 0.9]], 0, 0, 0, IRON, 1.1, 12);
+      torus(k, 0.585, 0.02, 0, 0.74, 0, IRON, 1.6, PI / 2, 0, 16, 4);
+      for (let i = 0; i < 12; i++) { const a = i * PI / 6; ico(k, 0.02, Math.cos(a) * 0.595, 0.8, Math.sin(a) * 0.595, IRON, 2.2); }
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.55; lathe(k, [[0.03, 0], [0.045, 0.02], [0.05, 0.14], [0.07, 0.22]], Math.cos(a) * 0.33, 0, Math.sin(a) * 0.33, IRON, 1.4, 5); }
+      // the brew: bubbles, runs down the side, a ladle left in it
+      kg.cyl(0.5, 0.5, 0.02, 0, 0.9, 0, 0x5aff8a, 0.6, 14);
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + hash(i, 61) * 0.32; ico(kg, 0.03 + hash(i, 62) * 0.04, Math.cos(a) * r, 0.92, Math.sin(a) * r, 0x5aff8a, 0.75 + hash(i, 63) * 0.25, i % 3 ? 0 : 1, 1, 0.6, 1); }
+      for (const [a, len] of [[0.4, 0.3], [2.5, 0.2], [4.3, 0.36]]) { kg.tilt(0.035, len, 0.012, Math.cos(a) * 0.592, 0.95 - len, Math.sin(a) * 0.592, 0, PI / 2 - a, 0x5aff8a, 0.55); ico(kg, 0.025, Math.cos(a) * 0.6, 0.95 - len, Math.sin(a) * 0.6, 0x5aff8a, 0.6); }
+      rod(k, [0.2, 0.9, -0.2], [0.52, 1.22, -0.5], 0.014, OAKL, 0.9, 5);
+      // logs and fire beneath
+      for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6); g.rotateZ(PI / 2); g.rotateY(i * 0.8); g.translate(0, 0.05 + (i % 2) * 0.04, 0); k.add(g, 0x2a1a10, 0.8 + (i % 2) * 0.4); }
+      kg.cone(0.3, 0.3, 0, 0.02, 0, BLUEFIRE, 0.8, 7); for (let i = 0; i < 6; i++) { const a = i * 1.047; kg.cone(0.07, 0.16 + hash(i, 64) * 0.12, Math.cos(a) * 0.26, 0.06, Math.sin(a) * 0.26, i % 2 ? BLUEFIRE : 0xa8c0ff, 0.9, 5); ico(kg, 0.03, Math.cos(a + 0.5) * 0.36, 0.04, Math.sin(a + 0.5) * 0.36, EMBER, 0.8); }
+    }),
+    // a kitchen dresser-counter: panelled doors under a row of drawers, an oak top with bread board, bowl, jug and scales
+    drCounter: (def, w, h, place) => piece('f:counter', (k) => {
+      k.box(1.84, 0.1, 0.62, 0, 0, -0.02, MAHOG, 0.6).box(1.9, 0.75, 0.7, 0, 0.1, 0, MAHOG, 1).box(1.93, 0.04, 0.73, 0, 0.85, 0, OAKL, 0.8).box(1.97, 0.08, 0.77, 0, 0.89, 0, OAKL, 1.1);
+      for (const sx of [-0.47, 0.47]) { panel(k, 0.84, 0.46, sx, 0.14, 0.352, WOOD, 1.1); ico(k, 0.022, sx - Math.sign(sx) * 0.34, 0.4, 0.385, BRASS, 1.3); k.box(0.03, 0.06, 0.012, sx + Math.sign(sx) * 0.4, 0.2, 0.36, BRASS, 0.8).box(0.03, 0.06, 0.012, sx + Math.sign(sx) * 0.4, 0.5, 0.36, BRASS, 0.8); }
+      for (const sx of [-0.63, 0, 0.63]) { k.box(0.56, 0.16, 0.014, sx, 0.65, 0.352, WOOD, 0.7).box(0.52, 0.12, 0.016, sx, 0.67, 0.358, WOOD, 1.2); k.box(0.12, 0.03, 0.02, sx, 0.72, 0.372, BRASS, 1.2).box(0.14, 0.012, 0.012, sx, 0.745, 0.368, BRASS, 0.8); }
+      k.box(1.9, 0.02, 0.012, 0, 0.615, 0.352, MAHOG, 1.5);
+      // the bread board: a cut loaf, slices, the knife
+      k.box(0.44, 0.03, 0.3, -0.45, 0.97, 0, 0x8a6a4a, 1).box(0.05, 0.03, 0.08, -0.7, 0.97, 0, 0x8a6a4a, 0.9);
+      { const g = new THREE.IcosahedronGeometry(0.09, 1); g.scale(1.5, 0.8, 1); g.translate(-0.5, 1.06, -0.03); k.add(g, 0x9a6a3a, 1); } k.box(0.012, 0.11, 0.14, -0.365, 1.0, -0.03, CREAM, 0.95);
+      for (let j = 0; j < 2; j++) k.tilt(0.12, 0.016, 0.13, -0.3 + j * 0.03, 1.0 + j * 0.016, 0.07, 0, 0.3 + j * 0.4, CREAM, 0.9 - j * 0.08);
+      k.box(0.18, 0.006, 0.025, -0.45, 1.0, 0.11, SILVER, 1).box(0.09, 0.016, 0.022, -0.6, 1.0, 0.11, 0x2a1a10, 1);
+      lathe(k, [[0.06, 0], [0.07, 0.01], [0.13, 0.07], [0.15, 0.1], [0.14, 0.1], [0.12, 0.07]], 0.12, 0.97, -0.08, CREAM, 0.9, 9); for (let j = 0; j < 4; j++) ico(k, 0.035, 0.12 + Math.cos(j * 1.6) * 0.05, 1.06, -0.08 + Math.sin(j * 1.6) * 0.05, j % 2 ? 0x8a4a2a : BONE, 1, 0, 1, 1.2, 1);
+      lathe(k, [[0.05, 0], [0.07, 0.02], [0.08, 0.1], [0.05, 0.17], [0.045, 0.21], [0.06, 0.23]], 0.42, 0.97, 0.12, 0x4a6a8a, 1, 7); torus(k, 0.045, 0.01, 0.49, 1.1, 0.12, 0x4a6a8a, 0.9, 0, 0, 6, 4, PI);
+      // brass scales
+      k.box(0.22, 0.03, 0.1, 0.72, 0.97, -0.08, IRON, 1.6).cyl(0.012, 0.016, 0.22, 0.72, 1.0, -0.08, BRASS, 1.1, 5); beam(k, [0.58, 1.2, -0.08], [0.86, 1.23, -0.08], 0.012, 0.012, BRASS, 1.2); ico(k, 0.018, 0.72, 1.225, -0.08, BRASS, 1.4);
+      for (const [x, yy] of [[0.58, 1.2], [0.86, 1.23]]) { for (const t of [-1, 1]) rod(k, [x, yy, -0.08], [x + t * 0.05, yy - 0.13, -0.08], 0.003, BRASS, 0.9, 3); k.cyl(0.06, 0.035, 0.016, x, yy - 0.145, -0.08, BRASS, 1.2, 8); }
+      k.cyl(0.02, 0.025, 0.04, 0.58, 1.07, -0.08, IRON, 1.4, 6);
+    }, faceOf(place)),
+    // a great mahogany wardrobe: arched and fielded doors, a long drawer in the plinth, a broken pediment with an urn
+    drWardrobe: (def, w, h, place) => piece('f:wardrobe', (k) => {
+      for (const sx of [-0.82, 0.82]) for (const z of [-0.24, 0.26]) k.box(0.14, 0.06, 0.12, sx, 0, z, MAHOG, 0.7);
+      k.box(1.86, 0.3, 0.64, 0, 0.05, 0, MAHOG, 0.9).box(1.9, 0.03, 0.66, 0, 0.35, 0, WOOD, 1.2).box(1.8, 1.52, 0.6, 0, 0.38, 0, MAHOG, 1);
+      k.box(1.6, 0.2, 0.014, 0, 0.1, 0.322, WOOD, 0.7).box(1.54, 0.15, 0.016, 0, 0.125, 0.328, WOOD, 1.15);
+      for (const sx of [-0.45, 0.45]) { k.box(0.1, 0.035, 0.012, sx, 0.19, 0.34, BRASS, 0.85); torus(k, 0.035, 0.007, sx, 0.185, 0.352, BRASS, 1.3, 0, 0, 8, 4, PI); }
+      for (const s of [-1, 1]) {
+        const sx = s * 0.42;
+        const a = archGeo(0.78, 1.34, 1.02, 0.03); a.translate(sx, 0.46, 0.305); k.add(a, WOOD, 1.15);
+        const b = archGeo(0.62, 1.18, 0.92, 0.02); b.translate(sx, 0.54, 0.322); k.add(b, MAHOG, 0.8);
+        const c = archGeo(0.5, 1.06, 0.84, 0.02); c.translate(sx, 0.6, 0.334); k.add(c, WOOD, 1.3);
+        const d = archGeo(0.34, 0.9, 0.74, 0.012); d.translate(sx, 0.68, 0.348); k.add(d, WOOD, 1.05);
+        k.box(0.03, 0.1, 0.014, s * 0.07, 1.02, 0.325, BRASS, 0.85); gem(k, 0.016, s * 0.07, 1.1, 0.335, BRASS, 1.3, 1); torus(k, 0.028, 0.006, s * 0.07, 1.04, 0.34, BRASS, 1.3, 0, 0, 8, 4);
+        for (const yy of [0.56, 1.05, 1.56]) k.cyl(0.012, 0.012, 0.09, s * 0.83, yy, 0.31, BRASS, 1.1, 5);
+        // reeded quarter pilaster at the corner
+        k.box(0.07, 1.4, 0.02, s * 0.865, 0.44, 0.305, WOOD, 1).box(0.012, 1.3, 0.012, s * 0.85, 0.49, 0.315, MAHOG, 0.6).box(0.012, 1.3, 0.012, s * 0.88, 0.49, 0.315, MAHOG, 0.6).box(0.09, 0.05, 0.03, s * 0.865, 1.84, 0.305, WOOD, 1.3).box(0.09, 0.06, 0.03, s * 0.865, 0.38, 0.305, WOOD, 0.9);
+        // half of the pediment
+        beam(k, [s * 0.92, 2.04, 0.26], [s * 0.2, 2.17, 0.26], 0.07, 0.1, MAHOG, 1.25); beam(k, [s * 0.92, 2.02, 0.2], [s * 0.2, 2.13, 0.2], 0.1, 0.06, MAHOG, 0.9); disc(k, 0.05, 0.1, s * 0.2, 2.16, 0.26, GOLD, 0.9, 8);
+      }
+      k.box(0.012, 1.36, 0.01, 0, 0.46, 0.322, 0x000000).box(0.03, 0.05, 0.012, 0.035, 0.92, 0.324, BRASS, 0.7);
+      k.box(1.86, 0.04, 0.64, 0, 1.9, 0, WOOD, 1.1).box(1.92, 0.08, 0.68, 0, 1.94, 0, MAHOG, 1.25).box(1.88, 0.012, 0.69, 0, 1.955, 0, GOLD, 0.7);
+      for (let i = 0; i < 15; i++) k.box(0.05, 0.03, 0.02, -0.84 + i * 0.12, 1.905, 0.325, MAHOG, 1.45);
+      k.box(0.14, 0.08, 0.14, 0, 2.02, 0.24, MAHOG, 1.1); lathe(k, [[0.03, 0], [0.035, 0.01], [0.018, 0.03], [0.045, 0.06], [0.05, 0.08], [0.025, 0.1], [0.012, 0.11], [0, 0.12]], 0, 2.1, 0.24, GOLD, 0.95, 6);
+      web(k, [-0.9, 2.02, 0.33], [-0.5, 2.1, 0.3], [-0.9, 1.7, 0.33], 3);
+    }, faceOf(place)),
+    // the pantry shelves: flour sacks, bottles, crates and cheeses, crocks with cloth caps; onions and herbs hung to dry
+    drShelves: (def, w, h, place) => piece('f:shelves', (k) => {
+      k.box(2.9, 2.0, 0.04, 0, 0, -0.275, WOOD, 0.9);
+      for (let i = 1; i < 10; i++) k.box(0.012, 1.96, 0.008, -1.45 + i * 0.29, 0.02, -0.253, WOOD, 0.45);
+      for (let s = 0; s < 5; s++) { k.box(2.9, 0.05, 0.55, 0, 0.05 + s * 0.45, 0, OAKL, 1).box(2.9, 0.06, 0.02, 0, 0.045 + s * 0.45, 0.27, OAKL, 0.75); if (s) for (const sx of [-0.7, 0.7]) k.tilt(0.03, 0.22, 0.03, sx, 0.05 + s * 0.45, -0.24, 2.2, 0, WOOD, 1.2); }
+      for (const sx of [-1.43, 1.43]) k.box(0.06, 2.0, 0.55, sx, 0, 0, WOOD, 1.05).box(0.07, 2.0, 0.03, sx, 0, 0.27, WOOD, 1.3);
+      // flour sacks, tied at the neck
+      for (let i = 0; i < 6; i++) {
+        const x = -1.1 + i * 0.44, sh = 0.9 + hash(i) * 0.2, lean = (hash(i, 71) - 0.5) * 0.12;
+        ico(k, 0.2, x, 0.23, 0, 0xc8b898, sh, 1, 0.95, 0.7, 0.85); k.cyl(0.045, 0.08, 0.06, x + lean, 0.35, 0.04, 0xc8b898, sh * 0.9, 6); ico(k, 0.055, x + lean * 1.5, 0.42, 0.04, 0xc8b898, sh * 1.05, 0, 1.2, 0.6, 1.1); k.cyl(0.05, 0.05, 0.015, x + lean, 0.385, 0.04, 0x6a4a2a, 1, 6);
+        if (i % 2) k.box(0.14, 0.09, 0.006, x, 0.18, 0.168, 0x6a1a1a, 0.9);
+      }
+      ico(k, 0.035, 1.28, 0.125, 0.2, 0x5a5650, 1, 0, 1, 0.9, 1.6); k.box(0.006, 0.006, 0.1, 1.3, 0.105, 0.3, 0x8a6a6a); ico(k, 0.012, 1.265, 0.15, 0.17, 0x5a5650, 1.3); ico(k, 0.012, 1.295, 0.15, 0.17, 0x5a5650, 1.3);
+      // bottles, corked; one on its side
+      for (let i = 0; i < 9; i++) {
+        const x = -1.2 + i * 0.3, c = [0x1a3a1a, 0x1a3a1a, 0x3a2410, 0x1a3a1a, 0x4a0a14][i % 5], sh = 0.8 + hash(i, 72) * 0.5, hh = 0.9 + hash(i, 73) * 0.25;
+        const g = new THREE.LatheGeometry([[0.05, 0], [0.055, 0.02], [0.055, 0.2 * hh], [0.022, 0.27 * hh], [0.02, 0.35 * hh], [0.026, 0.36 * hh]].map(([a, b]) => new THREE.Vector2(a, b)), 6);
+        if (i === 6) { g.rotateZ(PI / 2); g.rotateY(0.4); g.translate(x + 0.1, 0.605, 0.08); k.add(g, c, sh); continue; }
+        g.translate(x, 0.55, 0.05 + (i % 2) * 0.06); k.add(g, c, sh); k.box(0.02, 0.025, 0.02, x, 0.55 + 0.36 * hh, 0.05 + (i % 2) * 0.06, 0x8a6a4a, 1); if (i % 3 === 0) k.box(0.06, 0.07, 0.006, x, 0.6, 0.107 + (i % 2) * 0.06, CREAM, 0.85);
+      }
+      // slatted crates of apples and straw, two cheeses and a basket
+      for (let i = 0; i < 3; i++) {
+        const x = -1.05 + i * 0.52, sh = 0.9 + hash(i, 2) * 0.2;
+        k.box(0.44, 0.3, 0.38, x, 1.0, 0, 0x2a1c10, 1);
+        for (let j = 0; j < 3; j++) k.box(0.47, 0.075, 0.02, x, 1.01 + j * 0.105, 0.195, 0x5a4028, sh + j * 0.08);
+        for (const t of [-0.21, 0.21]) k.box(0.03, 0.31, 0.03, x + t, 1.0, 0.2, 0x5a4028, sh * 1.2);
+        for (let j = 0; j < 5; j++) ico(k, 0.055, x - 0.14 + (j % 3) * 0.14, 1.3 + (j % 2) * 0.02, -0.08 + (j >> 1) * 0.1, i === 1 ? 0xb8a060 : [0xa01a1a, 0x7a8a2a][j % 2], 0.9 + hash(j, i) * 0.3);
+      }
+      k.cyl(0.19, 0.19, 0.11, 0.62, 1.0, 0, 0xc8a040, 1, 10).cyl(0.17, 0.17, 0.1, 0.64, 1.11, 0.01, 0xb08a3a, 1.1, 10, 1); { const g = new THREE.CylinderGeometry(0.16, 0.16, 0.1, 10, 1, false, 0.6, PI * 1.6); g.translate(0.64, 1.26, 0.01); k.add(g, 0xc8a040, 1.15); }
+      lathe(k, [[0.12, 0], [0.14, 0.02], [0.17, 0.16], [0.18, 0.17]], 1.14, 1.0, 0, 0x8a6a3a, 0.9, 8); torus(k, 0.175, 0.012, 1.14, 1.17, 0, 0x8a6a3a, 1.2, PI / 2, 0, 8, 4); torus(k, 0.15, 0.012, 1.14, 1.17, 0, 0x8a6a3a, 1.1, 0, 0, 8, 4, PI); for (let j = 0; j < 4; j++) ico(k, 0.05, 1.14 + Math.cos(j * 1.6) * 0.07, 1.17, Math.sin(j * 1.6) * 0.07, BONE, 0.95, 0, 1, 1.25, 1);
+      // crocks and jars under cloth caps
+      for (let i = 0; i < 8; i++) {
+        const x = -1.2 + i * 0.34, c = [0x8a6a3a, 0x6a2a1a, 0xc8b898, 0x4a6a8a][i % 4], hh = 0.18 + hash(i, 74) * 0.08, r = 0.075 + hash(i, 75) * 0.02;
+        lathe(k, [[r * 0.8, 0], [r, 0.02], [r * 1.05, hh * 0.6], [r * 0.8, hh], [r * 0.85, hh + 0.02]], x, 1.45, 0.05, c, 1, 7); k.cyl(r * 0.6, r * 0.95, 0.03, x, 1.45 + hh + 0.01, 0.05, CREAM, 0.9, 7); k.cyl(r * 0.87, r * 0.87, 0.01, x, 1.45 + hh + 0.006, 0.05, 0x6a4a2a, 1, 7);
+        if (i % 2 === 0) k.box(0.07, 0.06, 0.006, x, 1.5, 0.05 + r * 1.02, CREAM, 0.9);
+      }
+      // strings of onions and bunches of herbs hung from the top shelf
+      for (const x of [-0.95, 1.05]) { k.box(0.006, 0.34, 0.006, x, 1.5, 0.3, 0x8a7a5a); for (let j = 0; j < 6; j++) ico(k, 0.04, x + (j % 2 ? 0.03 : -0.03), 1.8 - j * 0.055, 0.3 + (j % 3) * 0.012, x < 0 ? 0xb07a3a : BONE, 0.85 + (j % 2) * 0.25, 0, 1, 1.15, 1); }
+      for (const x of [-0.2, 0.25]) { k.box(0.006, 0.08, 0.006, x, 1.77, 0.3, 0x8a7a5a); for (let j = 0; j < 5; j++) rod(k, [x, 1.78, 0.3], [x + (j - 2) * 0.035, 1.56 + (j % 2) * 0.03, 0.3 + (j % 3 - 1) * 0.02], 0.012, 0x3a4a1a, 0.8 + j * 0.1, 3, 0.004); }
+      web(k, [1.4, 1.84, 0.26], [1.0, 1.84, 0.26], [1.4, 1.5, 0.26], 4);
+    }, faceOf(place)),
+    // three casks on a cradle: bellied staves under iron hoops, bunged, the lower two tapped; a tankard and a puddle
+    drCasks: () => piece('f:casks', (k) => {
+      for (const z of [-0.18, 0.18]) { k.box(1.1, 0.06, 0.08, 0, 0, z, WOOD, 0.9); for (const s of [-1, 1]) k.tilt(0.1, 0.12, 0.08, s * 0.5, 0.05, z, 0, 0, WOOD, 1.1).tilt(0.1, 0.07, 0.08, 0, 0.05, z, 0, 0, WOOD, 1); }
+      [[-0.265, 0.3, 0], [0.265, 0.3, 0], [0, 0.755, 0]].forEach(([x, y, z], n) => {
+        const g = new THREE.LatheGeometry([[0.2, -0.31], [0.24, -0.2], [0.26, -0.07], [0.26, 0.07], [0.24, 0.2], [0.2, 0.31]].map(([a, b]) => new THREE.Vector2(a, b)), 12); g.rotateX(PI / 2); g.rotateZ(n * 0.4); g.translate(x, y, z); k.add(g, 0x5a3a20, 0.95 + n * 0.08);
+        for (const [dz, r] of [[-0.27, 0.218], [-0.14, 0.252], [0.14, 0.252], [0.27, 0.218]]) torus(k, r, 0.012, x, y, z + dz, IRON, 1.5, 0, 0, 12, 4);
+        for (const s of [-1, 1]) { disc(k, 0.195, 0.02, x, y, z + s * 0.285, 0x6a4a2a, 1.05 - n * 0.06, 12); for (const t of [-0.09, 0, 0.09]) k.box(0.006, Math.sqrt(0.036 - t * t) * 1.9, 0.004, x + t, y - Math.sqrt(0.036 - t * t) * 0.95, z + s * 0.296, 0x2a1a10, 1); }
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2 + n * 0.4; k.box(0.006, 0.006, 0.24, x + Math.cos(a) * 0.259, y + Math.sin(a) * 0.259, z, 0x2a1a10, 1); }
+        if (n < 2) { rod(k, [x, y - 0.1, z + 0.29], [x, y - 0.1, z + 0.4], 0.016, BRASS, 1.2, 5); k.box(0.016, 0.06, 0.016, x, y - 0.1, z + 0.36, BRASS, 0.9).box(0.05, 0.014, 0.014, x, y - 0.04, z + 0.36, BRASS, 1.3).cyl(0.012, 0.012, 0.04, x, y - 0.14, z + 0.39, BRASS, 1, 4); }
+        else { k.cyl(0.03, 0.035, 0.03, x, y + 0.255, z, 0x8a6a4a, 1, 6); k.box(0.1, 0.05, 0.004, x, y + 0.04, z + 0.297, CREAM, 0.8); }
+        k.box(0.07, 0.008, 0.004, x - 0.02, y + 0.08, z + 0.297, CREAM, 0.9).box(0.008, 0.06, 0.004, x - 0.03, y + 0.05, z + 0.297, CREAM, 0.9);
+      });
+      k.cyl(0.09, 0.11, 0.004, -0.265, 0, 0.4, 0x3a0a10, 1, 8).box(0.006, 0.12, 0.006, -0.265, 0.02, 0.39, 0x3a0a10, 1.2);
+      lathe(k, [[0.045, 0], [0.05, 0.01], [0.042, 0.1], [0.046, 0.11], [0.04, 0.11], [0.036, 0.02]], 0.3, 0, 0.42, 0x8a8a90, 1, 7); torus(k, 0.03, 0.007, 0.345, 0.06, 0.42, 0x8a8a90, 0.9, 0, 0, 6, 4, PI);
+    }),
+    // the kitchen table: turned legs, a drawer, a slatted shelf below; the green bottle among the chopping and baking
+    drPrepTable: (def, w, h, place) => piece('f:prep', (k) => {
+      k.box(1.8, 0.05, 0.7, 0, 0.81, 0, OAKL, 1.05).box(1.74, 0.03, 0.64, 0, 0.78, 0, OAKL, 0.8);
+      for (const [x, z] of [[-0.8, -0.28], [0.8, -0.28], [-0.8, 0.28], [0.8, 0.28]]) leg(k, x, 0, z, 0.78, 0.048, WOOD, 1.1, 6, 0.2);
+      for (const z of [-0.28, 0.28]) k.box(1.52, 0.1, 0.03, 0, 0.67, z, WOOD, 0.95); for (const x of [-0.8, 0.8]) k.box(0.03, 0.1, 0.48, x, 0.67, 0, WOOD, 0.95);
+      k.box(0.5, 0.08, 0.02, 0.3, 0.68, 0.29, WOOD, 1.25); ico(k, 0.022, 0.3, 0.72, 0.31, BRASS, 1.2);
+      for (let i = 0; i < 4; i++) k.box(1.56, 0.02, 0.1, 0, 0.2, -0.21 + i * 0.14, OAKL, 0.75 + (i % 2) * 0.12); for (const x of [-0.8, 0.8]) k.box(0.03, 0.04, 0.5, x, 0.17, 0, WOOD, 0.9);
+      lathe(k, [[0.12, 0], [0.14, 0.02], [0.15, 0.16], [0.16, 0.17]], -0.35, 0.22, 0, COPPER, 0.9, 9); for (const s of [-1, 1]) torus(k, 0.03, 0.008, -0.35 + s * 0.16, 0.34, 0, BRASS, 1, 0, PI / 2, 6, 4);
+      lathe(k, [[0.1, 0], [0.13, 0.03], [0.15, 0.12], [0.16, 0.13]], 0.3, 0.22, 0.02, 0x8a6a3a, 0.85, 8); for (let j = 0; j < 4; j++) ico(k, 0.05, 0.3 + Math.cos(j * 1.6) * 0.06, 0.36, 0.02 + Math.sin(j * 1.6) * 0.06, 0x7a5a3a, 0.9 + j * 0.08);
+      // the green bottle
+      const T = 0.86;
+      k.cyl(0.06, 0.07, 0.22, 0.2, T, 0, 0x2aff6a, 0.45, 8).cyl(0.03, 0.06, 0.04, 0.2, T + 0.22, 0, 0x2aff6a, 0.42, 8).cyl(0.025, 0.03, 0.08, 0.2, T + 0.24, 0, 0x2aff6a, 0.45, 6).box(0.03, 0.035, 0.03, 0.2, T + 0.32, 0, 0x8a6a4a, 1).box(0.08, 0.09, 0.006, 0.2, T + 0.06, 0.066, CREAM, 0.85);
+      // a chopping board: cleaver, carrots, a cut cabbage, an onion
+      k.box(0.46, 0.035, 0.32, -0.5, T, 0, 0x8a6a4a, 1).box(0.46, 0.006, 0.01, -0.5, T + 0.032, 0.05, 0x5a4028, 1).box(0.2, 0.006, 0.01, -0.45, T + 0.032, -0.06, 0x5a4028, 1);
+      k.tilt(0.004, 0.13, 0.2, -0.66, T + 0.03, 0.02, 0, 0.3, SILVER, 1).tilt(0.02, 0.025, 0.14, -0.63, T + 0.12, 0.17, 0, 0.3, 0x2a1a10, 1.2);
+      for (let j = 0; j < 3; j++) { const g = new THREE.ConeGeometry(0.02, 0.17, 5); g.rotateZ(PI / 2); g.rotateY(0.3 + j * 0.2); g.translate(-0.5 + j * 0.02, T + 0.055, 0.09 - j * 0.045); k.add(g, 0xd0641a, 1); ico(k, 0.02, -0.58 + j * 0.01, T + 0.06, 0.12 - j * 0.03, 0x3a6a1a, 1); }
+      ico(k, 0.1, -0.1, T + 0.075, 0.12, 0x5a8a3a, 1, 1, 1, 0.8, 1); ico(k, 0.07, -0.12, T + 0.09, 0.14, 0x8ab05a, 1, 0, 1, 0.8, 1); ico(k, 0.04, -0.33, T + 0.065, -0.07, 0x8a3a1a, 1, 0, 1, 1.1, 1);
+      // a mixing bowl and spoon, a rolling pin in spilt flour, mortar and pestle
+      lathe(k, [[0.07, 0], [0.08, 0.012], [0.15, 0.09], [0.17, 0.12], [0.155, 0.12], [0.13, 0.09]], 0.58, T, -0.06, CREAM, 0.9, 9); k.cyl(0.13, 0.13, 0.004, 0.58, T + 0.09, -0.06, 0xd8c8a0, 1, 8); rod(k, [0.56, T + 0.1, -0.06], [0.76, T + 0.24, 0.1], 0.01, OAKL, 1.1, 4);
+      k.cyl(0.2, 0.22, 0.004, 0.6, T, 0.2, CREAM, 1.05, 9); barX(k, 0.03, 0.26, 0.6, T + 0.034, 0.2, OAKL, 1.2, 7); barX(k, 0.012, 0.42, 0.6, T + 0.034, 0.2, OAKL, 0.9, 5);
+      lathe(k, [[0.04, 0], [0.05, 0.01], [0.065, 0.07], [0.07, 0.08], [0.055, 0.08], [0.04, 0.03]], -0.05, T, -0.18, STONE, 1.2, 7); rod(k, [-0.05, T + 0.04, -0.18], [0.02, T + 0.15, -0.14], 0.014, STONE, 1.5, 5);
+      k.box(0.2, 0.3, 0.012, -0.905, 0.5, 0.05, CREAM, 0.85).box(0.2, 0.02, 0.014, -0.906, 0.56, 0.05, CRIMSON, 1.2);
     }, faceOf(place)),
   };
 }
