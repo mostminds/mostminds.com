@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 
 export const ROOF_MODES = ['never', 'selective', 'always'];
-const STOREY = 1.6; // world height of one storey of a building (two walkable levels)
+const STOREY = 2.2; // world height of one storey of a building at the scale of the soldiers
 const AUTO_CUT = 2.05; // eaves of the common one-storey house, just under its roof
 
 const U = {

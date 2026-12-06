@@ -245,6 +245,20 @@ Object.assign(STRUCTURES, TROUPE_STRUCTURES); // Carnival of Chaos: rides, attra
 Object.assign(STRUCTURES, MANOR_STRUCTURES); // Draynor Manor: hedges, galleries, tiers, piers, glass (manor.js)
 Object.assign(STRUCTURES, readyLandmarks()); // the realms' landmark buildings (see realms.js)
 for (const [id, d] of Object.entries(STRUCTURES)) d.id = id;
+// Buildings at the scale of the people on the field: a soldier stands about a tile tall, so a cottage, an inn, a
+// barracks or a temple is drawn and laid out half again as big (and more) as it used to be. w0/h0 keep the size the
+// model was made for; the view scales the model up to the footprint (landView makeStruct). The hand-laid maps
+// (Draynor and the Carnival) keep their rooms as they were drawn.
+export const BUILD_K = 1.6;
+const HANDLAID = new Set([...Object.keys(CARNIVAL_STRUCTURES), ...Object.keys(BOSS_STRUCTURES), ...Object.keys(TROUPE_STRUCTURES), ...Object.keys(MANOR_STRUCTURES)]);
+const NOT_A_BUILDING = /wall|Wall|gate|Gate|fence|Fence|palisade|Palisade|hedge|Hedge|rail|Rail|barricade|Barricade|sandbag|crates|rock|Rock|statue|Statue|fountain|Fountain|drum|Drum|pit|Pit|ring|Ring|nest|perch|hoard|Hoard|balloon|Balloon|wheel|Wheel|idol|Idol|altar|Altar|herdstone|monolith|Monolith|sphinx|Sphinx|mirror|Mirror|lantern|Lantern|siegeYard|bones|Bones/;
+for (const [id, d] of Object.entries(STRUCTURES)) {
+  if (HANDLAID.has(id) || !d.blocksMove || d.stretch || d.stretch2 || d.level || d.weapon || d.door || (d.w || 1) < 2 || (d.h || 1) < 2 || NOT_A_BUILDING.test(id)) continue;
+  d.w0 = d.w; d.h0 = d.h;
+  d.w = Math.round(d.w * BUILD_K); d.h = Math.round(d.h * BUILD_K);
+  if (d.hp) d.hp = Math.round(d.hp * BUILD_K);
+  if (d.losHeight) d.losHeight = Math.round(d.losHeight * 1.4);
+}
 // Everything that stands on the field can be broken: a def without its own strength gets one from what it
 // is made of and how big it is. Ground that units stand on (tiers, piers, stages, floors, mosaics, wards) and
 // set pieces that are part of the land (waterfalls, vents, lifts) stay whole.

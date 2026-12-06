@@ -210,6 +210,10 @@ export class LandView {
       // are built as stoutly as the ring they belong to (campPlace)
       const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, ...this.campPlace(s, w, h) });
       if (s.point !== undefined) m.userData.out = this.campPlace(s, w, h).out;
+      // a building enlarged to the scale of the soldiers (structures.js BUILD_K): its model was made for the old footprint
+      const grow = def.w0 && !def.weapon ? Math.min(Math.max(w, h) / Math.max(def.w0, def.h0), Math.min(w, h) / Math.min(def.w0, def.h0)) : 1;
+      if (grow !== 1) m.scale.multiplyScalar(grow);
+      m.userData.grow = grow;
       // weapons sitting on a bastion or deck are raised to its top
       const onTop = def.stretch2 ? 0 : this.podium[Math.min(this.b.H - 1, s.y + (h >> 1)) * this.b.W + Math.min(this.b.W - 1, s.x + (w >> 1))];
       const base = def.level ? (def.model === 'stairs' && onTop ? onTop * LEVEL_H : 0) : onTop ? onTop * LEVEL_H : Math.max(0, this.groundY(s.x + (w >> 1), s.y + (h >> 1)));
@@ -217,7 +221,7 @@ export class LandView {
       // trees bend with the wind (those not drawn instanced); see update
       if (TREEY(def) && !def.instanced && !s.destroyed) { m.userData.sway = { ph: (s.x * 0.18 + s.y * 0.11), k: 0.6 + ((s.x * 7 + s.y * 13) % 5) / 10 }; (this.swaying ||= []).push(m); }
       // homes and inns hang a lantern by the door and keep a box of flowers under the window
-      if (!s.destroyed && /^(home|inn)$/.test(interiorKind(s.type) || '')) m.add(dressing(w, h, s.x * 31 + s.y));
+      if (!s.destroyed && /^(home|inn)$/.test(interiorKind(s.type) || '')) m.add(dressing(w / grow, h / grow, s.x * 31 + s.y));
       // a lived-in building has a fire going: smoke from its roof
       if (this.fxSpots && !s.destroyed && !def.fx && /^(home|inn|forge|barracks)$/.test(interiorKind(s.type) || '')) {
         const tall = new THREE.Box3().setFromObject(m).max.y - base;
@@ -1018,7 +1022,8 @@ export class LandView {
       // a building's rooms are furnished the first time its roof can come off
       if (m.userData.inside === undefined) {
         const k = interiorKind(s.type);
-        m.userData.inside = k && !s.destroyed ? buildInterior(k, s.w, s.h, i + 1) : null;
+        const gr = m.userData.grow || 1;
+        m.userData.inside = k && !s.destroyed ? buildInterior(k, s.w / gr, s.h / gr, i + 1) : null;
         if (m.userData.inside) m.add(m.userData.inside);
       }
       applyCut(m); m.userData.cutDone = m.children.length;

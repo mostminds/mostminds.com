@@ -1014,6 +1014,19 @@ that have no strength of their own get one from their size and what they are mad
 blasts and soldiers cutting a way through break them, but repair crews leave them be. Trees topple away from
 the blow, and plants, fences and clutter caught in a blast are flattened and charred.
 
+### Buildings at unit scale
+
+Houses, halls, towers, shops and every other building in generated maps are 1.6× their old footprint
+(`BUILD_K` in `src/data/structures.js`; the original size is kept as `w0`/`h0`), with strength and line-of-sight
+height grown to match, so a cottage now stands well over a soldier's head. The model is scaled to the new
+footprint and its lanterns, flower boxes and furnished interior are scaled with it. Walls, gates, fences and
+other stretched pieces keep their size, as do the hand-laid carnival, boss, troupe and manor maps. If a
+grown building would overlap something already placed, it falls back to its old size (`small`).
+
+Large units (size 2 or more, or 200+ health, and not flyers) no longer walk around buildings in their way:
+they treat a building on their route as cheap to go through, stop and smash it, and land blows worth
+1.5 + size times a soldier's against structures.
+
 ### Maps and land
 
 Generated maps are a size smaller than before (village and fort 80, castle 96, city 128) and much denser:

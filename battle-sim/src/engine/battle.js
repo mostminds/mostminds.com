@@ -52,8 +52,8 @@ export function prepareDef(def) {
 export function structureFootprint(s) {
   const def = STRUCTURES[s.type];
   const rot = (s.rot || 0) % 2;
-  const len = def.stretch && s.len ? Math.max(1, s.len) : def.w;
-  const wid = def.stretch2 && s.wid ? Math.max(1, s.wid) : def.h; // terraces stretch both ways
+  const len = def.stretch && s.len ? Math.max(1, s.len) : s.small && def.w0 ? def.w0 : def.w;
+  const wid = def.stretch2 && s.wid ? Math.max(1, s.wid) : s.small && def.h0 ? def.h0 : def.h; // terraces stretch both ways
   return { w: rot ? wid : len, h: rot ? len : wid, def };
 }
 
@@ -79,10 +79,17 @@ export function createBattle(scn, roster, seed = 1, shipDefs = {}) {
   // Structures
   // the railway and the balloon masts are planned first: nothing grows where they stand
   const plan = planTransit(b, scn, SCENERY);
-  for (const s of plan ? [...(scn.structures || []), ...plan.extra] : scn.structures || []) {
+  const taken = new Uint8Array(W * H); // what earlier works stand on, so an enlarged building in a hand-placed layout can fall back to its old size
+  for (let s of plan ? [...(scn.structures || []), ...plan.extra] : scn.structures || []) {
     const def = STRUCTURES[s.type];
     if (!def) continue;
-    const { w, h } = structureFootprint(s);
+    let { w, h } = structureFootprint(s);
+    if (def.w0 && !s.small) {
+      let clash = false;
+      for (let y = s.y; y < s.y + h && !clash; y++) for (let x = s.x; x < s.x + w; x++) if (x >= W || y >= H || (x >= 0 && y >= 0 && taken[y * W + x])) { clash = true; break; }
+      if (clash) { s = { ...s, small: true }; ({ w, h } = structureFootprint(s)); }
+    }
+    if (def.blocksMove) for (let y = Math.max(0, s.y); y < Math.min(H, s.y + h); y++) for (let x = Math.max(0, s.x); x < Math.min(W, s.x + w); x++) taken[y * W + x] = 1;
     if (plan && SCENERY.has(s.type) && plan.taken.has(s.y * W + s.x)) continue;
     let wet = false;
     for (let y = s.y; y < s.y + h; y++) for (let x = s.x; x < s.x + w; x++) if (x < 0 || y < 0 || x >= W || y >= H || b.terrain[y * W + x] === DEEP) wet = true;
@@ -1188,6 +1195,8 @@ export function walk(b, u, f, range, stop = null) {
   for (let s = 0; s < steps; s++) {
     const hi = u.y * b.W + u.x;
     const here = f[hi];
+    // a giant does not walk round a house that stands in its way: it goes through it
+    if (s === 0 && bigUnit(u) && u.cd <= 0) { const br = breachTarget(b, u, f, here, 0.25); if (br !== null) { attackStructure(b, u, br); return; } }
     if (here <= (stop ?? Math.max(1, range === 1 ? 1 : range - 1))) return; // close enough for this weapon
     let best = -1, bv = here, bx = 0, by = 0, side = null;
     for (const [dx, dy] of DIRS) {
@@ -1395,7 +1404,8 @@ export function runToEnd(b) {
 
 // ---------- sieges and flight ----------
 // Something breakable touching the unit's footprint that lies on its route
-function breachTarget(b, u, f, here) {
+export const bigUnit = (u) => !u.def.fly && ((u.def.size || 1) >= 2 || u.def.hp >= 200);
+function breachTarget(b, u, f, here, costK = 1) {
   const z = u.def.size, hi = u.y * b.W + u.x;
   let pick = null, pv = here + 0.5 + (z - 1);
   for (let k = 0; k < z; k++) for (const [x, y] of [[u.x + k, u.y - 1], [u.x + k, u.y + z], [u.x - 1, u.y + k], [u.x + z, u.y + k]]) {
@@ -1403,7 +1413,7 @@ function breachTarget(b, u, f, here) {
     const n = y * b.W + x;
     const brk = breakableFor(b, n, u.side);
     if (!brk || (passable(b, n, u.side) && stepOk(b, hi, n))) continue;
-    const v = f[n] + breachCost(brk);
+    const v = f[n] + breachCost(brk) * costK;
     if (v <= pv) { pv = v; pick = b.sid[n] - 1; }
   }
   return pick;
@@ -1412,7 +1422,8 @@ function attackStructure(b, u, idx) {
   if (u.cd > 0) return;
   const st = b.structures[idx];
   const siege = ability(u, 'siege');
-  const mult = siege ? siege.mult : u.def.style === 'melee' ? 0.6 : 0.3;
+  // big creatures and war-beasts batter buildings down: several times a soldier's work, more the bigger they are
+  const mult = Math.max(siege ? siege.mult : u.def.style === 'melee' ? 0.6 : 0.3, bigUnit(u) ? 1.5 + (u.def.size || 1) : 0);
   const dmg = Math.round(b.rng.int(Math.ceil(u.def.max / 3), Math.max(1, u.def.max)) * mult);
   face(u, st.x + st.w / 2 - 0.5, st.y + st.h / 2 - 0.5);
   u.cd = u.def.speed; u.lastAttack = b.tick;
