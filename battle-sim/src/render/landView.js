@@ -210,7 +210,7 @@ export class LandView {
       // a railway laid for a line of supply is drawn as one curving track with the line (see load)
       // a camp's works know their rally point: tents turn their doors to it, ring works face out from it and
       // are built as stoutly as the ring they belong to (campPlace)
-      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, face: s.face, skin: s.skin, tall: s.tall, ...this.campPlace(s, w, h) });
+      const m = s.type === 'rail' && s.line !== undefined ? new THREE.Group() : buildStructure(def, w, h, { x: s.x, y: s.y, side: s.side ?? s.owner ?? null, style: s.style || this.b.style || null, look: s.look || this.b.look || null, biome: s.biome || this.b.biome || null, face: s.face, skin: s.skin, tall: s.tall, jx: s.jx, jy: s.jy, ...this.campPlace(s, w, h) });
       if (s.point !== undefined) m.userData.out = this.campPlace(s, w, h).out;
       // a building enlarged to the scale of the soldiers (structures.js BUILD_K): its model was made for the old footprint
       const grow = def.w0 && !def.weapon ? Math.min(Math.max(w, h) / Math.max(def.w0, def.h0), Math.min(w, h) / Math.min(def.w0, def.h0)) : 1;
@@ -1035,7 +1035,7 @@ export class LandView {
     this.structModels.forEach((m, i) => {
       const s = b.structures[i];
       if (!m || !s || m.userData.cutDone === m.children.length) return;
-      if (STRUCTURES[s.type].level) { m.userData.cutDone = m.children.length; return; }
+      if (STRUCTURES[s.type].level || STRUCTURES[s.type].noCut) { m.userData.cutDone = m.children.length; return; } // noCut: garden ornaments stand whole
       // a building's rooms are furnished the first time its roof can come off
       if (m.userData.inside === undefined) {
         const k = interiorKind(s.type);
