@@ -743,7 +743,10 @@ Vault. The household defends; the host forms up in the south. No railway or ball
     unbroken: each tile of the sweep carries a pier and the wall run on to the next tile (`jx`, `jy` on the piece).
     `tools/smoke.cjs --shots file.json` takes further pictures (`[{post, out}]`) from one run.
   - Furniture, doors, garden pieces and fittings are drawn in fine in `render/props/draynorFine1.js` to
-    `draynorFine3.js`, which replace the plainer builders of the same name. A grain shader on the shared prop material
+    `draynorFine5.js`, which replace the plainer builders of the same name (`draynorFine4.js`: the bat-beasts on
+    the gate towers, gate piers, statues, gilded colossi, pavilions; `draynorFine5.js`: the marble unicorns of the
+    grotto, the four coffin-shaped blood pools of the front parterres each with a black marble blood font, tea house,
+    colonnade, rotunda and planting). A grain shader on the shared prop material
     gives every surface a fine texture up close. `node tools/modelshot.cjs --models drBed,drDesk --out shot.png`
     renders single models and prints their triangle counts.
   - The manor stands deep in a haunted wood. Black firs, hanging oaks, dead and haunted trees fill the map's edges,
