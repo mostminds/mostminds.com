@@ -40,6 +40,7 @@ export const DRAYNOR_STRUCTURES = {
   drOuter:     F('Sandstone wall', 'drOuter', 4, 1, { stretch: true, blocksMove: true, blocksLos: true, losHeight: 3, hp: 1100, color: 0x7a4a3e }),
   drTurret:    F('Bay tower', 'drTurret', 5, 5, { blocksMove: true, blocksLos: true, losHeight: 3, hp: 2400, instanced: false, color: 0x7a4a3e }),
   drRoof:      F('Slate roof', 'drRoof', 4, 4, { stretch: true, stretch2: true, floor: true, instanced: false, color: 0x3a3438 }),
+  drEndBay:    F('End pavilion', 'drEndBay', 12, 2, { blocksMove: true, blocksLos: true, losHeight: 3, hp: 4000, instanced: false, color: 0x9c9078 }),
   drGable:     F('Entrance pavilion', 'drGable', 9, 2, { floor: true, instanced: false, color: 0x7a4a3e }),
   drFloor:     F('Floor', 'drFloor', 4, 4, { stretch: true, stretch2: true, floor: true, color: 0x3a2418 }),
   drVoid:      F('The void', 'drVoid', 4, 4, { stretch: true, stretch2: true, floor: true, blocksMove: true, blocksLos: true, losHeight: 3, color: 0x050408 }),
@@ -453,6 +454,7 @@ export function generateDraynorHouse(ctx) {
   roofAt(0, 0, 25, HD); roofAt(42, 0, 16, HD); roofAt(25, 15, 17, HD - 15);
   for (const tx of [B2.ox - 2, MX - 3, MX + HW - 2, OW.ox + 41]) place0('drTurret', tx, HY + HD - 2, SK({}), true); // bay towers where the wings meet
   place('drGable', HX + 29, HY + HD - 1, SK({}), true);
+  for (const bx of [HX + 4, HX + HW - 16]) place('drEndBay', bx, HY + HD, SK({}), true);   // the end pavilions of the south front
   place('drClockTower', HX + 30, HY + HD - 8, SK({}), true);            // the clock tower over the entrance
   // the Master's Courtyard, in the arms of the U
   {

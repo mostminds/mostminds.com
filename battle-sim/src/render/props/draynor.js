@@ -20,6 +20,17 @@ const GLASS = new THREE.MeshStandardMaterial({ color: 0x9ab8c8, transparent: tru
 const cache = new Map();
 const H = 2.0; // a room's height, under the roof cut (render/roofCut.js) so a storey shows whole
 const STOREY = 2.2;
+const FLOORS = 4; // the house stands four storeys to the parapet: a low ground floor, two tall floors, an attic
+// fine grain on every vertex-coloured surface: streaks along the height and a speckle, fading with distance
+MAT.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrP = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGrP;\nfloat grH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+  { float gf = clamp(1.0 - length(fwidth(vGrP)) * 14.0, 0.0, 1.0);
+    float g1 = grH(floor(vGrP * vec3(70.0, 7.0, 70.0))), g2 = grH(floor(vGrP * 46.0)), g3 = grH(floor(vGrP * vec3(9.0, 60.0, 9.0)));
+    diffuseColor.rgb *= 1.0 + gf * (0.16 * (g1 - 0.5) + 0.10 * (g2 - 0.5) + 0.06 * (g3 - 0.5)); }`);
+};
+MAT.customProgramCacheKey = () => 'drgrain';
 
 // ---------- painted surfaces ----------
 const hasDoc = typeof document !== 'undefined';
@@ -183,8 +194,8 @@ function tex(name) {
   else if (name === 'stone' || name === 'check') t = canvasTex(256, (g, n) => blocks(g, n, '#5a5660', '#2a282e', 6, 3, 0.18));
   else if (name === 'slate') t = canvasTex(256, (g, n) => blocks(g, n, '#2e2c34', '#141218', 5, 2, 0.2));
   else if (name === 'timber') t = canvasTex(256, (g, n) => boards(g, n, '#3a2618', '#1a0e08', 10));
-  else if (name === 'sandstone') t = canvasTex(512, (g, n) => ashlar(g, n, '#8a8880', '#34322e', 14, 0.2, true));
-  else if (name === 'honey') t = canvasTex(512, (g, n) => ashlar(g, n, '#a8a498', '#4e4c44', 12, 0.12, false));
+  else if (name === 'sandstone') t = canvasTex(512, (g, n) => ashlar(g, n, '#9c9078', '#3a342a', 14, 0.2, true));
+  else if (name === 'honey') t = canvasTex(512, (g, n) => ashlar(g, n, '#b8aa88', '#564e3c', 12, 0.12, false));
   else if (name === 'leadD') t = canvasTex(256, (g, n) => leaded(g, n, '#0c1016', '#05070a', 0));
   else if (name === 'leadL') t = canvasTex(256, (g, n) => leaded(g, n, '#c8862a', '#2a1808', 1));
   else if (name === 'leadG') t = canvasTex(256, (g, n) => leaded(g, n, '#3aa85a', '#06200e', 1));
@@ -302,7 +313,7 @@ const vOf = (place, n) => Math.floor(hash(place ? place.x : 0, place ? place.y :
 
 // colours
 const MAHOG = 0x2a140a, WOOD = 0x3e2414, OAKL = 0x6a4a2a, GOLD = 0xb08a3a, BRASS = 0x9a7a3a, IRON = 0x18181c, CRIMSON = 0x6a0a1a, MIDNIGHT = 0x14183a,
-  MARBLE = 0xd8d4cc, BLACKM = 0x1c1a1e, COPPER = 0xb0602a, STONE = 0x6a6670, SAND = 0x7a463a, HONEY = 0xa8a498, SLATE = 0x34323a, OLIVE = 0x6a6a2a,
+  MARBLE = 0xd8d4cc, BLACKM = 0x1c1a1e, COPPER = 0xb0602a, STONE = 0x6a6670, SAND = 0x7a463a, HONEY = 0xb8aa88, SLATE = 0x34323a, OLIVE = 0x6a6a2a,
   SAGE = 0x4a5a2a, BONE = 0xd8d0b8, CREAM = 0xe0d8c4, FLAME = 0xffb24a, BLUEFIRE = 0x6a8aff, ARC = 0xa86aff, AMBER = 0x9a6420, YEW = 0x14301a;
 const BOOKS = [0x6a1a1a, 0x1a3a6a, 0x2a5a2a, 0x8a6a2a, 0x4a1a5a, 0x2a2a2a, 0x7a4a1a];
 
@@ -490,7 +501,7 @@ export const structures = {
   // pilaster strips; a plinth, string courses, a carved frieze and a dentilled cornice run its length, and a pierced
   // parapet with obelisk pinnacles tops it. Ivy, downpipes, lanterns and gargoyles come by chance. Inside, the room's paper.
   drOuter: (def, w, h, place) => {
-    const len = Math.max(w, h), skin = (place && place.skin) || 'crimson', f = faceOf(place), tall = place && place.tall ? 3 : 1, ph = place ? (place.x + place.y) & 1 : 0, vr = vOf(place, 3);
+    const len = Math.max(w, h), skin = (place && place.skin) || 'crimson', f = faceOf(place), tall = place && place.tall ? FLOORS : 1, ph = place ? (place.x + place.y) & 1 : 0, vr = vOf(place, 3);
     return piece(`outer:${len}:${skin}:${tall}:${ph}:${vr}`, (k, kg, tk) => {
       const top = tall * STOREY - 0.2, Z = 0.23;
       k.box(len, top, 0.3, 0, 0, 0.03, 0x3a3834, 1);
@@ -523,8 +534,9 @@ export const structures = {
         }
         // a window bay: three lights wide, the tallest on the first floor
         for (let s = 0; s < tall; s++) {
-          const y0 = s * STOREY + (s === 0 ? 0.62 : 0.34), wh = s === 0 ? 1.22 : s === 1 ? 1.4 : 0.98, v = hv(20 + s);
-          mullion(k, tk, u, y0, 0.8, wh, Z, 3, s === 2 ? 2 : 3, v < 0.2 ? 1 : v < 0.26 ? 2 : 0);
+          const attic = tall > 1 && s === tall - 1, low = tall > 1 && s === 0;
+          const y0 = s * STOREY + (low ? 0.74 : s === 0 ? 0.62 : 0.34), wh = tall === 1 ? 1.22 : low ? 0.92 : attic ? 0.98 : 1.46, v = hv(20 + s);
+          mullion(k, tk, u, y0, 0.8, wh, Z, 3, low || attic ? 2 : 3, v < 0.2 ? 1 : v < 0.26 ? 2 : 0);
           if (s === 1) k.box(0.5, 0.12, 0.05, u, y0 - 0.42, Z + 0.02, HONEY, 0.9).box(0.3, 0.06, 0.07, u, y0 - 0.39, Z + 0.03, 0x6e6a60);
         }
       }
@@ -533,19 +545,19 @@ export const structures = {
   // the bay towers where the wings meet: an octagon of ashlar with a mullioned window in every face of every floor,
   // shafts up its angles, a carved parapet with pinnacles, an ogee cap of lead, an open lantern and a gilt vane
   drTurret: (def, w, h, place) => { const vr = vOf(place, 2); return piece(`turret:${w}:${vr}`, (k, kg, tk) => {
-    const R = w / 2 - 0.2, top = 3 * STOREY + 0.5, ap = R * Math.cos(Math.PI / 8);
+    const R = w / 2 - 0.2, top = FLOORS * STOREY + 0.5, ap = R * Math.cos(Math.PI / 8);
     const oct = new THREE.CylinderGeometry(R, R, top, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(0, top / 2, 0); tk.geo(planarUV(oct, 2.6), 'sandstone');
     const base = new THREE.CylinderGeometry(R + 0.1, R + 0.16, 0.34, 8); base.rotateY(Math.PI / 8); base.translate(0, 0.17, 0); tk.geo(planarUV(base, 1.4), 'honey');
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2, put = (g) => g.rotateY(a);
-      for (let s = 0; s < 3; s++) { const v = hash(s * 8 + i + vr * 40, 5); mullion(k, tk, 0, s * STOREY + (s ? 0.36 : 0.62), 0.9, s === 0 ? 1.22 : s === 1 ? 1.4 : 1.1, ap + 0.01, 2, s === 2 ? 2 : 3, v < 0.26 ? 1 : v < 0.33 ? 2 : 0, put); }
+      for (let s = 0; s < FLOORS; s++) { const v = hash(s * 8 + i + vr * 40, 5); mullion(k, tk, 0, s * STOREY + (s ? 0.36 : 0.74), 0.9, s === 0 ? 0.92 : s === FLOORS - 1 ? 1.1 : 1.46, ap + 0.01, 2, s === 0 || s === FLOORS - 1 ? 2 : 3, v < 0.26 ? 1 : v < 0.33 ? 2 : 0, put); }
       const ca = a + Math.PI / 8; k.cyl(0.07, 0.08, top, Math.sin(ca) * (R + 0.02), 0, Math.cos(ca) * (R + 0.02), HONEY, 1.05, 5);
       pinnacle(k, Math.sin(ca) * (R + 0.02), top + 0.5, Math.cos(ca) * (R + 0.02), 0.7, 0.1);
       { const g = bx(R * 0.765, 0.3, 0.05, 0, top - 0.42, ap + 0.03); tk.geo(planarUV(g, 0.3).rotateY(a), 'strap'); }
       for (let u = -0.6; u <= 0.61; u += 0.2) { const b = new THREE.CylinderGeometry(0.03, 0.05, 0.4, 5); b.translate(u, top + 0.26, ap - 0.02); k.add(b.rotateY(a), HONEY, 0.92); }
       k.add(bx(R * 0.8, 0.05, 0.14, 0, top + 0.46, ap - 0.02).rotateY(a), HONEY, 1.05);
     }
-    for (let s = 1; s <= 3; s++) { const y = s < 3 ? s * STOREY - 0.1 : top - 0.06, band = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.13, 8); band.rotateY(Math.PI / 8); band.translate(0, y, 0); tk.geo(planarUV(band, 1.4), 'honey'); }
+    for (let s = 1; s <= FLOORS; s++) { const y = s < FLOORS ? s * STOREY - 0.1 : top - 0.06, band = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.13, 8); band.rotateY(Math.PI / 8); band.translate(0, y, 0); tk.geo(planarUV(band, 1.4), 'honey'); }
     const spire = ogee(R - 0.1, 3.6, 8); spire.rotateY(Math.PI / 8); spire.translate(0, top + 0.06, 0); tk.geo(planarUV(spire, 1.4), 'roof', { rough: 0.6 });
     const y1 = top + 3.2;
     k.cyl(0.62, 0.7, 0.16, 0, y1, 0, HONEY, 1, 8);
@@ -560,7 +572,7 @@ export const structures = {
   drRoof: (def, w, h) => {
     const alongZ = h >= w, L = alongZ ? h : w, Wd = alongZ ? w : h;
     return piece(`roof:${L}x${Wd}`, (k, kg, tk) => {
-      const base = 3 * STOREY - 0.2, rise = Math.min(6, Wd * 0.42), half = Wd / 2 + 0.35;
+      const base = FLOORS * STOREY - 0.2, rise = Math.min(6, Wd * 0.42), half = Wd / 2 + 0.35;
       const slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
       for (const sgn of [1, -1]) {
         const g = new THREE.BoxGeometry(L + 0.3, 0.12, slope); g.translate(0, 0, -slope / 2); g.rotateX(-sgn * ang); if (sgn < 0) g.rotateY(Math.PI); g.translate(0, base + rise, 0);
@@ -599,46 +611,95 @@ export const structures = {
       }
     }, alongZ ? 1 : 0);
   },
-  // the entrance front: a doorcase of paired columns under a carved entablature and balcony, a canted oriel of two
-  // storeys over it, the family's arms, lanterns by the door, buttress piers with obelisks, a shaped gable above
+  // the frontispiece: the arched door between two slim octagonal turrets with ogee caps and spikes, a canted oriel
+  // of three tiers rising over the door to a lettered parapet, the family's arms on its corbel, lanterns, steps.
+  // The clock tower rises behind it.
   drGable: (def, w, h) => piece(`gable:${w}x${h}`, (k, kg, tk) => {
-    const top = 3 * STOREY, z = 0.4, hw = (w - 2) / 2;
+    const top = FLOORS * STOREY, z = 0.4, hw = (w - 2) / 2;
     tk.box('sandstone', w - 2, top, 0.5, 0, 0, z, 2.6);
-    const door = archGeo(4.2, 3.0, 2.0, 0.6); door.translate(0, 0, z + 0.05); tk.geo(planarUV(door, 1.4), 'honey');
-    // the doorcase
-    for (const sx of [-1, 1]) for (const dx of [2.45, 3.05]) {
-      k.box(0.44, 0.6, 0.44, sx * dx, 0, z + 0.55, 0x7e7a70).cyl(0.14, 0.17, 2.3, sx * dx, 0.6, z + 0.55, 0x9a968a, 1, 10).box(0.4, 0.14, 0.4, sx * dx, 2.9, z + 0.55, HONEY, 1.05);
-      for (const y of [1.2, 1.9]) k.cyl(0.18, 0.18, 0.1, sx * dx, y, z + 0.55, HONEY, 0.9, 10);
+    const door = archGeo(4.0, 3.0, 2.0, 0.6); door.translate(0, 0, z + 0.05); tk.geo(planarUV(door, 1.4), 'honey');
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (i + 0.5) / 9, vs = bx(0.14, 0.3, 0.1, 0, 0, 0); vs.rotateZ(a - Math.PI / 2); vs.translate(Math.cos(a) * 1.75, 2.0 + Math.sin(a) * 0.95, z + 0.4); k.add(vs, HONEY, i % 2 ? 1.1 : 0.9); }
+    { const en = bx(4.3, 0.34, 0.5, 0, 3.06, z + 0.35); tk.geo(planarUV(en, 0.34), 'strap'); }
+    k.box(4.5, 0.08, 0.7, 0, 3.4, z + 0.4, HONEY, 1.1).box(w - 3, 0.07, 1.5, 0, 0, z + 1.0, 0x6e6a62).box(w - 4, 0.07, 1.1, 0, 0.07, z + 0.8, 0x7a766c);
+    // the turrets either side of the door
+    for (const sx of [-1, 1]) {
+      const tx = sx * 2.75, tz = z + 0.4, R = 0.72, th = top + 2.3, ap = R * Math.cos(Math.PI / 8);
+      const oct = new THREE.CylinderGeometry(R, R * 1.06, th, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(tx, th / 2, tz); tk.geo(planarUV(oct, 2.6), 'sandstone');
+      const ft = new THREE.CylinderGeometry(R + 0.12, R + 0.2, 0.4, 8); ft.rotateY(Math.PI / 8); ft.translate(tx, 0.2, tz); tk.geo(planarUV(ft, 1.4), 'honey');
+      for (let s = 1; s <= FLOORS; s++) { const b = new THREE.CylinderGeometry(R + 0.09, R + 0.09, 0.12, 8); b.rotateY(Math.PI / 8); b.translate(tx, s * STOREY - 0.1, tz); tk.geo(planarUV(b, 1.4), 'honey'); }
+      for (const a of [-Math.PI / 4, 0, Math.PI / 4, sx * Math.PI / 2]) {
+        const put = (g) => { g.rotateY(a); g.translate(tx, 0, tz); return g; };
+        for (let s = 0; s < FLOORS; s++) { k.add(put(bx(0.2, s === 0 ? 0.6 : 1.1, 0.03, 0, s * STOREY + (s === 0 ? 1.0 : 0.5), ap + 0.01)), 0x101216); k.add(put(bx(0.3, 0.06, 0.08, 0, s * STOREY + (s === 0 ? 1.62 : 1.62), ap + 0.03)), HONEY, 1.1); k.add(put(bx(0.3, 0.05, 0.08, 0, s * STOREY + (s === 0 ? 0.94 : 0.44), ap + 0.03)), HONEY, 1.05); }
+        { const g = bx(R * 0.765, 0.3, 0.04, 0, top + 1.5, ap + 0.02); tk.geo(put(planarUV(g, 0.3)), 'strap'); }
+      }
+      for (const y of [top + 1.35, top + 1.86]) { const b = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.1, 8); b.rotateY(Math.PI / 8); b.translate(tx, y, tz); tk.geo(planarUV(b, 1.4), 'honey'); }
+      for (let i = 0; i < 8; i++) { const ca = (i / 8) * Math.PI * 2 + Math.PI / 8; pinnacle(k, tx + Math.sin(ca) * (R + 0.04), th, tz + Math.cos(ca) * (R + 0.04), 0.36, 0.06); }
+      const cap = ogee(R + 0.04, 1.9, 8); cap.rotateY(Math.PI / 8); cap.translate(tx, th, tz); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
+      k.cyl(0.02, 0.07, 1.3, tx, th + 1.85, tz, IRON, 1, 5).cone(0.07, 0.2, tx, th + 3.1, tz, GILT, 1, 4);
+      lantern(k, kg, tx - sx * 0.2, 1.9, tz + ap * 0.92);
+      k.box(0.5, 0.5, 0.5, sx * 4.0, 0, z + 1.2, 0x7e7a70).cyl(0.2, 0.12, 0.3, sx * 4.0, 0.5, z + 1.2, 0x8e8a80, 1, 8); potBall(k, sx * 4.0, 0.78, z + 1.2, 0.8);
     }
-    { const en = bx(w - 2.2, 0.36, 0.7, 0, 3.04, z + 0.45); tk.geo(planarUV(en, 0.36), 'strap'); }
-    k.box(w - 1.9, 0.08, 0.86, 0, 3.4, z + 0.47, HONEY, 1.1);
-    for (let u = -hw + 0.3; u <= hw - 0.29; u += 0.22) if (Math.abs(u) > 1.45) k.cyl(0.035, 0.055, 0.42, u, 3.48, z + 0.8, HONEY, 0.92, 5);
-    for (const sx of [-1, 1]) k.box(hw - 1.5, 0.06, 0.14, sx * (hw + 1.4) / 2, 3.9, z + 0.8, HONEY, 1.05);
-    for (const sx of [-1, 1]) { lantern(k, kg, sx * 1.75, 1.9, z + 0.3); k.box(0.5, 0.5, 0.5, sx * 3.9, 0, z + 1.2, 0x7e7a70).cyl(0.2, 0.12, 0.3, sx * 3.9, 0.5, z + 1.2, 0x8e8a80, 1, 8).ball(0.26, sx * 3.9, 1.0, z + 1.2, YEW, 1, 1.1); }
-    k.box(w - 3, 0.07, 1.5, 0, 0, z + 1.0, 0x6e6a62).box(w - 4, 0.07, 1.1, 0, 0.07, z + 0.8, 0x7a766c);
-    // the oriel
-    const oc = z + 0.2, R = 1.45, ap = R * Math.cos(Math.PI / 8), oy = 3.48, oh = 2 * STOREY - 1.0;
+    // the oriel over the door
+    const oc = z + 0.2, R = 1.5, ap = R * Math.cos(Math.PI / 8), oy = 3.48, oh = top - oy + 0.1;
     const bay = new THREE.CylinderGeometry(R, R, oh, 8, 1, false); bay.rotateY(Math.PI / 8); bay.translate(0, oy + oh / 2, oc); tk.geo(planarUV(bay, 2.6), 'sandstone');
     const cb = new THREE.CylinderGeometry(R + 0.1, 0.5, 0.6, 8); cb.rotateY(Math.PI / 8); cb.translate(0, oy - 0.3, oc); tk.geo(planarUV(cb, 1.4), 'honey');
+    { const cg = new THREE.PlaneGeometry(0.8, 0.8); cg.translate(0, oy - 0.02, oc + R + 0.02); tk.geo(cg, 'carve'); }
+    const tiers = [[oy + 0.3, 0.62, 2, 0], [2 * STOREY + 0.3, 1.5, 3, 1], [3 * STOREY + 0.3, 1.3, 3, 2]];
     for (const a of [-Math.PI / 4, 0, Math.PI / 4]) {
       const put = (g) => { g.rotateY(a); g.translate(0, 0, oc); return g; };
-      mullion(k, tk, 0, oy + 0.25, 0.86, 1.25, ap + 0.01, 2, 3, a === 0 ? 1 : 0, put); mullion(k, tk, 0, oy + 1.95, 0.86, 1.1, ap + 0.01, 2, 2, a === 0 ? 2 : 1, put);
-      { const g = bx(R * 0.765, 0.26, 0.05, 0, oy + oh - 0.3, ap + 0.03); tk.geo(put(planarUV(g, 0.26)), 'strap'); }
+      for (const [y0, wh, rows, lit] of tiers) mullion(k, tk, 0, y0, 0.9, wh, ap + 0.01, 2, rows, a === 0 ? lit : lit === 1 ? 1 : 0, put);
+      { const g = bx(R * 0.765, 0.46, 0.05, 0, top + 0.16, ap + 0.03); tk.geo(put(planarUV(g, 0.46)), 'strap'); }
+      k.add(put(bx(R * 0.8, 0.07, 0.16, 0, top + 0.62, ap + 0.02)), HONEY, 1.08);
     }
-    for (const y of [oy, oy + 1.72, oy + oh]) { const b = new THREE.CylinderGeometry(R + 0.1, R + 0.1, 0.1, 8); b.rotateY(Math.PI / 8); b.translate(0, y, oc); tk.geo(planarUV(b, 1.4), 'honey'); }
-    const ocap = ogee(R, 1.2, 8); ocap.rotateY(Math.PI / 8); ocap.translate(0, oy + oh + 0.05, oc); tk.geo(planarUV(ocap, 1.4), 'roof', { rough: 0.6 });
-    // the flanking lights, the arms
-    for (const sx of [-1, 1]) for (const s of [1, 2]) mullion(k, tk, sx * 2.55, s * STOREY + (s === 1 ? 1.5 : 0.4), 0.8, s === 1 ? 0.9 : 1.2, z + 0.25, 2, 2, hash(s, sx + 3) < 0.5 ? 1 : 0);
-    { const cg = new THREE.PlaneGeometry(1.5, 1.5); cg.translate(0, top + 1.3, z + 0.27); tk.geo(cg, 'carve'); }
-    tk.geo(planarUV(shapedGable(hw, 3.3, 0.5).translate(0, top, z), 2.6), 'sandstone');
-    k.box(hw * 0.62, 0.08, 0.6, 0, top + 3.1, z, HONEY, 1.1); pinnacle(k, 0, top + 3.76, z, 1.1, 0.14);
+    for (const y of [oy, 2 * STOREY - 0.08, 3 * STOREY - 0.08, top, top + 0.1]) { const b = new THREE.CylinderGeometry(R + 0.1, R + 0.1, 0.1, 8); b.rotateY(Math.PI / 8); b.translate(0, y, oc); tk.geo(planarUV(b, 1.4), 'honey'); }
+    for (let i = 0; i < 4; i++) { const ca = -3 * Math.PI / 8 + i * Math.PI / 4; pinnacle(k, Math.sin(ca) * (R + 0.02), top + 0.66, oc + Math.cos(ca) * (R + 0.02), 0.5, 0.08); }
+    // the lettered parapet across the front, the outer piers
+    for (const sx of [-1, 1]) { const g = bx(hw - 1.4, 0.46, 0.05, sx * (hw + 1.5) / 2 + sx * 0.0, top + 0.16, z + 0.3); tk.geo(planarUV(g, 0.46), 'strap'); k.box(hw - 1.3, 0.07, 0.3, sx * (hw + 1.5) / 2, top + 0.62, z + 0.2, HONEY, 1.08); }
     for (const sx of [-1, 1]) {
-      tk.box('honey', 0.56, top + 0.7, 0.56, sx * hw, 0, z + 0.02, 1.4);
-      for (const y of [2.2, 4.4, top + 0.3]) k.box(0.68, 0.1, 0.68, sx * hw, y, z + 0.02, HONEY, 1.08);
-      pinnacle(k, sx * hw, top + 0.7, z + 0.02, 1.3, 0.2); pinnacle(k, sx * hw * 0.66, top + 3.3 * 0.54, z, 0.6, 0.1);
+      tk.box('honey', 0.5, top + 0.7, 0.5, sx * hw, 0, z + 0.02, 1.4);
+      for (let s = 1; s <= FLOORS; s++) k.box(0.62, 0.1, 0.62, sx * hw, s * STOREY - 0.1, z + 0.02, HONEY, 1.08);
+      pinnacle(k, sx * hw, top + 0.7, z + 0.02, 1.2, 0.18);
     }
-    for (let u = -len2(w) ; u <= len2(w); u += 0.25) k.box(0.1, 0.08, 0.1, u, top - 0.14, z + 0.3, HONEY, 0.9);
+    for (let u = -hw + 0.3; u <= hw - 0.29; u += 0.25) k.box(0.1, 0.08, 0.1, u, top - 0.14, z + 0.3, HONEY, 0.9);
     k.box(w - 1.9, 0.12, 0.62, 0, top - 0.06, z + 0.02, HONEY, 1.08);
+  }),
+  // an end pavilion of the south front: a projecting bay with great grids of leaded lights on the two tall floors,
+  // an octagonal turret with an ogee cap at each corner, a carved cresting and a shaped gable over it
+  drEndBay: (def, w, h) => piece(`endbay:${w}x${h}`, (k, kg, tk) => {
+    const top = FLOORS * STOREY, d = h - 0.4, Z = d / 2, bw = w - 2.6;
+    tk.box('sandstone', bw, top, d, 0, 0, 0, 2.6);
+    tk.box('honey', bw + 0.1, 0.34, d + 0.1, 0, 0, 0, 1.4);
+    for (let s = 1; s < FLOORS; s++) tk.box('honey', bw + 0.06, 0.1, d + 0.06, 0, s * STOREY - 0.12, 0, 1.4);
+    mullion(k, tk, 0, 0.74, 3.6, 0.92, Z, 6, 2, 0);
+    mullion(k, tk, 0, STOREY + 0.3, bw - 2.6, 1.6, Z, 8, 3, 1); mullion(k, tk, 0, 2 * STOREY + 0.3, bw - 2.6, 1.56, Z, 8, 3, 0); mullion(k, tk, 0, 3 * STOREY + 0.3, bw - 4.2, 1.0, Z, 6, 2, 2);
+    for (const sx of [-1, 1]) { tk.box('honey', 0.4, top - 0.6, 0.08, sx * (bw / 2 - 0.75), 0.3, Z + 0.02, 1.4); for (let s = 1; s <= FLOORS; s++) k.box(0.5, 0.07, 0.14, sx * (bw / 2 - 0.75), s * STOREY - (s === FLOORS ? 0.72 : 0.24), Z + 0.03, HONEY, 1.08); }
+    for (const sx of [-1, 1]) for (const s of [1, 2]) { const cg = new THREE.PlaneGeometry(0.44, 0.44); cg.translate(sx * (bw / 2 - 0.75), s * STOREY + 1.1, Z + 0.07); tk.geo(cg, 'carve'); }
+    { const fr = bx(bw, 0.34, 0.05, 0, top - 0.58, Z + 0.01); tk.geo(planarUV(fr, 0.34), 'strap'); }
+    for (let u = -bw / 2 + 0.125; u < bw / 2; u += 0.25) k.box(0.1, 0.08, 0.1, u, top - 0.24, Z + 0.05, HONEY, 0.9);
+    tk.box('honey', bw + 0.1, 0.18, d + 0.3, 0, top - 0.16, 0, 1.4);
+    // the cresting and the gable
+    { const fr = bx(bw, 0.5, 0.06, 0, top + 0.02, Z - 0.1); tk.geo(planarUV(fr, 0.5), 'strap'); }
+    tk.geo(planarUV(shapedGable(bw * 0.36, 3.2, 0.4).translate(0, top + 0.5, Z - 0.25), 2.6), 'sandstone');
+    mullion(k, tk, 0, top + 0.9, 1.5, 0.9, Z - 0.05, 3, 2, 0);
+    { const cg = new THREE.PlaneGeometry(0.8, 0.8); cg.translate(0, top + 2.5, Z - 0.04); tk.geo(cg, 'carve'); }
+    pinnacle(k, 0, top + 0.5 + 3.2 * 1.14, Z - 0.25, 1.0, 0.13); for (const sx of [-1, 1]) { pinnacle(k, sx * bw * 0.36, top + 0.5 + 3.2 * 0.16, Z - 0.25, 0.7, 0.11); pinnacle(k, sx * bw * 0.36 * 0.66, top + 0.5 + 3.2 * 0.54, Z - 0.25, 0.55, 0.09); pinnacle(k, sx * (bw / 2 - 0.75), top + 0.52, Z - 0.1, 0.7, 0.1); }
+    const rg = new THREE.CylinderGeometry(2.6, 2.6, d + 2, 3, 1); rg.rotateX(Math.PI / 2); rg.rotateZ(Math.PI); rg.scale(1, 0.8, 1); rg.translate(0, top + 1.4, -1.2); tk.geo(planarUV(rg, 1.6), 'roof', { rough: 0.6 });
+    // the corner turrets
+    for (const sx of [-1, 1]) {
+      const tx = sx * (w / 2 - 0.85), tz = Z - 0.5, R = 0.82, th = top + 1.9, ap = R * Math.cos(Math.PI / 8);
+      const oct = new THREE.CylinderGeometry(R, R * 1.05, th, 8, 1, false); oct.rotateY(Math.PI / 8); oct.translate(tx, th / 2, tz); tk.geo(planarUV(oct, 2.6), 'sandstone');
+      const ft = new THREE.CylinderGeometry(R + 0.12, R + 0.2, 0.4, 8); ft.rotateY(Math.PI / 8); ft.translate(tx, 0.2, tz); tk.geo(planarUV(ft, 1.4), 'honey');
+      for (let s = 1; s <= FLOORS; s++) { const b = new THREE.CylinderGeometry(R + 0.09, R + 0.09, 0.12, 8); b.rotateY(Math.PI / 8); b.translate(tx, s * STOREY - 0.1, tz); tk.geo(planarUV(b, 1.4), 'honey'); }
+      for (const a of [0, sx * Math.PI / 4, sx * Math.PI / 2]) {
+        const put = (g) => { g.rotateY(a); g.translate(tx, 0, tz); return g; };
+        for (let s = 0; s < FLOORS; s++) { k.add(put(bx(0.22, s === 0 ? 0.6 : 1.1, 0.03, 0, s * STOREY + (s === 0 ? 1.0 : 0.5), ap + 0.01)), 0x101216); k.add(put(bx(0.32, 0.06, 0.08, 0, s * STOREY + 1.62, ap + 0.03)), HONEY, 1.1); }
+        { const g = bx(R * 0.765, 0.3, 0.04, 0, top + 1.1, ap + 0.02); tk.geo(put(planarUV(g, 0.3)), 'strap'); }
+      }
+      for (const y of [top + 0.95, top + 1.46]) { const b = new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.1, 8); b.rotateY(Math.PI / 8); b.translate(tx, y, tz); tk.geo(planarUV(b, 1.4), 'honey'); }
+      for (let i = 0; i < 8; i++) { const ca = (i / 8) * Math.PI * 2 + Math.PI / 8; pinnacle(k, tx + Math.sin(ca) * (R + 0.04), th, tz + Math.cos(ca) * (R + 0.04), 0.36, 0.06); }
+      const cap = ogee(R + 0.04, 2.1, 8); cap.rotateY(Math.PI / 8); cap.translate(tx, th, tz); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
+      k.cyl(0.02, 0.07, 1.2, tx, th + 2.05, tz, IRON, 1, 5).cone(0.07, 0.2, tx, th + 3.2, tz, GILT, 1, 4);
+    }
   }),
   // floors: a patterned surface laid flat; runners and rugs are stretched over their piece
   drFloor: (def, w, h, place) => {
@@ -1176,7 +1237,7 @@ export const structures = {
   // ---- after the family's pictures: the clock tower, the gatehouse, the pavilions, the grotto, the dock ----
   // the clock tower over the entrance: it springs from the roof line, four faces, an open belfry, an ogee cap
   drClockTower: () => piece('clocktower', (k, kg, tk) => {
-    const b = 3 * STOREY - 0.2;
+    const b = FLOORS * STOREY - 0.2;
     tk.box('sandstone', 4.4, 5.2, 4.4, 0, b, 0, 2.2);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { tk.box('honey', 0.7, 6.0, 0.7, sx * 2.2, b, sz * 2.2, 1.4); const c = ogee(0.5, 1.3, 8); c.translate(sx * 2.2, b + 6.0, sz * 2.2); tk.geo(planarUV(c, 1.4), 'roof', { rough: 0.6 }); k.ball(0.08, sx * 2.2, b + 7.4, sz * 2.2, GOLD); }
     tk.box('honey', 4.8, 0.25, 4.8, 0, b + 5.2, 0, 1.4);
@@ -1202,8 +1263,22 @@ export const structures = {
       mullion(k, tk, 0, b + 0.3, 1.5, 1.2, 2.21, 3, 2, f2 === 0 ? 2 : 0, put);
       for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2, g = bx(0.05, 0.16, 0.02, 0, 0.98, 0.02); g.rotateZ(t); g.translate(0, b + 3.4, 2.23); k.add(put(g), IRON); }
     }
-    const cap = ogee(1.9, 3.0, 8); cap.translate(0, y1 + 2.7, 0); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
-    k.cyl(0.04, 0.04, 1.2, 0, y1 + 5.6, 0, IRON, 1, 6).box(0.6, 0.05, 0.05, 0, y1 + 6.4, 0, IRON).ball(0.09, 0, y1 + 6.85, 0, GOLD);
+    // arches between the belfry columns, a balustrade at their feet, an urn on each angle
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8, put = (g) => { g.translate(0, 0, 1.48); g.rotateY(a); return g; };
+      const ar = archGeo(1.25, 0.75, 0.1, 0.22); ar.translate(0, y1 + 1.85, 0); tk.geo(planarUV(put(ar), 1.4), 'honey'); k.add(put(archGeo(0.95, 0.56, 0.05, 0.26).translate(0, y1 + 1.84, 0)), 0x0e1014);
+      for (let u = -0.4; u <= 0.41; u += 0.2) { const bl = new THREE.CylinderGeometry(0.025, 0.04, 0.34, 5); bl.translate(u, y1 + 0.17, 0.12); k.add(put(bl), HONEY, 0.92); }
+      k.add(put(bx(1.2, 0.05, 0.1, 0, y1 + 0.34, 0.12)), HONEY, 1.05);
+      const ca = (i / 8) * Math.PI * 2; k.cyl(0.07, 0.11, 0.3, Math.cos(ca) * 1.95, y1 + 2.85, Math.sin(ca) * 1.95, HONEY, 1, 6).cone(0.09, 0.3, Math.cos(ca) * 1.95, y1 + 3.15, Math.sin(ca) * 1.95, HONEY, 1.05, 6);
+    }
+    const drum = new THREE.CylinderGeometry(1.5, 1.7, 0.7, 8); drum.translate(0, y1 + 3.05, 0); tk.geo(planarUV(drum, 2.6), 'sandstone');
+    const cap = ogee(1.75, 3.2, 8); cap.translate(0, y1 + 3.4, 0); tk.geo(planarUV(cap, 1.4), 'roof', { rough: 0.6 });
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; for (let j = 0; j < 5; j++) { const t = j / 5, pr = [1.82, 1.66, 1.2, 0.72, 0.42][j]; k.box(0.09, 0.09, 0.09, Math.cos(a) * pr, y1 + 3.45 + t * 2.6, Math.sin(a) * pr, 0x50525a, 1.1); } }
+    // the cupola on the dome, the vane
+    const y2 = y1 + 6.45;
+    k.cyl(0.42, 0.5, 0.14, 0, y2, 0, HONEY, 1, 8); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.cyl(0.03, 0.04, 0.6, Math.cos(a) * 0.34, y2 + 0.14, Math.sin(a) * 0.34, HONEY, 1, 5); }
+    k.cyl(0.46, 0.42, 0.1, 0, y2 + 0.74, 0, HONEY, 1.05, 8); const cp = ogee(0.44, 0.9, 8); cp.translate(0, y2 + 0.84, 0); tk.geo(planarUV(cp, 1.4), 'roof', { rough: 0.6 });
+    k.cyl(0.025, 0.035, 1.3, 0, y2 + 1.7, 0, IRON, 1, 5).box(0.6, 0.04, 0.04, 0, y2 + 2.5, 0, IRON).box(0.04, 0.04, 0.6, 0, y2 + 2.5, 0, IRON).tilt(0.5, 0.2, 0.02, 0, y2 + 2.7, 0, 0, 0.5, GILT).cone(0.06, 0.18, 0, y2 + 3.0, 0, GILT, 1, 4);
   }),
   // a gate tower: a rusticated pier in three diminishing stages, an oculus in each face, a bronze beast crouched on top
   drGateTower: () => piece('gatetower', (k, kg, tk) => {

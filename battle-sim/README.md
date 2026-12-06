@@ -722,7 +722,16 @@ Vault. The household defends; the host forms up in the south. No railway or ball
     plinth, string courses, a carved strapwork frieze, a dentilled cornice and a pierced parapet with obelisk
     pinnacles; carved arms, ivy, downpipes, wall lanterns and gargoyles by chance. The roofs end in shaped gables,
     carry stone gablets along the eaves and arcaded chimney stacks; the bay towers have a window in every face, a
-    lead ogee cap and an open lantern; the entrance has a columned doorcase, a two-storey oriel and the family's arms.
+    lead ogee cap and an open lantern.
+  - The house stands four storeys to the parapet (`FLOORS` in render/props/draynor.js): a low ground floor, two tall
+    floors and an attic, in a warm honey stone. The frontispiece has the arched door between two slim octagonal
+    turrets with ogee caps, and a canted oriel of three tiers over it. An end pavilion (`drEndBay`) projects at each
+    end of the south front: great grids of leaded lights, a corner turret either side, a shaped gable above. The clock
+    tower has arches and a balustrade in its belfry, a ribbed dome and a cupola.
+  - Furniture, doors, garden pieces and fittings are drawn in fine in `render/props/draynorFine1.js` to
+    `draynorFine3.js`, which replace the plainer builders of the same name. A grain shader on the shared prop material
+    gives every surface a fine texture up close. `node tools/modelshot.cjs --models drBed,drDesk --out shot.png`
+    renders single models and prints their triangle counts.
   - The manor stands deep in a haunted wood. Black firs, hanging oaks, dead and haunted trees fill the map's edges,
     and the wood runs on past the edge of the map into the fog (scenery only: `deepWood` in render/props/draynor.js),
     with ground mist, will-o'-the-wisps and eyes in the dark.
@@ -1027,9 +1036,7 @@ whatever is burning. Rain soaks the ground: it turns darker and glossy enough to
 
 ### Roofs, floors and interiors
 
-The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (when the camera looks down on the action from close by, roofs, upper
-floors, trees and other tall things come off across the view; tipped toward the horizon, below about 45 degrees, or
-pulled back past about 80 tiles, the opening closes and the roofs stand whole) or **Always** (every building on the field). The Floor selector picks the height plane in view: Auto
+The Roofs selector in the top bar takes roofs off: **Never**, **Selective** (from any angle, roofs, upper floors, trees and other tall things come off round the point the camera looks at and along the whole line of sight back to the camera, so panning round a building keeps the fighting in view; pulled back past about 64 tiles the opening narrows, and by 88 it has closed and the roofs stand whole) or **Always** (every building on the field). The Floor selector picks the height plane in view: Auto
 cuts just under the eaves of a one-storey house, and 0 to 3 raise the cut a storey at a time, so the floors above
 the one being looked at, and anyone standing on them, are hidden. The walls are cut through cleanly and their
 tops are shaded as a capped trim; the cut is a shader patch on the buildings' materials (`src/render/roofCut.js`),
