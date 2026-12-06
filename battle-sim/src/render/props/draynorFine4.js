@@ -282,9 +282,9 @@ export default function fine(K, base) {
     t.add(orb(0.04, 0, 0.49, 0.2, 1, 0.5, 1.4, 6, 4), 0x2a0c0a, 1);
     for (const sx of [-1, 1]) {
       sub(t, { x: sx * 0.08, y: 0.63, z: 0.08, rz: -sx * 0.3, ry: sx * 0.3 }, (e) => e.add(ear(0.26, 0.075), BRZ, 1.08));
-      kg.add(orb(0.02, sx * 0.055, 0.585, 0.2, 1, 1, 1, 6, 4), 0xe01808, 1);
+      kg.add(orb(0.028, sx * 0.055, 0.585, 0.205, 1, 1, 1, 6, 4), 0xe01808, 1);
       t.add(spike([sx * 0.025, 0.5, 0.26], [sx * 0.025, 0.45, 0.265], 0.01, 4), BRZ_HI, 1.1);
-      for (let i = -1; i <= 1; i++) B(sweep([[sx * 0.08 + i * 0.035, 0.05, 0.06], [sx * 0.08 + i * 0.045, 0.03, 0.16], [sx * 0.08 + i * 0.045, -0.05, 0.19]], [0.022, 0.02, 0.006], 4, { n: 3, c0: 0, c1: 0 }), 1.1);
+      for (const i of [-0.7, 0.7]) B(sweep([[sx * 0.08 + i * 0.035, 0.05, 0.06], [sx * 0.08 + i * 0.045, 0.03, 0.16], [sx * 0.08 + i * 0.045, -0.05, 0.19]], [0.022, 0.02, 0.006], 4, { n: 3, c0: 0, c1: 0 }), 1.1);
       // the folded wing: the arm up to the wrist at the shoulder, the fingers hanging, the membrane in folds between
       const Sh = [sx * 0.15, 0.44, 0.0], Wr = [sx * 0.2, 0.62, -0.06], T = [[sx * 0.1, 0.04, 0.14], [sx * 0.24, 0.02, 0.02], [sx * 0.2, 0.06, -0.14], [sx * 0.04, 0.1, -0.2]];
       B(sweep([Sh, [sx * 0.25, 0.4, -0.02], Wr], [0.04, 0.035, 0.025], 5, { per: 2 }), 1.05);
@@ -311,7 +311,7 @@ export default function fine(K, base) {
       const cg = new THREE.PlaneGeometry(0.62, 0.62); cg.translate(0, 1.5, 0.87); tk.geo(put(cg), 'carve');
     }
     for (const sx of [-1, 1]) { const cg = new THREE.PlaneGeometry(0.7, 0.7); cg.translate(0, 2.3, 0.89); cg.rotateY(sx * Math.PI / 2); tk.geo(cg, 'carve'); }
-    const top = cornice(k, tk, 1.66, 3.0, 6, 0.62); // 3.36
+    const top = cornice(k, tk, 1.66, 3.0, 5, 0.62); // 3.36
     tk.box(SS, 1.36, 0.26, 1.36, 0, top, 0, 2.2); tk.box(HN, 1.46, 0.06, 1.46, 0, top + 0.26, 0, 1.4);
     k.add(frus(1.4, 0.92, 0.26, 0, top + 0.32, 0), HONEY, 1.0); tk.box(HN, 0.92, 0.12, 0.92, 0, top + 0.58, 0, 1.4); tk.box(HN, 1.0, 0.05, 1.0, 0, top + 0.7, 0, 1.4);
         // the urn
@@ -410,23 +410,23 @@ export default function fine(K, base) {
    * eyes under lids, cheeks, lips, ears, the neck; hair 'bun', 'long', 'curls', 'laurel' or none. hi: finer, for a colossus
    */
   const head = (k, o, hex, hair = 'bun', hi = false) => sub(k, o, (t) => {
-    const ws = hi ? 18 : 10, hs = hi ? 12 : 8, f = hi ? 1 : 0, B = (g, kk = 1) => t.add(g, hex, kk);
+    const ws = hi ? 16 : 10, hs = hi ? 10 : 8, f = hi ? 1 : 0, B = (g, kk = 1) => t.add(g, hex, kk);
     B(orb(1, 0, 0.12, -0.08, 0.84, 0.98, 1.0, ws, hs));
     B(orb(0.78, 0, -0.32, 0.14, 0.86, 1.0, 0.92, ws, hs));
     B(orb(0.3, 0, -0.9, 0.5, 1.1, 0.8, 0.9, 6 + f * 4, 4 + f * 2), 1.02);
-    B(sweep([[-0.6, 0.14, 0.6], [-0.3, 0.22, 0.83], [0, 0.18, 0.9], [0.3, 0.22, 0.83], [0.6, 0.14, 0.6]], 0.1, 5 + f, { per: 2, c0: 0.5, c1: 0.5 }), 1.04);
+    B(sweep([[-0.6, 0.14, 0.6], [-0.3, 0.22, 0.83], [0, 0.18, 0.9], [0.3, 0.22, 0.83], [0.6, 0.14, 0.6]], 0.1, 4 + f * 2, { per: 2, c0: 0, c1: 0 }), 1.04);
     B(sweep([[0, 0.2, 0.84], [0, -0.08, 0.98], [0, -0.3, 1.05]], [[0.09, 0.1], [0.1, 0.12], [0.15, 0.13]], 5 + f * 3, { per: 2, c0: 0 }), 1.05);
     for (const sx of [-1, 1]) {
       B(orb(0.085, sx * 0.13, -0.33, 0.98, 1, 0.8, 1, 5, 3), 1.0);
-      t.add(orb(0.16, sx * 0.34, 0.0, 0.8, 1.15, 0.55, 0.5, 6 + f * 2, 4), hex, 0.66); B(orb(0.11, sx * 0.34, -0.01, 0.84, 1.2, 0.6, 0.6, 6 + f * 2, 4), 0.98);
-      if (hi) B(orb(0.26, sx * 0.42, -0.3, 0.46, 1, 1.1, 0.9, 8, 5), 1.0);
+      t.add(orb(0.16, sx * 0.34, 0.0, 0.8, 1.15, 0.55, 0.5, 6 + f * 2, 4), hex, 0.78); B(orb(0.11, sx * 0.34, -0.01, 0.84, 1.2, 0.6, 0.6, 6 + f * 2, 4), 0.98);
+      if (hi) B(orb(0.26, sx * 0.42, -0.3, 0.46, 1, 1.1, 0.9, 6, 4), 1.0);
       B(orb(0.22, sx * 0.82, -0.12, -0.02, 0.35, 1, 0.7, 6, 4), 0.96);
     }
     B(orb(0.2, 0, -0.55, 0.77, 1.25, 0.34, 0.6, 6 + f * 2, 4), 0.8); B(orb(0.18, 0, -0.67, 0.75, 1.1, 0.42, 0.6, 6 + f * 2, 4), 0.94);
     B(sweep([[0, -0.7, -0.12], [0, -1.75, -0.24]], [0.44, 0.52], 8 + f * 4, { n: 2, c0: 0, c1: 0 }));
     if (!hair) return;
     const H = (g, kk = 0.86) => t.add(g, hex, kk);
-    H(orb(1.07, 0, 0.2, -0.27, 0.86, 0.96, 1.0, ws, hs));
+    H(orb(1.07, 0, 0.2, -0.27, 0.86, 0.96, 1.0, hi ? 12 : 10, 8));
     if (hair === 'bun') {
       H(orb(0.42, 0, 0.55, -1.12, 1, 1, 1, 8, 6), 0.92);
       for (const sx of [-1, 1]) H(sweep([[sx * 0.5, 0.75, 0.5], [sx * 0.86, 0.2, 0.25], [sx * 0.8, -0.35, -0.3], [sx * 0.3, 0.2, -1.1]], [0.16, 0.2, 0.2, 0.16], 5, { per: 2 }), 0.92);
@@ -435,17 +435,17 @@ export default function fine(K, base) {
       for (const sx of [-1, 1]) H(sweep([[sx * 0.55, 0.7, 0.45], [sx * 0.9, 0.0, 0.2], [sx * 0.9, -1.0, 0.1], [sx * 0.75, -2.1, 0.4]], [0.2, 0.26, 0.26, 0.1], 6, { per: 2 }), 0.94);
     } else {
       // curls: knobs over the skull, clear of the face
-      const n = hi ? 46 : 26;
-      for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.55, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.35 && y < 0.62) continue; H(orb(hi ? 0.24 : 0.28, x * 0.9, 0.2 + y * 1.0, -0.27 + z * 1.04, 1, 1, 1, hi ? 6 : 5, hi ? 4 : 3), 0.84 + hash(i, 3) * 0.2); }
-      if (hair === 'laurel') for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) {
-        const a = ((i + r * 0.5) / 16) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); if (s > 0.93) continue;
-        const lf = orb(0.3, 0, 0, 0, 0.36, 0.2, 1, 5, 3); lf.rotateX(r ? 0.5 : -0.5); lf.rotateY(-a + (c > 0 ? -1.2 : 1.2) + Math.PI / 2); lf.rotateX(-0.35); t.add(at(lf, c * 0.98, 0.52 + s * 0.38 + (r ? 0.12 : 0), -0.2 + s * 1.12), hex, 1.12);
+      const n = hi ? 30 : 22;
+      for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.55, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.35 && y < 0.62) continue; H(orb(hi ? 0.27 : 0.3, x * 0.9, 0.2 + y * 1.0, -0.27 + z * 1.04, 1, 1, 1, hi ? 5 : 4, 3), 0.84 + hash(i, 3) * 0.2); }
+      if (hair === 'laurel') for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
+        const a = ((i + r * 0.5) / 12) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); if (s > 0.93) continue;
+        const lf = orb(0.3, 0, 0, 0, 0.36, 0.2, 1, 4, 2); lf.rotateX(r ? 0.5 : -0.5); lf.rotateY(-a + (c > 0 ? -1.2 : 1.2) + Math.PI / 2); lf.rotateX(-0.35); t.add(at(lf, c * 0.98, 0.52 + s * 0.38 + (r ? 0.12 : 0), -0.2 + s * 1.12), hex, 1.12);
       }
     }
   });
   /** an arm: shoulder, elbow, wrist and a hand; r its thickness */
   const arm = (t, hex, sh, el, wr, r = 0.05, kk = 1) => {
-    t.add(sweep([sh, el, wr], [r * 1.2, r, r * 0.72], 7, { per: 3 }), hex, kk).add(orb(r * 1.3, sh[0], sh[1], sh[2], 1, 1, 1, 6, 4), hex, kk);
+    t.add(sweep([sh, el, wr], [r * 1.2, r, r * 0.72], 6, { per: 3, c0: 0 }), hex, kk).add(orb(r * 1.3, sh[0], sh[1], sh[2], 1, 1, 1, 6, 4), hex, kk);
     const d = V(wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]).normalize(); t.add(orb(r * 1.0, wr[0] + d.x * r, wr[1] + d.y * r, wr[2] + d.z * r, 1, 1.25, 0.8, 6, 4), hex, kk * 1.04);
   };
   /** a full sleeve hanging open from the forearm */
@@ -461,12 +461,12 @@ export default function fine(K, base) {
    * primaries and two rows of shorter coverts laid over them on both faces. open: 0 folded, 1 half spread
    */
   const fwing = (t, hex, open = 0) => {
-    const arc = [[0, 0], [0.14, 0.3], [0.3, 0.4], [0.46, 0.3 + open * 0.14], [0.56 + open * 0.14, 0.08 + open * 0.3]];
+    const arc = [[0, 0], [0.14, 0.3], [0.3, 0.4], [0.46, 0.3 + open * 0.1], [0.56 + open * 0.06, 0.08 + open * 0.16]];
     const P = (s) => { const f = s * (arc.length - 1), i = Math.min(arc.length - 2, Math.floor(f)), u = f - i; return [arc[i][0] + (arc[i + 1][0] - arc[i][0]) * u, arc[i][1] + (arc[i + 1][1] - arc[i][1]) * u]; };
-    t.add(sweep(arc.map(([x, y]) => [x, y, 0]), [0.06, 0.055, 0.05, 0.04, 0.025], 6, { per: 2 }), hex, 1.08);
-    for (let i = 0; i < 9; i++) { const s = 0.1 + i * 0.11, [x, y] = P(s), L = 0.62 + 0.5 * s + open * 0.2 * s, dx = 0.04 + (0.12 + open * 0.9) * s * s; t.add(feather([x, y - 0.02, 0], [x + dx * L, y - L, 0], 0.062), hex, i % 2 ? 0.86 : 0.96); }
-    for (let i = 0; i < 8; i++) { const s = 0.08 + i * 0.12, [x, y] = P(s), L = 0.4 + 0.12 * s, dx = 0.04 + (0.1 + open * 0.6) * s * s; for (const z of [0.022, -0.022]) t.add(feather([x, y, z], [x + dx * L, y - L, z * 1.2], 0.055, 0.01), hex, 1.0 + (i % 2) * 0.08); }
-    for (let i = 0; i < 6; i++) { const s = 0.06 + i * 0.16, [x, y] = P(s), L = 0.2 + 0.04 * s, dx = 0.03 + 0.12 * s; for (const z of [0.04, -0.04]) t.add(feather([x, y + 0.02, z], [x + dx * L, y - L, z], 0.05, 0.01), hex, 1.14); }
+    t.add(sweep(arc.map(([x, y]) => [x, y, 0]), [0.06, 0.055, 0.05, 0.04, 0.025], 5, { per: 2, c0: 0 }), hex, 1.08);
+    for (let i = 0; i < 8; i++) { const s = 0.1 + i * 0.125, [x, y] = P(s), L = 0.62 + 0.5 * s + open * 0.1 * s, dx = 0.04 + (0.12 + open * 0.3) * s * s; t.add(feather([x, y - 0.02, 0], [x + dx * L, y - L, 0], 0.062), hex, i % 2 ? 0.86 : 0.96); }
+    for (let i = 0; i < 7; i++) { const s = 0.08 + i * 0.14, [x, y] = P(s), L = 0.4 + 0.12 * s, dx = 0.04 + (0.1 + open * 0.25) * s * s; for (const z of [0.022, -0.022]) t.add(feather([x, y, z], [x + dx * L, y - L, z * 1.2], 0.055, 0.01), hex, 1.0 + (i % 2) * 0.08); }
+    for (let i = 0; i < 5; i++) { const s = 0.08 + i * 0.19, [x, y] = P(s), L = 0.2 + 0.04 * s, dx = 0.03 + 0.12 * s; for (const z of [0.04]) t.add(feather([x, y + 0.02, z], [x + dx * L, y - L, z], 0.05, 0.01), hex, 1.14); }
   };
 
   // ---------- the garden statues ----------
@@ -561,11 +561,10 @@ export default function fine(K, base) {
     if (v === 4) kg.add(flat(at(new THREE.CylinderGeometry(0.05, 0.046, 0.12, 6), 0.37, 2.345, 0.19)), 0xffc870, 0.95);
   }, f);
   out.drStatue = (def, w, h, place) => statue(vOf(place, 5), faceOf(place));
-  for (let v = 0; v < 5; v++) out['f4Statue' + v] = () => statue(v, 0);
 
   // ---------- the gilded sculpture ----------
   const GILT_D = 0xa88430;
-  const gilding = (seed = 0) => ({ alt: 0x86621e, amt: 0.3, sc: 3.2, ao: 0.6, hi: 0.22, seed, max: 0.6 });
+  const gilding = (seed = 0) => ({ alt: 0x7a5a1c, amt: 0.34, sc: 3.2, ao: 0.7, hi: 0.35, seed, max: 0.6 });
   /** a panelled stone pedestal, w wide, its die from y0 up hd, the arms carved on each face; returns the top */
   const pedestal = (k, tk, w, hd, arms = 4) => {
     tk.box(HN, w + 0.4, 0.2, w + 0.4, 0, 0, 0, 1.4); k.add(frus(w + 0.34, w + 0.08, 0.1, 0, 0.2, 0), HONEY, 1.05);
@@ -581,35 +580,34 @@ export default function fine(K, base) {
   };
   // a gilded herald on a carved pedestal: winged Fame in a long robe, her head thrown back to a long trumpet hung with a
   // banner, a wreath held out in her other hand
-  out.drGiltFigure = (def, w, h, place) => { const v = vOf(place, 2); return piece(`f4:giltfig:${v}`, (k, kg, tk) => {
+  const giltFig = (v, f) => piece(`f4:giltfig:${v}`, (k, kg, tk) => {
     const top = pedestal(k, tk, 1.3, 1.2); // 1.75
-    sub(k, { y: top, fin: gilding(v) }, (b) => { drape(b, lathe([[0.56, 0], [0.58, 0.05], [0.5, 0.1], [0.42, 0.16], [0.001, 0.17]], 20), GILT, 0.9, 10, 0.05); });
+    sub(k, { y: top, fin: gilding(v) }, (b) => { drape(b, lathe([[0.56, 0], [0.58, 0.05], [0.5, 0.1], [0.42, 0.16], [0.001, 0.17]], 16), GILT, 0.9, 8, 0.05); });
     sub(k, { y: top + 0.15, s: 1.5, sx: v ? -1 : 1, ry: v ? 0.3 : -0.3, fin: gilding(v + 3) }, (t) => {
       const G = GILT, D = GILT_D;
       skirt(t, G, 0.33, 1.0, 7, 0.9);
-      t.add(sweep([[0.02, 0.02, 0.2], [0.03, 0.03, 0.34]], [[0.05, 0.035], [0.035, 0.02]], 6, { n: 2 }), G, 1.05); // a foot under the hem
       trunk(t, G);
-      for (const sx of [-1, 1]) t.add(orb(0.062, sx * 0.075, 1.15, 0.095, 1, 0.9, 0.8, 8, 5), G, 1.04);
+      for (const sx of [-1, 1]) t.add(orb(0.062, sx * 0.075, 1.15, 0.095, 1, 0.9, 0.8, 6, 4), G, 1.04);
       t.add(lathe([[0.17, 0.92], [0.185, 0.96], [0.165, 1.0]], 14), D, 1.1);
       { const sa = lathe([[0.2, 0.98], [0.22, 1.1], [0.2, 1.24], [0.1, 1.32]], 20); sa.scale(1, 1, 0.72); drape(t, sa, G, 0.96, 5, 0.06, 0.4); } // the fold of her mantle on the breast
       head(t, { y: 1.52, z: 0.0, s: 0.115, rx: -0.3, ry: 0.15 }, G, 'curls');
       { const tr = new THREE.TorusGeometry(0.105, 0.016, 5, 16); tr.rotateX(Math.PI / 2 - 0.3 - 0.2); t.add(at(tr, 0, 1.585, -0.035), D, 1.25); } // her fillet
       // the trumpet, from her lips up and out
       const m0 = V(0.01, 1.475, 0.105), d = V(0.22, 0.52, 0.82).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), Pt = (s) => [m0.x + d.x * s, m0.y + d.y * s, m0.z + d.z * s];
-      const tg = lathe([[0.02, 0], [0.024, 0.015], [0.011, 0.04], [0.012, 0.3], [0.014, 0.62], [0.02, 0.8], [0.036, 0.9], [0.065, 0.96], [0.1, 0.99]], 10); tg.applyQuaternion(q); t.add(at(tg, m0.x, m0.y, m0.z), G, 1.1);
+      const tg = lathe([[0.02, 0], [0.024, 0.015], [0.011, 0.04], [0.012, 0.3], [0.014, 0.62], [0.02, 0.8], [0.036, 0.9], [0.065, 0.96], [0.1, 0.99]], 8); tg.applyQuaternion(q); t.add(at(tg, m0.x, m0.y, m0.z), G, 1.1);
       { const bell = new THREE.CircleGeometry(0.07, 10); bell.rotateX(-Math.PI / 2); bell.translate(0, 0.965, 0); bell.applyQuaternion(q); t.add(at(bell, m0.x, m0.y, m0.z), 0x3a2808, 1); }
-      for (const s of [0.3, 0.62]) { const kn = orb(0.022, 0, s, 0, 1, 0.7, 1, 6, 4); kn.applyQuaternion(q); t.add(at(kn, m0.x, m0.y, m0.z), D, 1.2); }
+      for (const s of [0.3, 0.62]) { const kn = orb(0.022, 0, s, 0, 1, 0.7, 1, 5, 3); kn.applyQuaternion(q); t.add(at(kn, m0.x, m0.y, m0.z), D, 1.2); }
       arm(t, G, [0.17, 1.26, 0.0], [0.3, 1.28, 0.2], Pt(0.3), 0.046);
       // the banner hung from it
-      { const A = Pt(0.42), Bb = Pt(0.8); t.add(grid(5, 5, (u, vv) => { const p = L3(A, Bb, u); return [p[0] + Math.sin(u * 5 + vv * 3) * 0.03 * vv, p[1] - vv * 0.34, p[2] + Math.cos(u * 6 + vv * 2) * 0.03 * vv - vv * 0.04]; }), D, 1.12); for (let i = 0; i < 4; i++) { const p = L3(A, Bb, (i + 0.5) / 4); t.add(spike([p[0], p[1] - 0.33, p[2] - 0.04], [p[0], p[1] - 0.4, p[2] - 0.05], 0.015, 4), G, 1.1); } }
+      { const A = Pt(0.42), Bb = Pt(0.8); t.add(grid(4, 4, (u, vv) => { const p = L3(A, Bb, u); return [p[0] + Math.sin(u * 5 + vv * 3) * 0.03 * vv, p[1] - vv * 0.34, p[2] + Math.cos(u * 6 + vv * 2) * 0.03 * vv - vv * 0.04]; }), D, 1.12); for (let i = 0; i < 4; i++) { const p = L3(A, Bb, (i + 0.5) / 4); t.add(spike([p[0], p[1] - 0.33, p[2] - 0.04], [p[0], p[1] - 0.4, p[2] - 0.05], 0.015, 4), G, 1.1); } }
       // the wreath held out
       arm(t, G, [-0.17, 1.26, 0.0], [-0.33, 1.08, 0.06], [-0.44, 0.94, 0.26], 0.046);
-      sub(t, { x: -0.47, y: 0.82, z: 0.3, rx: 0.3, ry: 0.5 }, (wr) => { wr.add(new THREE.TorusGeometry(0.1, 0.02, 5, 14), D, 1.1); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, lf = orb(0.045, 0, 0, 0, 0.45, 1, 0.3, 5, 3); lf.rotateZ(a + 0.6); wr.add(at(lf, Math.cos(a) * 0.105, Math.sin(a) * 0.105, i % 2 ? 0.015 : -0.015), G, 1.1); } });
+      sub(t, { x: -0.47, y: 0.82, z: 0.3, rx: 0.3, ry: 0.5 }, (wr) => { wr.add(new THREE.TorusGeometry(0.1, 0.02, 4, 10), D, 1.1); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, lf = orb(0.045, 0, 0, 0, 0.45, 1, 0.3, 4, 2); lf.rotateZ(a + 0.6); wr.add(at(lf, Math.cos(a) * 0.105, Math.sin(a) * 0.105, i % 2 ? 0.015 : -0.015), G, 1.1); } });
       // the wings, half spread
-      for (const sx of [-1, 1]) sub(t, { sx }, (m) => sub(m, { x: 0.05, y: 1.13, z: -0.11, ry: 0.5, rx: -0.12, rz: 0.2, s: 1.0 }, (wg) => fwing(wg, G, 1)));
+      for (const sx of [-1, 1]) sub(t, { sx }, (m) => sub(m, { x: 0.05, y: 1.13, z: -0.11, ry: 0.75, rx: -0.12, rz: 0.2, s: 0.8 }, (wg) => fwing(wg, G, 1)));
     });
-  }, faceOf(place)); };
-  for (let v = 0; v < 2; v++) out['f4Fig' + v] = () => out.drGiltFigure(null, 2, 2, { x: v ? 0 : 3, y: v ? 0 : 5 });
+  }, f);
+  out.drGiltFigure = (def, w, h, place) => giltFig(vOf(place, 2), faceOf(place));
 
   // a gilded colossal head and shoulders on a panelled plinth: laurelled, draped, on a turned socle
   out.drGiltBust = () => piece('f4:giltbust', (k, kg, tk) => {
@@ -618,13 +616,12 @@ export default function fine(K, base) {
       const G = GILT, D = GILT_D;
       t.add(lathe([[0.44, 0], [0.46, 0.04], [0.32, 0.1], [0.27, 0.2], [0.36, 0.3], [0.4, 0.33], [0.3, 0.37]], 16), G, 0.95);
       // the breast and shoulders, cut off in a curve, the mantle laid over them in folds and knotted on one shoulder
-      t.add(orb(0.72, 0, 0.8, -0.02, 1, 0.64, 0.56, 18, 10), G, 1);
-      for (const sx of [-1, 1]) t.add(orb(0.3, sx * 0.5, 0.98, -0.02, 1.1, 0.8, 0.95, 10, 6), G, 1.03);
-      for (let i = 0; i < 6; i++) { const o = i * 0.085; t.add(sweep([[-0.56 + o * 0.5, 1.12 - o * 0.6, 0.16 + o * 0.2], [-0.2 + o, 0.98 - o * 1.3, 0.38], [0.3 + o * 0.6, 0.72 - o * 1.2, 0.36 - o * 0.3], [0.62, 0.62 - o * 0.6, 0.12 - o * 0.4]], [0.05, 0.06, 0.055, 0.04], 5, { per: 2 }), i % 2 ? G : D, 1.08); }
-      for (let i = 0; i < 4; i++) { const o = i * 0.09; t.add(sweep([[-0.55 + o * 0.4, 1.1 - o * 0.5, -0.2 - o * 0.2], [-0.1 + o, 0.95 - o * 1.2, -0.4], [0.5, 0.75 - o, -0.3]], [0.05, 0.06, 0.04], 5, { per: 2 }), i % 2 ? D : G, 1.04); }
+      t.add(orb(0.72, 0, 0.8, -0.02, 1, 0.64, 0.56, 14, 8), G, 1);
+      for (const sx of [-1, 1]) t.add(orb(0.3, sx * 0.5, 0.98, -0.02, 1.1, 0.8, 0.95, 8, 5), G, 1.03);
+      for (let i = 0; i < 5; i++) { const o = i * 0.1; t.add(sweep([[-0.56 + o * 0.5, 1.12 - o * 0.6, 0.16 + o * 0.2], [-0.2 + o, 0.98 - o * 1.3, 0.38], [0.3 + o * 0.6, 0.72 - o * 1.2, 0.36 - o * 0.3], [0.62, 0.62 - o * 0.6, 0.12 - o * 0.4]], [0.05, 0.065, 0.06, 0.04], 4, { per: 2, c0: 0, c1: 0 }), i % 2 ? G : D, 1.08); }
+      for (let i = 0; i < 3; i++) { const o = i * 0.12; t.add(sweep([[-0.55 + o * 0.4, 1.1 - o * 0.5, -0.2 - o * 0.2], [-0.1 + o, 0.95 - o * 1.2, -0.4], [0.5, 0.75 - o, -0.3]], [0.05, 0.07, 0.04], 4, { per: 2, c0: 0, c1: 0 }), i % 2 ? D : G, 1.04); }
       t.add(orb(0.1, -0.5, 1.14, 0.12, 1, 0.8, 1, 8, 5), D, 1.2).add(orb(0.05, -0.5, 1.2, 0.14, 1, 1, 1, 6, 4), G, 1.2);
       head(t, { y: 1.76, z: 0.02, s: 0.36, ry: 0.22, rx: -0.04 }, G, 'laurel', true);
-      for (const sx of [-1, 1]) t.add(sweep([[sx * 0.1, 1.24, 0.14], [sx * 0.07, 1.34, 0.17], [sx * 0.11, 1.5, 0.1]], [0.03, 0.04, 0.02], 5, { per: 2 }), G, 1.05); // the cords of the neck
     });
   });
 
@@ -632,26 +629,25 @@ export default function fine(K, base) {
   const scallop = (r, cup = 0.25, n = 9) => grid(4, n * 2, (u, vv) => { const a = (vv - 0.5) * 2.5, rr = r * u * (1 + 0.06 * Math.cos(vv * n * 2 * Math.PI)); return [Math.sin(a) * rr, cup * r * u * u + 0.035 * r * u * Math.cos(vv * n * 2 * Math.PI), Math.cos(a) * rr]; });
   /** a sea-horse: a horse to the shoulder, rearing out of the rock with its forelegs pawing, and a fish's tail coiled behind. Looks to +z */
   const seahorse = (t, hex, dk) => {
-    t.add(sweep([[0, 0.12, -0.22], [0, 0.5, 0.05], [0, 0.78, 0.22]], [[0.2, 0.25], [0.2, 0.23], [0.14, 0.17]], 7, { per: 2, c0: 0 }), hex, 1);
-    t.add(sweep([[0, 0.74, 0.2], [0, 1.02, 0.3], [0, 1.2, 0.44]], [[0.13, 0.17], [0.1, 0.13], [0.085, 0.1]], 7, { per: 2, c0: 0 }), hex, 1.02);
+    t.add(sweep([[0, 0.12, -0.22], [0, 0.5, 0.05], [0, 0.8, 0.22], [0, 1.03, 0.3], [0, 1.2, 0.44]], [[0.2, 0.25], [0.2, 0.23], [0.13, 0.18], [0.1, 0.13], [0.085, 0.1]], 7, { n: 7, c0: 0 }), hex, 1);
     t.add(sweep([[0, 1.22, 0.4], [0, 1.14, 0.62], [0, 1.05, 0.8]], [[0.09, 0.105], [0.07, 0.08], [0.052, 0.055]], 7, { n: 3 }), hex, 1.04);
     for (const sx of [-1, 1]) {
-      t.add(orb(0.085, sx * 0.045, 1.13, 0.48, 1, 1.1, 1, 6, 4), hex, 1.02).add(orb(0.022, sx * 0.082, 1.2, 0.55, 1, 1, 1, 5, 3), dk, 0.5);
+      t.add(orb(0.085, sx * 0.045, 1.13, 0.48, 1, 1.1, 1, 5, 3), hex, 1.02).add(orb(0.022, sx * 0.082, 1.2, 0.55, 1, 1, 1, 4, 2), dk, 0.5);
       t.add(spike([sx * 0.06, 1.28, 0.38], [sx * 0.09, 1.42, 0.36], 0.035, 4), hex, 1.06);
       t.add(sweep([[sx * 0.13, 0.55, 0.12], [sx * 0.16, 0.64, 0.45], [sx * 0.15, 0.38, 0.56]], [0.08, 0.05, 0.035], 5, { n: 4, c0: 0, c1: 0 }), hex, 1).add(orb(0.05, sx * 0.15, 0.35, 0.57, 1, 0.9, 1.1, 5, 3), dk, 1);
     }
     // the mane, a ragged crest
     t.add(grid(5, 2, (u, vv) => { const p = L3([0, 0.8, 0.06], [0, 1.3, 0.34], u); return [Math.sin(u * 9) * 0.03 * vv, p[1] + vv * 0.03, p[2] - vv * (0.1 + 0.06 * Math.abs(Math.sin(u * 8)))]; }), dk, 1.05);
-    t.add(sweep([[0, 0.2, -0.2], [0.22, 0.1, -0.5], [0.5, 0.2, -0.62], [0.64, 0.48, -0.46], [0.52, 0.68, -0.3]], [0.2, 0.15, 0.1, 0.06, 0.03], 5, { n: 6, c0: 0, c1: 0 }), hex, 0.96);
-    t.add(grid(3, 4, (u, vv) => { const a = (vv - 0.5) * 2.0, r = 0.26 * u * (1 - 0.35 * Math.cos(a * 1.5)); return [0.52 - Math.cos(a) * r * 0.3 - u * 0.05, 0.68 + Math.cos(a) * r * 0.9, -0.3 + Math.sin(a) * r]; }), dk, 1.08);
+    t.add(sweep([[0, 0.2, -0.2], [0.22, 0.1, -0.5], [0.5, 0.2, -0.62], [0.64, 0.48, -0.46], [0.52, 0.68, -0.3]], [0.2, 0.15, 0.1, 0.06, 0.03], 5, { n: 5, c0: 0, c1: 0 }), hex, 0.96);
+    t.add(grid(2, 3, (u, vv) => { const a = (vv - 0.5) * 2.0, r = 0.26 * u * (1 - 0.35 * Math.cos(a * 1.5)); return [0.52 - Math.cos(a) * r * 0.3 - u * 0.05, 0.68 + Math.cos(a) * r * 0.9, -0.3 + Math.sin(a) * r]; }), dk, 1.08);
   };
   /** a dolphin of the old sort: head down, a bulging brow, the tail thrown up over its back. Looks to +z */
   const dolphin = (t, hex, dk) => {
     t.add(sweep([[0, 0.86, -0.02], [0, 0.72, -0.2], [0, 0.42, -0.12], [0, 0.2, 0.1], [0, 0.1, 0.34]], [0.03, 0.07, 0.12, 0.14, 0.07], 6, { n: 8, c0: 0 }), hex, 1);
-    t.add(orb(0.11, 0, 0.24, 0.18, 1, 0.9, 1, 6, 4), hex, 1.05);
+    t.add(orb(0.11, 0, 0.24, 0.18, 1, 0.9, 1, 5, 3), hex, 1.05);
     t.add(grid(2, 4, (u, vv) => { const a = (vv - 0.5) * 2.2, r = 0.22 * u * (1 - 0.4 * Math.cos(a * 1.6)); return [Math.sin(a) * r, 0.86 + Math.cos(a) * r * 0.8, -0.02 + u * 0.06 + Math.cos(a) * r * 0.4]; }), dk, 1.08);
     t.add(spike([0, 0.5, -0.2], [0, 0.56, -0.42], 0.06, 4), dk, 1.05);
-    for (const sx of [-1, 1]) t.add(spike([sx * 0.1, 0.22, 0.06], [sx * 0.26, 0.12, -0.02], 0.05, 4), dk, 1.05).add(orb(0.022, sx * 0.09, 0.26, 0.26, 1, 1, 1, 5, 3), dk, 0.45);
+    for (const sx of [-1, 1]) t.add(spike([sx * 0.1, 0.22, 0.06], [sx * 0.26, 0.12, -0.02], 0.05, 4), dk, 1.05).add(orb(0.022, sx * 0.09, 0.26, 0.26, 1, 1, 1, 4, 2), dk, 0.45);
   };
   // the gilded fountain: a stone drum standing in the pool, rockwork on it with four sea-horses plunging out between four
   // dolphins, a gadrooned shell-bowl above brimming over, and in it a nymph lifting a scallop from which the jet springs
@@ -660,7 +656,7 @@ export default function fine(K, base) {
     sub(k, { fin: { ...lichen(4), ao: 0.35 } }, (t) => {
       t.add(lathe([[1.4, -0.3], [1.46, -0.26], [1.44, 0.16], [1.52, 0.22], [1.52, 0.31], [1.45, 0.36], [0.001, 0.38]], 20), 0x7e7a70, 1);
       // the rockwork
-      for (const [x, y, z, r, sy] of [[0, 0.7, 0, 0.62, 1.2], [0.42, 0.52, 0.3, 0.42, 0.9], [-0.4, 0.5, 0.36, 0.44, 0.8], [-0.36, 0.52, -0.4, 0.46, 0.9], [0.4, 0.5, -0.38, 0.42, 0.85], [0, 1.1, 0, 0.36, 1.0]]) { const g = new THREE.IcosahedronGeometry(r, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.82 + 0.36 * n3(p.getX(i) * 4 + x * 9, p.getY(i) * 4 + r * 20, p.getZ(i) * 4 + z * 9); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } t.add(flat(at(g, x, y, z)), 0x6a665c, 0.9 + r * 0.2); }
+      for (const [x, y, z, r, sy] of [[0, 0.7, 0, 0.64, 1.25], [0.42, 0.52, 0.3, 0.42, 0.9], [-0.4, 0.5, 0.36, 0.44, 0.8], [-0.36, 0.52, -0.4, 0.46, 0.9], [0.4, 0.5, -0.38, 0.42, 0.85]]) { const g = new THREE.IcosahedronGeometry(r, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.82 + 0.36 * n3(p.getX(i) * 4 + x * 9, p.getY(i) * 4 + r * 20, p.getZ(i) * 4 + z * 9); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } t.add(flat(at(g, x, y, z)), 0x6a665c, 0.9 + r * 0.2); }
     });
     sub(k, { fin: gilding(6) }, (t) => {
       for (let i = 0; i < 4; i++) {
@@ -671,13 +667,11 @@ export default function fine(K, base) {
       }
       // the stem and the shell-bowl
       t.add(lathe([[0.3, 1.2], [0.2, 1.32], [0.16, 1.44], [0.24, 1.52]], 12), G, 0.95);
-      drape(t, lathe([[0.2, 1.5], [0.5, 1.56], [0.82, 1.68], [0.98, 1.82], [1.0, 1.87], [0.94, 1.86], [0.8, 1.76]], 36), G, 1, 12, (y) => 0.05 * Math.min(1, (y - 1.5) / 0.15), 0, 0, 0, 0.4);
+      drape(t, lathe([[0.2, 1.5], [0.5, 1.56], [0.82, 1.68], [0.98, 1.82], [1.0, 1.87], [0.94, 1.86], [0.8, 1.76]], 30), G, 1, 10, (y) => 0.05 * Math.min(1, (y - 1.5) / 0.15), 0, 0, 0, 0.4);
       // the nymph in the bowl
       sub(t, { y: 1.8, s: 0.78 }, (f) => {
-        f.add(orb(0.3, 0, 0.0, 0, 1, 0.5, 1, 10, 5), D, 0.95);
-        skirt(f, G, 0.27, 1.0, 6, 0.3);
+        skirt(f, G, 0.27, 1.0, 6, 0.3, 1.02, 30);
         trunk(f, G);
-        for (const sx of [-1, 1]) f.add(orb(0.06, sx * 0.075, 1.15, 0.095, 1, 0.9, 0.8, 6, 4), G, 1.04);
         f.add(lathe([[0.17, 0.92], [0.185, 0.96], [0.165, 1.0]], 12), D, 1.1);
         head(f, { y: 1.52, s: 0.115, rx: -0.12 }, G, 'bun');
         for (const sx of [-1, 1]) arm(f, G, [sx * 0.17, 1.26, 0], [sx * 0.3, 1.46, 0.05], [sx * 0.13, 1.74, 0.04], 0.045);
@@ -686,11 +680,10 @@ export default function fine(K, base) {
     });
     // water: brimming in the bowl, falling from its lip in threads, spouting from the dolphins, and the jet
     { const wtr = new THREE.CircleGeometry(0.95, 20); wtr.rotateX(-Math.PI / 2); wtr.translate(0, 1.845, 0); kg.add(wtr, 0x3a6a70, 0.6); }
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.26, c = Math.sin(a), s = Math.cos(a); kg.add(sweep([[c * 0.99, 1.86, s * 0.99], [c * 1.1, 1.6, s * 1.1], [c * 1.16, 0.4, s * 1.16]], [0.02, 0.016, 0.01], 3, { n: 4, c0: 0, c1: 0 }), WAT, 0.55); }
-    for (let i = 0; i < 4; i++) { const b = (i / 4) * Math.PI * 2, c = Math.sin(b), s = Math.cos(b); kg.add(sweep([[c * 1.38, 0.46, s * 1.38], [c * 1.62, 0.6, s * 1.62], [c * 1.85, 0.3, s * 1.85], [c * 1.95, -0.25, s * 1.95]], [0.03, 0.026, 0.02, 0.012], 4, { n: 6, c0: 0, c1: 0 }), WAT, 0.55); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39, c = Math.sin(a), s = Math.cos(a); kg.add(sweep([[c * 0.99, 1.86, s * 0.99], [c * 1.1, 1.6, s * 1.1], [c * 1.16, 0.4, s * 1.16]], [0.02, 0.016, 0.01], 3, { n: 4, c0: 0, c1: 0 }), WAT, 0.55); }
+    for (let i = 0; i < 4; i++) { const b = (i / 4) * Math.PI * 2, c = Math.sin(b), s = Math.cos(b); kg.add(sweep([[c * 1.38, 0.46, s * 1.38], [c * 1.56, 0.58, s * 1.56], [c * 1.7, 0.3, s * 1.7], [c * 1.76, -0.25, s * 1.76]], [0.03, 0.026, 0.02, 0.012], 4, { n: 6, c0: 0, c1: 0 }), WAT, 0.55); }
     kg.add(sweep([[0, 3.25, -0.06], [0, 4.0, -0.02], [0, 4.7, 0]], [0.06, 0.04, 0.012], 5, { n: 4, c0: 0 }), WAT, 0.55);
   });
 
-  out.f4Beast = () => piece('f4:beastonly', (k, kg) => beast(k, kg));
   return out;
 }
