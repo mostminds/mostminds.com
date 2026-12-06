@@ -83,7 +83,7 @@ export default function fine(K, base) {
               k.box(1.3, 0.012, 0.35, 0, y + 0.22, z + 0.02, CRIMSON, 1).box(1.3, 0.16, 0.012, 0, y, z + 0.152, CRIMSON, 0.75);
               for (const s of [-1, 1]) k.box(0.05, 0.014, 0.352, s * 0.6, y + 0.22, z + 0.02, GOLD, 0.8).box(0.05, 0.16, 0.014, s * 0.6, y, z + 0.152, GOLD, 0.6);
               barX(k, 0.012, 1.5, 0, y + 0.243, z - 0.135, BRASS, 1.2, 5);
-              for (const s of [-1, 1]) { ico(k, 0.02, s * 0.76, y + 0.243, z - 0.135, BRASS, 1.3); baluster(k, s * 1.35, y + 0.22, z, 0.56, 0.04, MAHOG, 1.15); }
+              for (const s of [-1, 1]) { ico(k, 0.02, s * 0.76, y + 0.243, z - 0.135, BRASS, 1.3); baluster(k, s * 1.35, y + 0.22, z, 0.5, 0.04, MAHOG, 1.15); }
             } else {
               // worn stone: a chipped lip, rubble, and stumps where the rail stood
               k.box(wd * 0.5, 0.03, 0.05, sx - wd * 0.2, y + lift + 0.18, z + 0.14, STONE, 0.9).box(wd * 0.3, 0.03, 0.05, sx + wd * 0.28, y + lift + 0.18, z + 0.13, STONE, 0.75);
@@ -94,8 +94,8 @@ export default function fine(K, base) {
           if (!bk) for (const s of [-1, 1]) {
             // the string under the steps, the handrail and its cap
             beam(k, [s * 1.385, 0.02, 1.5], [s * 1.385, 1.86, -1.01], 0.05, 0.3, MAHOG, 0.9); beam(k, [s * 1.415, 0.06, 1.5], [s * 1.415, 1.9, -1.01], 0.02, 0.1, WOOD, 1.2);
-            beam(k, [s * 1.35, 0.74, 1.4], [s * 1.35, 2.5, -1.0], 0.1, 0.05, WOOD, 1.15); beam(k, [s * 1.35, 0.775, 1.4], [s * 1.35, 2.535, -1.0], 0.06, 0.035, WOOD, 1.4);
-            k.box(0.14, 0.34, 0.14, s * 1.35, 2.2, -1.2, MAHOG, 1.05).box(0.18, 0.03, 0.18, s * 1.35, 2.5, -1.2, WOOD, 1.25);
+            beam(k, [s * 1.35, 0.68, 1.4], [s * 1.35, 2.44, -1.0], 0.1, 0.05, WOOD, 1.15); beam(k, [s * 1.35, 0.715, 1.4], [s * 1.35, 2.475, -1.0], 0.06, 0.035, WOOD, 1.4);
+            k.box(0.14, 0.34, 0.14, s * 1.35, 2.14, -1.2, MAHOG, 1.05).box(0.18, 0.03, 0.18, s * 1.35, 2.48, -1.2, WOOD, 1.25);
           } else { beam(k, [-1.35, 0.6, 1.4], [-1.35, 1.2, 0.58], 0.08, 0.05, WOOD, 0.9); web(k, [1.35, 1.0, 1.4], [1.35, 0.45, 1.0], [0.75, 0.24, 1.3], 4); }
           for (const s of [-1, 1]) newel(k, s * 1.35, 0, 1.4, 1.02, 0.17);
           if (bk) for (let i = 0; i < 6; i++) ico(kg, 0.18 + hash(i, 4) * 0.15, (hash(i, 1) - 0.5) * 2.4, 1.6 + hash(i, 2) * 0.4, -1 + hash(i, 3) * 1.2, ARC, 0.35 + hash(i, 5) * 0.3, 1);
@@ -165,7 +165,7 @@ export default function fine(K, base) {
       const y = 1.85;
       k.cyl(0.11, 0.13, 0.03, 0, y + 0.27, 0, GOLD, 0.6, 10).cyl(0.06, 0.1, 0.04, 0, y + 0.23, 0, GOLD, 0.8, 8);
       for (let i = 0; i < 7; i++) torus(k, 0.022, 0.006, 0, y + 0.2 - i * 0.04, 0, IRON, 1.6, 0, (i % 2) * PI / 2, 6, 4);
-      lathe(k, [[0, 0], [0.03, 0.02], [0.055, 0.07], [0.03, 0.13], [0.025, 0.2], [0.07, 0.26], [0.09, 0.34], [0.04, 0.42], [0.03, 0.5], [0.06, 0.54], [0.03, 0.6], [0.02, 0.7], [0.035, 0.73], [0, 0.76]], 0, y - 0.82, 0, GOLD, 0.85, 8);
+      lathe(k, [[0, 0], [0.03, 0.02], [0.055, 0.07], [0.03, 0.13], [0.025, 0.2], [0.07, 0.26], [0.09, 0.34], [0.04, 0.42], [0.03, 0.5], [0.06, 0.54], [0.03, 0.6], [0.02, 0.7], [0.035, 0.73], [0, 0.76]], 0, y - 0.72, 0, GOLD, 0.85, 8);
       for (const [r, yy, n, off] of [[0.55, y - 0.55, 10, 0], [0.32, y - 0.32, 6, 0.3]]) {
         torus(k, r, 0.018, 0, yy - 0.03, 0, IRON, 1.3, PI / 2, 0, 20, 5); torus(k, r + 0.04, 0.008, 0, yy - 0.06, 0, GOLD, 0.8, PI / 2, 0, 20, 4);
         for (let i = 0; i < n; i++) {
@@ -181,7 +181,7 @@ export default function fine(K, base) {
       }
       // strings of drops from the crown down to the upper ring, and the great drop beneath
       for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; for (let j = 1; j < 4; j++) gem(k, 0.012, Math.cos(a) * (0.05 + j * 0.07), y - 0.02 - j * 0.085, Math.sin(a) * (0.05 + j * 0.07), CRYSTAL, 0.8 + j * 0.07, 1.4); }
-      gem(k, 0.05, 0, y - 0.89, 0, CRYSTAL, 1, 2); for (let i = 0; i < 5; i++) { const a = i * 1.257; gem(k, 0.016, Math.cos(a) * 0.06, y - 0.8, Math.sin(a) * 0.06, CRYSTAL, 0.85, 1.5); }
+      gem(k, 0.035, 0, y - 0.74, 0, CRYSTAL, 1, 1.6); for (let i = 0; i < 5; i++) { const a = i * 1.257; gem(k, 0.014, Math.cos(a) * 0.055, y - 0.69, Math.sin(a) * 0.055, CRYSTAL, 0.85, 1.5); }
     }),
     // a wall sconce: a brass backplate, a scrolled arm, a drip pan and a candle
     drSconce: () => piece('f:sconce', (k, kg) => {
@@ -209,7 +209,8 @@ export default function fine(K, base) {
     }),
     // the floating orb: a violet heart in rings of gold, sparks circling it
     drOrb: () => piece('f:orb', (k, kg) => {
-      ico(kg, 0.16, 0, 1.4, 0, ARC, 1, 1); ico(kg, 0.1, 0, 1.4, 0, 0xe8d0ff, 1, 1); ico(kg, 0.24, 0, 1.4, 0, 0x4a2a8a, 0.35, 1);
+      ico(kg, 0.18, 0, 1.4, 0, ARC, 1, 1);
+      for (let i = 0; i < 8; i++) { const a = i * 2.4, b = (hash(i, 11) - 0.5) * 2.4, c = Math.cos(b); gem(kg, 0.05, Math.cos(a) * c * 0.15, 1.4 + Math.sin(b) * 0.15, Math.sin(a) * c * 0.15, 0xe8d0ff, 1, 1); ico(kg, 0.07, Math.cos(a + 1.2) * c * 0.2, 1.4 - Math.sin(b) * 0.2, Math.sin(a + 1.2) * c * 0.2, 0x4a2a8a, 0.5 + hash(i, 12) * 0.4, 0, 1, 0.5, 1); }
       const ringAt = (r, t, rx, rz, sh) => { const g = new THREE.TorusGeometry(r, t, 4, 20); g.rotateX(rx); g.rotateZ(rz); g.translate(0, 1.4, 0); k.add(g, GOLD, sh); };
       ringAt(0.28, 0.012, 0.5, 0.3, 1); ringAt(0.31, 0.008, PI / 2 - 0.3, -0.5, 0.8); ringAt(0.34, 0.006, 1.2, 1.2, 1.2);
       for (let i = 0; i < 6; i++) { const a = i * 1.047; const g = new THREE.OctahedronGeometry(0.018, 0); g.translate(Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28); g.rotateX(0.5 - PI / 2); g.rotateZ(0.3); g.translate(0, 1.4, 0); k.add(g, GOLD, 1.4); }
@@ -224,5 +225,158 @@ export default function fine(K, base) {
       }
       k.cyl(0.02, 0.026, 0.03, 0.02, 0, -0.04, CREAM, 0.85, 6).cyl(0.05, 0.065, 0.006, 0.02, 0, -0.04, CREAM, 0.75, 7).box(0.004, 0.012, 0.004, 0.02, 0.03, -0.04, 0x101010);
     }),
+
+    // ---------- the hall ----------
+    // a longcase clock: bracket feet, a panelled plinth, a glazed trunk with pendulum and weights, a pillared hood
+    drClock: (def, w, h, place) => piece('f:clock', (k, kg) => {
+      for (const sx of [-0.2, 0.2]) for (const z of [-0.13, 0.13]) k.box(0.09, 0.05, 0.09, sx, 0, z, MAHOG, 0.7);
+      k.box(0.54, 0.05, 0.4, 0, 0.04, 0, MAHOG, 0.85).box(0.48, 0.25, 0.34, 0, 0.09, 0, MAHOG, 1.05).box(0.52, 0.03, 0.38, 0, 0.34, 0, WOOD, 1.2);
+      panel(k, 0.36, 0.2, 0, 0.115, 0.171, WOOD, 1.15);
+      k.box(0.38, 1.13, 0.28, 0, 0.37, 0, MAHOG, 1.1);
+      for (const sx of [-0.19, 0.19]) k.cyl(0.02, 0.02, 1.05, sx, 0.41, 0.14, WOOD, 1.3, 5);
+      // the trunk door: dark glass in a moulded frame, the works behind it
+      k.box(0.24, 0.9, 0.012, 0, 0.47, 0.14, 0x08080a).box(0.03, 0.96, 0.02, -0.135, 0.44, 0.142, WOOD, 1.25).box(0.03, 0.96, 0.02, 0.135, 0.44, 0.142, WOOD, 1.25).box(0.3, 0.03, 0.02, 0, 0.44, 0.142, WOOD, 1.25).box(0.3, 0.03, 0.02, 0, 1.37, 0.142, WOOD, 1.25);
+      k.box(0.008, 0.62, 0.006, 0.02, 0.66, 0.15, GOLD, 1.1); disc(k, 0.065, 0.014, 0.02, 0.62, 0.153, GOLD, 1.15, 10); disc(k, 0.035, 0.016, 0.02, 0.62, 0.155, GOLD, 1.5, 8);
+      for (const [sx, yy] of [[-0.07, 0.98], [0.075, 1.1]]) { k.cyl(0.022, 0.022, 0.13, sx, yy, 0.152, BRASS, 1.2, 6).box(0.004, 1.37 - yy - 0.13, 0.004, sx, yy + 0.13, 0.152, SILVER, 0.8); }
+      k.box(0.015, 0.03, 0.012, 0.13, 0.9, 0.156, BRASS, 1.4);
+      // the hood: a brass dial with its chapter ring, columns at the corners
+      k.box(0.5, 0.035, 0.36, 0, 1.5, 0, WOOD, 1.2).box(0.46, 0.47, 0.32, 0, 1.535, 0, MAHOG, 1).box(0.54, 0.035, 0.4, 0, 2.0, 0, WOOD, 1.2).box(0.5, 0.025, 0.36, 0, 2.035, 0, MAHOG, 1.2);
+      for (const sx of [-0.225, 0.225]) k.cyl(0.02, 0.02, 0.4, sx, 1.57, 0.165, MAHOG, 1.4, 6).box(0.05, 0.03, 0.05, sx, 1.54, 0.165, BRASS, 0.9).box(0.05, 0.03, 0.05, sx, 1.97, 0.165, BRASS, 0.9);
+      k.box(0.36, 0.36, 0.01, 0, 1.59, 0.161, BRASS, 0.8); disc(k, 0.165, 0.008, 0, 1.77, 0.168, CREAM, 1, 16); disc(k, 0.105, 0.008, 0, 1.77, 0.171, BRASS, 1.1, 12);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; const g = new THREE.BoxGeometry(0.012, i % 3 ? 0.03 : 0.045, 0.004); g.translate(0, 0.133, 0); g.rotateZ(a); g.translate(0, 1.77, 0.174); k.add(g, IRON); }
+      for (const [len, a, wd] of [[0.1, 0.9, 0.016], [0.14, -2.2, 0.011]]) { const g = new THREE.BoxGeometry(wd, len, 0.004); g.translate(0, len / 2 - 0.01, 0); g.rotateZ(a); g.translate(0, 1.77, 0.178); k.add(g, IRON, 0.6); }
+      disc(k, 0.014, 0.012, 0, 1.77, 0.178, GOLD, 1.3, 6);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) gem(k, 0.028, sx * 0.15, 1.77 + sy * 0.15, 0.166, GOLD, 1.2, 1);
+      // a swan-neck pediment and three brass finials
+      for (const s of [-1, 1]) { beam(k, [s * 0.25, 2.06, 0.15], [s * 0.07, 2.14, 0.15], 0.04, 0.05, MAHOG, 1.25); disc(k, 0.03, 0.05, s * 0.065, 2.135, 0.15, GOLD, 1, 8); finial(k, s * 0.23, 2.06, 0, 0.03, GOLD, 0.9, 5); }
+      k.box(0.5, 0.05, 0.03, 0, 2.06, 0.13, MAHOG, 0.9).box(0.06, 0.06, 0.06, 0, 2.06, 0.1, MAHOG, 1.1); finial(k, 0, 2.12, 0.1, 0.04, GOLD, 1, 6);
+    }, faceOf(place)),
+    // a marble bust on a turned pedestal: one laurelled, one bearded, one helmed
+    drBust: (def, w, h, place) => { const v = vOf(place, 3); return piece(`f:bust:${v}`, (k) => {
+      const P = v === 1 ? BLACKM : MAHOG;
+      k.box(0.44, 0.06, 0.44, 0, 0, 0, P, 0.8);
+      lathe(k, [[0.2, 0.06], [0.2, 0.1], [0.15, 0.14], [0.17, 0.18], [0.14, 0.22], [0.13, 0.86], [0.15, 0.9], [0.14, 0.93], [0.18, 0.98]], 0, 0, 0, P, v === 1 ? 1.5 : 1.1, 8);
+      for (let i = 0; i < 8; i++) { const a = (i + 0.5) * PI / 4; k.tilt(0.035, 0.58, 0.01, Math.cos(a) * 0.122, 0.25, Math.sin(a) * 0.122, 0, PI / 2 - a, P, v === 1 ? 0.9 : 0.75); }
+      k.box(0.34, 0.035, 0.34, 0, 0.98, 0, GOLD, 0.8).box(0.3, 0.03, 0.3, 0, 1.015, 0, P, 1.2);
+      lathe(k, [[0.1, 0], [0.1, 0.02], [0.06, 0.04], [0.07, 0.08]], 0, 1.045, 0, MARBLE, 0.9, 8);
+      // shoulders cut off square below, the drape across the chest
+      const sh = new THREE.LatheGeometry([[0.07, 0], [0.16, 0.03], [0.19, 0.1], [0.17, 0.16], [0.08, 0.2], [0.06, 0.22]].map(([a, b]) => new THREE.Vector2(a, b)), 8); sh.scale(1, 1, 0.62); sh.translate(0, 1.12, 0); k.add(sh, MARBLE, 1);
+      beam(k, [-0.1, 1.265, 0.092], [0.06, 1.17, 0.106], 0.045, 0.02, MARBLE, 0.88); beam(k, [-0.07, 1.285, 0.085], [0.1, 1.2, 0.096], 0.035, 0.02, MARBLE, 1.08); k.box(0.012, 0.1, 0.01, 0.06, 1.14, 0.1, MARBLE, 0.7);
+      k.cyl(0.055, 0.065, 0.1, 0, 1.3, 0, MARBLE, 0.95, 8);
+      ico(k, 0.115, 0, 1.47, 0.005, MARBLE, 1, 1, 0.88, 1.15, 0.98);
+      // brow, eyes, nose, mouth and chin, ears
+      k.tilt(0.026, 0.06, 0.03, 0, 1.435, 0.103, -0.3, 0, MARBLE, 1.08).box(0.085, 0.014, 0.02, 0, 1.497, 0.094, MARBLE, 0.82).box(0.026, 0.01, 0.01, -0.032, 1.482, 0.1, MARBLE, 0.55).box(0.026, 0.01, 0.01, 0.032, 1.482, 0.1, MARBLE, 0.55).box(0.04, 0.007, 0.01, 0, 1.412, 0.1, MARBLE, 0.6);
+      ico(k, 0.035, 0, 1.385, 0.075, MARBLE, 0.97, 0, 1.1, 0.8, 0.8);
+      for (const s of [-1, 1]) k.box(0.014, 0.045, 0.03, s * 0.099, 1.45, -0.005, MARBLE, 0.88);
+      if (v === 0) { for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; gem(k, 0.026, Math.cos(a) * 0.098, 1.535 + Math.sin(a) * 0.012, Math.sin(a) * 0.108, MARBLE, 0.8 + (i % 2) * 0.2, 0.7); } }
+      if (v === 1) { for (let i = 0; i < 7; i++) { const a = -0.2 + i * 0.6; ico(k, 0.04, Math.cos(a) * 0.07, 1.545 + hash(i, 4) * 0.012, -Math.sin(a) * 0.065 - 0.015, MARBLE, 0.85 + (i % 2) * 0.15); } ico(k, 0.05, 0, 1.36, 0.07, MARBLE, 0.88, 0, 1.2, 1.3, 0.8); ico(k, 0.035, 0, 1.31, 0.08, MARBLE, 0.95, 0, 0.9, 1.3, 0.7); }
+      if (v === 2) { lathe(k, [[0.15, -0.012], [0.118, 0], [0.115, 0.03], [0.1, 0.08], [0.05, 0.13], [0.014, 0.16], [0.03, 0.19], [0, 0.22]], 0, 1.5, 0, MARBLE, 1.04, 8); k.box(0.016, 0.09, 0.016, 0, 1.44, 0.108, MARBLE, 1.1); }
+    }, faceOf(place)); },
+    // a stone lion couchant on a moulded plinth: maned head up, paws out, the tail curled along its flank
+    drLion: (def, w, h, place) => piece('f:lion', (k) => {
+      const s = 0x7a7470;
+      k.box(0.7, 0.1, 1.7, 0, 0, 0, STONE, 0.85).box(0.62, 0.18, 1.62, 0, 0.1, 0, STONE, 1).box(0.66, 0.03, 1.66, 0, 0.27, 0, STONE, 0.8).box(0.7, 0.06, 1.7, 0, 0.3, 0, STONE, 1.12);
+      k.box(0.4, 0.1, 0.008, 0, 0.14, 0.812, STONE, 0.7);
+      // haunches, barrel and chest
+      ico(k, 0.27, 0, 0.6, -0.45, s, 0.95, 1, 0.95, 0.9, 1.2);
+      { const g = new THREE.CylinderGeometry(0.2, 0.22, 0.7, 8); g.rotateX(PI / 2); g.scale(1, 1.05, 1); g.translate(0, 0.6, -0.05); k.add(g, s, 1); }
+      ico(k, 0.24, 0, 0.7, 0.3, s, 1.04, 1, 1, 1.25, 0.95);
+      for (const sx of [-1, 1]) {
+        ico(k, 0.17, sx * 0.21, 0.52, -0.42, s, 0.88, 0, 0.6, 1, 1.3); k.box(0.11, 0.09, 0.34, sx * 0.27, 0.36, -0.2, s, 0.95).box(0.13, 0.08, 0.12, sx * 0.27, 0.36, 0.0, s, 1.08);
+        k.box(0.12, 0.13, 0.46, sx * 0.16, 0.36, 0.5, s, 1).box(0.15, 0.1, 0.14, sx * 0.16, 0.36, 0.76, s, 1.1); ico(k, 0.09, sx * 0.17, 0.52, 0.32, s, 0.92, 0, 0.8, 1.3, 1);
+        for (const t of [-0.045, 0, 0.045]) k.box(0.008, 0.06, 0.05, sx * 0.16 + t, 0.38, 0.81, s, 0.6);
+        for (const t of [-0.035, 0.035]) k.box(0.008, 0.05, 0.04, sx * 0.27 + t, 0.38, 0.045, s, 0.6);
+        ico(k, 0.045, sx * 0.14, 1.19, 0.42, s, 0.95, 0, 0.8, 1.1, 0.6); k.box(0.035, 0.022, 0.02, sx * 0.075, 1.045, 0.655, 0x000000, 1).box(0.07, 0.02, 0.05, sx * 0.075, 1.07, 0.64, s, 0.85);
+      }
+      // the mane in locks round the face and down the chest
+      for (let i = 0; i < 11; i++) { const a = -0.5 + i * (PI + 1.0) / 10, r = 0.2; ico(k, 0.1 + hash(i, 3) * 0.03, Math.cos(a) * r, 1.0 + Math.sin(a) * r, 0.42 - Math.abs(Math.cos(a)) * 0.03, s, 0.78 + (i % 3) * 0.1, 0, 1, 1, 0.9); }
+      for (let i = 0; i < 6; i++) ico(k, 0.1, (hash(i, 7) - 0.5) * 0.3, 0.62 + i * 0.05, 0.44 + hash(i, 8) * 0.06, s, 0.8 + (i % 2) * 0.14, 0, 1, 1.3, 0.7);
+      for (let i = 0; i < 5; i++) ico(k, 0.11, (hash(i, 9) - 0.5) * 0.26, 1.08 - i * 0.08, 0.26 - i * 0.03, s, 0.82 + (i % 2) * 0.12);
+      ico(k, 0.19, 0, 1.0, 0.5, s, 1.02, 1, 0.95, 1, 1);
+      k.box(0.17, 0.12, 0.16, 0, 0.88, 0.66, s, 1.08).box(0.13, 0.05, 0.14, 0, 0.84, 0.65, s, 0.9).box(0.075, 0.05, 0.03, 0, 0.955, 0.735, s, 0.55).box(0.01, 0.05, 0.01, 0, 0.905, 0.742, s, 0.5).box(0.12, 0.012, 0.01, 0, 0.888, 0.742, s, 0.5).box(0.09, 0.07, 0.12, 0, 1.0, 0.62, s, 1.05);
+      run(k, [[0.1, 0.55, -0.72], [0.26, 0.4, -0.78], [0.33, 0.38, -0.55], [0.34, 0.38, -0.3]], 0.03, s, 0.9, 5); ico(k, 0.06, 0.34, 0.39, -0.25, s, 0.75, 0, 0.8, 0.8, 1.5);
+    }, faceOf(place) ^ ((w > h) ? 1 : 0)),
+    // a tall gothic bookcase: three bays under traceried heads, the books of every height, some gilt, some fallen
+    drBookcase: (def, w, h, place) => piece('f:bookcase', (k) => {
+      k.box(2.0, 0.035, 0.48, 0, 0, -0.03, MAHOG, 0.7).box(1.95, 0.07, 0.44, 0, 0.035, -0.03, MAHOG, 0.9);
+      k.box(1.9, 1.86, 0.03, 0, 0.1, -0.235, MAHOG, 0.55);
+      for (const sx of [-0.95, 0.95]) k.box(0.05, 1.86, 0.44, sx, 0.1, -0.03, MAHOG, 1);
+      for (const sx of [-0.32, 0.32]) k.box(0.03, 1.56, 0.38, sx, 0.1, -0.03, MAHOG, 0.85);
+      for (let s = 0; s < 5; s++) {
+        const y = 0.1 + s * 0.38;
+        k.box(1.86, 0.04, 0.4, 0, y, -0.02, WOOD, 1.0).box(1.86, 0.045, 0.012, 0, y - 0.002, 0.186, WOOD, 1.3);
+        for (let b = 0; b < 3; b++) {
+          const x0 = -0.92 + b * 0.635 + (b ? 0.02 : 0), x1 = x0 + 0.585, seed = s * 7 + b * 13 + 1, yy = y + 0.04, odd = hash(seed, 21);
+          let x = x0, i = 0;
+          const stop = odd < 0.3 ? x1 - 0.2 : x1;
+          while (x < stop - 0.035) {
+            const bw = Math.min(0.036 + hash(i, seed) * 0.042, stop - x), bh = 0.3 * (0.62 + hash(seed, i) * 0.36), d = 0.2 + hash(i, seed + 3) * 0.06, col = BOOKS[Math.floor(hash(i * 3, seed) * BOOKS.length)], shd = 0.8 + hash(i, 7 + seed) * 0.5, zf = 0.165 - hash(i, seed + 5) * 0.03;
+            k.box(bw * 0.92, bh, d, x + bw / 2, yy, zf - d / 2, col, shd);
+            if (hash(i, seed + 9) < 0.4) k.box(bw * 0.94, 0.012, 0.006, x + bw / 2, yy + bh * 0.78, zf, GOLD, 0.9).box(bw * 0.94, 0.008, 0.006, x + bw / 2, yy + bh * 0.2, zf, GOLD, 0.8);
+            else if (hash(i, seed + 9) < 0.55) k.box(bw * 0.6, bh * 0.2, 0.006, x + bw / 2, yy + bh * 0.55, zf, CREAM, 0.8);
+            x += bw; i++;
+          }
+          if (odd < 0.12) { ico(k, 0.06, x1 - 0.1, yy + 0.06, 0.08, BONE, 0.95, 1, 0.9, 1, 1.1); k.box(0.07, 0.035, 0.06, x1 - 0.1, yy, 0.11, BONE, 0.85).box(0.022, 0.022, 0.01, x1 - 0.12, yy + 0.06, 0.14, 0x000000).box(0.022, 0.022, 0.01, x1 - 0.078, yy + 0.06, 0.14, 0x000000); }
+          else if (odd < 0.22) { for (let j = 0; j < 3; j++) k.tilt(0.17 - j * 0.015, 0.035, 0.2, x1 - 0.1, yy + j * 0.035, 0.06, 0, (hash(j, seed) - 0.5) * 0.5, BOOKS[(seed + j * 2) % BOOKS.length], 0.9 + j * 0.15); }
+          else if (odd < 0.3) { const g = new THREE.BoxGeometry(0.045, 0.24, 0.2); g.translate(0.0225, 0.12, 0); g.rotateZ(0.5); g.translate(x1 - 0.06, yy, 0.06); k.add(g, BOOKS[seed % BOOKS.length], 1.1); }
+        }
+      }
+      // pilasters with caps and bases, traceried heads to the bays
+      for (const sx of [-0.955, 0.955]) { k.box(0.1, 1.5, 0.03, sx, 0.2, 0.19, WOOD, 1.1).box(0.02, 1.4, 0.012, sx - 0.022, 0.25, 0.206, MAHOG, 0.6).box(0.02, 1.4, 0.012, sx + 0.022, 0.25, 0.206, MAHOG, 0.6).box(0.12, 0.1, 0.05, sx, 0.1, 0.19, WOOD, 0.9).box(0.13, 0.05, 0.06, sx, 1.7, 0.19, WOOD, 1.3).box(0.1, 0.2, 0.03, sx, 1.75, 0.19, WOOD, 1); }
+      for (const sx of [-0.635, 0, 0.635]) { const a = archRing(0.635, 0.33, 0.1, 0.5, 0.25, 0.07, 0.04); a.translate(sx, 1.65, 0.19); k.add(a, WOOD, 1.2); gem(k, 0.03, sx, 1.93, 0.215, GOLD, 0.9, 1); }
+      for (const sx of [-0.32, 0.32]) k.box(0.05, 1.56, 0.03, sx, 0.1, 0.185, WOOD, 1.1);
+      k.box(1.98, 0.03, 0.45, 0, 1.95, -0.04, WOOD, 1.0).box(2.05, 0.09, 0.48, 0, 1.98, -0.04, MAHOG, 1.25).box(2.0, 0.012, 0.5, 0, 2.0, -0.04, GOLD, 0.7);
+      for (let i = 0; i < 16; i++) k.box(0.05, 0.03, 0.02, -0.9 + i * 0.12, 1.95, 0.195, MAHOG, 1.4);
+      web(k, [0.93, 1.6, 0.2], [0.55, 1.6, 0.2], [0.93, 1.25, 0.2], 3);
+    }, faceOf(place)),
+    // a portrait in a heavy gilt frame; whoever sat for it, the eyes follow you
+    drPortrait: (def, w, h, place) => { const v = vOf(place, 4); return piece(`f:portrait:${v}`, (k, kg) => {
+      const BG = [0x1a1410, 0x241a14, 0x14181a, 0x1a1418][v], COAT = [0x2a1a2a, 0x3a1a14, 0x1a2a3a, 0x3a2a1a][v], SKIN = 0xc8a890, z = -0.44;
+      k.box(0.86, 1.1, 0.02, 0, 0.82, z + 0.01, BG, 1).box(0.5, 0.7, 0.004, 0, 1.0, z + 0.021, BG, 1.5);
+      // the frame: an outer moulding, a cove, a bright inner slip, shells at the corners and a crest
+      for (const s of [-1, 1]) { k.box(0.1, 1.25, 0.07, s * 0.45, 0.75, z, GOLD, 0.85).box(0.05, 1.12, 0.05, s * 0.4, 0.815, z + 0.005, GOLD, 0.6).box(0.025, 1.06, 0.04, s * 0.385, 0.845, z + 0.02, GOLD, 1.25); }
+      for (const [yy, yi, ys] of [[0.75, 0.83, 0.87], [1.9, 1.87, 1.855]]) k.box(1.0, 0.1, 0.07, 0, yy, z, GOLD, 0.9).box(0.82, 0.05, 0.05, 0, yi, z + 0.005, GOLD, 0.62).box(0.79, 0.025, 0.04, 0, ys, z + 0.02, GOLD, 1.25);
+      for (const sx of [-0.45, 0.45]) for (const yy of [0.8, 1.95]) ico(k, 0.06, sx, yy, z + 0.03, GOLD, 1.15, 0, 1, 1, 0.5);
+      ico(k, 0.07, 0, 1.97, z + 0.03, GOLD, 1.2, 0, 1.5, 0.8, 0.5); for (const s of [-1, 1]) { beam(k, [s * 0.1, 1.98, z + 0.04], [s * 0.3, 1.96, z + 0.04], 0.03, 0.02, GOLD, 1.1); ico(k, 0.03, 0, 1.375 + s * 0.52, z + 0.04, GOLD, 1.1, 0, 2.2, 0.7, 0.5); ico(k, 0.03, s * 0.455, 1.375, z + 0.04, GOLD, 1.1, 0, 0.7, 2.2, 0.5); }
+      k.box(0.24, 0.045, 0.012, 0, 0.775, z + 0.036, BRASS, 1.3).box(0.16, 0.008, 0.004, 0, 0.795, z + 0.043, IRON);
+      // the sitter, painted flat: coat and lapels, a stock at the throat, the long pale face
+      const flat = (g, x, y, hex, sh) => { g.scale(1, 1, 0.12); g.translate(x, y, z + 0.022); k.add(g, hex, sh); };
+      flat(new THREE.LatheGeometry([[0.21, 0], [0.22, 0.14], [0.19, 0.26], [0.1, 0.33], [0.05, 0.36]].map(([a, b]) => new THREE.Vector2(a, b)), 8), 0, 0.88, COAT, 1.1);
+      for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.06, 0.26, 0.006); g.rotateZ(s * 0.35); g.translate(s * 0.07, 1.06, z + 0.05); k.add(g, COAT, 1.6); k.box(0.02, 0.02, 0.006, s * 0.02 + 0.03, 0.93 + (s + 1) * 0.03, z + 0.05, GOLD, 1); }
+      k.box(0.08, 0.1, 0.008, 0, 1.15, z + 0.05, CREAM, 0.85).box(0.11, 0.035, 0.01, 0, 1.225, z + 0.052, CREAM, 1); k.box(0.06, 0.06, 0.006, 0, 1.25, z + 0.046, SKIN, 0.6);
+      flat(new THREE.IcosahedronGeometry(0.12, 1), 0, 1.4, SKIN, 0.8); { const g = new THREE.IcosahedronGeometry(0.12, 1); g.scale(0.84, 1.18, 0.14); g.translate(0, 1.4, z + 0.03); k.add(g, SKIN, 0.8); }
+      k.box(0.018, 0.06, 0.012, 0, 1.37, z + 0.048, SKIN, 0.95).box(0.05, 0.008, 0.008, 0, 1.335, z + 0.048, 0x3a1410).box(0.045, 0.01, 0.008, -0.042, 1.445, z + 0.048, 0x1a1008).box(0.045, 0.01, 0.008, 0.042, 1.445, z + 0.048, 0x1a1008);
+      if (v === 0) { for (const s of [-1, 1]) for (let j = 0; j < 3; j++) ico(k, 0.045, s * (0.1 + j * 0.01), 1.46 - j * 0.07, z + 0.04, CREAM, 0.8 + j * 0.08, 0, 1, 1, 0.3); ico(k, 0.09, 0, 1.52, z + 0.04, CREAM, 0.9, 0, 1.2, 0.6, 0.25); }
+      if (v === 1) { ico(k, 0.1, 0, 1.5, z + 0.036, 0x1a1008, 1, 0, 1.1, 0.7, 0.25); ico(k, 0.07, 0, 1.3, z + 0.045, 0x1a1008, 1.2, 0, 1.1, 1.1, 0.2); for (const s of [-1, 1]) k.box(0.025, 0.13, 0.008, s * 0.095, 1.34, z + 0.044, 0x1a1008, 1.2); }
+      if (v === 2) { k.box(0.34, 0.025, 0.01, 0, 1.5, z + 0.05, 0x08080a).box(0.2, 0.16, 0.01, 0, 1.52, z + 0.048, 0x0c0c10).box(0.2, 0.025, 0.012, 0, 1.53, z + 0.05, CRIMSON, 0.9); }
+      if (v === 3) { ico(k, 0.11, 0, 1.55, z + 0.036, 0x3a2414, 1, 0, 1, 1.1, 0.25); for (const s of [-1, 1]) ico(k, 0.05, s * 0.11, 1.4, z + 0.036, 0x3a2414, 0.9, 0, 0.8, 1.8, 0.3); for (let j = -2; j <= 2; j++) gem(k, 0.012, j * 0.03, 1.26 - (4 - j * j) * 0.006, z + 0.056, CREAM, 1.1, 1); gem(k, 0.018, 0, 1.215, z + 0.058, CRIMSON, 1.6, 1.3); }
+      ico(kg, 0.014, -0.04, 1.42, z + 0.055, 0xd8ff6a, 1); ico(kg, 0.014, 0.04, 1.42, z + 0.055, 0xd8ff6a, 1); // the eyes follow you
+    }, faceOf(place)); },
+    // velvet curtains on a brass pole: swagged pelmet, fringe and tassels, the falls caught back by cords
+    drDrape: (def, w, h, place) => piece('f:drape', (k) => {
+      barX(k, 0.025, 1.92, 0, 1.87, -0.36, GOLD, 1, 6);
+      for (const s of [-1, 1]) { ico(k, 0.05, s * 0.985, 1.87, -0.36, GOLD, 1.15, 0, 1, 1, 1); k.box(0.03, 0.03, 0.12, s * 0.9, 1.855, -0.42, BRASS, 0.8); }
+      for (let i = 0; i < 9; i++) torus(k, 0.035, 0.007, -0.84 + i * 0.21, 1.86, -0.36, BRASS, 1.3, 0, PI / 2, 8, 4);
+      for (const s of [-1, 1]) {
+        // each fall: pleats gathered at the cord and spreading to the floor
+        for (let i = 0; i < 5; i++) {
+          const t = i - 2, zz = -0.34 + (i % 2) * 0.04, sh = 0.75 + (i % 2) * 0.32, xt = s * 0.76 + t * 0.105, xm = s * 0.84 + t * 0.045, xb = s * 0.8 + t * 0.095;
+          beam(k, [xt, 1.84, zz], [xm, 0.92, zz], 0.115, 0.09, CRIMSON, sh); beam(k, [xm, 0.94, zz], [xb, 0.03, zz], 0.115, 0.09, CRIMSON, sh * 0.94);
+          k.box(0.115, 0.03, 0.094, xb, 0.02, zz, GOLD, 0.7 + (i % 2) * 0.2);
+        }
+        torus(k, 0.13, 0.022, s * 0.84, 0.93, -0.32, GOLD, 1, PI / 2, 0, 10, 4); k.box(0.03, 0.03, 0.08, s * 0.98, 0.92, -0.4, BRASS, 0.8);
+        k.box(0.008, 0.16, 0.008, s * 0.72, 0.76, -0.22, GOLD, 0.9); ico(k, 0.028, s * 0.72, 0.76, -0.22, GOLD, 1.2); k.cone(0.03, 0.12, s * 0.72, 0.62, -0.22, GOLD, 0.85, 5);
+        // the tail of the pelmet at each end
+        for (let j = 0; j < 3; j++) k.box(0.09, 0.42 - j * 0.1, 0.05, s * (0.93 - j * 0.085), 1.38 + j * 0.1, -0.27 + (j % 2) * 0.02, CRIMSON, 0.85 + (j % 2) * 0.3);
+      }
+      // three swags, each a nest of folds, fringed in gold
+      for (let c = -1; c <= 1; c++) {
+        for (let j = 0; j < 5; j++) k.box(0.6 - j * 0.11, 0.052, 0.07 + j * 0.006, c * 0.6, 1.75 - j * 0.05, -0.27 + j * 0.004, CRIMSON, 0.78 + (j % 2) * 0.3);
+        k.box(0.18, 0.02, 0.1, c * 0.6, 1.535, -0.253, GOLD, 0.9); for (let j = -1; j <= 1; j++) k.cone(0.014, 0.07, c * 0.6 + j * 0.06, 1.465, -0.25, GOLD, 0.8, 4);
+        for (const s of [-1, 1]) for (let j = 1; j < 4; j++) k.box(0.05, 0.016, 0.08, c * 0.6 + s * (0.105 + j * 0.055), 1.535 + j * 0.05, -0.262, GOLD, 0.8);
+      }
+      k.box(1.92, 0.06, 0.09, 0, 1.79, -0.3, CRIMSON, 1.05).box(1.92, 0.014, 0.1, 0, 1.79, -0.3, GOLD, 0.8);
+      for (const sx of [-0.3, 0.3]) { ico(k, 0.035, sx, 1.74, -0.22, GOLD, 1.1); k.cone(0.03, 0.12, sx, 1.58, -0.22, GOLD, 0.85, 5); }
+    }, faceOf(place)),
   };
 }
